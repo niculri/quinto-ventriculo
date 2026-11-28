@@ -15,6 +15,9 @@ export const generalOptionsStrings = {
     general: 'General',
     fourButtons: 'Mostrar los 4 botones',
     fourButtonsHelp: 'Agrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.',
+    answerTimer: 'Mostrar el temporizador',
+    answerTimerHelp:
+      'Cuenta los segundos que llevas en cada tarjeta y se detiene al mostrar la respuesta.',
     dayStartsAt: 'El siguiente día empieza a las',
     dayStartsAtHelp:
       'Si estudias de madrugada, lo que respondas antes de esta hora cuenta para el día anterior.',

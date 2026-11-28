@@ -7,7 +7,7 @@ import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import { DATABASE_TIME_ZONE, defaultPreferences } from './model';
 import type { StudyPreferences } from './model';
 import type { StudyRepository } from './port';
-import { iso, listOf } from './supabaseContext';
+import { flagOf, iso, listOf } from './supabaseContext';
 import type { StudyContext } from './supabaseContext';
 
 const PresetConfig = UserPreset.shape.config;
@@ -179,6 +179,7 @@ async function readPreferences(ctx: StudyContext): Promise<StudyPreferences | nu
     welcomeSeen: r.welcome_seen,
     // A users' database from before these columns does not send them.
     semester: r.semester ?? null,
+    showAnswerTimer: flagOf(r.show_answer_timer),
     addedCourses: listOf(r.added_courses),
     removedCourses: listOf(r.removed_courses),
     dismissed: listOf(r.dismissed),
@@ -195,6 +196,7 @@ async function saveWhole(ctx: StudyContext, p: StudyPreferences) {
       apply_all_parent_limits: p.applyAllParentLimits,
       full_anki: p.fullAnki,
       four_buttons: p.fourButtons,
+      // A database without save_study_preferences() has no column for the timer either: it is left out.
       welcome_seen: p.welcomeSeen,
       semester: p.semester,
       added_courses: p.addedCourses,

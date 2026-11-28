@@ -186,6 +186,7 @@ describe('preferences as a patch', () => {
       applyAllParentLimits: false,
       fullAnki: true,
       fourButtons: false,
+      showAnswerTimer: false,
       welcomeSeen: false,
       semester: null,
       addedCourses: [],
@@ -200,11 +201,13 @@ describe('preferences as a patch', () => {
     const laptop = await save(ANA, {
       dismissed: { add: ['first-steps'], remove: [] },
       fourButtons: true,
+      showAnswerTimer: true,
     });
     expect(laptop).toMatchObject({
       dismissed: ['tip-search', 'first-steps'],
       semester: 3,
       fourButtons: true,
+      showAnswerTimer: true,
       fullAnki: true,
     });
   });

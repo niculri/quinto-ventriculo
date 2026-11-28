@@ -197,6 +197,16 @@ describe('«Anki general», what it says', () => {
     ).toMatchSnapshot();
   });
 
+  it('«Mostrar el temporizador» is off at first and saved when turned on', async () => {
+    const study = fullAnkiStudy();
+    renderApp('/settings/anki', { study });
+    const timer = await screen.findByRole('switch', { name: 'Mostrar el temporizador' });
+    expect(timer).not.toBeChecked();
+    await userEvent.click(timer);
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(async () => expect((await study.preferences())?.showAnswerTimer).toBe(true));
+  });
+
   it('a change says it is not saved, and after saving, that it is', async () => {
     const study = fullAnkiStudy();
     renderApp('/settings/anki', { study });

@@ -57,8 +57,7 @@ export function Reviewer({
   const [scopeDecks] = useState(() => new Set(descendants(node).map((n) => n.id)));
   const exit = useStudyExit(node);
   const { shown, revealed, failure } = state;
-  const full = initial.prefs.fullAnki;
-  const fourButtons = initial.prefs.fourButtons;
+  const { fullAnki: full, fourButtons, showAnswerTimer } = initial.prefs;
   const load = useOpeningLoad(countsOf(state), full, initial.plan.medianAnswerMs);
   const report = useCardReport();
   const toast = state.toast ? toastText(state.toast, full) : null;
@@ -120,6 +119,7 @@ export function Reviewer({
           night={night}
           full={full}
           fourButtons={fourButtons}
+          timer={showAnswerTimer}
         />
       ) : (
         <StudyEnd

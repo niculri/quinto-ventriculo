@@ -15,6 +15,7 @@ create table public.study_preferences (
   added_courses text[] default '{}'::text[] not null,
   removed_courses text[] default '{}'::text[] not null,
   dismissed text[] default '{}'::text[] not null,
+  show_answer_timer boolean default false not null,
   constraint study_preferences_pkey PRIMARY KEY (user_id),
   constraint study_preferences_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint study_preferences_added_courses_check CHECK (((cardinality(added_courses) <= 100) AND (array_position(added_courses, NULL::text) IS NULL) AND (array_to_string(added_courses, ','::text) ~ '^([a-z0-9]+(-[a-z0-9]+)*(,[a-z0-9]+(-[a-z0-9]+)*)*)?$'::text) AND (cardinality(string_to_array(array_to_string(added_courses, ','::text), ','::text)) = cardinality(added_courses)) AND (octet_length(array_to_string(added_courses, ','::text)) <= 4000))),

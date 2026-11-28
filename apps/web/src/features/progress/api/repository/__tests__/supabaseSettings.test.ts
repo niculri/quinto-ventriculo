@@ -32,6 +32,7 @@ const PREFS = {
   applyAllParentLimits: false,
   fullAnki: false,
   fourButtons: false,
+  showAnswerTimer: false,
   welcomeSeen: true,
   semester: 2,
   addedCourses: [],
@@ -106,6 +107,7 @@ describe('the preferences', () => {
       four_buttons: true,
       dismissed: ['tip-a', 'tip-b'],
     });
+    expect(upsert.body).not.toHaveProperty('show_answer_timer');
     expect(await old([]).study.savePreferences({ fullAnki: true })).toMatchObject({
       timeZone: 'America/Santiago',
       fullAnki: true,
@@ -139,6 +141,7 @@ describe('the preferences', () => {
       applyAllParentLimits: true,
       fullAnki: true,
       semester: null,
+      showAnswerTimer: false,
       addedCourses: [],
       removedCourses: [],
       dismissed: [],

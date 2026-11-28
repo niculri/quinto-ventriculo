@@ -10,6 +10,7 @@ export function defaultPreferences(timeZone = browserTimeZone()): StudyPreferenc
     applyAllParentLimits: false,
     fullAnki: false,
     fourButtons: false,
+    showAnswerTimer: false,
     welcomeSeen: false,
     semester: null,
     addedCourses: [],

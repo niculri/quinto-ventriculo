@@ -834,6 +834,7 @@ export type Database = {
           new_cards_ignore_review_limit: boolean
           removed_courses: string[]
           semester: number | null
+          show_answer_timer: boolean
           time_zone: string
           updated_at: string
           user_id: string
@@ -850,6 +851,7 @@ export type Database = {
           new_cards_ignore_review_limit?: boolean
           removed_courses?: string[]
           semester?: number | null
+          show_answer_timer?: boolean
           time_zone?: string
           updated_at?: string
           user_id?: string
@@ -866,6 +868,7 @@ export type Database = {
           new_cards_ignore_review_limit?: boolean
           removed_courses?: string[]
           semester?: number | null
+          show_answer_timer?: boolean
           time_zone?: string
           updated_at?: string
           user_id?: string

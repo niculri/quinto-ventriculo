@@ -23,6 +23,7 @@ function recording() {
   const repo: QuizRepository = {
     load: inner.load,
     openRounds: inner.openRounds,
+    history: inner.history,
     save: async (s) => {
       steps.push(structuredClone(s));
       await inner.save(s);
@@ -62,11 +63,11 @@ describe('the gymkana’s page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gymkana');
     expect(screen.getByRole('link', { name: 'Estudiar' })).toHaveAttribute(
       'href',
-      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study',
+      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study?from=gymkana',
     );
     expect(screen.getByRole('link', { name: 'Ver las estaciones' })).toHaveAttribute(
       'href',
-      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/cards',
+      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/cards?from=gymkana',
     );
     const on = screen.getByRole('switch', { name: 'Activada en tu Anki' });
     await waitFor(() => expect(on).toBeEnabled());

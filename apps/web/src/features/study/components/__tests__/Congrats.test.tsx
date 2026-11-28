@@ -11,7 +11,11 @@ import { structure } from '../../../../test/dom';
 function html(info: Partial<CongratsInfo>) {
   const { container } = render(
     <MemoryRouter>
-      <Congrats info={{ ...CONGRATS_BASE, ...info }} deckPath="/deck" summary={<p>resumen</p>} />
+      <Congrats
+        info={{ ...CONGRATS_BASE, ...info }}
+        exit={{ to: '/deck', label: 'Mazo', button: 'Volver al mazo' }}
+        summary={<p>resumen</p>}
+      />
     </MemoryRouter>,
   );
   return structure(container);

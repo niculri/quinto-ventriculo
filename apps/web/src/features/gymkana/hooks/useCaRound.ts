@@ -96,6 +96,8 @@ export function useCaRound({
         'cover',
         preferences,
       ),
+    /** A round of just these stations (the ones missed most), all of them. */
+    practice: (stations: string[]) => begin(stations, 'repeat_wrong', preferences),
     // The screens that call these show a round (and a station, to answer it).
     repeatWrong: () => begin(wrongStations(round!), 'repeat_wrong', preferences),
     submit: (text: string, timedOut = false) => {

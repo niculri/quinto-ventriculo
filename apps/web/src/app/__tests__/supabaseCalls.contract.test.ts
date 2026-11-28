@@ -289,6 +289,7 @@ describe('users database: the calls of each adapter', () => {
         ['load', () => repo.load('q1')],
         ['save', () => repo.save(step)],
         ['openRounds', () => repo.openRounds()],
+        ['history', () => repo.history('q1', 'write')],
       ],
       calls,
     );

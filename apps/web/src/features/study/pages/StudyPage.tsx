@@ -3,11 +3,9 @@
 
 import { useState } from 'react';
 import type { DeckDetail } from '@qv/schema';
-import { paths } from '../../../shared/lib/paths';
 import { Loading } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { useDeck } from '../../decks/hooks/useDeck';
-import { studyBackLabel } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { NotFoundPage } from '../../../shared/ui/NotFoundPage';
@@ -18,18 +16,20 @@ import { useStudyData } from '../../progress/queries';
 import { useCountOpen } from '../../usage/api/count';
 import { Reviewer } from '../components/Reviewer';
 import { useEarlierSaves } from '../hooks/useEarlierSaves';
+import { useStudyExit } from '../hooks/useStudyExit';
 import { finalReviewPageStrings } from './strings/FinalReviewPage.strings';
 import { studyPageStrings } from './strings/StudyPage.strings';
 
 export function StudyPage({ node }: { node: CourseDeckNode }) {
   const deck = useDeck(node.id);
+  const exit = useStudyExit(node);
   useCountOpen('deck', deck.data ? node.id : null);
   if (deck.isError) {
     if (deck.error instanceof ApiRequestError && [400, 404].includes(deck.error.status)) {
       return <NotFoundPage />;
     }
     return (
-      <StudyFallback back={paths.deck(node.ref)} label={studyBackLabel(node)}>
+      <StudyFallback back={exit.to} label={exit.label}>
         <ErrorWithRetry error={deck.error} onRetry={() => void deck.refetch()} />
       </StudyFallback>
     );
@@ -48,13 +48,14 @@ function StudyLoader({
   rootId: string;
 }) {
   const earlier = useEarlierSaves();
+  const exit = useStudyExit(node);
   const study = useStudyData(deck);
   // The session starts from what the database said when it was opened; afterwards it keeps its own state.
   const [initial, setInitial] = useState<StudyData | null>(null);
   if (!initial && !earlier && study.data) setInitial(study.data);
   if (!initial) {
     return (
-      <StudyFallback back={paths.deck(node.ref)} label={studyBackLabel(node)}>
+      <StudyFallback back={exit.to} label={exit.label}>
         {study.error ? (
           <ErrorWithRetry error={study.error} onRetry={study.retry} />
         ) : (

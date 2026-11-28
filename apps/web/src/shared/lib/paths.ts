@@ -20,6 +20,12 @@ export interface CardsQuery {
   day?: string | null;
   card?: string | null;
   view?: string | null;
+  from?: string | null;
+}
+
+/** What the screens of a deck that the gymkana's page opens carry: where they came from. */
+export interface FromQuery {
+  from?: string | null;
 }
 
 export const assessmentAnchor = (assessmentId: string) =>
@@ -72,12 +78,16 @@ export const paths = {
       { topics: topics?.length ? topics.join(',') : null },
     ),
   deck: (ref: DeckRef) => [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg)].join('/'),
-  deckStudy: (ref: DeckRef) =>
-    [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'study'].join('/'),
+  deckStudy: (ref: DeckRef, query?: FromQuery) =>
+    withQuery([`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'study'].join('/'), {
+      ...query,
+    }),
   deckReview: (ref: DeckRef) =>
     [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'review'].join('/'),
-  deckStats: (ref: DeckRef) =>
-    [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'stats'].join('/'),
+  deckStats: (ref: DeckRef, query?: FromQuery) =>
+    withQuery([`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'stats'].join('/'), {
+      ...query,
+    }),
   cards: (ref: DeckRef, query?: CardsQuery) =>
     withQuery(
       [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'cards'].join('/'),

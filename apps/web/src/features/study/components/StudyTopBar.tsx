@@ -8,10 +8,10 @@ import { paths } from '../../../shared/lib/paths';
 import { BackButton } from '../../../shared/ui/BackButton';
 import { answerBar, button, fingerArea } from '../../../shared/ui/styles';
 import { keys } from '../../../shared/ui/keys';
-import { studyBackLabel } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { CountNumbers, DayLoad } from '../../progress/components/DeckCounts';
 import type { StudyActions } from '../hooks/useStudySession';
+import type { StudyExit } from '../model/exit';
 import { useTip } from '../../tips/hooks/useTip';
 import { useCardMaterial } from '../hooks/useCardMaterial';
 import { MoreMenu } from './MoreMenu';
@@ -29,7 +29,7 @@ export function StudyTopBar({
   canUndo,
   act,
   node,
-  deckPath,
+  exit,
   full,
   medianAnswerMs,
   onReport,
@@ -44,7 +44,7 @@ export function StudyTopBar({
   canUndo: boolean;
   act: StudyActions;
   node: CourseDeckNode;
-  deckPath: string;
+  exit: StudyExit;
   full: boolean;
   medianAnswerMs: number | null;
   onReport: () => void;
@@ -60,7 +60,7 @@ export function StudyTopBar({
   const tip = useTip('tip-material', !full && revealed && !!material && answered > 0);
   return (
     <div className={`${answerBar} pb-2`}>
-      <BackButton to={deckPath} label={studyBackLabel(node)} className="justify-self-start" />
+      <BackButton to={exit.to} label={exit.label} className="justify-self-start" />
       <div
         className="flex min-w-0 justify-center"
         aria-label={

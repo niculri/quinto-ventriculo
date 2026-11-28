@@ -5,6 +5,7 @@ import { activation } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
 import { Switch } from '../../../shared/ui/Switch';
 import { button, card } from '../../../shared/ui/styles';
+import { FROM_GYMKANA } from '../../catalog/model/gymkana';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { useSetActivation, useStudyPlan } from '../../progress/queries';
 import { ankiBlockStrings as s } from './strings/AnkiBlock.strings';
@@ -31,10 +32,16 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to={paths.deckStudy(node.ref)} className={`${button.base} ${button.primary}`}>
+        <Link
+          to={paths.deckStudy(node.ref, FROM_GYMKANA)}
+          className={`${button.base} ${button.primary}`}
+        >
           {s.study}
         </Link>
-        <Link to={paths.cards(node.ref)} className={`${button.base} ${button.secondary}`}>
+        <Link
+          to={paths.cards(node.ref, FROM_GYMKANA)}
+          className={`${button.base} ${button.secondary}`}
+        >
           {s.seeStations}
         </Link>
       </div>

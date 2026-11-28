@@ -1,6 +1,6 @@
 // Tests the test progress read from and saved to the users database: the rows as the app's, and each failure in words.
 import { describe, expect, it } from 'vitest';
-import { OPEN_ROUNDS } from '../model';
+import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from '../model';
 import { supabaseQuizRepository } from '../supabase';
 
 type Result = { data: unknown; error: { message: string } | null };
@@ -82,5 +82,98 @@ describe('supabaseQuizRepository', () => {
           ? repo.load('q')
           : repo.openRounds();
     await expect(run()).rejects.toThrow(message);
+  });
+});
+
+/** quiz_rounds and quiz_answers, each with its own answer. */
+function historyClient(rounds: Result, answers: Result) {
+  const calls: unknown[][] = [];
+  const query = (result: Result) => {
+    const q = {
+      select: (...a: unknown[]) => (calls.push(['select', ...a]), q),
+      eq: (...a: unknown[]) => (calls.push(['eq', ...a]), q),
+      gt: (...a: unknown[]) => (calls.push(['gt', ...a]), q),
+      order: (...a: unknown[]) => (calls.push(['order', ...a]), q),
+      limit: async (...a: unknown[]) => (calls.push(['limit', ...a]), result),
+    };
+    return q;
+  };
+  const client = {
+    from: (table: string) => (
+      calls.push(['from', table]), query(table === 'quiz_rounds' ? rounds : answers)
+    ),
+  };
+  return { client: client as unknown as Parameters<typeof supabaseQuizRepository>[0], calls };
+}
+
+describe('a section’s history', () => {
+  const round = {
+    id: 'r1',
+    origin: 'cover',
+    question_count: 10,
+    answered: 3,
+    correct: 2,
+    status: 'finished',
+    started_at: '2026-11-02T10:00:00+00:00',
+    finished_at: '2026-11-02T10:05:00+00:00',
+  };
+  const answer = {
+    round_id: 'r1',
+    question_id: 'T-1',
+    position: 0,
+    correct: true,
+    answered_at: '2026-11-02T10:01:00+00:00',
+  };
+
+  it('its last rounds with an answer and its last answers, the latest first, as the app names them', async () => {
+    const { client, calls } = historyClient(
+      { data: [round, { ...round, id: 'r2', status: 'active', finished_at: null }], error: null },
+      { data: [answer], error: null },
+    );
+    expect(await supabaseQuizRepository(client).history('q', 'write')).toEqual({
+      rounds: [
+        {
+          id: 'r1',
+          origin: 'cover',
+          questionCount: 10,
+          answered: 3,
+          correct: 2,
+          status: 'finished',
+          startedAt: '2026-11-02T10:00:00.000Z',
+          finishedAt: '2026-11-02T10:05:00.000Z',
+        },
+        expect.objectContaining({ id: 'r2', status: 'active', finishedAt: null }),
+      ],
+      answers: [
+        {
+          roundId: 'r1',
+          questionId: 'T-1',
+          position: 0,
+          correct: true,
+          answeredAt: '2026-11-02T10:01:00.000Z',
+        },
+      ],
+    });
+    expect(calls).toContainEqual(['gt', 'answered', 0]);
+    expect(calls).toContainEqual(['limit', HISTORY_ROUNDS]);
+    expect(calls).toContainEqual(['limit', HISTORY_ANSWERS]);
+    expect(calls).toContainEqual(['order', 'answered_at', { ascending: false }]);
+  });
+
+  it('no rows is no history, and a failure of either read says so', async () => {
+    const none = historyClient({ data: null, error: null }, { data: null, error: null });
+    expect(await supabaseQuizRepository(none.client).history('q', 's')).toEqual({
+      rounds: [],
+      answers: [],
+    });
+    const down = { data: null, error: { message: 'caída' } };
+    for (const [a, b] of [
+      [down, { data: [], error: null }],
+      [{ data: [], error: null }, down],
+    ] as const) {
+      await expect(
+        supabaseQuizRepository(historyClient(a, b).client).history('q', 's'),
+      ).rejects.toThrow('No se pudo leer tus rondas (caída).');
+    }
   });
 });

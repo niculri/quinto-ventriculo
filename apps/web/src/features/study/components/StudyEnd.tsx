@@ -5,20 +5,21 @@ import type { CourseDeckNode } from '../../catalog/model/tree';
 import type { CongratsInfo } from '@qv/study';
 import { Congrats } from './Congrats';
 import { DoneToday } from './DoneToday';
+import type { StudyExit } from '../model/exit';
 
 export function StudyEnd({
   info,
   hasSeen,
   full,
   node,
-  deckPath,
+  exit,
   summary,
 }: {
   info: CongratsInfo | null;
   hasSeen: (assessmentId: string) => boolean;
   full: boolean;
   node: CourseDeckNode;
-  deckPath: string;
+  exit: StudyExit;
   summary: ReactNode;
 }) {
   return !info ? (
@@ -26,8 +27,8 @@ export function StudyEnd({
     // next frame.
     <div className="flex-1" />
   ) : full ? (
-    <Congrats info={info} deckPath={deckPath} summary={summary} />
+    <Congrats info={info} exit={exit} summary={summary} />
   ) : (
-    <DoneToday info={info} node={node} deckPath={deckPath} hasSeen={hasSeen} summary={summary} />
+    <DoneToday info={info} node={node} exit={exit} hasSeen={hasSeen} summary={summary} />
   );
 }

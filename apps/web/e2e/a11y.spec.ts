@@ -17,6 +17,7 @@ const COURSE = '/semesters/1/courses/anatomia-1';
 const BIOCEL = '/semesters/2/courses/biologia-celular';
 const ARTICLE = `${BIOCEL}/notes/11-traduccion`;
 const TEST_URL = `${BIOCEL}/tests/certamen-2/preguntas-de-practica`;
+const GYMKANA = '/semesters/2/courses/anatomia-2/assessments/certamen-2/gymkana';
 
 const PUBLIC = ['/', '/privacy', '/terms', '/licenses', '/about'];
 
@@ -31,6 +32,9 @@ const SIGNED_IN = [
   `${BIOCEL}/assessments/certamen-2/tests`,
   ARTICLE,
   `${TEST_URL}/pautas`,
+  GYMKANA,
+  `${GYMKANA}?modo=ca`,
+  `${GYMKANA}?modo=resultados`,
   `${COURSE}/anki`,
   `${COURSE}/anki/certamen-1`,
   `${COURSE}/anki/certamen-1/cards`,

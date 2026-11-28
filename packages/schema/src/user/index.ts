@@ -32,9 +32,15 @@ export { STUDY_RPC } from './studyRpc';
 export {
   AnswerInfo,
   OpenRound,
+  PastAnswer,
+  PastRound,
+  QuizAnswerRow,
+  QuizHistory,
+  QuizRoundRow,
   QuizStep,
   RoundInfo,
   RoundOrigin,
+  RoundStatus,
   SavedQuiz,
   SavedSection,
 } from './quizProgress';

@@ -8,22 +8,23 @@ import { ancestry, descendants, hasPage } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { catchUpText } from '@qv/study';
 import type { CongratsInfo } from '@qv/study';
+import type { StudyExit } from '../model/exit';
 import { doneTodayStrings } from './strings/DoneToday.strings';
 
 export function DoneToday({
   info,
   node,
-  deckPath,
+  exit,
   hasSeen,
   summary,
 }: {
   info: CongratsInfo;
   node: CourseDeckNode;
-  deckPath: string;
+  exit: StudyExit;
   hasSeen: (assessmentId: string) => boolean;
   summary: ReactNode;
 }) {
-  const choosePath = node.depth <= 2 ? paths.course(node.ref.course) : deckPath;
+  const choosePath = node.depth <= 2 ? paths.course(node.ref.course) : exit.to;
   const assessment = ancestry(node).find((n): n is CourseDeckNode => n.depth === 3 && hasPage(n));
   const tomorrow = <TomorrowLine count={info.dueTomorrow} />;
   if (info.extrasOff) {
@@ -38,10 +39,10 @@ export function DoneToday({
           {tomorrow}
         </div>
         <Link
-          to={assessment ? paths.deck(assessment.ref) : deckPath}
+          to={assessment ? paths.deck(assessment.ref) : exit.to}
           className={`${button.base} ${button.primary} mt-8`}
         >
-          {assessment ? doneTodayStrings.done.goTo(assessment.label) : doneTodayStrings.backToDeck}
+          {assessment ? doneTodayStrings.done.goTo(assessment.label) : exit.button}
         </Link>
       </div>
     );
@@ -77,8 +78,8 @@ export function DoneToday({
         tomorrow={tomorrow}
       />
       <div className="mt-8 flex flex-col items-center gap-3">
-        <Link to={deckPath} className={`${button.base} ${button.primary}`}>
-          {doneTodayStrings.backToDeck}
+        <Link to={exit.to} className={`${button.base} ${button.primary}`}>
+          {exit.button}
         </Link>
         {reviews.map((a) => (
           <Link

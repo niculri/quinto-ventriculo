@@ -30,7 +30,7 @@ function html(info: Partial<CongratsInfo>, node = at(5), seen = false) {
       <DoneToday
         info={{ ...CONGRATS_BASE, ...info }}
         node={node}
-        deckPath="/deck"
+        exit={{ to: '/deck', label: 'Mazo', button: 'Volver al mazo' }}
         hasSeen={() => seen}
         summary={<p>resumen</p>}
       />
@@ -83,7 +83,7 @@ describe('the final reviews «Listo por hoy» offers', () => {
         <DoneToday
           info={{ ...CONGRATS_BASE, ...info }}
           node={node}
-          deckPath="/deck"
+          exit={{ to: '/deck', label: 'Mazo', button: 'Volver al mazo' }}
           hasSeen={seen}
           summary={null}
         />

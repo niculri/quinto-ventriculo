@@ -1,5 +1,5 @@
-// E2e tests of the gymkana: its card on the course's page, its page, a round of writing the name (that moves
-// nothing when the verdict comes, survives a reload and never touches the cards' dates) and reporting a station.
+// E2e tests of the gymkana: its page, a round written (nothing moves, it survives a reload, the cards' dates stay), its
+// results and priorities, reporting a station and the way back from its deck's screens.
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
 import { signIn } from './helpers';
@@ -7,16 +7,19 @@ import { signIn } from './helpers';
 const COURSE = '/semesters/2/courses/anatomia-2';
 const GYMKANA = `${COURSE}/assessments/certamen-2/gymkana`;
 
-async function watchShifts(page: Page) {
-  await page.evaluate(() => {
+/** From now on, what moves; with `within`, only what moves inside that element (the page, without the site's bar). */
+async function watchShifts(page: Page, within?: string) {
+  await page.evaluate((selector) => {
     const w = window as unknown as { __shift: number };
     w.__shift = 0;
+    type Shift = PerformanceEntry & { value: number; sources: { node: Node | null }[] };
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as (PerformanceEntry & { value: number })[]) {
-        w.__shift += e.value;
+      const box = selector ? document.querySelector(selector) : null;
+      for (const e of list.getEntries() as Shift[]) {
+        if (!box || e.sources.some((x) => x.node && box.contains(x.node))) w.__shift += e.value;
       }
     }).observe({ type: 'layout-shift', buffered: false });
-  });
+  }, within);
 }
 const shifts = (page: Page) =>
   page.evaluate(() => (window as unknown as { __shift: number }).__shift);
@@ -86,6 +89,50 @@ test('the gymkana from the course: its card, its page and a round written, reloa
   await page.getByRole('link', { name: 'Otra ronda' }).click();
   await expect(page).toHaveURL(`${GYMKANA}?modo=ca`);
   await expect(page.getByText(/^Tu última ronda: \d de 2 buenas\.$/)).toBeVisible();
+
+  // «Resultados»: the round in the figures and in the list, and nothing moves while it loads.
+  await page.goto(`${GYMKANA}?modo=resultados`);
+  await watchShifts(page, 'main');
+  const figures = page.getByRole('region', { name: 'Tus resultados en el Modo CA' });
+  await expect(figures.getByText('Rondas terminadas')).toBeVisible();
+  await expect(figures.getByText('Estaciones respondidas').locator('xpath=..')).toContainText('2');
+  await expect(
+    page.getByRole('heading', { name: 'Tus rondas' }).locator('xpath=..').getByRole('listitem'),
+  ).toHaveCount(1);
+  await page.waitForTimeout(300);
+  expect(await shifts(page)).toBe(0);
+});
+
+test('what a priority means, folded under the count', async ({ page }) => {
+  await signIn(page);
+  await page.goto(GYMKANA);
+  const help = page.getByText('¿Qué es la prioridad?');
+  await expect(help).toBeVisible();
+  await expect(page.getByText(/^Lo que pide la guía del TP/)).toBeHidden();
+  await help.click();
+  await expect(page.getByText(/^Lo que pide la guía del TP/)).toBeVisible();
+});
+
+test('from «Modo Anki», studying and the stations go back to the gymkana', async ({ page }) => {
+  await signIn(page);
+  await page.goto(GYMKANA);
+  await page.getByRole('switch', { name: 'Activada en tu Anki' }).click();
+  await page.getByRole('link', { name: 'Estudiar' }).click();
+  await expect(page).toHaveURL(`${COURSE}/anki/certamen-2/gymkana/study?from=gymkana`);
+  await page.reload();
+  await page.getByRole('link', { name: 'Volver a Gymkana' }).click();
+  await expect(page).toHaveURL(GYMKANA);
+  await expect(page.getByRole('tab', { name: /Modo Anki/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByRole('link', { name: 'Ver las estaciones' }).click();
+  await expect(page).toHaveURL(/\/anki\/certamen-2\/cards\?.*from=gymkana/);
+  await page
+    .getByRole('navigation', { name: 'Ruta' })
+    .getByRole('link', { name: 'Gymkana' })
+    .click();
+  await expect(page).toHaveURL(GYMKANA);
 });
 
 test('a station can be reported with its code', async ({ page }) => {
@@ -110,6 +157,6 @@ test('the gymkana turns on as a unit of its assessment', async ({ page }) => {
   await on.click();
   await expect(on).toBeChecked();
   await page.getByRole('link', { name: 'Estudiar' }).click();
-  await expect(page).toHaveURL(`${COURSE}/anki/certamen-2/gymkana/study`);
+  await expect(page).toHaveURL(`${COURSE}/anki/certamen-2/gymkana/study?from=gymkana`);
   await expect(page.getByText('¿Qué estructura señala el alfiler rojo?')).toBeVisible();
 });

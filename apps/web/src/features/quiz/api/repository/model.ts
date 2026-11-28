@@ -2,6 +2,7 @@
 export type {
   AnswerInfo,
   OpenRound,
+  QuizHistory,
   QuizStep,
   RoundInfo,
   SavedQuiz,
@@ -9,3 +10,7 @@ export type {
 } from '@qv/schema/user';
 
 export const OPEN_ROUNDS = 5;
+
+/** How far back a section's history reads: its last rounds with an answer and its last answers. */
+export const HISTORY_ROUNDS = 200;
+export const HISTORY_ANSWERS = 1000;

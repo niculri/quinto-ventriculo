@@ -1,6 +1,5 @@
 // The study screen of a deck: the session's card and its answers, the menus, the keyboard and the end screens.
 import { useState } from 'react';
-import { paths } from '../../../shared/lib/paths';
 import { studyScreen } from '../../../shared/ui/styles';
 import { useDarkMode } from '../../../shared/hooks/useDarkMode';
 import { deckTitle } from '../../catalog/model/tree';
@@ -27,6 +26,7 @@ import {
   useStudySession,
 } from '../hooks/useStudySession';
 import { useStudyShortcuts } from '../hooks/useStudyShortcuts';
+import { useStudyExit } from '../hooks/useStudyExit';
 import { useCardReport } from '../hooks/useCardReport';
 import { useConnectionMessage } from '../hooks/useConnectionMessage';
 import { useOpeningLoad } from '../hooks/useOpeningLoad';
@@ -55,7 +55,7 @@ export function Reviewer({
 
   const rootName = deckTitle(node);
   const [scopeDecks] = useState(() => new Set(descendants(node).map((n) => n.id)));
-  const deckPath = paths.deck(node.ref);
+  const exit = useStudyExit(node);
   const { shown, revealed, failure } = state;
   const full = initial.prefs.fullAnki;
   const fourButtons = initial.prefs.fourButtons;
@@ -90,7 +90,7 @@ export function Reviewer({
         canUndo={canUndo(state) && !held}
         act={act}
         node={node}
-        deckPath={deckPath}
+        exit={exit}
         full={full}
         medianAnswerMs={initial.plan.medianAnswerMs}
         onReport={reportShown}
@@ -104,7 +104,7 @@ export function Reviewer({
         <HeavyDayNotice
           opening={load.opening}
           minutes={load.minutes}
-          deckPath={deckPath}
+          deckPath={exit.to}
           onGoOn={load.goOn}
         />
       ) : null}
@@ -127,7 +127,7 @@ export function Reviewer({
           hasSeen={(id) => hasSeen(state, id)}
           full={full}
           node={node}
-          deckPath={deckPath}
+          exit={exit}
           summary={summary}
         />
       )}

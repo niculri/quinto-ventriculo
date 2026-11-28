@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { createDatabase } from '@qv/db/testing';
 import { fakeSupabase, signIn } from '@qv/db/postgrest';
-import { OpenRound, SavedQuiz } from '@qv/schema/user';
+import { OpenRound, QuizHistory, SavedQuiz } from '@qv/schema/user';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import { localQuizRepository } from '../memory';
@@ -152,5 +152,51 @@ describe('practice tests', () => {
     expect(got.memory).toEqual(got.sql);
     const open = got.raw.sql.at(-1) as { quizId: string }[];
     expect(open.map((r) => r.quizId)).toEqual(['q0', 'q6', 'q5', 'q4', 'q3']);
+  });
+
+  it('a section’s history: its rounds with an answer and its answers, the latest first, ties in a fixed order', async () => {
+    const { sql, memory } = await pair();
+    const at = (m: number) => `2026-03-10T10:${String(m).padStart(2, '0')}:00.000Z`;
+    const step = (round: number, extra: Partial<QuizStep>) =>
+      save({ quizId: 'g', sectionId: 'write', round: { id: id(round) }, ...extra });
+    const got = await onBoth(sql, memory, [
+      (r) => r.history('g', 'write'),
+      // Two rounds started at the same moment; the later one first in the list, as its id says.
+      step(21, { roundInfo: info(21), answer: answer(21, 0, at(1)) }),
+      step(21, { answer: answer(21, 1, at(2)) }),
+      step(21, { answer: answer(21, 2, at(2)) }),
+      step(21, { roundInfo: info(21, { finished: true }) }),
+      step(20, { roundInfo: info(20), answer: answer(20, 0, at(2)) }),
+      // Started later and never answered (it replaces round 20): not in the history; nor another section or test.
+      step(22, { roundInfo: info(22, { startedAt: at(30) }) }),
+      save({
+        quizId: 'g',
+        sectionId: 'other',
+        round: null,
+        roundInfo: info(23),
+        answer: answer(23, 0, at(5)),
+      }),
+      save({
+        quizId: 'h',
+        sectionId: 'write',
+        round: null,
+        roundInfo: info(24),
+        answer: answer(24, 0, at(6)),
+      }),
+      (r) => r.history('g', 'write'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    const last = QuizHistory.parse(got.raw.sql.at(-1));
+    expect(last.rounds.map((r) => [r.id, r.answered, r.correct, r.status])).toEqual([
+      [id(20), 1, 1, 'abandoned'],
+      [id(21), 3, 2, 'finished'],
+    ]);
+    expect(last.answers.map((a) => [a.roundId, a.position])).toEqual([
+      [id(20), 0],
+      [id(21), 1],
+      [id(21), 2],
+      [id(21), 0],
+    ]);
+    expect(QuizHistory.parse(got.raw.memory[0])).toEqual({ rounds: [], answers: [] });
   });
 });

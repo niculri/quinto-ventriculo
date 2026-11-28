@@ -26,7 +26,7 @@ export const cardParam = (c: { noteGuid: string; ord: number }) => `${c.ord}:${c
 
 export function queryOf(params: URLSearchParams): CardsQuery {
   const out: CardsQuery = {};
-  for (const k of ['unit', 'q', 'state', 'origin', 'kind', 'day'] as const) {
+  for (const k of ['unit', 'q', 'state', 'origin', 'kind', 'day', 'from'] as const) {
     const v = params.get(k);
     if (v) out[k] = v;
   }

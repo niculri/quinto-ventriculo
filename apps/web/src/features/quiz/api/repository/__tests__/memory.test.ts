@@ -300,3 +300,38 @@ describe('what the demo repository reads from the browser', () => {
     expect(storage.getItem('qv-demo-quiz')).toBeNull();
   });
 });
+
+describe('a section’s history', () => {
+  it('rounds that started at the same moment, and answers given at the same one, go in a fixed order', async () => {
+    const repo = localQuizRepository(null);
+    const at = '2026-03-10T10:05:00.000Z';
+    for (const id of ['r3', 'r1', 'r2']) {
+      await repo.save({
+        quizId: 'q',
+        sectionId: `s-${id}`,
+        round: { id },
+        roundInfo: info(id),
+        answer: answer(id, 0, at),
+      });
+    }
+    const all = await Promise.all(['r3', 'r1', 'r2'].map((id) => repo.history('q', `s-${id}`)));
+    expect(all.map((h) => h.rounds.map((r) => r.id))).toEqual([['r3'], ['r1'], ['r2']]);
+    // The same section: three rounds tied, and their answers tied.
+    for (const id of ['b3', 'b1', 'b2']) {
+      await repo.save({
+        quizId: 'q',
+        sectionId: 's',
+        round: { id },
+        roundInfo: info(id),
+        answer: answer(id, 0, at),
+      });
+    }
+    const h = await repo.history('q', 's');
+    expect(h.rounds.map((r) => [r.id, r.status, r.finishedAt])).toEqual([
+      ['b1', 'abandoned', null],
+      ['b2', 'active', null],
+      ['b3', 'abandoned', null],
+    ]);
+    expect(h.answers.map((a) => a.roundId)).toEqual(['b1', 'b2', 'b3']);
+  });
+});

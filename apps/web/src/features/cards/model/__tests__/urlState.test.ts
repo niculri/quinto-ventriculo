@@ -44,6 +44,7 @@ describe('the filters the page passes on', () => {
       day: '20000',
       card: '0:x',
       other: 'y',
+      from: 'gymkana',
     });
     expect(queryOf(params)).toEqual({
       unit: 's1',
@@ -51,6 +52,7 @@ describe('the filters the page passes on', () => {
       origin: 'profe',
       kind: 'image',
       day: '20000',
+      from: 'gymkana',
     });
     expect(queryOf(new URLSearchParams())).toEqual({});
   });

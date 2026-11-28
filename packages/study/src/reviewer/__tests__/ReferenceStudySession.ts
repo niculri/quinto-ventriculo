@@ -143,13 +143,14 @@ export class ReferenceStudySession {
       return;
     }
     const record = toRecord(this.row(entry), this.data.prefs) ?? asNew(this.row(entry));
-    const states = schedulingStates(entry, record, this.configs.get(entry.deckId)!, timing);
+    const config = this.configs.get(entry.deckId)!;
+    const states = schedulingStates(entry, record, config, timing);
     const labels = describeNextStates(
       states,
       timing.nextDayAt - timing.now,
       this.queue.learnAheadSecs,
     );
-    this.shown = { entry, states, labels, shownAt: now };
+    this.shown = { entry, states, labels, shownAt: now, capSecs: config.capAnswerTimeToSecs };
     this.prefetch(this.queue.upcoming(4).slice(1));
     this.changed();
   }

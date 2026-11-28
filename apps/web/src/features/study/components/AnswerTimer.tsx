@@ -18,7 +18,7 @@ export function AnswerTimer({ shownAt, revealed }: { shownAt: number; revealed: 
     <span
       role="timer"
       aria-label={s.label}
-      className="pointer-events-none absolute top-2 right-2 rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs font-medium text-muted tabular-nums"
+      className="pointer-events-none absolute right-2 bottom-2 rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs font-medium text-muted tabular-nums"
     >
       {s.clock(Math.floor(seconds / 60), seconds % 60)}
     </span>

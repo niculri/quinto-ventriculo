@@ -107,6 +107,36 @@ test('a long card scrolls with the wheel and with a finger on the study screen',
   await scrollCard(page, back, info.project.name === 'phone' ? 'finger' : 'wheel');
 });
 
+test('«Mostrar el temporizador»: the card’s seconds stop with the answer, start again with the next card and move nothing', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/settings/anki');
+  await page.getByRole('switch', { name: 'Mostrar el temporizador' }).check();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+  await page.goto(`${DECK_URL}/study`);
+  const timer = page.getByRole('timer', { name: 'Tiempo en esta tarjeta' });
+  // The page's clock goes on by itself: a slow machine may see a second more.
+  await expect(timer).toHaveText(/^0:0[01]$/);
+  const show = page.getByRole('button', { name: 'Mostrar respuesta' });
+  const before = await show.boundingBox();
+  await page.clock.runFor(3_000);
+  await expect(timer).toHaveText(/^0:0[3-5]$/);
+  expect(await show.boundingBox()).toEqual(before);
+  await showAnswer(page);
+  await page.clock.runFor(500);
+  const stopped = (await timer.textContent())!;
+  await page.clock.runFor(5_000);
+  await expect(timer).toHaveText(stopped);
+  await page
+    .getByRole('group', { name: 'Responder' })
+    .getByRole('button', { name: /^Bien/ })
+    .click();
+  await expect(front(page)).toContainText('Pregunta sin extra ni pista');
+  await expect(timer).toHaveText(/^0:0[01]$/);
+});
+
 test('Configuración de mazos: a lower limit of new cards changes the counts', async ({ page }) => {
   await openDeck(page);
   await expect.poll(() => today(page)).toBeGreaterThan(2);

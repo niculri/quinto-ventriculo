@@ -13,6 +13,8 @@ export const quizKeys = {
       : (['quiz-section', id, sectionId] as const),
   savedAll: ['quiz-progress'] as const,
   saved: (quizId: string) => ['quiz-progress', quizId] as const,
+  history: (quizId: string, sectionId: string) =>
+    ['quiz-progress', quizId, 'history', sectionId] as const,
 };
 
 /** `published`: the admin mode reads the test as the students have it (see `useStudentsHave`). */
@@ -49,4 +51,11 @@ export const savedQuizQuery = (quiz: QuizRepository, quizId: string | null) =>
     enabled: !!quizId,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+  });
+
+// Read again each time a page shows it: a round may have been answered since.
+export const quizHistoryQuery = (quiz: QuizRepository, quizId: string, sectionId: string) =>
+  queryOptions({
+    queryKey: quizKeys.history(quizId, sectionId),
+    queryFn: () => quiz.history(quizId, sectionId),
   });

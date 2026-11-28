@@ -21,6 +21,7 @@ const FIELDS = [
   'applyAllParentLimits',
   'fullAnki',
   'fourButtons',
+  'showAnswerTimer',
   'welcomeSeen',
   'semester',
 ] as const satisfies readonly Exclude<keyof StudyPreferences, ListName>[];

@@ -1,10 +1,11 @@
 // A gymkana for the tests: the test catalog with Anatomía II, whose Certamen 2 has only its «Gymkana» deck of three
 // stations (two regions, two sources, priorities 1 and 3), its card index and its cards.
-import type { AnkiTreeDeck, Catalog, CardDetail, CardIndex } from '@qv/schema';
+import type { AnkiTreeDeck, Catalog, CardDetail, CardIndex, DeckDetail } from '@qv/schema';
 import { ApiRequestError } from '../../shared/lib/api';
 import type { ApiClient } from '../../shared/lib/api';
 import { fakeApi } from '../fakes/api';
 import { CATALOG } from './catalog';
+import { DECK } from './deck';
 
 const GYM_INDEX_HASH = 'fedcbafedcbafedcbafedcbafedcba98';
 export const GYM_PAGE = '/semesters/2/courses/anatomia-2/assessments/certamen-2/gymkana';
@@ -48,7 +49,8 @@ GYM_CATALOG.semesters[1]!.courses.push({
   ],
 });
 GYM_CATALOG.anki.decks.push(
-  deck('30', ROOT, '2', { semester: 2, courseId: 'anatomia-2' }),
+  deck('29', '() Medicina UCH::2° Semestre', '1', { semester: 2 }),
+  deck('30', ROOT, '29', { semester: 2, courseId: 'anatomia-2' }),
   deck('31', `${ROOT}::Certamen 2`, '30', where),
   deck(GYM_DECK, `${ROOT}::Certamen 2::Gymkana`, '31', where),
 );
@@ -124,9 +126,33 @@ const CARDS: Record<string, CardDetail> = {
   'gym-3/0': card('gym-3', 'Glándula parótida'),
 };
 
+const GYM_DECK_DETAIL: DeckDetail = {
+  ...DECK,
+  id: GYM_DECK,
+  name: 'Gymkana',
+  fullName: `${ROOT}::Certamen 2::Gymkana`,
+  courseId: 'anatomia-2',
+  assessmentId: 'anatomia-2/certamen-2',
+  preset: 'Gymkana',
+  noteCount: 3,
+  cardCount: 3,
+  subdecks: [],
+  cards: GYM_INDEX.notes.slice(0, 3).map((n) => ({
+    noteGuid: n.guid,
+    ord: 0,
+    deckId: GYM_DECK,
+    code: n.code,
+    version: 1,
+    kind: 'basic' as const,
+    text: n.fields[2]!,
+  })),
+};
+
 export function gymkanaApi(changes: Partial<ApiClient> = {}): ApiClient {
+  const base = fakeApi();
   return fakeApi({
     catalog: async () => GYM_CATALOG,
+    deck: async (id) => (id === GYM_DECK ? GYM_DECK_DETAIL : base.deck(id)),
     cardIndex: async (assessmentId, hash) => {
       if (assessmentId === GYM_INDEX.assessmentId && hash === GYM_INDEX_HASH) return GYM_INDEX;
       throw new ApiRequestError(404, 'not_found', 'Las tarjetas de este certamen cambiaron.');

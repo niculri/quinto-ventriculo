@@ -1,8 +1,8 @@
 // The user's practice test progress kept in the browser, for the demo, the admin mode and the tests.
 import { settle } from '../../../../shared/lib/settle';
 import type { QuizRepository } from './port';
-import { OPEN_ROUNDS } from './model';
-import type { AnswerInfo, QuizStep, RoundInfo, SavedQuiz } from './model';
+import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
+import type { AnswerInfo, QuizHistory, QuizStep, RoundInfo, SavedQuiz } from './model';
 import { storageKeys } from '../../../../shared/lib/storage';
 
 interface LocalData {
@@ -13,8 +13,55 @@ interface LocalData {
     status: 'active' | 'finished' | 'abandoned';
     /** The last save that changed it (as quiz_rounds.updated_at); absent in what was kept before it had one. */
     updatedAt?: string;
+    /** When it was finished (as quiz_rounds.finished_at); absent in what was kept before it had one. */
+    finishedAt?: string;
   })[];
   answers: (AnswerInfo & { quizId: string; sectionId: string })[];
+}
+
+const later = (a: string, b: string) => Date.parse(b) - Date.parse(a);
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** As the Supabase adapter reads quiz_rounds and quiz_answers: the latest first, ties in a fixed order. */
+function historyOf(d: LocalData, quizId: string, sectionId: string): QuizHistory {
+  const mine = (x: { quizId: string; sectionId: string }) =>
+    x.quizId === quizId && x.sectionId === sectionId;
+  const answers = d.answers.filter(mine);
+  const rounds = d.rounds
+    .filter(mine)
+    .map((r) => {
+      const given = answers.filter((a) => a.roundId === r.id);
+      return {
+        id: r.id,
+        origin: r.origin,
+        questionCount: r.questionCount,
+        answered: given.length,
+        correct: given.filter((a) => a.correct).length,
+        status: r.status,
+        startedAt: r.startedAt,
+        finishedAt: r.finishedAt ?? null,
+      };
+    })
+    .filter((r) => r.answered > 0)
+    .sort((a, b) => later(a.startedAt, b.startedAt) || byText(a.id, b.id));
+  return {
+    rounds: rounds.slice(0, HISTORY_ROUNDS),
+    answers: answers
+      .sort(
+        (a, b) =>
+          later(a.answeredAt, b.answeredAt) ||
+          byText(a.roundId, b.roundId) ||
+          a.position - b.position,
+      )
+      .slice(0, HISTORY_ANSWERS)
+      .map((a) => ({
+        roundId: a.roundId,
+        questionId: a.questionId,
+        position: a.position,
+        correct: a.correct,
+        answeredAt: a.answeredAt,
+      })),
+  };
 }
 
 /** A new round, and an answer once (each save of one marks its round as changed, as quiz_rounds.updated_at). */
@@ -91,6 +138,7 @@ export function localQuizRepository(storage: Storage | null = safeLocalStorage()
         if (finished && finished.status !== 'finished') {
           finished.status = 'finished';
           finished.updatedAt = at;
+          finished.finishedAt = at;
         }
         const previous = roundId(before?.round);
         if (previous && previous !== roundId(step.round)) {
@@ -108,6 +156,7 @@ export function localQuizRepository(storage: Storage | null = safeLocalStorage()
         };
         write(d);
       }),
+    history: (quizId, sectionId) => settle(() => historyOf(read(), quizId, sectionId)),
     openRounds: () =>
       settle(() => {
         const d = read();

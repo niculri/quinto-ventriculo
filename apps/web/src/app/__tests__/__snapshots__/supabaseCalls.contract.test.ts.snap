@@ -325,6 +325,33 @@ exports[`users database: the calls of each adapter > quiz 1`] = `
     "result": [],
     "step": "openRounds",
   },
+  {
+    "calls": [
+      {
+        "headers": {
+          "accept-profile": "public",
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+        },
+        "method": "GET",
+        "path": "/rest/v1/quiz_rounds?select=id,origin,question_count,answered,correct,status,started_at,finished_at&quiz_id=eq.q1&section_id=eq.write&answered=gt.0&order=started_at.desc,id.asc&limit=200",
+      },
+      {
+        "headers": {
+          "accept-profile": "public",
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+        },
+        "method": "GET",
+        "path": "/rest/v1/quiz_answers?select=round_id,question_id,position,correct,answered_at&quiz_id=eq.q1&section_id=eq.write&order=answered_at.desc,round_id.asc,position.asc&limit=1000",
+      },
+    ],
+    "result": {
+      "answers": [],
+      "rounds": [],
+    },
+    "step": "history",
+  },
 ]
 `;
 
@@ -708,6 +735,7 @@ exports[`users database: the calls of each adapter > study 1`] = `
       "newCardsIgnoreReviewLimit": false,
       "removedCourses": [],
       "semester": null,
+      "showAnswerTimer": false,
       "timeZone": "America/Santiago",
       "welcomeSeen": true,
     },
@@ -737,6 +765,7 @@ exports[`users database: the calls of each adapter > study 1`] = `
             "learnAheadMinutes": 20,
             "newCardsIgnoreReviewLimit": false,
             "semester": 2,
+            "showAnswerTimer": false,
             "timeZone": "America/Santiago",
             "welcomeSeen": true,
           },

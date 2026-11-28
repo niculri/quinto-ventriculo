@@ -10,6 +10,7 @@ import {
   topicRows,
   unitRows,
   unitState,
+  withActivations,
 } from '../activation';
 import { EMPTY_PLAN } from '../simple';
 import type { StudyPlan } from '../simple';
@@ -153,5 +154,14 @@ describe('which decks give new cards', () => {
       { id: 'e', name: 'R::S::C::A::U::Extras' },
     ];
     expect([...decksGivingNew(decks, plan({ activations: rows(['u', true]) }))]).toEqual(['u']);
+  });
+});
+
+describe('withActivations', () => {
+  it('replaces the rows of the decks it saves and keeps the others', () => {
+    const before = plan({ activations: rows(['l', true], ['k', false]) });
+    const after = withActivations(before, rows(['k', true], ['v1', true]));
+    expect(after.activations).toEqual(rows(['l', true], ['k', true], ['v1', true]));
+    expect(before.activations).toEqual(rows(['l', true], ['k', false]));
   });
 });

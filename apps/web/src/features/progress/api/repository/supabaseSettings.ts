@@ -5,9 +5,9 @@ import { STUDY_RPC, UserPreset } from '@qv/schema/user';
 import { applyPreferencesPatch } from '@qv/study';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import { DATABASE_TIME_ZONE, defaultPreferences } from './model';
-import type { StudyPreferences } from './model';
+import type { PreferencesPatch, StudyPreferences } from './model';
 import type { StudyRepository } from './port';
-import { iso, listOf } from './supabaseContext';
+import { flagOf, iso, listOf } from './supabaseContext';
 import type { StudyContext } from './supabaseContext';
 
 const PresetConfig = UserPreset.shape.config;
@@ -35,22 +35,7 @@ export function preferencesAndPresets(ctx: StudyContext): PreferenceAndPresets {
   });
   return {
     preferences: () => readPreferences(ctx),
-    async savePreferences(patch) {
-      const { data, error } = await client.rpc('save_study_preferences', { p: patch });
-      if (!error) {
-        return fromDatabase(
-          'save_study_preferences',
-          STUDY_RPC.save_study_preferences.returns,
-          data,
-        );
-      }
-      if (!databaseError(error).hasCode('PGRST202')) ctx.fail('guardar tus preferencias', error);
-      // A users' database from before save_study_preferences(): the patch over what is stored, saved whole.
-      const stored = await readPreferences(ctx);
-      const next = applyPreferencesPatch(stored ?? defaultPreferences(DATABASE_TIME_ZONE), patch);
-      await saveWhole(ctx, next);
-      return next;
-    },
+    savePreferences: (patch) => savePreferences(ctx, patch),
     async presets() {
       const { data, error } = await client
         .from('user_presets')
@@ -163,6 +148,32 @@ export function deckSettings(ctx: StudyContext): DeckSettings {
   };
 }
 
+/**
+ * A users' database from before the timer's column refuses its key (a first save sends every field): the rest is saved
+ * again without it, and what comes back has no timer, which reads as off.
+ */
+async function savePreferences(
+  ctx: StudyContext,
+  patch: PreferencesPatch,
+): Promise<StudyPreferences> {
+  const { data, error } = await ctx.client.rpc('save_study_preferences', { p: patch });
+  if (!error) {
+    return fromDatabase('save_study_preferences', STUDY_RPC.save_study_preferences.returns, data);
+  }
+  const refused = databaseError(error);
+  if (refused.says('invalid_preferences') && patch.showAnswerTimer !== undefined) {
+    const { showAnswerTimer: _timer, ...rest } = patch;
+    return savePreferences(ctx, rest);
+  }
+  if (!refused.hasCode('PGRST202')) ctx.fail('guardar tus preferencias', error);
+  // A users' database from before save_study_preferences(): the patch over what is stored, saved whole (it has no
+  // column for the timer either).
+  const stored = await readPreferences(ctx);
+  const next = applyPreferencesPatch(stored ?? defaultPreferences(DATABASE_TIME_ZONE), patch);
+  await saveWhole(ctx, next);
+  return { ...next, showAnswerTimer: false };
+}
+
 async function readPreferences(ctx: StudyContext): Promise<StudyPreferences | null> {
   const { data, error } = await ctx.client.from('study_preferences').select('*').maybeSingle();
   if (error) ctx.fail('leer tus preferencias', error);
@@ -179,6 +190,7 @@ async function readPreferences(ctx: StudyContext): Promise<StudyPreferences | nu
     welcomeSeen: r.welcome_seen,
     // A users' database from before these columns does not send them.
     semester: r.semester ?? null,
+    showAnswerTimer: flagOf(r.show_answer_timer),
     addedCourses: listOf(r.added_courses),
     removedCourses: listOf(r.removed_courses),
     dismissed: listOf(r.dismissed),

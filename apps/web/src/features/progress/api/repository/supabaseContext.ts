@@ -34,6 +34,7 @@ export const int8 = (value: number | string) => Number(value);
 
 /** A list that comes as `null` (an aggregate with nothing to add) or not at all (a column the database does not have yet). */
 export const listOf = <T>(list: T[] | null | undefined): T[] => list ?? [];
+export const flagOf = (flag: boolean | null | undefined): boolean => flag ?? false;
 
 export function fromRow(r: CardStateRow): StoredCard {
   return {

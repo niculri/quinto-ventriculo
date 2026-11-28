@@ -9,6 +9,7 @@ import {
   includesExtras,
   isExtras,
 } from './simple';
+import type { DeckActivation } from '@qv/schema/user';
 import type { StudyPlan } from './simple';
 
 export const TOPIC_DEPTH = UNIT_DEPTH + 1;
@@ -85,6 +86,15 @@ export function activation(decks: readonly NamedDeck[], plan: StudyPlan): Activa
 
 export const anyOn = (decks: readonly NamedDeck[], plan: StudyPlan) =>
   activation(decks, plan).on.size > 0;
+
+/** The plan once these rows are saved: each replaces the deck's row it had. */
+export function withActivations(plan: StudyPlan, rows: readonly DeckActivation[]): StudyPlan {
+  const ids = new Set(rows.map((r) => r.deckId));
+  return {
+    ...plan,
+    activations: [...plan.activations.filter((x) => !ids.has(x.deckId)), ...rows],
+  };
+}
 
 export type SwitchKind = 'topic' | 'week' | 'lecture';
 

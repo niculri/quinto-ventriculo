@@ -21,6 +21,12 @@ describe('the URLs', () => {
     expect(paths.cardsPractice(ref, {})).toBe(
       '/semesters/2/courses/biologia-celular/anki/certamen-2/clase%2010/cards/practice',
     );
+    expect(paths.deckStudy(ref, { from: 'gymkana' })).toBe(
+      '/semesters/2/courses/biologia-celular/anki/certamen-2/clase%2010/study?from=gymkana',
+    );
+    expect(paths.deckStats(ref)).toBe(
+      '/semesters/2/courses/biologia-celular/anki/certamen-2/clase%2010/stats',
+    );
     expect(paths.search('  ')).toBe('/search');
     expect(paths.search(' ribo ')).toBe('/search?q=ribo');
   });

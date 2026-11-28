@@ -8,6 +8,7 @@ export {
   topicRows,
   unitRows,
   unitState,
+  withActivations,
   TOPIC_DEPTH,
 } from './activation';
 export type { Activation, SwitchKind } from './activation';

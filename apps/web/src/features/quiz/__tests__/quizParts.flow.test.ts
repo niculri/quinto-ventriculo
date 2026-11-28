@@ -28,6 +28,7 @@ function recording(save?: (s: QuizStep) => Promise<void>) {
   const repo: QuizRepository = {
     load: inner.load,
     openRounds: inner.openRounds,
+    history: inner.history,
     save: async (s) => {
       steps.push(structuredClone(s));
       await (save ? save(s) : inner.save(s));

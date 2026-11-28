@@ -1,7 +1,6 @@
 // The texts of DoneToday.
 
 export const doneTodayStrings = {
-  backToDeck: 'Volver al mazo',
   done: {
     extrasTitle: 'Las extras están apagadas',
     extrasText: (assessment: string | null) =>

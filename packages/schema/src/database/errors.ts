@@ -26,6 +26,7 @@ const REASON_TEXT = {
   card_changed: 'card_changed',
   undo_refused: 'undo_refused',
   quota_exceeded: 'quota_exceeded',
+  invalid_preferences: 'invalid_preferences',
   session_closed: 'session_closed',
   email_mismatch: 'email_mismatch',
   admin_account: 'admin_account',

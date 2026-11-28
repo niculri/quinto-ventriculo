@@ -18,8 +18,8 @@ begin
   if exists (
     select from jsonb_object_keys(p) k
      where k not in ('timeZone', 'dayStartsAt', 'learnAheadMinutes', 'newCardsIgnoreReviewLimit',
-                     'applyAllParentLimits', 'fullAnki', 'fourButtons', 'welcomeSeen', 'semester',
-                     'addedCourses', 'removedCourses', 'dismissed')) then
+                     'applyAllParentLimits', 'fullAnki', 'fourButtons', 'showAnswerTimer', 'welcomeSeen',
+                     'semester', 'addedCourses', 'removedCourses', 'dismissed')) then
     raise exception 'invalid_preferences' using errcode = '22023';
   end if;
   -- A list given as a whole array would otherwise be ignored without a word: it is refused.
@@ -43,6 +43,8 @@ begin
       then (p ->> 'applyAllParentLimits')::boolean else s.apply_all_parent_limits end,
     full_anki = case when p ? 'fullAnki' then (p ->> 'fullAnki')::boolean else s.full_anki end,
     four_buttons = case when p ? 'fourButtons' then (p ->> 'fourButtons')::boolean else s.four_buttons end,
+    show_answer_timer =
+      case when p ? 'showAnswerTimer' then (p ->> 'showAnswerTimer')::boolean else s.show_answer_timer end,
     welcome_seen = case when p ? 'welcomeSeen' then (p ->> 'welcomeSeen')::boolean else s.welcome_seen end,
     semester = case when p ? 'semester' then (p ->> 'semester')::smallint else s.semester end,
     added_courses = public.patch_text_list(s.added_courses, p -> 'addedCourses', 100),
@@ -54,7 +56,8 @@ begin
   return jsonb_build_object(
     'timeZone', r.time_zone, 'dayStartsAt', r.day_starts_at, 'learnAheadMinutes', r.learn_ahead_minutes,
     'newCardsIgnoreReviewLimit', r.new_cards_ignore_review_limit, 'applyAllParentLimits', r.apply_all_parent_limits,
-    'fullAnki', r.full_anki, 'fourButtons', r.four_buttons, 'welcomeSeen', r.welcome_seen, 'semester', r.semester,
+    'fullAnki', r.full_anki, 'fourButtons', r.four_buttons, 'showAnswerTimer', r.show_answer_timer,
+    'welcomeSeen', r.welcome_seen, 'semester', r.semester,
     'addedCourses', to_jsonb(r.added_courses), 'removedCourses', to_jsonb(r.removed_courses),
     'dismissed', to_jsonb(r.dismissed));
 end;

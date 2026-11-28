@@ -75,6 +75,7 @@ export const StudyPreferences = z.object({
   applyAllParentLimits: z.boolean(),
   fullAnki: z.boolean(),
   fourButtons: z.boolean(),
+  showAnswerTimer: z.boolean(),
   welcomeSeen: z.boolean(),
   semester: z.number().nullable(),
   addedCourses: z.array(z.string()),

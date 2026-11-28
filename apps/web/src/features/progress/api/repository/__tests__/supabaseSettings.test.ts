@@ -32,6 +32,7 @@ const PREFS = {
   applyAllParentLimits: false,
   fullAnki: false,
   fourButtons: false,
+  showAnswerTimer: false,
   welcomeSeen: true,
   semester: 2,
   addedCourses: [],
@@ -106,6 +107,7 @@ describe('the preferences', () => {
       four_buttons: true,
       dismissed: ['tip-a', 'tip-b'],
     });
+    expect(upsert.body).not.toHaveProperty('show_answer_timer');
     expect(await old([]).study.savePreferences({ fullAnki: true })).toMatchObject({
       timeZone: 'America/Santiago',
       fullAnki: true,
@@ -121,6 +123,38 @@ describe('the preferences', () => {
     await expect(study.savePreferences({ fullAnki: true })).rejects.toThrow(
       'No se pudo guardar tus preferencias: permission denied',
     );
+  });
+
+  it('a users’ database from before the timer refuses its key: the rest is saved again without it', async () => {
+    const { showAnswerTimer: _timer, ...before } = PREFS;
+    const withTimer = (c: UsersDbCall) => JSON.stringify(c.body).includes('showAnswerTimer');
+    const { study, calls } = repo((c) =>
+      withTimer(c)
+        ? refusal('22023', 'invalid_preferences')
+        : { body: { ...before, ...(c.body as { p: object }).p } },
+    );
+    // A student's first save sends every field.
+    expect(await study.savePreferences(preferencesPatch(null, PREFS))).toEqual(before);
+    expect(await study.savePreferences({ showAnswerTimer: true, fourButtons: true })).toEqual({
+      ...before,
+      fourButtons: true,
+    });
+    expect(calls.map(withTimer)).toEqual([true, false, true, false]);
+    const other = repo(() => refusal('22023', 'invalid_preferences'));
+    await expect(other.study.savePreferences({ fourButtons: true })).rejects.toThrow(
+      'No se pudo guardar tus preferencias: invalid_preferences',
+    );
+    expect(other.calls).toHaveLength(1);
+  });
+
+  it('a users’ database from before save_study_preferences() has no column for the timer: it stays off', async () => {
+    const { study } = repo((c) => {
+      if (c.rpc) return refusal('PGRST202', 'Could not find the function');
+      return c.method === 'GET' ? { body: [] } : { body: null };
+    });
+    expect(await study.savePreferences({ showAnswerTimer: true })).toMatchObject({
+      showAnswerTimer: false,
+    });
   });
 
   it('none without a row; the columns a users’ database from before them does not send read as empty', async () => {
@@ -139,6 +173,7 @@ describe('the preferences', () => {
       applyAllParentLimits: true,
       fullAnki: true,
       semester: null,
+      showAnswerTimer: false,
       addedCourses: [],
       removedCourses: [],
       dismissed: [],

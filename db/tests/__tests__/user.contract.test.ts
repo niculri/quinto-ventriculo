@@ -5,6 +5,8 @@ import {
   AnswerTodayRow,
   CardLogRow,
   CardStateRow,
+  QuizAnswerRow,
+  QuizRoundRow,
   RatedInDeckRow,
   RatedRow,
   USERS_RPC,
@@ -195,14 +197,6 @@ describe('study', () => {
 });
 
 describe('table reads', () => {
-  // As PostgREST gives a `select`: each row as JSON (timestamps as text).
-  const rows = (claims: Claims, select: string) =>
-    asUser(db, claims, async (tx) => {
-      const r = await tx.query<{ r: unknown[] }>(
-        `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) as r from (${select}) t`,
-      );
-      return r.rows[0]!.r;
-    });
   const LOG = 'from public.review_log where rating is not null';
 
   it('fit the row schemas', async () => {
@@ -227,6 +221,15 @@ describe('table reads', () => {
     }
   });
 });
+
+/** As PostgREST gives a `select`: each row as JSON (timestamps as text). */
+const rows = (claims: Claims, select: string) =>
+  asUser(db, claims, async (tx) => {
+    const r = await tx.query<{ r: unknown[] }>(
+      `select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) as r from (${select}) t`,
+    );
+    return r.rows[0]!.r;
+  });
 
 describe('practice tests', () => {
   it('saves a round, an answer and the end', async () => {
@@ -255,6 +258,20 @@ describe('practice tests', () => {
     });
     const heat = await rpc(ana, 'study_heatmap', { p_quiz_ids: ['test-a'] });
     expect(heat.tests?.[0]?.slice(1)).toEqual(['test-a', 1]);
+    // What a section's history reads of quiz_rounds and quiz_answers, as PostgREST gives it.
+    const rounds = await rows(
+      ana,
+      `select id, origin, question_count, answered, correct, status, started_at, finished_at
+         from public.quiz_rounds`,
+    );
+    expect(QuizRoundRow.array().parse(rounds)).toMatchObject([
+      { answered: 1, correct: 1, status: 'finished' },
+    ]);
+    const answers = await rows(
+      ana,
+      'select round_id, question_id, position, correct, answered_at from public.quiz_answers',
+    );
+    expect(QuizAnswerRow.array().parse(answers)).toMatchObject([{ question_id: 'q1' }]);
   });
 });
 

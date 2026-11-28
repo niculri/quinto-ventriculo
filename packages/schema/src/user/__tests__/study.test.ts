@@ -76,6 +76,7 @@ describe('the preferences', () => {
     applyAllParentLimits: false,
     fullAnki: false,
     fourButtons: false,
+    showAnswerTimer: false,
     welcomeSeen: false,
     semester: null,
     addedCourses: [],
@@ -88,6 +89,8 @@ describe('the preferences', () => {
     expect(ok(StudyPreferences, { ...prefs, semester: 2 })).toBe(true);
     const { welcomeSeen: _w, ...without } = prefs;
     expect(ok(StudyPreferences, without)).toBe(false);
+    const { showAnswerTimer: _t, ...withoutTimer } = prefs;
+    expect(ok(StudyPreferences, withoutTimer)).toBe(false);
   });
 
   it('a preset the student made may replace one of the author’s, or be its own', () => {

@@ -5,16 +5,16 @@ import { PartyPopper } from 'lucide-react';
 import { button } from '../../../shared/ui/styles';
 import type { CongratsInfo } from '@qv/study';
 import { congratsStrings } from './strings/Congrats.strings';
-import { doneTodayStrings } from './strings/DoneToday.strings';
+import type { StudyExit } from '../model/exit';
 
 /** Anki's congrats.rs: «¡Felicitaciones!…» and when the next cards come. */
 export function Congrats({
   info,
-  deckPath,
+  exit,
   summary,
 }: {
   info: CongratsInfo;
-  deckPath: string;
+  exit: StudyExit;
   summary: ReactNode;
 }) {
   return (
@@ -29,8 +29,8 @@ export function Congrats({
         {info.buried ? <p>{congratsStrings.congrats.buried}</p> : null}
         <p>{congratsStrings.congrats.dueTomorrow(info.dueTomorrow)}</p>
       </div>
-      <Link to={deckPath} className={`${button.base} ${button.primary} mt-8`}>
-        {doneTodayStrings.backToDeck}
+      <Link to={exit.to} className={`${button.base} ${button.primary} mt-8`}>
+        {exit.button}
       </Link>
     </div>
   );

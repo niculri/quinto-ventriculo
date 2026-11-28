@@ -161,6 +161,7 @@ describe('users database: the calls of each adapter', () => {
               apply_all_parent_limits: false,
               full_anki: false,
               four_buttons: false,
+              show_answer_timer: false,
               welcome_seen: true,
               semester: null,
               added_courses: [],
@@ -183,6 +184,7 @@ describe('users database: the calls of each adapter', () => {
       applyAllParentLimits: false,
       fullAnki: false,
       fourButtons: false,
+      showAnswerTimer: false,
       welcomeSeen: true,
       semester: 2,
       addedCourses: ['c1'],
@@ -289,6 +291,7 @@ describe('users database: the calls of each adapter', () => {
         ['load', () => repo.load('q1')],
         ['save', () => repo.save(step)],
         ['openRounds', () => repo.openRounds()],
+        ['history', () => repo.history('q1', 'write')],
       ],
       calls,
     );

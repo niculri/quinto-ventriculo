@@ -1,6 +1,7 @@
 // The writing mode's cover: which regions, sources and priorities, how many stations, the time and when to correct,
-// and «Comenzar».
-import { Play } from 'lucide-react';
+// «Comenzar» and, beside it, the mode's statistics.
+import { Link } from 'react-router';
+import { ChartColumn, Play } from 'lucide-react';
 import { COUNT_CHOICES, SECONDS_CHOICES } from '@qv/gymkana';
 import type { CaPreferences, Correction } from '@qv/gymkana';
 import { Select } from '../../../shared/ui/Select';
@@ -24,12 +25,15 @@ export function CaStart({
   data,
   preferences: p,
   replacing,
+  stats,
   onChoose,
   onStart,
 }: {
   data: GymkanaStations;
   preferences: CaPreferences;
   replacing: boolean;
+  /** The writing mode's statistics. */
+  stats: string;
   onChoose: (p: CaPreferences) => void;
   onStart: () => void;
 }) {
@@ -51,12 +55,17 @@ export function CaStart({
           <Play className="size-4" aria-hidden="true" />
           {` ${replacing ? s.startOther : s.start}`}
         </button>
-        <span className="font-medium max-sm:basis-full">
+        <span className="font-medium max-sm:order-2 max-sm:basis-full">
           {chosen ? s.chosen(chosen) : s.chooseOne}
           {replacing ? (
             <span className="block text-sm font-normal text-muted">{s.replaces}</span>
           ) : null}
         </span>
+        {/* On a phone beside «Comenzar», above how many were chosen; from `sm` at the end of the row. */}
+        <Link to={stats} className={`${button.base} ${button.secondary} max-sm:order-1 sm:ml-auto`}>
+          <ChartColumn className="size-4" aria-hidden="true" />
+          {` ${s.stats}`}
+        </Link>
       </div>
 
       <CaOptions preferences={p} onChoose={onChoose} />

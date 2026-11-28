@@ -1,5 +1,5 @@
-// An assessment's «Gymkana» page: its stations and its two modes as tabs, «Modo Anki» (its cards) and «Modo CA»
-// (writing the name, with its choices); the tab chosen is in the address (`?modo=ca`).
+// An assessment's «Gymkana» page: its stations, what their priority means and its two modes as tabs (`?modo=`), «Modo
+// Anki» (its cards) and «Modo CA» (writing the name, with its choices and its statistics).
 import { useNavigate, useSearchParams } from 'react-router';
 import { paths } from '../../../shared/lib/paths';
 import { Canonical } from '../../../shared/ui/Canonical';
@@ -14,7 +14,15 @@ import { useCaRound } from '../hooks/useCaRound';
 import { CaResume } from '../components/CaResume';
 import { CaStart } from '../components/CaStart';
 import { AnkiBlock } from '../components/AnkiBlock';
-import { MODE_PARAM, ModeTabs, modePanelId, modeTabId } from '../components/ModeTabs';
+import {
+  MODE_PARAM,
+  ModeTabs,
+  modeOf,
+  modePanelId,
+  modeQuery,
+  modeTabId,
+} from '../components/ModeTabs';
+import { PriorityHelp } from '../components/PriorityHelp';
 import type { GymkanaMode } from '../components/ModeTabs';
 import { countBy } from '../model/stations';
 import type { GymkanaStations } from '../model/stations';
@@ -45,6 +53,7 @@ export function GymkanaPage() {
         saved={g.saved}
         node={node}
         write={paths.gymkanaWrite(course, assessment.id)}
+        stats={paths.gymkanaStats(course, assessment.id)}
       />
     );
   return (
@@ -59,12 +68,15 @@ function Summary({ data }: { data: GymkanaStations }) {
     (a, b) => Number(a[0]) - Number(b[0]),
   );
   return (
-    <p className="mt-6 text-sm text-muted">
-      {s.stations(data.stations.length)}
-      {priorities.length > 1
-        ? ` · ${s.ofPriority(priorities[0]![1], Number(priorities[0]![0]))}`
-        : ''}
-    </p>
+    <div className="mt-6">
+      <p className="text-sm text-muted">
+        {s.stations(data.stations.length)}
+        {priorities.length > 1
+          ? ` · ${s.ofPriority(priorities[0]![1], Number(priorities[0]![0]))}`
+          : ''}
+      </p>
+      {priorities.length > 1 ? <PriorityHelp /> : null}
+    </div>
   );
 }
 
@@ -74,26 +86,25 @@ function Cover({
   saved,
   node,
   write,
+  stats,
 }: {
   quizId: string;
   data: GymkanaStations;
   saved: SavedSection | null;
   node: CourseDeckNode;
   write: string;
+  /** The writing mode's statistics. */
+  stats: string;
 }) {
   const ca = useCaRound({ quizId, data, saved });
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  const mode: GymkanaMode = search.get(MODE_PARAM) === 'ca' ? 'ca' : 'anki';
+  const mode: GymkanaMode = modeOf(search.get(MODE_PARAM));
+  const choose = (m: GymkanaMode) => setSearch(modeQuery(m), { replace: true });
   return (
     <>
       <Summary data={data} />
-      <ModeTabs
-        active={mode}
-        onMode={(m) => {
-          setSearch(m === 'ca' ? { [MODE_PARAM]: 'ca' } : {}, { replace: true });
-        }}
-      />
+      <ModeTabs active={mode} onMode={choose} />
       <section
         id={modePanelId(mode)}
         role="tabpanel"
@@ -110,6 +121,7 @@ function Cover({
               data={data}
               preferences={ca.preferences}
               replacing={!!ca.round && !ca.round.finished}
+              stats={stats}
               onChoose={ca.choose}
               onStart={() => {
                 ca.start();

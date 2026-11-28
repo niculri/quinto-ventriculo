@@ -25,7 +25,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function student(over: { welcomeSeen?: boolean; fourButtons?: boolean } = {}): StudyRepository {
+function student(
+  over: { welcomeSeen?: boolean; fourButtons?: boolean; showAnswerTimer?: boolean } = {},
+): StudyRepository {
   return localStudyRepository(null, { welcomeSeen: true, ...over });
 }
 
@@ -225,6 +227,19 @@ describe('the study screen in simple mode', () => {
     await waitFor(async () =>
       expect((await study.ratedSince(new Date(0))).map((a) => a.rating)).toEqual([3, 1]),
     );
+  });
+
+  it('without «Mostrar el temporizador», there is no time on the card', async () => {
+    await studying(await withWeekOn());
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
+
+  it('with «Mostrar el temporizador», the time stays on the card with the answer', async () => {
+    await studying(await withWeekOn(student({ showAnswerTimer: true })));
+    expect(screen.getByRole('timer', { name: 'Tiempo en esta tarjeta' })).toHaveTextContent('0:00');
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    expect(screen.getByRole('timer', { name: 'Tiempo en esta tarjeta' })).toBeInTheDocument();
   });
 
   it('«Mostrar los 4 botones» brings them back without the full mode', async () => {

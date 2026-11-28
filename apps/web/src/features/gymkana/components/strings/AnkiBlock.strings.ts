@@ -1,9 +1,13 @@
 // The texts of AnkiBlock.
 
 export const ankiBlockStrings = {
-  text: 'Las estaciones como tarjetas de tu Anki: la foto y, al dar vuelta, su nombre. Se activa como una semana más del certamen.',
-  on: 'Activada en tu Anki',
+  text: 'Las estaciones como tarjetas de tu Anki: la foto y, al dar vuelta, su nombre. Cuenta como una semana más del certamen.',
+  todayLabel: 'Hoy en la gymkana',
+  today: 'Hoy:',
+  nothing: 'nada pendiente',
+  todayFailed: 'no se pudo cargar',
+  off: 'Sin activar: al estudiar se activa.',
   study: 'Estudiar',
   seeStations: 'Ver las estaciones',
-  failed: 'No se pudo guardar. Inténtalo de nuevo.',
+  stats: 'Estadísticas',
 } as const;

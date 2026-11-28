@@ -2,11 +2,12 @@
 // the course's under it, and «Ver las que fallaste».
 
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { paths } from '../../../shared/lib/paths';
 import { useStudyRepository } from '../../progress/api/context';
 import { Skeleton } from '../../../shared/ui/Loading';
+import { fromOf } from '../../catalog/model/gymkana';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { scopeNodeOf, unitOf } from '../../catalog/model/scope';
 import { correctPercent, isoOfDay } from '@qv/study';
@@ -31,6 +32,7 @@ export function DaySummary({
   const study = useStudyRepository();
   const client = useQueryClient();
   const [visit] = useState(nextVisit);
+  const [search] = useSearchParams();
   const query = useQuery(daySummaryQuery({ study, client, node, prefs, saved, visit }));
 
   const data = query.data;
@@ -53,7 +55,12 @@ export function DaySummary({
   const unit = scope === node ? null : unitOf(scope, node);
   const failedLink =
     data && summary && summary.failedCards > 0
-      ? paths.cards(scope.ref, { unit, day: isoOfDay(data.today), state: 'failed' })
+      ? paths.cards(scope.ref, {
+          unit,
+          day: isoOfDay(data.today),
+          state: 'failed',
+          ...fromOf(search),
+        })
       : null;
 
   return (

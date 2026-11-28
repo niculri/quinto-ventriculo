@@ -11,6 +11,7 @@ describe('saving the steps', () => {
     const saver = new StepSaver({
       load: async () => ({}),
       openRounds: async () => [],
+      history: async () => ({ rounds: [], answers: [] }),
       save: async (s) => {
         if (!saved.length) await gate;
         saved.push(s);
@@ -61,6 +62,7 @@ describe('saving the steps', () => {
       {
         load: async () => ({}),
         openRounds: async () => [],
+        history: async () => ({ rounds: [], answers: [] }),
         save: async (s) => {
           if (fail-- > 0) throw new Error('sin conexión');
           saved.push(s.round);
@@ -85,6 +87,7 @@ describe('saving the steps', () => {
     const saver = new StepSaver({
       load: async () => ({}),
       openRounds: async () => [],
+      history: async () => ({ rounds: [], answers: [] }),
       save: async (s) => {
         if (!saved.length) await gate;
         saved.push(s);
@@ -132,6 +135,7 @@ describe('saving the steps', () => {
     const saver = new StepSaver({
       load: async () => ({}),
       openRounds: async () => [],
+      history: async () => ({ rounds: [], answers: [] }),
       save: async (s) => {
         if (!saved.length) await gate;
         saved.push(s.round);
@@ -164,6 +168,7 @@ describe('saving the steps', () => {
       {
         load: async () => ({}),
         openRounds: async () => [],
+        history: async () => ({ rounds: [], answers: [] }),
         save: async () => {
           const thrown: unknown = 'sin red';
           throw thrown;

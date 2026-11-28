@@ -67,6 +67,13 @@ export function GeneralOptions({ f, savedFullAnki }: { f: Form; savedFullAnki: b
           onChange={(v) => f.changePrefs({ ...prefs, fourButtons: v })}
           help={o.general.fourButtonsHelp}
         />
+        <SwitchRow
+          label={o.general.answerTimer}
+          value={prefs.showAnswerTimer}
+          fallback={false}
+          onChange={(v) => f.changePrefs({ ...prefs, showAnswerTimer: v })}
+          help={o.general.answerTimerHelp}
+        />
         <NumberRow
           label={o.general.dayStartsAt}
           value={prefs.dayStartsAt}

@@ -4,8 +4,10 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../../shared/lib/api';
+import { fakeApi } from '../../../test/fakes/api';
 import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import {
+  GYM_CATALOG,
   GYM_DECK,
   GYM_INDEX,
   GYM_CA,
@@ -14,6 +16,7 @@ import {
   gymkanaApi,
 } from '../../../test/fixtures/gymkana';
 import { renderApp } from '../../../test/render';
+import { localAdminRepository } from '../../admin/api/repository';
 import { localStudyRepository } from '../../progress/api/repository';
 import { localQuizRepository } from '../../quiz/api/repository';
 import type { QuizRepository, QuizStep } from '../../quiz/api/repository';
@@ -135,6 +138,32 @@ describe('the gymkana’s page', () => {
     await waitFor(() => expect(today).toHaveTextContent(/Hoy: 2 nuevas/));
     await user.click(screen.getByRole('button', { name: 'Estudiar' }));
     expect(await screen.findByText(/^2 para hoy/)).toBeInTheDocument();
+  });
+
+  it('in the admin mode, a gymkana only the draft has says when today will count', async () => {
+    window.localStorage.setItem('qv-admin-mode', 'admin');
+    const draft = gymkanaApi();
+    const students = fakeApi();
+    const adminApi = gymkanaApi({
+      catalog: async (signal, options) =>
+        options?.published ? students.catalog(signal) : { ...GYM_CATALOG, adminOnly: {} },
+      deck: async (id, signal, options) => {
+        if (options?.published && id === GYM_DECK) {
+          throw new ApiRequestError(404, 'not_found', 'No está publicado.');
+        }
+        return draft.deck(id, signal);
+      },
+    });
+    renderApp(GYM_PAGE, {
+      admin: localAdminRepository({ admin: true }),
+      adminApi,
+      study: fullAnkiStudy(),
+    });
+    const today = await screen.findByRole('group', { name: 'Hoy en la gymkana' });
+    await waitFor(() =>
+      expect(today).toHaveTextContent('Hoy: aparece cuando publiques la gymkana'),
+    );
+    window.localStorage.removeItem('qv-admin-mode');
   });
 
   it('when today cannot be read (its deck or its cards), says so instead of waiting', async () => {

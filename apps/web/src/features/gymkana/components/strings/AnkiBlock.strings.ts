@@ -6,6 +6,7 @@ export const ankiBlockStrings = {
   today: 'Hoy:',
   nothing: 'nada pendiente',
   todayFailed: 'no se pudo cargar',
+  unpublished: 'aparece cuando publiques la gymkana',
   off: 'Sin activar: al estudiar se activa.',
   study: 'Estudiar',
   seeStations: 'Ver las estaciones',

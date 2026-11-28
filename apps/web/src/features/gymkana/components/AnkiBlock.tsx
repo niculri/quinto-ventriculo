@@ -2,6 +2,7 @@
 // «Estudiar», which turns it on first when it is off and leaves the notice to undo that; its cards and statistics.
 import { Link } from 'react-router';
 import { ChartColumn, Play } from 'lucide-react';
+import type { Counts } from '@qv/srs';
 import { activation } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
 import { preloadOnIntent } from '../../../shared/lib/preload';
@@ -33,28 +34,18 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
   const own = today.counts?.get(node.id);
   const { notice, failed, starting, turnOnAndStudy, save } = useDeckSwitches(node.id);
   const t = simpleDeckTreeStrings.tree;
-  let load;
-  if (own && plan.data) {
-    load = (
-      <DayLoad
-        counts={own}
-        medianAnswerMs={plan.data.medianAnswerMs}
-        detail
-        split
-        side="right"
-        empty={s.nothing}
-      />
-    );
-  } else if (deck.isError || today.error) {
-    load = <span className="font-normal text-muted">{s.todayFailed}</span>;
-  } else load = <Skeleton className="h-4 w-36" />;
   return (
     <div className={`${card} p-4 sm:p-6`}>
       <p className="text-sm text-muted">{s.text}</p>
       <div role="group" aria-label={s.todayLabel} className="mt-4 text-sm">
         <div className="flex h-6 items-center gap-1 font-medium">
           {`${s.today} `}
-          {load}
+          <TodayLoad
+            counts={own}
+            medianAnswerMs={plan.data?.medianAnswerMs}
+            failed={deck.isError || !!today.error}
+            counted={!!today.data}
+          />
         </div>
         <p aria-hidden={!off} className={`text-xs text-muted ${off ? '' : 'invisible'}`}>
           {s.off}
@@ -98,6 +89,37 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
       ) : null}
     </div>
   );
+}
+
+/** Today's cards and minutes; grey while counting, and a note when it cannot count. */
+function TodayLoad({
+  counts,
+  medianAnswerMs,
+  failed,
+  counted,
+}: {
+  counts: Counts | undefined;
+  /** Undefined until the plan is read. */
+  medianAnswerMs: number | null | undefined;
+  failed: boolean;
+  counted: boolean;
+}) {
+  if (counts && medianAnswerMs !== undefined) {
+    return (
+      <DayLoad
+        counts={counts}
+        medianAnswerMs={medianAnswerMs}
+        detail
+        split
+        side="right"
+        empty={s.nothing}
+      />
+    );
+  }
+  if (failed) return <span className="font-normal text-muted">{s.todayFailed}</span>;
+  // Counted with what the students have: a gymkana only the draft has gets no count until it is published.
+  if (counted) return <span className="font-normal text-muted">{s.unpublished}</span>;
+  return <Skeleton className="h-4 w-36" />;
 }
 
 /** A link once it is on; a button that turns it on first while it is off, and waits for the plan to know which. */

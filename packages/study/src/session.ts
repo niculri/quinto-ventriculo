@@ -40,6 +40,8 @@ export interface Shown {
   states: SchedulingStates;
   labels: [string, string, string, string];
   shownAt: number;
+  /** The preset's maximum answer seconds: the time on the card counts up to it, and no further. */
+  capSecs: number;
 }
 
 export interface CongratsInfo {

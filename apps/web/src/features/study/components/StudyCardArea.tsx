@@ -37,7 +37,9 @@ export function StudyCardArea({
         />
         {/* Over the card's bottom corner, so neither the card nor the buttons move for it: at the top, a card's first
             line, as wide as a phone, would run under it. */}
-        {timer ? <AnswerTimer shownAt={shown.shownAt} revealed={revealed} /> : null}
+        {timer ? (
+          <AnswerTimer shownAt={shown.shownAt} capSecs={shown.capSecs} revealed={revealed} />
+        ) : null}
       </div>
       <div className="py-3" aria-label={reviewScreenStrings.answer} role="group">
         <StudyAnswers

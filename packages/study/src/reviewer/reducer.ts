@@ -164,7 +164,8 @@ function showNext(state: StudyState, now: number, carried?: AnswerToday): StudyS
   if (!entry) return { ...s, queue, now, revealed: false, started: true, shown: null };
   const row = s.data.rows.get(cardKey(entry));
   const record = toRecord(row, s.data.prefs) ?? asNew(row);
-  const states = schedulingStates(entry, record, s.configs.get(entry.deckId)!, timing);
+  const config = s.configs.get(entry.deckId)!;
+  const states = schedulingStates(entry, record, config, timing);
   const labels = describeNextStates(states, timing.nextDayAt - timing.now, queue.learnAheadSecs);
   return emit(
     {
@@ -173,7 +174,7 @@ function showNext(state: StudyState, now: number, carried?: AnswerToday): StudyS
       now,
       revealed: false,
       started: true,
-      shown: { entry, states, labels, shownAt: now },
+      shown: { entry, states, labels, shownAt: now, capSecs: config.capAnswerTimeToSecs },
     },
     { kind: 'prefetch', entries: upcomingOf(queue, 4).slice(1) },
   );

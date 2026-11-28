@@ -111,6 +111,13 @@ describe('study', () => {
     expectReason(e, 'undo_refused', 'P0001');
   });
 
+  it('invalid_preferences (22023): a key save_study_preferences() does not know', async () => {
+    const e = await refusal(ana, 'select public.save_study_preferences($1::jsonb)', [
+      json({ notAPreference: true }),
+    ]);
+    expectReason(e, 'invalid_preferences', '22023');
+  });
+
   it('quota_exceeded of the day (P0001, details «changes») and of the cards', async () => {
     await db.query(
       `update public.user_quotas set day = (now() at time zone 'UTC')::date, changes_today = 50000

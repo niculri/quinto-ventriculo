@@ -1,10 +1,11 @@
 // The ten cards of the scope the student forgets most often, each with its code, its front and how many times it was
 // forgotten, and a link to it in the cards explorer; at the end, every hard card there.
 
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { paths } from '../../../shared/lib/paths';
 import { Skeleton } from '../../../shared/ui/Loading';
+import { fromOf } from '../../catalog/model/gymkana';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { cardParam } from '../../cards/model/urlState';
 import type { HardCardRow } from '../model/hardCards';
@@ -21,6 +22,8 @@ export function HardCards({
   loading: boolean;
   deckLabel: (deckId: string) => string;
 }) {
+  const [search] = useSearchParams();
+  const from = fromOf(search);
   if (loading) {
     return (
       <div className="space-y-2" aria-hidden="true">
@@ -38,7 +41,7 @@ export function HardCards({
           return (
             <li key={`${r.noteGuid}:${String(r.ord)}`}>
               <Link
-                to={paths.cards(node.ref, { card: cardParam(r) })}
+                to={paths.cards(node.ref, { card: cardParam(r), ...from })}
                 aria-label={s.open(what)}
                 className="-mx-2 flex h-14 items-center gap-3 rounded-lg px-2 hover:bg-surface-2"
               >
@@ -60,7 +63,7 @@ export function HardCards({
       </ol>
       <p className="mt-3">
         <Link
-          to={paths.cards(node.ref, { state: 'hard' })}
+          to={paths.cards(node.ref, { state: 'hard', ...from })}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
         >
           {s.all} <ArrowRight className="size-4" aria-hidden="true" />

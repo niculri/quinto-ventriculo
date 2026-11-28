@@ -19,6 +19,10 @@ export function gymkanaDeck(tree: AnkiTree, assessmentId: string): CourseDeckNod
 /** The query the gymkana's page adds to the deck's screens it opens (studying, its cards, its statistics). */
 export const FROM_GYMKANA = { from: 'gymkana' } as const;
 
+/** What a screen opened from the gymkana's page passes on when it links to the deck's cards: the same query. */
+export const fromOf = (search: URLSearchParams): Partial<typeof FROM_GYMKANA> =>
+  search.get('from') === FROM_GYMKANA.from ? FROM_GYMKANA : {};
+
 export interface GymkanaOrigin {
   /** The gymkana's page, on its first tab. */
   to: string;

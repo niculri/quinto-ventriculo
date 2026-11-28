@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GYM_CATALOG, GYM_DECK } from '../../../../test/fixtures/gymkana';
 import { CATALOG } from '../../../../test/fixtures/catalog';
-import { gymkanaDeck, gymkanaOrigin } from '../gymkana';
+import { fromOf, gymkanaDeck, gymkanaOrigin } from '../gymkana';
 import { buildAnkiTree } from '../tree';
 
 describe('gymkanaDeck', () => {
@@ -54,5 +54,13 @@ describe('gymkanaOrigin', () => {
     const other = buildAnkiTree(CATALOG);
     const assessment = other.nodes.find((n) => n.depth === 3)!;
     expect(gymkanaOrigin(assessment, from)).toBeNull();
+  });
+});
+
+describe('fromOf', () => {
+  it('passes the gymkana’s query on, and nothing else', () => {
+    expect(fromOf(new URLSearchParams('from=gymkana&unit=s1'))).toEqual({ from: 'gymkana' });
+    expect(fromOf(new URLSearchParams('from=x'))).toEqual({});
+    expect(fromOf(new URLSearchParams())).toEqual({});
   });
 });

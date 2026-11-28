@@ -1,5 +1,5 @@
 // What the «Resultados» tab counts: the totals of the rounds, by priority and by region with today's stations, the
-// stations missed most, the student's own corrections of the last round and when only part was read.
+// stations missed most, the student's own corrections of the last round and what was read only in part.
 import { describe, expect, it } from 'vitest';
 import { answer, startRound, toggle } from '@qv/gymkana';
 import type { PastAnswer, PastRound } from '@qv/schema/user';
@@ -125,19 +125,73 @@ describe('gymkanaResults', () => {
     expect(r.byRegion).toEqual([]);
   });
 
-  it('says how far back it read when there was more', () => {
-    const history = { rounds: [round('a')], answers: [given('a', 0, 'T-PR-G2-1', true)] };
-    expect(gymkanaResults(history, data, null, { rounds: 5, answers: 1 }).partial).toEqual({
-      rounds: 5,
-      answers: 1,
+  it('says what it read only in part, and counts no answer of a round it did not read', () => {
+    const history = {
+      rounds: [round('a', { answered: 1, correct: 1 })],
+      // Round «z» is older than the rounds read: its answer is in no total, so it counts nowhere.
+      answers: [given('a', 0, 'T-PR-G2-1', true), given('z', 0, 'T-PR-G2-3', false)],
+    };
+    const both = gymkanaResults(history, data, null, { rounds: 1, answers: 2 });
+    expect(both.partial).toEqual({ rounds: 1, answers: 2 });
+    expect(both.byPriority).toEqual([
+      { priority: 1, answered: 1, right: 1 },
+      { priority: 3, answered: 0, right: 0 },
+    ]);
+    expect(both.hardest).toEqual([]);
+    expect(gymkanaResults(history, data, null, { rounds: 5, answers: 2 }).partial).toEqual({
+      rounds: null,
+      answers: 2,
     });
-    expect(gymkanaResults(history, data, null, { rounds: 1, answers: 5 }).partial).not.toBeNull();
+    expect(gymkanaResults(history, data, null, { rounds: 1, answers: 5 }).partial).toEqual({
+      rounds: 1,
+      answers: null,
+    });
+    expect(gymkanaResults(history, data, null, LIMITS).partial).toBeNull();
+  });
+
+  it('matches the last round’s verdicts by station, also when it lost one the gymkana no longer has', () => {
+    // Saved with three stations; restored without the first, the other two moved up a place.
+    const current = startRound({
+      id: 'c',
+      now: new Date(),
+      stations: ['gym-2:0', 'gym-3:0'],
+      count: 0,
+      seconds: 0,
+      correction: 'end',
+      origin: 'cover',
+      random: () => 0.999,
+    });
+    const at = { text: 'x', score: 0, timedOut: false, now: new Date() };
+    let restored = answer(current, { ...at, correct: false });
+    restored = answer(restored, { ...at, correct: false });
+    restored = toggle(restored, 1);
+    const r = gymkanaResults(
+      {
+        rounds: [round('c', { status: 'active', answered: 3, correct: 1 })],
+        answers: [
+          given('c', 0, 'T-PR-G2-9', true),
+          given('c', 1, 'T-PR-G2-2', false),
+          given('c', 2, 'T-PR-G2-3', false),
+        ],
+      },
+      data,
+      restored,
+      LIMITS,
+    );
+    expect(r.hardest.map((h) => h.station.name)).toEqual(['Arteria carótida interna']);
+    expect(r.byPriority).toEqual([
+      { priority: 1, answered: 1, right: 0 },
+      { priority: 3, answered: 1, right: 1 },
+    ]);
   });
 });
 
 describe('percent', () => {
-  it('rounds the share of right answers; 0 without answers', () => {
+  it('rounds the share of right answers as the site does: 100 only with all, 0 only with none', () => {
     expect(percent({ answered: 3, right: 2 })).toBe(67);
+    expect(percent({ answered: 200, right: 199 })).toBe(99);
+    expect(percent({ answered: 200, right: 1 })).toBe(1);
+    expect(percent({ answered: 2, right: 2 })).toBe(100);
     expect(percent({ answered: 0, right: 0 })).toBe(0);
   });
 });

@@ -8,8 +8,9 @@ export const resultsPartsStrings = {
   answered: 'Estaciones respondidas',
   right: 'Buenas',
   percent: (n: number) => `${n} %`,
-  partial: ({ rounds, answers }: { rounds: number; answers: number }) =>
-    `Se cuentan tus últimas ${pluralGrouped(rounds, 'ronda', 'rondas')} y ${pluralGrouped(answers, 'respuesta', 'respuestas')}.`,
+  partialRounds: (n: number) => `Se cuentan tus últimas ${pluralGrouped(n, 'ronda', 'rondas')}.`,
+  partialAnswers: (n: number) =>
+    `Por prioridad, por región y en las que más fallas se cuentan tus últimas ${pluralGrouped(n, 'respuesta', 'respuestas')}.`,
   byPriority: 'Por prioridad',
   byRegion: 'Por región',
   tally: (right: number, answered: number) =>

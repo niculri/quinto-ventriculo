@@ -5,7 +5,7 @@ import type { PastRound } from '@qv/schema/user';
 import { formatDateTime } from '../../../shared/lib/dates';
 import { button, card } from '../../../shared/ui/styles';
 import { percent } from '../model/results';
-import type { GymkanaResults, HardStation, Tally } from '../model/results';
+import type { Cut, GymkanaResults, HardStation, Tally } from '../model/results';
 import type { GymkanaStations } from '../model/stations';
 import { resultsPartsStrings as s } from './strings/ResultsParts.strings';
 
@@ -21,17 +21,26 @@ export function ResultsFigures({ results }: { results: GymkanaResults }) {
     <section aria-label={s.figures} className={`${card} p-4 sm:p-6`}>
       <dl className="grid grid-cols-3 gap-3">
         {items.map(([label, value]) => (
-          <div key={label} className="min-w-0">
+          // The figures on one line, also when a label takes two on a phone.
+          <div key={label} className="flex min-w-0 flex-col">
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="mt-0.5 font-serif text-2xl font-semibold tabular-nums">{value}</dd>
+            <dd className="mt-auto pt-0.5 font-serif text-2xl font-semibold tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
-      {results.partial ? (
-        <p className="mt-3 text-xs text-muted">{s.partial(results.partial)}</p>
-      ) : null}
+      {results.partial ? <PartialNote cut={results.partial} /> : null}
     </section>
   );
+}
+
+function PartialNote({ cut }: { cut: Cut }) {
+  const lines = [
+    cut.rounds === null ? null : s.partialRounds(cut.rounds),
+    cut.answers === null ? null : s.partialAnswers(cut.answers),
+  ];
+  return <p className="mt-3 text-xs text-muted">{lines.filter((l) => l !== null).join(' ')}</p>;
 }
 
 function TallyRow({ label, tally }: { label: string; tally: Tally }) {

@@ -9,5 +9,5 @@ export const priorityHelpStrings = {
     3: 'Lo que viene solo del libro y las fotos casi iguales a otras.',
   },
   order:
-    'En el Modo Anki, las estaciones nuevas salen en ese orden: primero las de prioridad 1, después las de 2 y al final las de 3. En el Modo CA eliges cuáles entran a la ronda.',
+    'La 1 es lo esencial: si tienes poco tiempo, parte por ella. En el Modo CA eliges qué prioridades entran a cada ronda.',
 } as const;

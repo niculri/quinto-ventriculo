@@ -96,7 +96,10 @@ describe('the results tab', () => {
     expect(within(figures).getByText('Rondas terminadas').nextSibling).toHaveTextContent('12');
     expect(within(figures).getByText('Estaciones respondidas').nextSibling).toHaveTextContent('14');
     expect(within(figures).getByText('Buenas').nextSibling).toHaveTextContent('86 %');
-    expect(figures).toHaveTextContent('Se cuentan tus últimas 200 rondas y 1.000 respuestas.');
+    expect(figures).toHaveTextContent(
+      'Por prioridad, por región y en las que más fallas se cuentan tus últimas 1.000 respuestas.',
+    );
+    expect(figures).not.toHaveTextContent('Se cuentan tus últimas');
 
     const priority = screen.getByRole('heading', { name: 'Por prioridad' }).closest('section')!;
     expect(priority).toHaveTextContent('Prioridad 11 de 2 · 50 %');
@@ -201,12 +204,12 @@ describe('the results tab', () => {
 });
 
 describe('what a priority means', () => {
-  it('is folded under the count, and says what each one is and the order of the new ones', async () => {
+  it('is folded under the count, and says what each one is and what to do with them', async () => {
     renderApp(GYM_PAGE, { api: gymkanaApi() });
     const summary = await screen.findByText('¿Qué es la prioridad?');
     const details = summary.closest('details')!;
     expect(details).not.toHaveAttribute('open');
     expect(details).toHaveTextContent('Prioridad 1Lo que pide la guía del TP');
-    expect(details).toHaveTextContent('primero las de prioridad 1, después las de 2');
+    expect(details).toHaveTextContent('si tienes poco tiempo, parte por ella');
   });
 });

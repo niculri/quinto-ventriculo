@@ -34,7 +34,7 @@ const SIGNED_IN = [
   `${TEST_URL}/pautas`,
   GYMKANA,
   `${GYMKANA}?modo=ca`,
-  `${GYMKANA}?modo=resultados`,
+  `${GYMKANA}/stats`,
   `${COURSE}/anki`,
   `${COURSE}/anki/certamen-1`,
   `${COURSE}/anki/certamen-1/cards`,

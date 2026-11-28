@@ -1,6 +1,7 @@
 // The cover's filters: only those the gymkana has, a region without stations counts zero, and each switch says
 // what it adds with the others as chosen beside all it has.
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultPreferences } from '@qv/gymkana';
 import { CaStart } from '../CaStart';
@@ -28,8 +29,10 @@ describe('CaStart', () => {
         preferences={defaultPreferences(data.places, data.stations)}
         replacing={false}
         onChoose={vi.fn()}
+        stats="/stats"
         onStart={vi.fn()}
       />,
+      { wrapper: MemoryRouter },
     );
     expect(screen.getByText('1 estación elegida')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).toBeNull();
@@ -52,8 +55,10 @@ describe('CaStart', () => {
         preferences={defaultPreferences(data.places, data.stations)}
         replacing
         onChoose={vi.fn()}
+        stats="/stats"
         onStart={vi.fn()}
       />,
+      { wrapper: MemoryRouter },
     );
     expect(screen.getAllByText('0 estaciones')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Empezar otra' })).toBeInTheDocument();
@@ -81,8 +86,10 @@ describe('CaStart', () => {
         preferences={{ ...preferences, filter: { ...preferences.filter, regions: ['cuello'] } }}
         replacing={false}
         onChoose={vi.fn()}
+        stats="/stats"
         onStart={vi.fn()}
       />,
+      { wrapper: MemoryRouter },
     );
     // Priority 1 and the neck: one of their two stations passes the other filter.
     expect(screen.getAllByText('1 de 2 estaciones')).toHaveLength(2);

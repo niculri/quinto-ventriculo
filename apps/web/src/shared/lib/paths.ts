@@ -63,6 +63,8 @@ export const paths = {
     `${paths.course(course)}/assessments/${seg(assessmentAnchor(assessmentId))}/gymkana`,
   gymkanaWrite: (course: CourseRef, assessmentId: string) =>
     `${paths.gymkana(course, assessmentId)}/write`,
+  gymkanaStats: (course: CourseRef, assessmentId: string) =>
+    `${paths.gymkana(course, assessmentId)}/stats`,
   note: (course: CourseRef, noteSlug: string, anchor?: string | null) =>
     `${paths.course(course)}/notes/${seg(noteSlug)}${anchor ? `#${anchor}` : ''}`,
   quiz: (

@@ -1,4 +1,5 @@
-// The frame of an assessment's «Apuntes» and «Tests» pages: breadcrumbs, title and the course with the assessment.
+// The frame of an assessment's «Apuntes», «Tests» and «Gymkana» pages: breadcrumbs, title and the course with the
+// assessment.
 import type { ReactNode } from 'react';
 import type { AssessmentWithNotes, CourseWithAssessments, SemesterWithCourses } from '@qv/schema';
 import { useTitle } from '../../../shared/hooks/useTitle';
@@ -12,12 +13,15 @@ export function SectionFrame({
   course,
   assessment,
   title,
+  parent,
   children,
 }: {
   semester: SemesterWithCourses;
   course: CourseWithAssessments;
   assessment: AssessmentWithNotes;
   title: string;
+  /** The page this one is part of, as a crumb before it. */
+  parent?: { label: string; to: string };
   children: ReactNode;
 }) {
   useTitle(s.tabTitle(title, course.name, assessment.name));
@@ -30,6 +34,7 @@ export function SectionFrame({
           { label: semester.name, to: paths.semester(semester.number) },
           { label: course.name, to: paths.course(course) },
           { label: assessment.name, to: paths.assessment(course, assessment.id) },
+          ...(parent ? [parent] : []),
           { label: title },
         ]}
       />

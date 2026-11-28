@@ -125,6 +125,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'semesters/:number/courses/:courseId/assessments/:assessment/gymkana/stats',
+            lazy: page(
+              () => import('../features/gymkana/pages/GymkanaStatsPage'),
+              (m) => m.GymkanaStatsPage,
+            ),
+          },
+          {
             path: 'semesters/:number/courses/:courseId/assessments/:assessment/gymkana/write',
             lazy: page(
               () => import('../features/gymkana/pages/GymkanaWritePage'),

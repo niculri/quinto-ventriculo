@@ -1,23 +1,17 @@
-// The gymkana's «Resultados» tab: before any round, with rounds (figures, priorities, regions, the stations missed
+// The gymkana's «Estadísticas» page: before any round, with rounds (figures, priorities, regions, the stations missed
 // most and a round of them, the rounds), when the history cannot be read; and what a priority means.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaRound } from '@qv/gymkana';
 import type { PastAnswer, PastRound } from '@qv/schema/user';
-import {
-  GYM_DECK,
-  GYM_INDEX,
-  GYM_PAGE,
-  GYM_WRITE,
-  gymkanaApi,
-} from '../../../test/fixtures/gymkana';
+import { GYM_INDEX, GYM_PAGE, GYM_WRITE, gymkanaApi } from '../../../test/fixtures/gymkana';
 import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { renderApp } from '../../../test/render';
 import { HISTORY_ANSWERS, localQuizRepository } from '../../quiz/api/repository';
 import type { QuizHistory, QuizRepository } from '../../quiz/api/repository';
 
-const RESULTS = `${GYM_PAGE}?modo=resultados`;
+const RESULTS = `${GYM_PAGE}/stats`;
 
 const round = (i: number, over: Partial<PastRound> = {}): PastRound => ({
   id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
@@ -46,32 +40,25 @@ function withHistory(history: () => Promise<QuizHistory>): QuizRepository {
 beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0.999));
 afterEach(() => vi.restoreAllMocks());
 
-describe('the results tab', () => {
-  it('before any round: what it will show, the way to «Modo CA», and the cards seen', async () => {
+describe('the statistics page', () => {
+  it('before any round: what it will show and the way to «Modo CA», with nothing of the cards', async () => {
     const user = userEvent.setup();
-    const study = fullAnkiStudy();
-    const progress = { newSuspended: 0, overdue: 0, newToday: 0, newYesterday: 0 };
-    study.deckProgress = async () => [
-      { deckId: GYM_DECK, seen: 2, ...progress },
-      { deckId: '5', seen: 9, ...progress },
-    ];
-    const { router } = renderApp(RESULTS, { api: gymkanaApi(), study });
-    expect(await screen.findByRole('tab', { name: /Resultados/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    const { router } = renderApp(RESULTS, { api: gymkanaApi(), study: fullAnkiStudy() });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Estadísticas del Modo CA' }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Ruta' })).getByRole('link', {
+        name: 'Gymkana',
+      }),
+    ).toHaveAttribute('href', GYM_PAGE);
     expect(
       await screen.findByRole('heading', { name: 'Todavía no haces rondas del Modo CA' }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText(/Ya viste 2 de 3 estaciones como tarjetas\./),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Estadísticas de tus tarjetas' })).toHaveAttribute(
-      'href',
-      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/stats?from=gymkana',
-    );
-    await user.click(screen.getByRole('button', { name: 'Ir al Modo CA' }));
+    expect(screen.queryByText(/como tarjetas/)).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Ir al Modo CA' }));
     await waitFor(() => expect(router.state.location.search).toBe('?modo=ca'));
+    expect(router.state.location.pathname).toBe(GYM_PAGE);
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeInTheDocument();
   });
 
@@ -211,5 +198,44 @@ describe('what a priority means', () => {
     expect(details).not.toHaveAttribute('open');
     expect(details).toHaveTextContent('Prioridad 1Lo que pide la guía del TP');
     expect(details).toHaveTextContent('si tienes poco tiempo, parte por ella');
+  });
+});
+
+describe('the way to the statistics page and its failures', () => {
+  it('opens from the «Modo CA» panel', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp(`${GYM_PAGE}?modo=ca`, { api: gymkanaApi() });
+    await user.click(await screen.findByRole('link', { name: 'Estadísticas' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(RESULTS));
+  });
+
+  it('shows an error of the catalog or of the stations, is not found without a gymkana, and goes to its semester', async () => {
+    const broken = renderApp(RESULTS, {
+      api: gymkanaApi({ catalog: async () => Promise.reject(new Error('red')) }),
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Reintentar|Intentar de nuevo/ }),
+    );
+    broken.unmount();
+    const noStations = renderApp(RESULTS, {
+      api: gymkanaApi({ cardIndex: async () => Promise.reject(new Error('red')) }),
+    });
+    expect(
+      await screen.findByRole('button', { name: /Reintentar|Intentar de nuevo/ }),
+    ).toBeInTheDocument();
+    noStations.unmount();
+    const missing = renderApp(
+      '/semesters/2/courses/anatomia-2/assessments/certamen-9/gymkana/stats',
+      { api: gymkanaApi() },
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Esta página no aparece ni en el Netter' }),
+    ).toBeInTheDocument();
+    missing.unmount();
+    const { router } = renderApp(
+      '/semesters/3/courses/anatomia-2/assessments/certamen-2/gymkana/stats',
+      { api: gymkanaApi() },
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe(RESULTS));
   });
 });

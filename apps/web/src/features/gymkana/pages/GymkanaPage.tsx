@@ -1,5 +1,5 @@
-// An assessment's «Gymkana» page: its stations, what their priority means, and as tabs its two modes, «Modo Anki» (its
-// cards) and «Modo CA» (writing the name, with its choices), and «Resultados»; the tab is in the address (`?modo=`).
+// An assessment's «Gymkana» page: its stations, what their priority means and its two modes as tabs (`?modo=`), «Modo
+// Anki» (its cards) and «Modo CA» (writing the name, with its choices and its statistics).
 import { useNavigate, useSearchParams } from 'react-router';
 import { paths } from '../../../shared/lib/paths';
 import { Canonical } from '../../../shared/ui/Canonical';
@@ -23,7 +23,6 @@ import {
   modeTabId,
 } from '../components/ModeTabs';
 import { PriorityHelp } from '../components/PriorityHelp';
-import { ResultsTab } from '../components/ResultsTab';
 import type { GymkanaMode } from '../components/ModeTabs';
 import { countBy } from '../model/stations';
 import type { GymkanaStations } from '../model/stations';
@@ -54,6 +53,7 @@ export function GymkanaPage() {
         saved={g.saved}
         node={node}
         write={paths.gymkanaWrite(course, assessment.id)}
+        stats={paths.gymkanaStats(course, assessment.id)}
       />
     );
   return (
@@ -86,12 +86,15 @@ function Cover({
   saved,
   node,
   write,
+  stats,
 }: {
   quizId: string;
   data: GymkanaStations;
   saved: SavedSection | null;
   node: CourseDeckNode;
   write: string;
+  /** The writing mode's statistics. */
+  stats: string;
 }) {
   const ca = useCaRound({ quizId, data, saved });
   const navigate = useNavigate();
@@ -110,18 +113,6 @@ function Cover({
       >
         {mode === 'anki' ? (
           <AnkiBlock node={node} />
-        ) : mode === 'results' ? (
-          <ResultsTab
-            quizId={quizId}
-            data={data}
-            round={ca.round}
-            node={node}
-            onPractice={(stations) => {
-              ca.practice(stations);
-              void navigate(write);
-            }}
-            onCa={() => choose('ca')}
-          />
         ) : (
           <>
             <p className="text-sm text-muted">{s.intro}</p>
@@ -130,6 +121,7 @@ function Cover({
               data={data}
               preferences={ca.preferences}
               replacing={!!ca.round && !ca.round.finished}
+              stats={stats}
               onChoose={ca.choose}
               onStart={() => {
                 ca.start();

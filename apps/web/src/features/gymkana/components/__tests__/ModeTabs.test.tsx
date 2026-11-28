@@ -18,22 +18,20 @@ describe('ModeTabs', () => {
     expect(onMode).toHaveBeenLastCalledWith('ca');
     expect(screen.getByRole('tab', { name: /Modo CA/ })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    expect(onMode).toHaveBeenLastCalledWith('results');
-    await user.keyboard('{ArrowRight}');
     expect(onMode).toHaveBeenLastCalledWith('anki');
     await user.keyboard('{ArrowLeft}');
-    expect(onMode).toHaveBeenLastCalledWith('results');
+    expect(onMode).toHaveBeenLastCalledWith('ca');
     await user.keyboard('a');
-    expect(onMode).toHaveBeenCalledTimes(4);
+    expect(onMode).toHaveBeenCalledTimes(3);
   });
 
   it('opens the gymkana on a tab from its address, and gives each tab its query', () => {
     expect(caTab('/x/gymkana')).toBe('/x/gymkana?modo=ca');
     expect(modeOf(null)).toBe('anki');
     expect(modeOf('ca')).toBe('ca');
-    expect(modeOf('resultados')).toBe('results');
+    expect(modeOf('resultados')).toBe('anki');
     expect(modeOf('otro')).toBe('anki');
     expect(modeQuery('anki')).toEqual({});
-    expect(modeQuery('results')).toEqual({ modo: 'resultados' });
+    expect(modeQuery('ca')).toEqual({ modo: 'ca' });
   });
 });

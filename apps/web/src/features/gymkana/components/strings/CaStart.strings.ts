@@ -16,6 +16,7 @@ export const caStartStrings = {
   instant: 'En cada estación',
   atEnd: 'Al final',
   start: 'Comenzar',
+  stats: 'Estadísticas',
   startOther: 'Empezar otra',
   replaces: 'La ronda a medias se descarta.',
   chosen: (n: number) => pluralGrouped(n, 'estación elegida', 'estaciones elegidas'),

@@ -1,9 +1,8 @@
-// The gymkana's page as tabs: its two ways of doing it, «Modo Anki» and «Modo CA», and «Resultados», how the writing
-// mode has gone; the arrows move between them.
+// The gymkana's page as tabs: its two ways of doing it, «Modo Anki» and «Modo CA»; the arrows move between them.
 import { useRef } from 'react';
 import { modeTabsStrings as s } from './strings/ModeTabs.strings';
 
-const GYMKANA_MODES = ['anki', 'ca', 'results'] as const;
+const GYMKANA_MODES = ['anki', 'ca'] as const;
 export type GymkanaMode = (typeof GYMKANA_MODES)[number];
 
 /** The query that opens the gymkana's page on a tab. */
@@ -12,7 +11,6 @@ export const MODE_PARAM = 'modo';
 const PARAM_OF: Record<GymkanaMode, string | null> = {
   anki: null,
   ca: 'ca',
-  results: 'resultados',
 };
 
 /** The tab of the address's `?modo=`; the first one without it or with what is not a tab. */
@@ -43,7 +41,7 @@ export function ModeTabs({
     <div
       role="tablist"
       aria-label={s.label}
-      className="mt-6 grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-surface-2 p-1.5"
+      className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface-2 p-1.5"
     >
       {GYMKANA_MODES.map((mode, i) => {
         const selected = mode === active;

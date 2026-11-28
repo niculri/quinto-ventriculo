@@ -59,7 +59,7 @@ describe('the statistics page', () => {
     await user.click(screen.getByRole('link', { name: 'Ir al Modo CA' }));
     await waitFor(() => expect(router.state.location.search).toBe('?modo=ca'));
     expect(router.state.location.pathname).toBe(GYM_PAGE);
-    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Comenzar' })).toBeInTheDocument();
   });
 
   it('with rounds: the figures, by priority and region, the hardest and the rounds', async () => {

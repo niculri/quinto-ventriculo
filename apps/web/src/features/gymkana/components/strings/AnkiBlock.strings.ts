@@ -5,9 +5,9 @@ export const ankiBlockStrings = {
   todayLabel: 'Hoy en la gymkana',
   today: 'Hoy:',
   nothing: 'nada pendiente',
+  todayFailed: 'no se pudo cargar',
   off: 'Sin activar: al estudiar se activa.',
   study: 'Estudiar',
   seeStations: 'Ver las estaciones',
   stats: 'Estadísticas',
-  failed: 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.',
 } as const;

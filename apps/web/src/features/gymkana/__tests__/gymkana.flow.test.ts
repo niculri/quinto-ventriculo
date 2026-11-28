@@ -14,6 +14,7 @@ import {
   gymkanaApi,
 } from '../../../test/fixtures/gymkana';
 import { renderApp } from '../../../test/render';
+import { localStudyRepository } from '../../progress/api/repository';
 import { localQuizRepository } from '../../quiz/api/repository';
 import type { QuizRepository, QuizStep } from '../../quiz/api/repository';
 
@@ -123,6 +124,38 @@ describe('the gymkana’s page', () => {
     await user.click(screen.getByRole('tab', { name: /Modo Anki/ }));
     expect(screen.getByRole('group', { name: 'Hoy en la gymkana' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Comenzar' })).toBeNull();
+  });
+
+  it('off, today promises what studying it gives: the assessment’s new cards a day, in the simple mode', async () => {
+    const user = userEvent.setup();
+    const study = localStudyRepository(null, { welcomeSeen: true });
+    await study.saveAssessmentSetting({ deckId: '31', includeExtras: false, newPerDay: 2 });
+    renderApp(GYM_PAGE, { api: gymkanaApi(), study });
+    const today = await screen.findByRole('group', { name: 'Hoy en la gymkana' });
+    await waitFor(() => expect(today).toHaveTextContent(/Hoy: 2 nuevas/));
+    await user.click(screen.getByRole('button', { name: 'Estudiar' }));
+    expect(await screen.findByText(/^2 para hoy/)).toBeInTheDocument();
+  });
+
+  it('when today cannot be read (its deck or its cards), says so instead of waiting', async () => {
+    const api = gymkanaApi();
+    const noDeck = renderApp(GYM_PAGE, {
+      api: { ...api, deck: async () => Promise.reject(new Error('red')) },
+      study: fullAnkiStudy(),
+    });
+    const today = await screen.findByRole('group', { name: 'Hoy en la gymkana' });
+    await waitFor(() => expect(today).toHaveTextContent('Hoy: no se pudo cargar'));
+    expect(screen.getByRole('button', { name: 'Estudiar' })).toBeEnabled();
+    noDeck.unmount();
+    const study = fullAnkiStudy();
+    study.cards = async () => Promise.reject(new Error('red'));
+    renderApp(GYM_PAGE, { api: gymkanaApi(), study });
+    expect(await screen.findByRole('group', { name: 'Hoy en la gymkana' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Hoy en la gymkana' })).toHaveTextContent(
+        'Hoy: no se pudo cargar',
+      ),
+    );
   });
 
   it('says when it could not turn the deck on, and stays', async () => {

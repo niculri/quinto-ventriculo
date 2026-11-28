@@ -29,28 +29,33 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
   const off = !!row && isOff(row);
   const deck = useDeck(node.id);
   // Off, today is what it would give once «Estudiar» turns it on.
-  const own = useDeckCounts(deck.data, turnOn).counts?.get(node.id);
+  const today = useDeckCounts(deck.data, turnOn);
+  const own = today.counts?.get(node.id);
   const { notice, failed, starting, turnOnAndStudy, save } = useDeckSwitches(node.id);
   const t = simpleDeckTreeStrings.tree;
+  let load;
+  if (own && plan.data) {
+    load = (
+      <DayLoad
+        counts={own}
+        medianAnswerMs={plan.data.medianAnswerMs}
+        detail
+        split
+        side="right"
+        empty={s.nothing}
+      />
+    );
+  } else if (deck.isError || today.error) {
+    load = <span className="font-normal text-muted">{s.todayFailed}</span>;
+  } else load = <Skeleton className="h-4 w-36" />;
   return (
     <div className={`${card} p-4 sm:p-6`}>
       <p className="text-sm text-muted">{s.text}</p>
       <div role="group" aria-label={s.todayLabel} className="mt-4 text-sm">
-        <p className="flex h-6 items-center gap-1 font-medium">
+        <div className="flex h-6 items-center gap-1 font-medium">
           {`${s.today} `}
-          {own && plan.data ? (
-            <DayLoad
-              counts={own}
-              medianAnswerMs={plan.data.medianAnswerMs}
-              detail
-              split
-              side="right"
-              empty={s.nothing}
-            />
-          ) : (
-            <Skeleton className="h-4 w-36" />
-          )}
-        </p>
+          {load}
+        </div>
         <p aria-hidden={!off} className={`text-xs text-muted ${off ? '' : 'invisible'}`}>
           {s.off}
         </p>
@@ -78,7 +83,7 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
       </div>
       {failed ? (
         <p role="alert" className="mt-2 text-sm text-state-learn">
-          {s.failed}
+          {t.failed}
         </p>
       ) : null}
       {notice ? (

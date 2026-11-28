@@ -49,7 +49,8 @@ GYM_CATALOG.semesters[1]!.courses.push({
   ],
 });
 GYM_CATALOG.anki.decks.push(
-  deck('30', ROOT, '2', { semester: 2, courseId: 'anatomia-2' }),
+  deck('29', '() Medicina UCH::2° Semestre', '1', { semester: 2 }),
+  deck('30', ROOT, '29', { semester: 2, courseId: 'anatomia-2' }),
   deck('31', `${ROOT}::Certamen 2`, '30', where),
   deck(GYM_DECK, `${ROOT}::Certamen 2::Gymkana`, '31', where),
 );

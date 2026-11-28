@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import type { DeckActivation } from '@qv/schema/user';
 import { paths } from '../../../shared/lib/paths';
+import type { FromQuery } from '../../../shared/lib/paths';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { useSetActivation } from '../../progress/queries';
 import { activationNotice } from '../model/activationNotice';
@@ -25,7 +26,8 @@ export function useDeckSwitches(rootId: string) {
     activationNotice.clear();
     activate.mutate(changes);
   };
-  const turnOnAndStudy = (deck: CourseDeckNode, changes: DeckActivation[]) => {
+  /** `query` goes with the study's address, like the gymkana's way back. */
+  const turnOnAndStudy = (deck: CourseDeckNode, changes: DeckActivation[], query?: FromQuery) => {
     setStarting(deck.id);
     activate.mutateAsync(changes).then(
       () => {
@@ -35,7 +37,7 @@ export function useDeckSwitches(rootId: string) {
           changes.map((c) => ({ ...c, active: false })),
         );
         // Whoever left the list while it saved stays where they went; the notice waits for their way back.
-        if (shownRef.current) void navigate(paths.deckStudy(deck.ref));
+        if (shownRef.current) void navigate(paths.deckStudy(deck.ref, query));
         else activationNotice.arm(rootId);
       },
       // The failure is shown under the list, from the mutation.

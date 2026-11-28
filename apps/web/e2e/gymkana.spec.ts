@@ -49,10 +49,10 @@ test('the gymkana from the course: its card, its page and a round written, reloa
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('switch', { name: 'Activada en tu Anki' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Hoy en la gymkana' })).toBeVisible();
   await page.getByRole('tab', { name: /Modo CA/ }).click();
   await expect(page).toHaveURL(`${GYMKANA}?modo=ca`);
-  await expect(page.getByRole('switch', { name: 'Activada en tu Anki' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Hoy en la gymkana' })).toHaveCount(0);
   await expect(page.getByText('4 estaciones elegidas')).toBeVisible();
   const before = await studyRows(page);
 
@@ -90,8 +90,11 @@ test('the gymkana from the course: its card, its page and a round written, reloa
   await expect(page).toHaveURL(`${GYMKANA}?modo=ca`);
   await expect(page.getByText(/^Tu última ronda: \d de 2 buenas\.$/)).toBeVisible();
 
-  // «Resultados»: the round in the figures and in the list, and nothing moves while it loads.
-  await page.goto(`${GYMKANA}?modo=resultados`);
+  // «Estadísticas», from the «Modo CA» panel: the round in the figures and in the list, and nothing moves while it
+  // loads.
+  await page.getByRole('link', { name: 'Estadísticas' }).click();
+  await expect(page).toHaveURL(`${GYMKANA}/stats`);
+  await page.reload();
   await watchShifts(page, 'main');
   const figures = page.getByRole('region', { name: 'Tus resultados en el Modo CA' });
   await expect(figures.getByText('Rondas terminadas')).toBeVisible();
@@ -116,8 +119,7 @@ test('what a priority means, folded under the count', async ({ page }) => {
 test('from «Modo Anki», studying and the stations go back to the gymkana', async ({ page }) => {
   await signIn(page);
   await page.goto(GYMKANA);
-  await page.getByRole('switch', { name: 'Activada en tu Anki' }).click();
-  await page.getByRole('link', { name: 'Estudiar' }).click();
+  await page.getByRole('button', { name: 'Estudiar' }).click();
   await expect(page).toHaveURL(`${COURSE}/anki/certamen-2/gymkana/study?from=gymkana`);
   await page.reload();
   await page.getByRole('link', { name: 'Volver a Gymkana' }).click();
@@ -149,14 +151,27 @@ test('a station can be reported with its code', async ({ page }) => {
   await expect(dialog).toContainText(/T-PR-G2-000\d\.1/);
 });
 
-test('the gymkana turns on as a unit of its assessment', async ({ page }) => {
+test('«Estudiar» turns the gymkana on, and coming back offers to undo it; nothing moves while today loads', async ({
+  page,
+}) => {
   await signIn(page);
   await page.goto(GYMKANA);
-  const on = page.getByRole('switch', { name: 'Activada en tu Anki' });
-  await expect(on).not.toBeChecked();
-  await on.click();
-  await expect(on).toBeChecked();
-  await page.getByRole('link', { name: 'Estudiar' }).click();
+  await watchShifts(page, 'main');
+  const today = page.getByRole('group', { name: 'Hoy en la gymkana' });
+  await expect(today).toContainText(/Hoy: \d+ nuevas/);
+  await expect(today.getByText('Sin activar: al estudiar se activa.')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await shifts(page)).toBe(0);
+  await page.getByRole('button', { name: 'Estudiar' }).click();
   await expect(page).toHaveURL(`${COURSE}/anki/certamen-2/gymkana/study?from=gymkana`);
   await expect(page.getByText('¿Qué estructura señala el alfiler rojo?')).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a Gymkana' }).click();
+  await expect(page.getByText('Se activó «Gymkana»')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Estudiar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('button', { name: 'Estudiar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+    'href',
+    `${COURSE}/anki/certamen-2/gymkana/stats?from=gymkana`,
+  );
 });

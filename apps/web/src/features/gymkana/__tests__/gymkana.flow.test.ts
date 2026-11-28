@@ -55,28 +55,60 @@ describe('where the gymkana is', () => {
 });
 
 describe('the gymkana’s page', () => {
-  it('counts the stations, turns the deck on and offers its filters', async () => {
+  it('studies its deck: «Estudiar» turns it on, goes to study it and leaves the notice to undo that', async () => {
     const user = userEvent.setup();
     const study = fullAnkiStudy();
-    renderApp(GYM_PAGE, { api: gymkanaApi(), study });
+    const { router } = renderApp(GYM_PAGE, { api: gymkanaApi(), study });
     expect(await screen.findByText('3 estaciones · 2 son de prioridad 1')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gymkana');
-    expect(screen.getByRole('link', { name: 'Estudiar' })).toHaveAttribute(
-      'href',
-      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study?from=gymkana',
-    );
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ver las estaciones' })).toHaveAttribute(
       'href',
       '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/cards?from=gymkana',
     );
-    const on = screen.getByRole('switch', { name: 'Activada en tu Anki' });
-    await waitFor(() => expect(on).toBeEnabled());
-    expect(on).not.toBeChecked();
-    await user.click(on);
-    await waitFor(() => expect(on).toBeChecked());
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/stats?from=gymkana',
+    );
+    // Off: today is what it gives once turned on, and «Estudiar» turns it on.
+    const today = screen.getByRole('group', { name: 'Hoy en la gymkana' });
+    await waitFor(() => expect(today).toHaveTextContent(/Hoy: 3 nuevas/));
+    expect(within(today).getByText('Sin activar: al estudiar se activa.')).not.toHaveClass(
+      'invisible',
+    );
+    const start = screen.getByRole('button', { name: 'Estudiar' });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
+    await waitFor(() =>
+      expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(
+        '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study?from=gymkana',
+      ),
+    );
+    expect((await study.deckActivations()).find((a) => a.deckId === GYM_DECK)?.active).toBe(true);
 
-    await user.click(screen.getByRole('tab', { name: /Modo CA/ }));
-    expect(screen.queryByRole('switch', { name: 'Activada en tu Anki' })).toBeNull();
+    // Back on the gymkana: it is on, «Estudiar» only goes, and the notice undoes it.
+    await act(() => router.navigate(GYM_PAGE));
+    expect(await screen.findByText('Se activó «Gymkana»')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Estudiar' })).toHaveAttribute(
+      'href',
+      '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study?from=gymkana',
+    );
+    expect(screen.getByText('Sin activar: al estudiar se activa.')).toHaveClass('invisible');
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.queryByText('Se activó «Gymkana»')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Estudiar' })).toBeInTheDocument();
+    expect((await study.deckActivations()).find((a) => a.deckId === GYM_DECK)?.active).toBe(false);
+  });
+
+  it('offers the writing mode’s filters and its statistics on its own tab', async () => {
+    const user = userEvent.setup();
+    renderApp(GYM_PAGE, { api: gymkanaApi(), study: fullAnkiStudy() });
+    await user.click(await screen.findByRole('tab', { name: /Modo CA/ }));
+    expect(screen.queryByRole('group', { name: 'Hoy en la gymkana' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      `${GYM_PAGE}/stats`,
+    );
     expect(screen.getByText('2 estaciones elegidas')).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Prioridad 3' }));
     expect(screen.getByText('3 estaciones elegidas')).toBeInTheDocument();
@@ -89,21 +121,23 @@ describe('the gymkana’s page', () => {
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeEnabled();
 
     await user.click(screen.getByRole('tab', { name: /Modo Anki/ }));
-    expect(screen.getByRole('switch', { name: 'Activada en tu Anki' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Hoy en la gymkana' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Comenzar' })).toBeNull();
   });
 
-  it('says when it could not turn the deck on', async () => {
+  it('says when it could not turn the deck on, and stays', async () => {
     const user = userEvent.setup();
     const study = fullAnkiStudy();
     study.setDeckActivations = async () => {
       throw new Error('red');
     };
-    renderApp(GYM_PAGE, { api: gymkanaApi(), study });
-    const on = await screen.findByRole('switch', { name: 'Activada en tu Anki' });
-    await waitFor(() => expect(on).toBeEnabled());
-    await user.click(on);
+    const { router } = renderApp(GYM_PAGE, { api: gymkanaApi(), study });
+    const start = await screen.findByRole('button', { name: 'Estudiar' });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar');
+    expect(start).toBeEnabled();
+    expect(router.state.location.pathname).toBe(GYM_PAGE);
   });
 
   it('without its card index, says so and tries again', async () => {
@@ -126,11 +160,11 @@ describe('the gymkana’s page', () => {
     expect(await screen.findByText(/estaciones elegidas/)).toBeInTheDocument();
   });
 
-  it('waits for the plan before its switch, and shows an error of the catalog or of the saved round', async () => {
+  it('waits for the plan before «Estudiar», and shows an error of the catalog or of the saved round', async () => {
     const study = fullAnkiStudy();
     study.deckActivations = () => new Promise(() => undefined);
     const first = renderApp(GYM_PAGE, { api: gymkanaApi(), study });
-    expect(await screen.findByRole('switch', { name: 'Activada en tu Anki' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Estudiar' })).toBeDisabled();
     first.unmount();
 
     const broken = renderApp(GYM_CA, {

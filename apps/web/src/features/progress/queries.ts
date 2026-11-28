@@ -26,6 +26,7 @@ import {
   preferencesPatch,
   timingFor,
   treeDecks,
+  withActivations,
 } from '@qv/study';
 import type { AssessmentView, StudyData, StudyPlan } from '@qv/study';
 import { useNow } from '../../shared/hooks/useNow';
@@ -124,16 +125,7 @@ function usePlanChange<T>(
 
 export function useSetActivation() {
   const study = useStudyRepository();
-  return usePlanChange<DeckActivation[]>(
-    (rows) => study.setDeckActivations(rows),
-    (plan, rows) => {
-      const ids = new Set(rows.map((r) => r.deckId));
-      return {
-        ...plan,
-        activations: [...plan.activations.filter((x) => !ids.has(x.deckId)), ...rows],
-      };
-    },
-  );
+  return usePlanChange<DeckActivation[]>((rows) => study.setDeckActivations(rows), withActivations);
 }
 
 export function useSaveAssessmentSetting() {

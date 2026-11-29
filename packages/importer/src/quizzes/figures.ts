@@ -21,6 +21,8 @@ export interface QuizState {
   images: Map<string, ProcessedImage>;
   /** The questions whose id would be their place in the group. */
   positional: string[];
+  /** Whether each question's «cambio» is published. */
+  changes: boolean;
 }
 
 export const where = (state: QuizState, message: string) => `${state.slug}: ${message}`;

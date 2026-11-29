@@ -138,6 +138,25 @@ describe('what stops the import', () => {
     );
   });
 
+  it('a question’s unit in the test’s manifest has to be its topic’s', async () => {
+    const withUnits = (p1: string) => {
+      const m = manifest();
+      m.tests![0]!.tests[0] = {
+        ...m.tests![0]!.tests[0]!,
+        units: [
+          { id: 's1', title: 'Semana de prueba' },
+          { id: 'extras', title: 'Extras de la semana' },
+        ],
+        questions: { 'P-1': { unit: p1 }, 'P-2': { unit: 's1' }, 'P-3': { unit: 'extras' } },
+      };
+      return m;
+    };
+    expect((await build(withUnits('s1'))).taxonomy[0]).toMatchObject({ questions: 3 });
+    expect(await failure(withUnits('extras'))).toContain(
+      `La pregunta ${QUIZ}/P-1 es de la unidad extras en el manifiesto del test, y su tema t1 «Vértebras» es de la unidad s1.`,
+    );
+  });
+
   it('a deck of several units (a gymkana): each card takes the unit of its topic, if it is one of those', async () => {
     const gym = (topic: string) =>
       manifest(({ taxonomy, map }) => {

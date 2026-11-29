@@ -2,6 +2,7 @@
 // the same rules and texts as the skill's modelo.py and page.
 import { resolve } from 'node:path';
 import { ImportedQuiz } from '@qv/schema';
+import { QUIZ_RESERVED_SECTION_IDS } from '@qv/schema';
 import type { Assessment, QuizTheme } from '@qv/schema';
 import { ImportError } from '../ImportError';
 import type { ProcessedImage } from '../media/images';
@@ -9,28 +10,14 @@ import type { QuizImageProcessor, QuizState } from './figures';
 import { where } from './figures';
 import { defaultQuizId } from './ids';
 import { inlineHtml, textOk } from './inline';
+import type { QuizEntry } from './entry';
 import { loadTest } from './load';
+import { applyManifestOverrides, applyManifestQuestions } from './overrides';
 import { validateTest } from './schema';
 import { convertSections } from './sections';
 import { QUIZ_THEMES, customTheme } from './themes';
 
-export interface QuizEntry {
-  /** Everybody's progress hangs from it: set it to rename the slug without losing progress. */
-  id?: string | undefined;
-  slug: string;
-  position: number;
-  folder: string;
-  title?: string | undefined;
-  kicker?: string | null | undefined;
-  heading?: string | null | undefined;
-  footer?: string | null | undefined;
-  sections?:
-    | Record<string, { description?: string | undefined; notice?: string | null | undefined }>
-    | undefined;
-  questions?: Record<string, { explanation: string }> | undefined;
-  /** A positional id moves everybody's progress when a question is added or taken out before it. */
-  allowPositionalIds?: boolean | undefined;
-}
+export type { QuizEntry } from './entry';
 
 export interface ConvertedQuiz {
   quiz: Omit<ImportedQuiz, 'hash' | 'updatedAt'>;
@@ -56,22 +43,18 @@ function failOnPositionalIds(state: QuizState, entry: QuizEntry): void {
   );
 }
 
-/** What the manifest replaces: a section's description and notice, and a question's explanation. */
-function applyManifestOverrides(state: QuizState, entry: QuizEntry, sections: Sections): void {
-  for (const [id, o] of Object.entries(entry.sections ?? {})) {
-    const s = sections.find((x) => x.id === id);
-    if (!s) {
-      throw new ImportError(
-        'material',
-        where(state, `el manifiesto nombra la sección «${id}», que el test no tiene`),
-      );
-    }
-    if (o.description) {
-      s.description = inlineHtml(o.description.replaceAll('{n}', String(s.questionCount)));
-    }
-    if (o.notice === null) delete s.notice;
-    else if (o.notice) s.notice = inlineHtml(o.notice);
-  }
+function failOnReservedSections(state: QuizState, sections: Sections): void {
+  const taken = sections.filter((s) =>
+    (QUIZ_RESERVED_SECTION_IDS as readonly string[]).includes(s.id),
+  );
+  if (!taken.length) return;
+  throw new ImportError(
+    'material',
+    where(
+      state,
+      `la sección «${taken[0]!.id}» tiene un id que el sitio usa para otra página: cámbialo en test.json`,
+    ),
+  );
 }
 
 function failOnRepeatedQuestions(state: QuizState, sections: Sections): void {
@@ -88,21 +71,6 @@ function failOnRepeatedQuestions(state: QuizState, sections: Sections): void {
         }
         seen.set(q.id, `${s.id}/${g.id}`);
       }
-}
-
-function applyManifestExplanations(state: QuizState, entry: QuizEntry, sections: Sections): void {
-  for (const [id, o] of Object.entries(entry.questions ?? {})) {
-    const q = sections
-      .flatMap((s) => s.groups.flatMap((g) => g.questions))
-      .find((x) => x.id === id);
-    if (!q) {
-      throw new ImportError(
-        'material',
-        where(state, `el manifiesto nombra la pregunta «${id}», que el test no tiene`),
-      );
-    }
-    q.explanation = inlineHtml(o.explanation);
-  }
 }
 
 function themeOf(state: QuizState, tema: unknown): QuizTheme {
@@ -145,12 +113,14 @@ export async function convertQuiz(
     warnings: [],
     images: new Map(),
     positional: [],
+    changes: entry.changes === true,
   };
   const sections = await convertSections(state, test);
   failOnPositionalIds(state, entry);
+  failOnReservedSections(state, sections);
   applyManifestOverrides(state, entry, sections);
   failOnRepeatedQuestions(state, sections);
-  applyManifestExplanations(state, entry, sections);
+  applyManifestQuestions(state, entry, sections);
   const theme = themeOf(state, cfg.tema);
 
   const chrome = (value: string | null | undefined, fallback: unknown) =>

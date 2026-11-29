@@ -48,6 +48,7 @@ async function convertQuestion(
     ...(q.tabla ? { table: convertTable(q.tabla) } : {}),
     ...(q.exp ? { explanation: inlineHtml(q.exp) } : {}),
     ...(q.origen ? { origin: inlineHtml(q.origen) } : {}),
+    ...(state.changes && q.cambio ? { change: inlineHtml(q.cambio) } : {}),
   };
   if (q.o !== undefined) {
     const options = q.o.map(inlineHtml);

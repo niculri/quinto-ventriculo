@@ -110,6 +110,19 @@ describe('the state of a test’s questions', () => {
   });
 
   it('nothing for an account that is not allowed in, nor once it is taken off the list', async () => {
+    // (written straight into the tables: save_quiz_progress() takes no answer from an account off the list)
+    await db.query(
+      `insert into public.quiz_rounds (id, user_id, quiz_id, section_id, origin, question_count, shuffled,
+                                       shuffle_options, started_at)
+       values ($1, $2, $3, 'pautas', 'cover', 1, false, false, now())`,
+      [round(7), FUERA.sub, QUIZ],
+    );
+    await db.query(
+      `insert into public.quiz_answers (user_id, round_id, quiz_id, section_id, question_id, position, chosen,
+                                        correct, question_version)
+       values ($1, $2, $3, 'pautas', 'c3-1', 0, 0, true, 3)`,
+      [FUERA.sub, round(7), QUIZ],
+    );
     expect(await status(FUERA)).toEqual([]);
     await db.query('delete from public.invited_emails where email = $1', [BETO.email]);
     expect(await status(BETO)).toEqual([]);

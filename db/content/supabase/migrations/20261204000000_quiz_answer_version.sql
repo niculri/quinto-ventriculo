@@ -5,8 +5,9 @@
 -- quiz_questions gets `answer_version`, the version since which what it asks and its answer are the same: a question's
 -- first, or the last one at which release_question_class() said «answer». publish_release() decides it next to
 -- `version` (both are decided columns, as release_tables() and draft_pending_changes() list them), and quiz_section()
--- gives both with each question (`version`, `answerVersion`). An answer counts if it was given to that version or a
--- later one; an answer from before this (without a version) counts only while `answer_version` is 1.
+-- gives both with each question (`version`, `answerVersion`). An answer counts if it was given to a version from that
+-- one to the current one (a later one was undone); an answer from before this (without a version) counts only while
+-- `answer_version` is 1.
 --
 -- The questions already published with a version above 1 take it as their answer version: whether their answer
 -- changed on the way is not known any more, and counting an answer to an older key as right would be worse than
@@ -399,7 +400,10 @@ begin
          case when o.id is not null and o.document = d.document then o.version
               else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as version,
          case when o.id is not null and o.document = d.document then o.answer_version
-              when o.id is not null and public.release_question_class(o.document, d.document) <> 'answer'
+              -- (a version above the published one was given by a publication that was undone, and its answers may
+              -- be to another key: from here on they do not count either)
+              when o.id is not null and coalesce(h.version, 0) <= o.version
+                   and public.release_question_class(o.document, d.document) <> 'answer'
                 then o.answer_version
               else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as answer_version
     from draft.quiz_questions d

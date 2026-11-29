@@ -182,7 +182,10 @@ begin
          case when o.id is not null and o.document = d.document then o.version
               else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as version,
          case when o.id is not null and o.document = d.document then o.answer_version
-              when o.id is not null and public.release_question_class(o.document, d.document) <> 'answer'
+              -- (a version above the published one was given by a publication that was undone, and its answers may
+              -- be to another key: from here on they do not count either)
+              when o.id is not null and coalesce(h.version, 0) <= o.version
+                   and public.release_question_class(o.document, d.document) <> 'answer'
                 then o.answer_version
               else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as answer_version
     from draft.quiz_questions d

@@ -1,8 +1,7 @@
 // Converts a test made with the pauta-a-test skill (test.json and its question files) into the published test, with
 // the same rules and texts as the skill's modelo.py and page.
 import { resolve } from 'node:path';
-import { ImportedQuiz } from '@qv/schema';
-import { QUIZ_RESERVED_SECTION_IDS } from '@qv/schema';
+import { ImportedQuiz, QUIZ_RESERVED_SECTION_IDS } from '@qv/schema';
 import type { Assessment, QuizTheme } from '@qv/schema';
 import { ImportError } from '../ImportError';
 import type { ProcessedImage } from '../media/images';

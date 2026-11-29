@@ -88,7 +88,7 @@ const QuestionBase = z.object({
   unit: QuizUnitId.optional(),
   /** Given by the content database as it reads a section; a question never carries them in its document. */
   version: z.number().int().positive().optional(),
-  /** The version since which its answer is the same: answers given to an older one do not count. */
+  /** The version since which its answer is the same: only answers given to one from it to `version` count. */
   answerVersion: z.number().int().positive().optional(),
 });
 

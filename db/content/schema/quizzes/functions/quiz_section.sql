@@ -22,7 +22,9 @@ AS $function$
     'groups', coalesce((
       select jsonb_agg(
                (groups.grp - 'questionCount') || jsonb_build_object('questions', (
-                 select coalesce(jsonb_agg(qq.document order by qq.position), '[]'::jsonb)
+                 select coalesce(jsonb_agg(qq.document || jsonb_build_object('version', qq.version,
+                                                                'answerVersion', qq.answer_version)
+                                          order by qq.position), '[]'::jsonb)
                    from public.quiz_questions qq
                   where qq.quiz_id = quiz.id and qq.section_id = quiz_section.section_id
                     and qq.group_id = groups.grp ->> 'id'))

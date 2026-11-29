@@ -475,6 +475,7 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
+          answer_version: number
           document: Json
           group_id: string
           id: string
@@ -484,6 +485,7 @@ export type Database = {
           version: number
         }
         Insert: {
+          answer_version?: number
           document: Json
           group_id: string
           id: string
@@ -493,6 +495,7 @@ export type Database = {
           version?: number
         }
         Update: {
+          answer_version?: number
           document?: Json
           group_id?: string
           id?: string
@@ -1222,6 +1225,7 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
+          answer_version: number
           document: Json
           group_id: string
           id: string
@@ -1231,6 +1235,7 @@ export type Database = {
           version: number
         }
         Insert: {
+          answer_version?: number
           document: Json
           group_id: string
           id: string
@@ -1240,6 +1245,7 @@ export type Database = {
           version?: number
         }
         Update: {
+          answer_version?: number
           document?: Json
           group_id?: string
           id?: string

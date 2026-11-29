@@ -191,6 +191,57 @@ describe('publishing the draft', () => {
     ]);
     expect(await dump('public')).toEqual(await dump('draft'));
   });
+
+  it('the answer version moves only when what is asked or its answer changes, and the section gives both', async () => {
+    const withQuestions = (edit: (qs: Record<string, unknown>[]) => void) => {
+      const p = everything();
+      const t = p.quizzes[0]!;
+      const { hash: _h, updatedAt: _u, ...rest } = t;
+      edit(rest.sections[0]!.groups[0]!.questions);
+      p.quizzes[0] = { ...withHash(rest), updatedAt: t.updatedAt };
+      return p;
+    };
+    const versions = () =>
+      q(
+        `select id, version, answer_version from public.quiz_questions where quiz_id = 'practica-bc' order by id`,
+      );
+    await saveParts(
+      draft,
+      withQuestions(([one, two]) => {
+        one!.explanation = 'Una idea nueva.';
+        two!.correct = 1;
+      }),
+    );
+    await publish();
+    expect(await versions()).toEqual([
+      { id: 'practica-bc-q1', version: 2, answer_version: 1 },
+      { id: 'practica-bc-q2', version: 2, answer_version: 2 },
+    ]);
+    await saveParts(
+      draft,
+      withQuestions(([one, two]) => {
+        one!.explanation = 'Una idea nueva.';
+        one!.change = 'Se corrigió la clave.';
+        one!.unit = 's09';
+        two!.correct = 1;
+      }),
+    );
+    await publish();
+    expect(await versions()).toEqual([
+      { id: 'practica-bc-q1', version: 3, answer_version: 1 },
+      { id: 'practica-bc-q2', version: 2, answer_version: 2 },
+    ]);
+    expect(await dump('public')).toEqual(await dump('draft'));
+    const section = (
+      await service<{ r: { groups: { questions: Record<string, unknown>[] }[] } }>(
+        `select public.quiz_section('practica-bc', 'all') as r`,
+      )
+    )[0]!.r;
+    expect(section.groups[0]!.questions.map((x) => [x.id, x.version, x.answerVersion])).toEqual([
+      ['practica-bc-q1', 3, 1],
+      ['practica-bc-q2', 2, 2],
+    ]);
+  });
 });
 
 describe('undoing the last publication', () => {
@@ -213,7 +264,7 @@ describe('undoing the last publication', () => {
       ),
       quiz_questions: JSON.stringify(
         (JSON.parse(d.quiz_questions!) as Record<string, unknown>[]).map(
-          ({ version: _v, ...n }) => n,
+          ({ version: _v, answer_version: _a, ...n }) => n,
         ),
       ),
     });

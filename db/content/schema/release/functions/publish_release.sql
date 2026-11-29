@@ -153,7 +153,8 @@ begin
   -- copied from the draft (where each import gave its own). An article keeps its version if what the reader sees did
   -- not change (its version_hash); if it did, the next one after the highest it ever had, also through a publication
   -- that was undone, so that a number is never given twice. An article that comes back (taken off with npm run
-  -- unpublish) goes on from the version it had. A question goes up when its document changes.
+  -- unpublish) goes on from the version it had. A question goes up when its document changes; its answer version
+  -- (the version since which its answer is the same) moves with it only when what it asks or its answer changed.
   drop table if exists pg_temp.release_v_notes, pg_temp.release_v_quiz_questions;
   create temporary table release_v_notes on commit drop as
   select d.id,
@@ -179,7 +180,11 @@ begin
   create temporary table release_v_quiz_questions on commit drop as
   select d.quiz_id, d.id,
          case when o.id is not null and o.document = d.document then o.version
-              else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as version
+              else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as version,
+         case when o.id is not null and o.document = d.document then o.answer_version
+              when o.id is not null and public.release_question_class(o.document, d.document) <> 'answer'
+                then o.answer_version
+              else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as answer_version
     from draft.quiz_questions d
     left join public.quiz_questions o on o.quiz_id = d.quiz_id and o.id = d.id
     left join public.release_versions h on h.kind = 'question' and h.key = d.quiz_id || '/' || d.id;
@@ -347,9 +352,10 @@ begin
     from public.notes o
    where o.id = d.id and row(d.version, d.published_at, d.version_at) is distinct from
                          row(o.version, o.published_at, o.version_at);
-  update draft.quiz_questions d set version = o.version
+  update draft.quiz_questions d set version = o.version, answer_version = o.answer_version
     from public.quiz_questions o
-   where o.quiz_id = d.quiz_id and o.id = d.id and d.version is distinct from o.version;
+   where o.quiz_id = d.quiz_id and o.id = d.id
+     and row(d.version, d.answer_version) is distinct from row(o.version, o.answer_version);
   delete from draft.anki_card_changes where true;
   insert into draft.anki_card_changes select * from public.anki_card_changes;
   perform pg_catalog.setval('draft.anki_card_change_seq', s.last_value, s.is_called)
@@ -393,7 +399,7 @@ begin
   -- in or take out (a trigger that skips it) is not among them, and public would be left different from the draft
   -- without anybody seeing it (before part 5, draft_pending_changes() over the whole tables saw it). The draft does
   -- not change while publishing but in the columns publishing decides, so public's digests after it have to be the
-  -- draft's; where a digest reads a decided column (quiz_questions.version), its number of rows.
+  -- draft's; where a digest reads a decided column (quiz_questions.version and answer_version), its number of rows.
   select string_agg(x.tbl, ', ' order by x.ord) into found
     from pg_temp.release_t x
    where case when public.release_digest_columns(x.tbl) && x.decided

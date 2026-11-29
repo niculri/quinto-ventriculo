@@ -58,12 +58,12 @@ export type UsageOpenAck = z.infer<typeof UsageOpenAck>;
 
 const Day = z.iso.date();
 
-/** What the Workers free plan takes in a day, counted over the whole Cloudflare account and reset at midnight UTC. */
-export const WORKER_DAILY_REQUESTS = 100_000;
-/** How many days back «Pedidos al Worker» goes, today included. */
-export const WORKER_REQUEST_DAYS = 14;
+/** What Workers Paid includes in a month over the whole Cloudflare account; past it, each million is billed. */
+export const WORKER_MONTHLY_REQUESTS = 10_000_000;
+/** How many days back «Pedidos al Worker» goes, today included: about one billing month. */
+export const WORKER_REQUEST_DAYS = 30;
 
-/** The Worker's requests of one UTC day (the day of the free plan's limit, not the site's day). */
+/** The Worker's requests of one UTC day (Cloudflare's day, not the site's day). */
 export const WorkerRequestDay = z.object({ day: Day, requests: z.number().int().nonnegative() });
 export type WorkerRequestDay = z.infer<typeof WorkerRequestDay>;
 

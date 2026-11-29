@@ -57,7 +57,7 @@ export {
   UsageOpenRequest,
   UsageOpens,
   UsageReport,
-  WORKER_DAILY_REQUESTS,
+  WORKER_MONTHLY_REQUESTS,
   WORKER_REQUEST_DAYS,
   WorkerRequestDay,
   siteSemesters,

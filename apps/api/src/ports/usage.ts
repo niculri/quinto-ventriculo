@@ -1,5 +1,5 @@
 // What the API counts of how the site is used: opens and searches as anonymous points, the users' database figures and
-// the Worker's own requests against the free plan's daily limit.
+// the Worker's own requests against what the plan includes.
 import type { SearchContext, UsageEventKind, WorkerRequestDay } from '@qv/schema';
 
 export interface UsageEvent {
@@ -36,7 +36,7 @@ export interface UsageStatsSource {
   stats(token: string, groups: UsageGroups): Promise<unknown>;
 }
 
-/** The Worker's requests of the last days, by UTC day: what Cloudflare counts against the free plan's limit. */
+/** The Worker's requests of the last days, by UTC day: what Cloudflare counts against the plan. */
 export interface WorkerRequestsReader {
   read(): Promise<WorkerRequestDay[]>;
 }

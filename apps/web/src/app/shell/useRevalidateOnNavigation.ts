@@ -6,7 +6,7 @@ import { isContentQuery } from '../../shared/lib/contentQuery';
 
 /**
  * What was read or checked this recently is not asked again: a few clicks in a row (a redirect, going back) cost one
- * request, not one per click, against each student's limit and the daily requests of the free plan.
+ * request, not one per click, against each student's limit and the Worker's requests.
  */
 export const RECHECK_AFTER_MS = 15_000;
 

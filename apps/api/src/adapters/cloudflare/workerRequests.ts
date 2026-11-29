@@ -1,5 +1,5 @@
 // The Worker's requests by UTC day, from Cloudflare's GraphQL Analytics API with the same «Account Analytics: Read»
-// token as the opens: the whole account, because the free plan's 100,000 a day are counted over all its Workers.
+// token as the opens: the whole account, because the plan's included requests are counted over all its Workers.
 import { WORKER_REQUEST_DAYS, WorkerRequestDay } from '@qv/schema';
 import type { WorkerRequestsReader } from '../../ports/usage';
 import { num } from './analyticsEngine';

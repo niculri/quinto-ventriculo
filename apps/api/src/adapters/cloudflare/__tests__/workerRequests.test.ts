@@ -9,20 +9,20 @@ const rows = (list: unknown[] | null) => ({
 });
 
 describe('requestDays', () => {
-  it('fourteen UTC days, oldest first, the rows of one day added and a day without rows as zero', () => {
+  it('thirty UTC days, oldest first, the rows of one day added and a day without rows as zero', () => {
     const days = requestDays(
       rows([
         { sum: { requests: 900 }, dimensions: { date: '2026-11-23' } },
         { sum: { requests: 100 }, dimensions: { date: '2026-11-23' } },
-        { sum: { requests: 42 }, dimensions: { date: '2026-11-10' } },
-        { sum: { requests: 7 }, dimensions: { date: '2026-11-01' } },
+        { sum: { requests: 42 }, dimensions: { date: '2026-10-25' } },
+        { sum: { requests: 7 }, dimensions: { date: '2026-10-24' } },
         { sum: { requests: 'x' }, dimensions: { date: '2026-11-20' } },
         { sum: { requests: 5 }, dimensions: {} },
       ]),
       TODAY,
     );
-    expect(days).toHaveLength(14);
-    expect(days[0]).toEqual({ day: '2026-11-10', requests: 42 });
+    expect(days).toHaveLength(30);
+    expect(days[0]).toEqual({ day: '2026-10-25', requests: 42 });
     expect(days.at(-1)).toEqual({ day: '2026-11-23', requests: 1000 });
     expect(days.find((d) => d.day === '2026-11-20')).toEqual({ day: '2026-11-20', requests: 0 });
     expect(days.reduce((a, d) => a + d.requests, 0)).toBe(1042);
@@ -56,7 +56,7 @@ describe('workerRequestsReader', () => {
       'Bearer token-de-prueba',
     );
     const body = JSON.parse(seen[0]!.init.body as string) as { variables: unknown; query: string };
-    expect(body.variables).toEqual({ account: 'cuenta', from: '2026-11-10', to: '2026-11-23' });
+    expect(body.variables).toEqual({ account: 'cuenta', from: '2026-10-25', to: '2026-11-23' });
     expect(body.query).not.toContain('scriptName');
   });
 

@@ -13,7 +13,7 @@ import { StartForm } from '../StartForm';
 const all = restorePreferences(null, ['c25', 'c24'], ['s09', 's10', 's11']);
 const seen: Records = new Map([['a1', { seen: true, everWrong: true, lastWrong: true }]]);
 
-function show(preferences: Preferences, records: Records = seen) {
+function show(preferences: Preferences, records: Records = seen, replacing = false) {
   const onChoose = vi.fn<(p: Preferences) => void>();
   const onStart = vi.fn<(p: Preferences) => void>();
   render(
@@ -23,6 +23,7 @@ function show(preferences: Preferences, records: Records = seen) {
         detail={WEEKS_DETAIL}
         preferences={preferences}
         records={records}
+        replacing={replacing}
         stats="/tests/x/stats"
         onChoose={onChoose}
         onStart={onStart}
@@ -42,6 +43,17 @@ describe('StartForm', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Comenzar' }));
     expect(onStart).toHaveBeenCalledWith(all);
+  });
+
+  it('over a round halfway, «Empezar otra», which says it is discarded', async () => {
+    const { onStart } = show(all, seen, true);
+    expect(screen.queryByRole('button', { name: 'Comenzar' })).toBeNull();
+    expect(screen.getByText('La ronda a medias se descarta.')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Empezar otra' }));
+    expect(onStart).toHaveBeenCalledWith(all);
+    document.body.innerHTML = '';
+    show(all);
+    expect(screen.queryByText('La ronda a medias se descarta.')).toBeNull();
   });
 
   it('«Cuáles» and the weeks narrow it; a round of fewer says how many of how many', () => {

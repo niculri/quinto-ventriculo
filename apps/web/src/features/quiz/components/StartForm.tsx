@@ -1,5 +1,5 @@
-// The card to start a round: «Comenzar» with how many questions it takes and «Estadísticas» beside it, how many,
-// which ones and the time, the mixes, a line, and the questions to choose from.
+// The card to start a round: «Comenzar» (or «Empezar otra», over a round halfway) with how many questions it takes and
+// «Estadísticas» beside it, how many, which ones and the time, the mixes, a line, and the questions to choose from.
 import { Link } from 'react-router';
 import { ChartColumn, Play } from 'lucide-react';
 import type { Preferences } from '@qv/quiz';
@@ -27,6 +27,7 @@ export function StartForm({
   detail,
   preferences,
   records,
+  replacing,
   stats,
   onChoose,
   onStart,
@@ -35,6 +36,8 @@ export function StartForm({
   detail: QuizSectionDetail;
   preferences: Preferences;
   records: Records;
+  /** A round halfway that a new one would replace. */
+  replacing: boolean;
   /** The test's statistics. */
   stats: string;
   onChoose: (p: Preferences) => void;
@@ -59,14 +62,16 @@ export function StartForm({
           className={`${button.base} ${button.primary} flex-1 py-3 text-base disabled:opacity-50 sm:flex-none sm:px-10`}
         >
           <Play className="size-4" aria-hidden="true" />
-          {` ${s.cover.start}`}
+          {` ${replacing ? s.cover.startOther : s.cover.start}`}
         </button>
-        <Reserved
-          className="font-medium max-sm:order-2 max-sm:basis-full"
-          longest={[s.cover.chosenOf(total, total), s.cover.none, s.cover.unknown]}
-        >
-          {chosenLine(preferences, passing)}
-        </Reserved>
+        <div className="font-medium max-sm:order-2 max-sm:basis-full">
+          <Reserved longest={[s.cover.chosenOf(total, total), s.cover.none, s.cover.unknown]}>
+            {chosenLine(preferences, passing)}
+          </Reserved>
+          {replacing ? (
+            <span className="block text-sm font-normal text-muted">{s.cover.replaces}</span>
+          ) : null}
+        </div>
         {/* On a phone beside «Comenzar», above how many were chosen; from `sm` at the end of the row. */}
         <Link to={stats} className={`${button.base} ${button.secondary} max-sm:order-1 sm:ml-auto`}>
           <ChartColumn className="size-4" aria-hidden="true" />

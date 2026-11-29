@@ -120,6 +120,7 @@ export function Cover({
             detail={detail}
             preferences={preferences}
             records={records}
+            replacing={isResumable(round)}
             stats={stats}
             onChoose={onChoose}
             onStart={onStart}

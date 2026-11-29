@@ -164,6 +164,9 @@ test('in the middle of a round, a link to the test opens its cover; a reload goe
     .click();
   await expect(page.getByRole('region', { name: 'Ronda a medias' })).toBeVisible();
   await expect(page.getByLabel('Pregunta actual')).toHaveCount(0);
+  // Another round from the cover would replace it, and says so.
+  await expect(page.getByRole('button', { name: 'Empezar otra' })).toBeVisible();
+  await expect(page.getByText('La ronda a medias se descarta.')).toBeVisible();
   await page
     .getByRole('region', { name: 'Ronda a medias' })
     .getByRole('button', { name: 'Continuar' })

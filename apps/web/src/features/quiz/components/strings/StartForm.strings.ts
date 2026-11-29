@@ -9,6 +9,8 @@ export const startFormStrings = {
   questions,
   cover: {
     start: 'Comenzar',
+    startOther: 'Empezar otra',
+    replaces: 'La ronda a medias se descarta.',
     stats: 'Estadísticas',
     chosen,
     chosenOf: (n: number, of: number) => `${n.toLocaleString('es-CL')} de ${chosen(of)}`,

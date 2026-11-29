@@ -92,4 +92,9 @@ describe('firstAttempts', () => {
     expect(countsSince(2, 2)).toBe(true);
     expect(countsSince(1, 2)).toBe(false);
   });
+
+  it('answers to a version later than the current one (an undone publication) do not count', () => {
+    expect(countsSince(3, 2, 2)).toBe(false);
+    expect(countsSince(2, 2, 2)).toBe(true);
+  });
 });

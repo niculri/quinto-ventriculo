@@ -55,6 +55,9 @@ function accessError(raw: DbErrorLike): AccessError {
   if (error.says('not_invited')) {
     return new AccessError('Primero tiene que estar invitado. Recarga la página.');
   }
+  if (error.says('account_blocked')) {
+    return new AccessError('Esa cuenta está bloqueada: primero hay que desbloquearla.');
+  }
   if (error.hasCode('42501')) return new AccessError('Solo para administradores.');
   if (error.hasCode('P0002')) return new AccessError('Esa lista ya no existe. Recarga la página.');
   if (error.says('too_many_emails')) {

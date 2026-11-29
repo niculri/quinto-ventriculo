@@ -33,6 +33,7 @@ const REASON_TEXT = {
   owner_only: 'owner_only',
   owner_stays: 'owner_stays',
   not_invited: 'not_invited',
+  account_blocked: 'account_blocked',
   admin_only: 'admin_only',
   admin_stays: 'admin_stays',
   report_daily_limit: 'report_daily_limit',

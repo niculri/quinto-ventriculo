@@ -1,5 +1,5 @@
-// Tests «Bloqueadas» in «Acceso»: blocking an email with a reason, what the popup says it did, the list, unblocking,
-// and the refusals in the page's words.
+// Tests «Bloqueadas» in «Acceso»: blocking an email with a reason, what the popup says it did, the list, the invited
+// row of a blocked person, unblocking, and the refusals in the page's words.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,6 +42,12 @@ describe('«Bloqueadas»', () => {
     expect(row).toHaveTextContent(
       /Bloqueada el .+ por demo@ug\.uchile\.cl · sin cuenta · Comparte la cuenta/,
     );
+    // Invited too: their row says so, and they cannot be named administrator while blocked.
+    const invited = screen
+      .getByRole('button', { name: 'Sacar a luis.soto@ug.uchile.cl' })
+      .closest('li')!;
+    expect(invited).toHaveTextContent('Bloqueada');
+    expect(within(invited).queryByRole('button', { name: /Hacer administrador/ })).toBeNull();
 
     await user.click(
       within(row).getByRole('button', { name: 'Desbloquear a luis.soto@ug.uchile.cl' }),
@@ -60,6 +66,9 @@ describe('«Bloqueadas»', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Desbloquear' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await within(blocked).findByText('No hay cuentas bloqueadas.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Hacer administrador a luis.soto@ug.uchile.cl' }),
+    ).toBeInTheDocument();
   });
 
   it('an administrator is not blocked, what was already blocked and a refused email are said apart', async () => {

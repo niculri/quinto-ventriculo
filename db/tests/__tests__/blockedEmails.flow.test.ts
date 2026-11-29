@@ -48,6 +48,8 @@ beforeEach(async () => {
 describe('blocking', () => {
   it('keeps an invited account out, also with the site open, and closes its sessions', async () => {
     expect(await status(ana)).toBe('allowed');
+    const prefs = JSON.stringify({ fourButtons: true });
+    await call(ana, 'select public.save_study_preferences($1::jsonb) as r', [prefs]);
     const r = await block(owner, { emails: [` ${ANA.email.toUpperCase()} `], reason: '  Spam  ' });
     expect(r).toEqual({
       blocked: [ANA.email],
@@ -62,6 +64,15 @@ describe('blocking', () => {
     await db.query('update public.access_settings set open_to_domain = $1', [true]);
     expect(await status(again)).toBe('not_invited');
     expect(await call(again, 'select public.is_allowed_user() as r')).toBe(false);
+    // Nothing of their own to read or write, though it is still there for when they are unblocked.
+    const mine = await asUser(db, again, (tx) =>
+      tx.query('select * from public.study_preferences'),
+    );
+    expect(mine.rows).toEqual([]);
+    await expect(
+      call(again, 'select public.save_study_preferences($1::jsonb) as r', [prefs]),
+    ).rejects.toThrow(/not_allowed/);
+    expect((await db.query('select 1 from public.study_preferences')).rows).toHaveLength(1);
     const refused = await hook(ANA.email);
     expect(refused.error?.message).toContain(ACCOUNT_REFUSED_CODE);
     expect(await hook(LUIS.email)).toEqual({});
@@ -73,7 +84,7 @@ describe('blocking', () => {
     expect(row).toEqual({ reason: 'Spam', blocked_by: OWNER_EMAIL });
   });
 
-  it('says what was blocked before, what was refused and why, and never blocks an administrator', async () => {
+  it('says what was blocked before, what was refused and why, never blocks an administrator nor names one', async () => {
     await block(owner, { emails: [ANA.email] });
     const r = await block(owner, {
       emails: [
@@ -101,6 +112,14 @@ describe('blocking', () => {
       sessions_closed: 0,
     });
     expect(await call(owner, 'select public.is_admin() as r')).toBe(true);
+    await expect(
+      call(owner, 'select public.admin_set_admin($1::jsonb) as r', [
+        JSON.stringify({ email: ANA.email, admin: true }),
+      ]),
+    ).rejects.toThrow(/account_blocked/);
+    expect(
+      (await db.query('select 1 from public.admin_emails where email = $1', [ANA.email])).rows,
+    ).toEqual([]);
   });
 
   it('refuses what is not its shape and its limits', async () => {

@@ -30,6 +30,9 @@ begin
     if not exists (select 1 from public.invited_emails i where i.email = v_email) then
       raise exception 'not_invited' using errcode = 'P0002';
     end if;
+    if exists (select 1 from public.blocked_emails b where b.email = v_email) then
+      raise exception 'account_blocked' using errcode = 'P0002';
+    end if;
     insert into public.admin_emails (email, note, added_by)
     values (v_email, null, v_by)
     on conflict (email) do nothing;

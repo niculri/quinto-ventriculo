@@ -4,7 +4,8 @@
 -- @ug.uchile.cl account says neither «invited» nor «blocked» and carries a code the web recognizes,
 -- `qv-account-refused`. access_report() adds the blocked and leaves them out of the accounts without an invitation, and
 -- the download of one's data brings their row. An administrator is never blocked: the site owner takes the role away
--- first. Opening the site to the domain stays a manual change of access_settings.
+-- first; and nobody blocked is named one (admin_set_admin()). Opening the site to the domain stays a manual change of
+-- access_settings.
 -- No backslash escapes inside a string (the Supabase connector turns them into the character).
 
 -- 1. The list -------------------------------------------------------------------------------------------------------
@@ -375,3 +376,61 @@ begin
       'blocked_emails', coalesce((select json_agg(t) from public.blocked_emails t where t.email = v_email), '[]'::json)));
 end;
 $$;
+
+-- 6. Naming administrators -----------------------------------------------------------------------------------------------
+
+-- As in 20261116000000_admin_owner.sql, and 'account_blocked' (P0002) to name someone on the block list: an
+-- administrator is never blocked, so that unblocking never brings back an administrator nobody chose then.
+create or replace function public.admin_set_admin(p jsonb)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_by text := public.require_admin_session();
+  v_email text;
+  v_admin boolean;
+  v_rows integer;
+begin
+  if not public.caller_is_owner() then
+    raise exception 'owner_only' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p) is distinct from 'object'
+     or jsonb_typeof(p -> 'email') is distinct from 'string'
+     or jsonb_typeof(p -> 'admin') is distinct from 'boolean' then
+    raise exception 'admin_set_admin: expected { "email": "…", "admin": true | false }' using errcode = '22023';
+  end if;
+  v_email := public.normalize_invite_email(p ->> 'email');
+  v_admin := (p ->> 'admin')::boolean;
+  if v_email = '' then
+    raise exception 'admin_set_admin: expected { "email": "…", "admin": true | false }' using errcode = '22023';
+  end if;
+
+  if v_admin then
+    if not exists (select 1 from public.invited_emails i where i.email = v_email) then
+      raise exception 'not_invited' using errcode = 'P0002';
+    end if;
+    if exists (select 1 from public.blocked_emails b where b.email = v_email) then
+      raise exception 'account_blocked' using errcode = 'P0002';
+    end if;
+    insert into public.admin_emails (email, note, added_by)
+    values (v_email, null, v_by)
+    on conflict (email) do nothing;
+    get diagnostics v_rows = row_count;
+  else
+    if exists (select 1 from public.admin_emails a where a.email = v_email and a.owner) then
+      raise exception 'owner_stays' using errcode = '42501';
+    end if;
+    delete from public.admin_emails a where a.email = v_email and not a.owner;
+    get diagnostics v_rows = row_count;
+  end if;
+
+  return jsonb_build_object('email', v_email, 'admin', v_admin, 'changed', v_rows = 1);
+end;
+$$;
+
+-- create or replace keeps its grants; said again so that this file reads alone.
+revoke execute on function public.admin_set_admin(jsonb) from public, anon;
+grant execute on function public.admin_set_admin(jsonb) to authenticated;

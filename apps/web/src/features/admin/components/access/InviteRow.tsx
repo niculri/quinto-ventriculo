@@ -1,4 +1,5 @@
-// One invited person: the box to choose them, email, dates and note, and the buttons the viewer may use on them.
+// One invited person: the box to choose them, email, dates and note, and the buttons the viewer may use on them; a
+// blocked one says so and is never named administrator.
 import { formatDate, formatDateTime } from '../../../../shared/lib/dates';
 import { button } from '../../../../shared/ui/styles';
 import type { AccessInvite } from '../../api/repository';
@@ -11,6 +12,7 @@ export function InviteRow({
   invite: i,
   isOwner,
   youAreOwner,
+  blocked,
   chosen,
   onChoose,
   busy,
@@ -20,6 +22,7 @@ export function InviteRow({
   invite: AccessInvite;
   isOwner: boolean;
   youAreOwner: boolean;
+  blocked: boolean;
   chosen: boolean;
   onChoose: (on: boolean) => void;
   busy: boolean;
@@ -51,46 +54,79 @@ export function InviteRow({
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {i.admin ? (
-          <>
-            <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">
-              {isOwner ? inviteRowStrings.row.owner : inviteRowStrings.row.admin}
-            </span>
-            {youAreOwner && !isOwner ? (
-              <button
-                type="button"
-                onClick={() => onAppoint(false)}
-                aria-label={inviteRowStrings.row.unappointLabel(i.email)}
-                className={secondary}
-              >
-                {inviteRowStrings.row.unappoint}
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {youAreOwner ? (
-              <button
-                type="button"
-                onClick={() => onAppoint(true)}
-                aria-label={inviteRowStrings.row.appointLabel(i.email)}
-                className={secondary}
-              >
-                {inviteRowStrings.row.appoint}
-              </button>
-            ) : null}
+      <RowActions
+        invite={i}
+        isOwner={isOwner}
+        youAreOwner={youAreOwner}
+        blocked={blocked}
+        onRemove={onRemove}
+        onAppoint={onAppoint}
+      />
+    </li>
+  );
+}
+
+/** An administrator's mark, which the site owner can take away; for anybody else, «Hacer administrador» (or «Bloqueada»)
+ * and «Sacar». */
+function RowActions({
+  invite: i,
+  isOwner,
+  youAreOwner,
+  blocked,
+  onRemove,
+  onAppoint,
+}: {
+  invite: AccessInvite;
+  isOwner: boolean;
+  youAreOwner: boolean;
+  blocked: boolean;
+  onRemove: () => void;
+  onAppoint: (admin: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {i.admin ? (
+        <>
+          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">
+            {isOwner ? inviteRowStrings.row.owner : inviteRowStrings.row.admin}
+          </span>
+          {youAreOwner && !isOwner ? (
             <button
               type="button"
-              onClick={onRemove}
-              aria-label={inviteRowStrings.row.removeLabel(i.email)}
+              onClick={() => onAppoint(false)}
+              aria-label={inviteRowStrings.row.unappointLabel(i.email)}
               className={secondary}
             >
-              {inviteRowStrings.row.remove}
+              {inviteRowStrings.row.unappoint}
             </button>
-          </>
-        )}
-      </div>
-    </li>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {blocked ? (
+            <span className="rounded-full bg-[#c2410c]/8 px-2.5 py-1 text-xs font-medium text-[#c2410c] dark:text-[#f0875a]">
+              {inviteRowStrings.row.blocked}
+            </span>
+          ) : youAreOwner ? (
+            <button
+              type="button"
+              onClick={() => onAppoint(true)}
+              aria-label={inviteRowStrings.row.appointLabel(i.email)}
+              className={secondary}
+            >
+              {inviteRowStrings.row.appoint}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={inviteRowStrings.row.removeLabel(i.email)}
+            className={secondary}
+          >
+            {inviteRowStrings.row.remove}
+          </button>
+        </>
+      )}
+    </div>
   );
 }

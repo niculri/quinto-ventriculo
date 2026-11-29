@@ -126,7 +126,7 @@ const withoutDates = (list: unknown) =>
   JSON.parse(JSON.stringify(list).replace(/"blockedAt":"[^"]+"/g, '"blockedAt":"…"')) as unknown;
 
 describe('the block list', () => {
-  it('blocking: what is blocked, already, refused and kept; the limits; unblocking; the report', async () => {
+  it('blocking: what is blocked, already, refused and kept; no administrator from it; the limits; unblocking; the report', async () => {
     await sqlAs(owner).invite({ emails: [mail(1)], list: 'Curso A', note: null });
     await signIn(db, mail(5), { invited: false });
     const { sql, memory } = await pair(owner, { admin: true, owner: true });
@@ -136,6 +136,7 @@ describe('the block list', () => {
           emails: [mail(1), ` ${mail(5).toUpperCase()} `, OWNER_EMAIL, '', 'a@gmail.com', mail(5)],
           reason: ' Spam ',
         }),
+      (r) => r.setAdmin({ email: mail(1), admin: true }),
       (r) => r.block({ emails: [mail(1), mail(6)], reason: null }),
       (r) => r.block({ emails: [mail(7)], reason: 'r'.repeat(201) }),
       (r) => r.block({ emails: many(501), reason: null }),

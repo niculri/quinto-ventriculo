@@ -202,6 +202,10 @@ describe('supabaseAdminRepository: «Acceso»', () => {
       [refused('42501', 'owner_stays'), 'Al dueño del sitio no se le quita.'],
       // Not «Esa lista ya no existe» (P0002 too).
       [refused('P0002', 'not_invited'), 'Primero tiene que estar invitado. Recarga la página.'],
+      [
+        refused('P0002', 'account_blocked'),
+        'Esa cuenta está bloqueada: primero hay que desbloquearla.',
+      ],
       [refused('42501', 'admin_only'), 'Solo para administradores.'],
       [refused('28000', 'session_closed'), 'Tu sesión se cerró. Sal y vuelve a entrar.'],
     ];

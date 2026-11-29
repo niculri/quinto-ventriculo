@@ -8,7 +8,8 @@ export const blockDialogsStrings = {
     done: 'Listo',
     closes:
       'Se cierran sus sesiones y no puede volver a entrar, ni siquiera con el sitio abierto a toda la U o con invitación.',
-    keeps: 'Su cuenta, su avance y su invitación quedan: si se desbloquea, sigue donde iba.',
+    keeps:
+      'Su cuenta, su avance y su invitación, si la tiene, quedan: si se desbloquea, sigue donde iba.',
     reason: (reason: string) => `Motivo: ${reason}`,
     cancel: 'Cancelar',
     blocking: 'Bloqueando…',

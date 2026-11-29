@@ -137,12 +137,9 @@ export function localAdminRepository(
         return accessReport();
       }),
     setAdmin: (input) =>
-      settle(() => {
-        onlyAdmin();
-        const { result, next } = withAdminSet(invites, input, { youAreOwner, ownerEmail });
-        if (result.changed) keepInvites(next);
-        return result;
-      }),
+      change((list) =>
+        withAdminSet(list, input, { youAreOwner, ownerEmail, blocked: blocks.list() }),
+      ),
     invite: (input) => change((list) => addInvites(list, input, me)),
     removeInvites: (target) => change((list) => removeFromInvites(list, target, openToDomain)),
     moveInvites: (moves) => change((list) => moveInInvites(list, moves, me)),

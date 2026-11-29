@@ -7,6 +7,7 @@ import { fakeSupabase, signIn } from '@qv/db/postgrest';
 import type { Person } from '@qv/db/postgrest';
 import {
   AccessReport,
+  BlockResult,
   InviteResult,
   MoveResult,
   RemoveResult,
@@ -54,6 +55,7 @@ async function pair(who: Person, role: { admin: boolean; owner: boolean }) {
       invites: report.invited,
       accountsWithoutInvite: report.accountsWithoutInvite,
       openToDomain: report.openToDomain,
+      blocked: report.blocked,
     }),
   };
 }
@@ -116,6 +118,46 @@ describe('invitations', () => {
     expect(withoutSessions(got.memory)).toEqual(withoutSessions(got.sql));
     expect(RemoveResult.parse(got.raw.sql[0])).toBeTruthy();
     expect(RemoveResult.parse(got.raw.memory[0])).toBeTruthy();
+  });
+});
+
+/** When each one was blocked: now, on each side. */
+const withoutDates = (list: unknown) =>
+  JSON.parse(JSON.stringify(list).replace(/"blockedAt":"[^"]+"/g, '"blockedAt":"…"')) as unknown;
+
+describe('the block list', () => {
+  it('blocking: what is blocked, already, refused and kept; the limits; unblocking; the report', async () => {
+    await sqlAs(owner).invite({ emails: [mail(1)], list: 'Curso A', note: null });
+    await signIn(db, mail(5), { invited: false });
+    const { sql, memory } = await pair(owner, { admin: true, owner: true });
+    const got = await onBoth(sql, memory, [
+      (r) =>
+        r.block({
+          emails: [mail(1), ` ${mail(5).toUpperCase()} `, OWNER_EMAIL, '', 'a@gmail.com', mail(5)],
+          reason: ' Spam ',
+        }),
+      (r) => r.block({ emails: [mail(1), mail(6)], reason: null }),
+      (r) => r.block({ emails: [mail(7)], reason: 'r'.repeat(201) }),
+      (r) => r.block({ emails: many(501), reason: null }),
+      (r) => r.accessReport(),
+      (r) => r.unblock([mail(1), ` ${mail(9).toUpperCase()} `, '']),
+      (r) => r.unblock(many(501)),
+      (r) => r.accessReport(),
+    ]);
+    expect(withoutDates(withoutSessions(got.memory))).toEqual(
+      withoutDates(withoutSessions(got.sql)),
+    );
+    expect(BlockResult.parse(got.raw.memory[0])).toBeTruthy();
+  });
+
+  it('a student cannot block or unblock', async () => {
+    const student = await signIn(db, mail(8));
+    const { sql, memory } = await pair(student, { admin: false, owner: false });
+    const got = await onBoth(sql, memory, [
+      (r) => r.block({ emails: [mail(1)], reason: null }),
+      (r) => r.unblock([mail(1)]),
+    ]);
+    expect(got.memory).toEqual(got.sql);
   });
 });
 

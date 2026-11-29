@@ -50,14 +50,15 @@ describe('the page', () => {
   it('the lines of the top, with their text nodes', async () => {
     renderApp('/', { session: null });
     expect(await screen.findByText('Medicina · Universidad de Chile')).toBeInTheDocument();
-    expect(screen.getByText('Por ahora entran solo personas invitadas.')).toBeInTheDocument();
+    expect(screen.getByText('Abierto y gratis para los estudiantes de la U.')).toBeInTheDocument();
+    expect(screen.queryByText(/invitad/)).toBeNull();
     const only = screen.getByText(/Solo con tu cuenta/);
     expect(textNodes(only)).toEqual([' Solo con tu cuenta @ug.uchile.cl']);
     const inside = screen.getByRole('heading', { level: 2, name: 'Qué hay adentro' });
     expect(inside.nextElementSibling).toHaveTextContent('Lo que ya puedes usar con tu cuenta.');
     const first = within(inside.parentElement!).getAllByRole('listitem')[0]!;
     expect(textNodes(first.querySelector('p')!)).toEqual([
-      'Cada clase y seminario como una página, con figuras, lo que enfatizó el profe y los errores de las diapositivas corregidos. Escribe «nucléolo» o «GPCR» y llegas directo a la sección, sin importar acentos ni mayúsculas.',
+      'Cada clase y seminario como una página para leer, con sus figuras, lo que enfatizó el profe y los errores de las diapositivas corregidos. El buscador te lleva directo a la sección, sin importar acentos ni mayúsculas.',
     ]);
     expect(
       screen.getByText(

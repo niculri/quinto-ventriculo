@@ -1,7 +1,7 @@
-// Administrators and invitations kept in the browser, for the demo, the admin mode and the tests.
+// Administrators, invitations and the block list kept in the browser, for the demo, the admin mode and the tests.
 import type { AdminRepository } from './port';
 import { AccessError } from './model';
-import type { AccessInvite, AccessReport, AccountLabel } from './model';
+import type { AccessBlocked, AccessInvite, AccessReport, AccountLabel } from './model';
 import {
   addInvites,
   deckImpactOf,
@@ -9,6 +9,7 @@ import {
   removeFromInvites,
   withAdminSet,
 } from './memoryInvites';
+import { memoryBlockList } from './memoryBlocks';
 import { settle } from '../../../../shared/lib/settle';
 import { storageKeys } from '../../../../shared/lib/storage';
 
@@ -45,6 +46,29 @@ function invite(email: string, list: string, admin: boolean, hasAccount: boolean
   };
 }
 
+/** The demo's invitations in the browser's storage, so a reload keeps them; blocked storage keeps them in memory. */
+function storedInvites(storage: Storage | null, initial: AccessInvite[]) {
+  const ACCESS = storageKeys.demo.access;
+  return {
+    read: (): AccessInvite[] => {
+      try {
+        const kept = storage?.getItem(ACCESS);
+        if (kept) return JSON.parse(kept) as AccessInvite[];
+      } catch {
+        // blocked storage: the defaults
+      }
+      return initial;
+    },
+    write: (list: AccessInvite[]) => {
+      try {
+        storage?.setItem(ACCESS, JSON.stringify(list));
+      } catch {
+        // blocked storage: they stay in memory
+      }
+    },
+  };
+}
+
 export function localAdminRepository(
   options: {
     admin?: boolean;
@@ -54,26 +78,17 @@ export function localAdminRepository(
     invites?: AccessInvite[];
     accountsWithoutInvite?: AccessReport['accountsWithoutInvite'];
     openToDomain?: boolean;
+    blocked?: AccessBlocked[];
     accounts?: AccountLabel[];
   } = {},
 ): AdminRepository {
-  const storage = options.storage ?? null;
-  const ACCESS = storageKeys.demo.access;
-  let invites: AccessInvite[] = options.invites ?? DEMO_INVITES;
-  try {
-    const kept = storage?.getItem(ACCESS);
-    if (kept) invites = JSON.parse(kept) as AccessInvite[];
-  } catch {
-    // blocked storage: the defaults
-  }
+  const kept = storedInvites(options.storage ?? null, options.invites ?? DEMO_INVITES);
+  let invites = kept.read();
   const keepInvites = (list: AccessInvite[]) => {
     invites = list;
-    try {
-      storage?.setItem(ACCESS, JSON.stringify(list));
-    } catch {
-      // blocked storage: they stay in memory
-    }
+    kept.write(list);
   };
+  const strays = options.accountsWithoutInvite ?? [];
   const admin = options.admin ?? false;
   const openToDomain = options.openToDomain ?? false;
   const onlyAdmin = () => {
@@ -83,6 +98,12 @@ export function localAdminRepository(
   const youAreOwner = admin && (options.owner ?? true);
   // The site owner is the administrator, if they are; if not, somebody outside these invitations.
   const ownerEmail = youAreOwner ? me : null;
+  const blocks = memoryBlockList(options.blocked ?? [], {
+    by: me,
+    onlyAdmin,
+    invites: () => invites,
+    strays,
+  });
   const sorted = (list: AccessInvite[]) =>
     [...list].sort((a, b) => a.list.localeCompare(b.list) || a.email.localeCompare(b.email));
   const accessReport = (): AccessReport => {
@@ -95,7 +116,8 @@ export function localAdminRepository(
         withAccount: invites.filter((i) => i.list === list && i.hasAccount).length,
       })),
       invited: sorted(invites),
-      accountsWithoutInvite: options.accountsWithoutInvite ?? [],
+      accountsWithoutInvite: blocks.notBlocked(strays),
+      blocked: blocks.list(),
       owner: ownerEmail,
       youAreOwner,
     };
@@ -124,6 +146,8 @@ export function localAdminRepository(
     invite: (input) => change((list) => addInvites(list, input, me)),
     removeInvites: (target) => change((list) => removeFromInvites(list, target, openToDomain)),
     moveInvites: (moves) => change((list) => moveInInvites(list, moves, me)),
+    block: blocks.block,
+    unblock: blocks.unblock,
     accountLabels: (ids) =>
       settle(() => {
         onlyAdmin();

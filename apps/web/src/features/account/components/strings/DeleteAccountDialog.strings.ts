@@ -10,7 +10,7 @@ export const deleteAccountDialogStrings = {
     title: 'Eliminar mi cuenta',
     sessions: 'Se cierran tus sesiones en todos tus dispositivos.',
     inDays: 'En ',
-    days: ' días se borra todo lo tuyo: tu cuenta, tu avance de tarjetas, tus tests, tus opciones y tu invitación. Tus reportes de errores quedan, sin tu nombre ni tu correo.',
+    days: ' días se borra todo lo tuyo: tu cuenta, tu avance de tarjetas, tus tests, tus opciones y tu invitación, si la tienes. Tus reportes de errores quedan, sin tu nombre ni tu correo.',
     before: 'Si vuelves a entrar antes, se cancela y todo sigue como estaba.',
     after: 'Después no se puede recuperar: si quieres guardar tu avance, descarga antes tus datos.',
     confirm: 'Para confirmar, escribe tu correo (',

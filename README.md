@@ -4,7 +4,7 @@
 
 Sitio de estudio para estudiantes de Medicina de la Universidad de Chile: las clases como artículos por semestre,
 ramo y certamen, con buscador, mazos de Anki que se estudian como en Anki (con FSRS) y tests de práctica. Se entra
-solo con una cuenta `@ug.uchile.cl` invitada; sin sesión no se ve ningún material.
+con cualquier cuenta `@ug.uchile.cl` que no esté bloqueada; sin sesión no se ve ningún material.
 
 Este repositorio tiene **solo el código**. El material de estudio (apuntes, tarjetas, tests e imágenes) no está
 aquí ni tiene esta licencia: vive fuera, y el sitio lo muestra solo con sesión.

@@ -1,4 +1,4 @@
-// Whether a session is still invited. Only `allowed`, `denied` and `signed_out` are remembered by the adapter:
+// Whether a session may still enter. Only `allowed`, `denied` and `signed_out` are remembered by the adapter:
 // accepting the terms or a failure counts at once.
 export type Access = 'allowed' | 'denied' | 'signed_out' | 'not_accepted' | 'expired' | 'unknown';
 

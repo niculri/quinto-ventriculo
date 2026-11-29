@@ -115,6 +115,27 @@ export type Database = {
         }
         Relationships: []
       }
+      blocked_emails: {
+        Row: {
+          blocked_at: string
+          blocked_by: string
+          email: string
+          reason: string | null
+        }
+        Insert: {
+          blocked_at?: string
+          blocked_by: string
+          email: string
+          reason?: string | null
+        }
+        Update: {
+          blocked_at?: string
+          blocked_by?: string
+          email?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       card_quality: {
         Row: {
           answer_students: number
@@ -953,6 +974,7 @@ export type Database = {
           name: string
         }[]
       }
+      admin_block_emails: { Args: { p: Json }; Returns: Json }
       admin_card_quality: { Args: { p: Json }; Returns: Json }
       admin_deck_impact: {
         Args: { deck_ids: string[] }
@@ -971,6 +993,7 @@ export type Database = {
       admin_resolve_reports: { Args: { p: Json }; Returns: Json }
       admin_set_admin: { Args: { p: Json }; Returns: Json }
       admin_set_report_block: { Args: { p: Json }; Returns: Json }
+      admin_unblock_emails: { Args: { p: Json }; Returns: Json }
       admin_usage: { Args: { p?: Json }; Returns: Json }
       anonymize_old_reports: { Args: never; Returns: Json }
       answered_decks: {
@@ -979,6 +1002,7 @@ export type Database = {
           deck_id: string
         }[]
       }
+      block_emails: { Args: { p: Json }; Returns: Json }
       browse_change_card: {
         Args: {
           card: Json
@@ -1140,6 +1164,7 @@ export type Database = {
       }
       suspend_cards: { Args: { cards: Json; note?: boolean }; Returns: number }
       token_session_open: { Args: never; Returns: boolean }
+      unblock_emails: { Args: { p: Json }; Returns: Json }
       unbury_cards: { Args: { cards: Json }; Returns: number }
       undo_last_review: { Args: { expected?: Json }; Returns: Json }
       unsuspend_cards: { Args: { cards: Json }; Returns: number }

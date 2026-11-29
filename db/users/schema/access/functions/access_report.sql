@@ -43,7 +43,17 @@ AS $function$
           select greatest(u.last_sign_in_at, max(s.updated_at), max(s.refreshed_at) at time zone 'UTC') as at
             from auth.sessions s
            where s.user_id = u.id) seen on true
-       where not exists (select 1 from public.invited_emails i where i.email = lower(u.email))), '[]'::jsonb));
+       where not exists (select 1 from public.invited_emails i where i.email = lower(u.email))
+         and not exists (select 1 from public.blocked_emails b where b.email = lower(u.email))), '[]'::jsonb),
+    'blocked', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'email', b.email,
+               'reason', b.reason,
+               'blocked_by', b.blocked_by,
+               'blocked_at', b.blocked_at,
+               'has_account', exists (select 1 from auth.users u where lower(u.email) = b.email))
+             order by b.email)
+        from public.blocked_emails b), '[]'::jsonb));
 $function$;
 
 grant execute on function public.access_report() to service_role;

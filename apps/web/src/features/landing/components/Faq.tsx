@@ -14,21 +14,21 @@ export function Faq() {
         </h2>
         <dl className="mt-8 space-y-6">
           <Question q="No puedo entrar, ¿qué hago?">
-            Entra con tu cuenta @ug.uchile.cl. Por ahora el sitio está en prueba y solo entran
-            personas invitadas: si deberías tener acceso, escribe a <ContactLink />.
+            Entra con tu cuenta @ug.uchile.cl, no con otra de Google. Si aun así no puedes, escribe
+            a <ContactLink />.
           </Question>
           <Question q="¿Por qué solo cuentas @ug.uchile.cl?">
             Porque el material es para estudiantes de la U. Las cuentas de otros dominios no pueden
             entrar, ni siquiera a mirar.
           </Question>
           <Question q="¿Qué datos míos se guardan?">
-            Tu nombre, tu correo y tu foto de Google; tu invitación (la lista con que te invitaron y
-            su fecha); tu avance y tus opciones de las tarjetas; tus respuestas en los tests; los
+            Tu nombre, tu correo y tu foto de Google; tu invitación, si te invitaron (la lista y su
+            fecha); tu avance y tus opciones de las tarjetas; tus respuestas en los tests; los
             errores que reportas; y qué versión de los términos aceptaste. Ningún otro estudiante ve
-            tu avance ni tus respuestas; el administrador ve la lista de invitados, los reportes con
-            el nombre de quien los escribió y las fallas de páginas con la cuenta a la que le
-            pasaron. Puedes descargar tus datos o eliminar tu cuenta cuando quieras. El detalle está
-            en la{' '}
+            tu avance ni tus respuestas; el administrador ve las invitaciones y las cuentas
+            bloqueadas, los reportes con el nombre de quien los escribió y las fallas de páginas con
+            la cuenta a la que le pasaron. Puedes descargar tus datos o eliminar tu cuenta cuando
+            quieras. El detalle está en la{' '}
             <Link
               to={paths.privacy}
               className="font-medium text-brand underline underline-offset-2"

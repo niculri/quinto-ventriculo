@@ -1,4 +1,4 @@
-// The gate of the content: a valid session of an invited student, and the repository the request reads from.
+// The gate of the content: a valid session of a student who may enter, and the repository the request reads from.
 import { createMiddleware } from 'hono/factory';
 import type { Dependencies } from '../dependencies';
 import type { AppEnv } from '../env';

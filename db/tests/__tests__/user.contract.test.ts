@@ -338,6 +338,15 @@ describe('access and usage', () => {
     });
     await rpc(owner, 'admin_remove_invites', { p: { emails: ['nadie@ug.uchile.cl'] } });
     await rpc(owner, 'admin_remove_invites', { p: { list: 'Lista B' } });
+    const blocked = await rpc(owner, 'admin_block_emails', {
+      p: { emails: ['bloqueada@ug.uchile.cl', OWNER_EMAIL, 'x@gmail.com'], reason: 'Prueba' },
+    });
+    expect(blocked.blocked).toEqual(['bloqueada@ug.uchile.cl']);
+    await rpc(owner, 'admin_block_emails', { p: { emails: [] } });
+    expect((await rpc(owner, 'admin_access_report', undefined)).blocked).toHaveLength(1);
+    await rpc(owner, 'admin_unblock_emails', {
+      p: { emails: ['bloqueada@ug.uchile.cl', 'nadie@ug.uchile.cl'] },
+    });
   });
 
   it('the usage figures', async () => {

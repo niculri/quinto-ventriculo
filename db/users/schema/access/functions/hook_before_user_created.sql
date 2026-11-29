@@ -13,8 +13,8 @@ begin
     return jsonb_build_object(
       'error', jsonb_build_object(
         'http_code', 403,
-        'message', 'El Quinto Ventrículo está en prueba: por ahora solo entran cuentas invitadas. '
-                   || 'Si deberías tener acceso, escribe a contacto@quintoventriculo.cl.'));
+        'message', 'Tu cuenta no puede entrar a El Quinto Ventrículo. '
+                   || 'Si crees que es un error, escribe a contacto@quintoventriculo.cl. (qv-account-refused)'));
   end if;
   return jsonb_build_object(
     'error', jsonb_build_object(

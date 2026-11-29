@@ -1,8 +1,10 @@
 // The landing page's sections: what is inside the site, what is coming and how it is used.
 import {
   BookOpenText,
+  BookPlus,
   Brain,
   ChartNoAxesColumn,
+  ClipboardCheck,
   FolderTree,
   ListChecks,
   Pin,
@@ -30,6 +32,9 @@ export function Inside() {
           <Feature Icon={ListChecks} title={s.inside.tests.title}>
             {s.inside.tests.text}
           </Feature>
+          <Feature Icon={Pin} title={s.inside.gymkana.title}>
+            {s.inside.gymkana.text}
+          </Feature>
           <Feature Icon={ChartNoAxesColumn} title={s.inside.stats.title}>
             {s.inside.stats.text}
           </Feature>
@@ -43,11 +48,14 @@ export function Inside() {
         </h2>
         <p className="mt-3 max-w-2xl text-muted">{s.coming.lead}</p>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Feature Icon={Pin} title={s.coming.gymkana.title} soon>
-            {s.coming.gymkana.text}
+          <Feature Icon={BookPlus} title={s.coming.courses.title} soon>
+            {s.coming.courses.text}
           </Feature>
           <Feature Icon={ScrollText} title={s.coming.summaries.title} soon>
             {s.coming.summaries.text}
+          </Feature>
+          <Feature Icon={ClipboardCheck} title={s.coming.seminars.title} soon>
+            {s.coming.seminars.text}
           </Feature>
         </ul>
       </div>

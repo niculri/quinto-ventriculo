@@ -40,10 +40,11 @@ const REASON_TEXT = {
   report_blocked: 'report_blocked',
   nothing_open: 'nothing_open',
   nothing_to_reopen: 'nothing_to_reopen',
-  // Refusals of invite_emails() and remove_invites() that only differ in their sentence (all 22023).
+  // Refusals of invite_emails(), remove_invites() and block_emails() that only differ in their sentence (all 22023).
   too_many_emails: 'at most 500',
   list_required: '"list" is required',
   note_too_long: '"note" has at most',
+  reason_too_long: '"reason" has at most',
 } as const;
 export type DbReason = keyof typeof REASON_TEXT;
 

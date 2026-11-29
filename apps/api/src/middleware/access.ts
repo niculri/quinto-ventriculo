@@ -1,4 +1,5 @@
-// Whether the student is still invited: the database is asked, because a token stays valid up to an hour after a removal.
+// Whether the student may still enter: the database is asked, because a token stays valid up to an hour after a removal
+// or a block.
 import { CONTACT_EMAIL } from '@qv/schema';
 import type { ErrorCode } from '@qv/schema/http';
 import type { Dependencies } from '../dependencies';

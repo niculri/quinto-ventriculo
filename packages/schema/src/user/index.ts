@@ -47,14 +47,17 @@ export {
 export { AcceptedVersions, ACCOUNT_RPC, AccountState } from './account';
 export {
   ACCESS_RPC,
+  AccessBlocked,
   AccessInvite,
   AccessReport,
   AccessReportRow,
+  BlockResult,
   InviteRejection,
   InviteResult,
   MoveResult,
   RemoveResult,
   SetAdminResult,
+  UnblockResult,
 } from './access';
 export {
   MyReport,

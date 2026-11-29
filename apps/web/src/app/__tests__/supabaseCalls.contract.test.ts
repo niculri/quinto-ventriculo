@@ -322,6 +322,12 @@ describe('users database: the calls of each adapter', () => {
         };
       }
       if (fn === 'admin_set_admin') return { body: { admin: true } };
+      if (fn === 'admin_block_emails') {
+        return {
+          body: { blocked: [], already: [], rejected: [], kept_admins: [], sessions_closed: 0 },
+        };
+      }
+      if (fn === 'admin_unblock_emails') return { body: { unblocked: [], not_blocked: [] } };
       return undefined;
     });
     const repo = supabaseAdminRepository(client);
@@ -334,6 +340,9 @@ describe('users database: the calls of each adapter', () => {
         ['invite with a note', () => repo.invite({ emails: [], list: 'L', note: 'n' })],
         ['removeInvites', () => repo.removeInvites({ list: 'L' })],
         ['setAdmin', () => repo.setAdmin({ email: 'a@ug.uchile.cl', admin: true })],
+        ['block', () => repo.block({ emails: ['a@ug.uchile.cl'], reason: null })],
+        ['block with a reason', () => repo.block({ emails: [], reason: 'r' })],
+        ['unblock', () => repo.unblock(['a@ug.uchile.cl'])],
       ],
       calls,
     );

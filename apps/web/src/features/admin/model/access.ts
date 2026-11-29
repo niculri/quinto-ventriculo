@@ -60,3 +60,13 @@ export const chosenInvites = (invited: readonly AccessInvite[], chosen: Readonly
 /** Sending each one moved back to the list they left. */
 export const undoMoves = (moved: MoveResult['moved']) =>
   moved.map((m) => ({ email: m.email, list: m.from }));
+
+/** The accounts that exist: the invited with one, those without an invitation and the blocked not invited. */
+export function accountCount(report: AccessReport): number {
+  const invited = new Set(report.invited.map((i) => i.email));
+  return (
+    report.invited.filter((i) => i.hasAccount).length +
+    report.accountsWithoutInvite.length +
+    report.blocked.filter((b) => b.hasAccount && !invited.has(b.email)).length
+  );
+}

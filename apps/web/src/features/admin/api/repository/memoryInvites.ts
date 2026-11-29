@@ -11,8 +11,8 @@ const FAILED = 'No se pudo. Revisa tu conexión e intenta de nuevo.';
 /** Characters as the database counts them (code points, not UTF-16 units). */
 const length = (text: string) => Array.from(text).length;
 
-/** Why an email is not invited, in the order invite_emails() checks it. */
-function refusalOf(
+/** Why an email is not invited (or blocked), in the order invite_emails() and block_emails() check it. */
+export function refusalOf(
   email: string,
   seen: Set<string>,
 ): InviteResult['rejected'][number]['reason'] | null {

@@ -231,7 +231,7 @@ describe('the lists', () => {
     expect(within(list).getByText(/invitad/)).toHaveTextContent('2 invitados · 0 con cuenta');
   });
 
-  it('with the whole domain in, the accounts without an invitation do not say they cannot see the material', async () => {
+  it('with the whole domain in, the accounts without an invitation are not shown', async () => {
     renderApp('/admin/access', {
       admin: admin({
         openToDomain: true,
@@ -244,9 +244,7 @@ describe('the lists', () => {
         ],
       }),
     });
-    const strays = (await screen.findByRole('heading', { name: 'Una cuenta sin invitación' }))
-      .parentElement!;
-    expect(strays).toHaveTextContent('no están en ninguna lista. Invítalas');
-    expect(strays).not.toHaveTextContent('no ven el material');
+    expect(await screen.findByText(/salvo las bloqueadas/)).toBeInTheDocument();
+    expect(screen.queryByText(/sin invitación/)).toBeNull();
   });
 });

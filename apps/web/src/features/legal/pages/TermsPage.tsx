@@ -36,9 +36,9 @@ export function TermsPage() {
 
       <Part id="quien-entra" title="2. Quién puede entrar">
         <p>
-          Solo se entra con una cuenta @ug.uchile.cl que esté invitada; por ahora, la de estudiantes
-          de Medicina. Tu cuenta es personal: no la compartas ni dejes que otra persona entre con
-          ella.
+          Se entra con una cuenta @ug.uchile.cl, con Google. El sitio está pensado para estudiantes
+          de Medicina, pero puede usarlo cualquier estudiante de la U. Tu cuenta es personal: no la
+          compartas ni dejes que otra persona entre con ella.
         </p>
       </Part>
 
@@ -79,10 +79,11 @@ export function TermsPage() {
       <Part id="uso-correcto" title="6. Uso correcto">
         <p>
           No intentes ver los datos de otras personas, saltarte los límites del sitio, sobrecargarlo
-          ni usar programas para bajar el material. A una cuenta que lo haga se le puede quitar el
-          acceso. «Reportar error» es para avisar errores del material: a quien lo use para otra
-          cosa (insultos, mensajes repetidos o sin relación) se le puede quitar el permiso de
-          reportar.
+          ni usar programas para bajar el material. Una cuenta que lo haga se puede bloquear: se
+          cierran sus sesiones y no puede volver a entrar. Si crees que tu cuenta se bloqueó por
+          error, escribe a <ContactLink />. «Reportar error» es para avisar errores del material: a
+          quien lo use para otra cosa (insultos, mensajes repetidos o sin relación) se le puede
+          quitar el permiso de reportar.
         </p>
       </Part>
 

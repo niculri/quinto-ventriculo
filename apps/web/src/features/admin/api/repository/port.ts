@@ -1,12 +1,15 @@
-// The port of administrators and invitations: what the Supabase adapter and the in-memory repository implement.
+// The port of administrators, invitations and the block list: what the Supabase adapter and the in-memory
+// repository implement.
 import type { DeckImpact } from '@qv/schema';
 import type {
   AccessReport,
   AccountLabel,
+  BlockResult,
   InviteResult,
   MoveResult,
   RemoveResult,
   SetAdminResult,
+  UnblockResult,
 } from './model';
 
 export interface AdminRepository {
@@ -20,6 +23,9 @@ export interface AdminRepository {
   /** Each email to its own list; access, sessions and progress do not change. */
   moveInvites(moves: { email: string; list: string }[]): Promise<MoveResult>;
   setAdmin(input: { email: string; admin: boolean }): Promise<SetAdminResult>;
+  /** They never enter, open site or invited, and their sessions close; an administrator is never blocked. */
+  block(input: { emails: string[]; reason: string | null }): Promise<BlockResult>;
+  unblock(emails: string[]): Promise<UnblockResult>;
   /** Only for an administrator; at most 500. An account that no longer exists does not come back. */
   accountLabels(ids: readonly string[]): Promise<AccountLabel[]>;
 }

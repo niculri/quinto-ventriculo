@@ -1,4 +1,4 @@
-// Whether a session is still invited, asked to the users' database (`access_status()`) with the student's own token.
+// Whether a session may still enter, asked to the users' database (`access_status()`) with the student's own token.
 // A JWT stays valid up to an hour after a removal, so it is not enough; the Worker never holds a service key.
 import { decodeJwt } from 'jose';
 import type { Database } from '@qv/db-types/users';

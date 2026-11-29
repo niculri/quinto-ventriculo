@@ -1,9 +1,15 @@
-// «Acceso»: who is invited, and inviting, removing, moving and naming administrators; each change reads the report
-// again.
+// «Acceso»: who is invited, and inviting, removing, moving, naming administrators, blocking and unblocking; each change
+// reads the report again.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminRepository } from '../api/context';
 import { accessQuery, adminKeys } from '../api/queries';
-import type { MoveResult, RemoveResult, SetAdminResult } from '../api/repository';
+import type {
+  BlockResult,
+  MoveResult,
+  RemoveResult,
+  SetAdminResult,
+  UnblockResult,
+} from '../api/repository';
 
 export function useAccessReport() {
   const admin = useAdminRepository();
@@ -43,6 +49,24 @@ export function useSetAdmin() {
   const client = useQueryClient();
   return useMutation<SetAdminResult, Error, { email: string; admin: boolean }>({
     mutationFn: (input) => admin.setAdmin(input),
+    onSettled: () => client.invalidateQueries({ queryKey: adminKeys.access }),
+  });
+}
+
+export function useBlockEmails() {
+  const admin = useAdminRepository();
+  const client = useQueryClient();
+  return useMutation<BlockResult, Error, { emails: string[]; reason: string | null }>({
+    mutationFn: (input) => admin.block(input),
+    onSettled: () => client.invalidateQueries({ queryKey: adminKeys.access }),
+  });
+}
+
+export function useUnblockEmails() {
+  const admin = useAdminRepository();
+  const client = useQueryClient();
+  return useMutation<UnblockResult, Error, string[]>({
+    mutationFn: (emails) => admin.unblock(emails),
     onSettled: () => client.invalidateQueries({ queryKey: adminKeys.access }),
   });
 }

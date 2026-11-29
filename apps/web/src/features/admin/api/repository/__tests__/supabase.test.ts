@@ -71,9 +71,59 @@ describe('supabaseAdminRepository: «Acceso»', () => {
           lastSeenAt: null,
         },
       ],
-      // A database without the site owner column: nobody is the site owner, and no buttons.
+      // A database without the site owner column or the block list: nobody is the site owner, and nobody blocked.
+      blocked: [],
       owner: null,
       youAreOwner: false,
+    });
+  });
+
+  it('the blocked, with the page’s names', async () => {
+    const { client } = clientWith(async () => ({
+      data: {
+        open_to_domain: true,
+        lists: [],
+        invited: [],
+        accounts_without_invite: [],
+        blocked: [
+          {
+            email: 'bloqueada@ug.uchile.cl',
+            reason: null,
+            blocked_by: 'dueno@ug.uchile.cl',
+            blocked_at: '2026-11-28T12:00:00+00:00',
+            has_account: true,
+          },
+        ],
+      },
+      error: null,
+    }));
+    expect((await supabaseAdminRepository(client).accessReport()).blocked).toEqual([
+      {
+        email: 'bloqueada@ug.uchile.cl',
+        reason: null,
+        blockedBy: 'dueno@ug.uchile.cl',
+        blockedAt: '2026-11-28T12:00:00+00:00',
+        hasAccount: true,
+      },
+    ]);
+  });
+
+  it('blocking and unblocking: what came back, and a reason too long in the page’s words', async () => {
+    const { client, spy } = clientWith(async (fn) =>
+      fn === 'admin_unblock_emails'
+        ? { data: { unblocked: ['a@ug.uchile.cl'], not_blocked: [] }, error: null }
+        : refused('22023', 'block_emails: "reason" has at most 200 characters')(fn),
+    );
+    const repo = supabaseAdminRepository(client);
+    await expect(repo.block({ emails: ['a@ug.uchile.cl'], reason: 'r' })).rejects.toThrow(
+      'El motivo tiene a lo más 200 letras.',
+    );
+    expect(spy).toHaveBeenLastCalledWith('admin_block_emails', {
+      p: { emails: ['a@ug.uchile.cl'], reason: 'r' },
+    });
+    expect(await repo.unblock(['a@ug.uchile.cl'])).toEqual({
+      unblocked: ['a@ug.uchile.cl'],
+      notBlocked: [],
     });
   });
 

@@ -108,6 +108,52 @@ describe('«Uso»', () => {
     expect(invited).toHaveTextContent('Nunca entraron2');
   });
 
+  it('with the site open to the domain, the accounts instead of the invited', async () => {
+    const repo = localAdminRepository({
+      admin: true,
+      email: 'demo@ug.uchile.cl',
+      openToDomain: true,
+      accountsWithoutInvite: [
+        { email: 'suelta@ug.uchile.cl', createdAt: '2026-11-02T10:00:00.000Z', lastSeenAt: null },
+      ],
+      blocked: [
+        {
+          email: 'bloqueada@ug.uchile.cl',
+          reason: null,
+          blockedBy: 'demo@ug.uchile.cl',
+          blockedAt: '2026-11-20T12:00:00.000Z',
+          hasAccount: true,
+        },
+        {
+          email: 'ana.perez@ug.uchile.cl',
+          reason: null,
+          blockedBy: 'demo@ug.uchile.cl',
+          blockedAt: '2026-11-20T12:00:00.000Z',
+          hasAccount: true,
+        },
+      ],
+    });
+    renderApp('/admin/usage', { admin: repo, api: fakeApi({ usage: async () => REPORT }) });
+    const accounts = await screen.findByRole('region', { name: 'Cuentas' });
+    expect(accounts).toHaveTextContent('Cuentas creadas4');
+    expect(accounts).toHaveTextContent('Nuevas en 30 días0');
+    expect(screen.queryByRole('region', { name: 'Invitados' })).toBeNull();
+  });
+
+  it('when «Acceso» does not arrive, the page says so and tries again', async () => {
+    const repo = admin();
+    let fail = true;
+    const accessReport = () => (fail ? Promise.reject(new Error('offline')) : repo.accessReport());
+    renderApp('/admin/usage', {
+      admin: { ...repo, accessReport },
+      api: fakeApi({ usage: async () => REPORT }),
+    });
+    const retry = await screen.findByRole('button', { name: /Reintentar|Intentar de nuevo/ });
+    fail = false;
+    retry.click();
+    expect(await screen.findByRole('region', { name: 'Invitados' })).toBeInTheDocument();
+  });
+
   it('a report of an older database: «menos de 5» for students, «—» for the rest and the activation', async () => {
     renderApp('/admin/usage', {
       admin: admin(),

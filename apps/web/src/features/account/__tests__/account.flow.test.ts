@@ -26,7 +26,7 @@ describe('/privacy and /terms', () => {
       await screen.findByRole('heading', { level: 1, name: 'Política de privacidad' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Versión ${LEGAL_VERSIONS.privacy.version} · 27 de noviembre de 2026`),
+      screen.getByText(`Versión ${LEGAL_VERSIONS.privacy.version} · 28 de noviembre de 2026`),
     ).toBeInTheDocument();
     expect(screen.queryByText('Traducción')).toBeNull();
     expect(screen.queryByRole('button', { name: /Entrar con Google/ })).toBeNull();
@@ -93,7 +93,7 @@ describe('/privacy and /terms', () => {
       await screen.findByRole('heading', { level: 1, name: 'Términos de uso' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Versión ${LEGAL_VERSIONS.terms.version} · 8 de noviembre de 2026`),
+      screen.getByText(`Versión ${LEGAL_VERSIONS.terms.version} · 28 de noviembre de 2026`),
     ).toBeInTheDocument();
     // In the text, not only in the footer.
     expect(within(screen.getByRole('main')).getByText(/sin relación oficial/)).toBeInTheDocument();

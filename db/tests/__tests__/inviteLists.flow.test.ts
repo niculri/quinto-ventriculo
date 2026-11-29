@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CONTACT_EMAIL } from '@qv/schema';
+import { ACCOUNT_REFUSED_CODE, CONTACT_EMAIL } from '@qv/schema';
 import { asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 import { signIn } from '../helpers/users';
@@ -95,7 +95,7 @@ describe('the lists of today and open_to_domain', () => {
       [{ user: { email: 'otra@ug.uchile.cl' } }],
     );
     expect(rows[0]!.r.error.message).toContain(CONTACT_EMAIL);
-    expect(rows[0]!.r.error.message).toMatch(/invitad/);
+    expect(rows[0]!.r.error.message).toContain(ACCOUNT_REFUSED_CODE);
     expect(rows[0]!.r.error.message).not.toMatch(/Nico|Ulriksen/);
   });
 });

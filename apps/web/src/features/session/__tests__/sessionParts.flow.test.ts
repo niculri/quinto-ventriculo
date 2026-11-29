@@ -20,12 +20,12 @@ describe('the return from Google', () => {
 
   it('an error that Supabase leaves in the hash is shown as the landing page’s notice', async () => {
     const { router } = renderApp(
-      '/auth/callback#error=access_denied&error_description=Solo+entran+personas+invitadas',
+      '/auth/callback#error=access_denied&error_description=No+puede+entrar+(qv-account-refused)',
       { session: null },
     );
-    await waitFor(() => expect(router.state.location.search).toBe('?notice=invite'));
+    await waitFor(() => expect(router.state.location.search).toBe('?notice=refused'));
     expect(
-      await screen.findByText(/está en prueba y por ahora solo entran personas invitadas/),
+      await screen.findByText(/Tu cuenta no puede entrar a El Quinto Ventrículo/),
     ).toBeInTheDocument();
   });
 

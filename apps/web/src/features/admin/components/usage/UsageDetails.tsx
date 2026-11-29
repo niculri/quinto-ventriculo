@@ -1,5 +1,5 @@
-// The details of «Uso» in 30 days: the most used decks, tests, openings and searches; by course and assessment;
-// activation and the invited. While they come, the same headings with skeletons.
+// The details of «Uso» in 30 days: the most used, by course and assessment, activation and the invited (the accounts,
+// with the site open). While they come, the same headings with skeletons.
 import { Link } from 'react-router';
 import type { Catalog, UsageReport } from '@qv/schema';
 import { paths } from '../../../../shared/lib/paths';
@@ -37,7 +37,16 @@ export function DetailsLoading() {
   );
 }
 
-export function UsageDetails({ report, catalog }: { report: UsageReport; catalog: Catalog }) {
+/** `accounts` is how many exist when the site is open to the domain, null while it is only for the invited. */
+export function UsageDetails({
+  report,
+  catalog,
+  accounts,
+}: {
+  report: UsageReport;
+  catalog: Catalog;
+  accounts: number | null;
+}) {
   return (
     <>
       <TopUsed report={report} catalog={catalog} />
@@ -55,7 +64,7 @@ export function UsageDetails({ report, catalog }: { report: UsageReport; catalog
           />
         </div>
       </section>
-      <ActivationAndInvited report={report} />
+      <ActivationAndInvited report={report} accounts={accounts} />
     </>
   );
 }
@@ -157,7 +166,13 @@ function courseRows(report: UsageReport, catalog: Catalog): UsageRow[] {
   });
 }
 
-function ActivationAndInvited({ report }: { report: UsageReport }) {
+function ActivationAndInvited({
+  report,
+  accounts,
+}: {
+  report: UsageReport;
+  accounts: number | null;
+}) {
   return (
     <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-4">
       <section aria-labelledby="usage-activation">
@@ -182,14 +197,26 @@ function ActivationAndInvited({ report }: { report: UsageReport }) {
       </section>
       <section aria-labelledby="usage-invited">
         <h3 id="usage-invited" className="text-lg font-semibold">
-          {usageDetailsStrings.details.invited}
+          {accounts === null
+            ? usageDetailsStrings.details.invited
+            : usageDetailsStrings.details.accounts}
         </h3>
         <div className={`${card} mt-3 px-4 py-4 sm:px-5`}>
           <Pairs
-            items={[
-              [usageDetailsStrings.details.signedIn, figure(report.invited.signedIn, true)],
-              [usageDetailsStrings.details.never, figure(report.invited.never, true)],
-            ]}
+            items={
+              accounts === null
+                ? [
+                    [usageDetailsStrings.details.signedIn, figure(report.invited.signedIn, true)],
+                    [usageDetailsStrings.details.never, figure(report.invited.never, true)],
+                  ]
+                : [
+                    [usageDetailsStrings.details.created, figure(accounts, true)],
+                    [
+                      usageDetailsStrings.details.newIn30,
+                      figure(report.totals.last30.newStudents, true),
+                    ],
+                  ]
+            }
           />
           <p className="mt-3 text-sm text-muted">
             {usageDetailsStrings.details.whoBefore}{' '}

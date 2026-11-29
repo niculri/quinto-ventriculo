@@ -1,7 +1,7 @@
-// Tests who is chosen to move in «Acceso», and how a move is undone, without React.
+// Tests who is chosen to move in «Acceso», how a move is undone and how many accounts exist, without React.
 import { describe, expect, it } from 'vitest';
 import type { AccessInvite } from '../../api/repository';
-import { chosenInvites, listChoiceState, undoMoves, withChosen } from '../access';
+import { accountCount, chosenInvites, listChoiceState, undoMoves, withChosen } from '../access';
 
 const person = (email: string): AccessInvite => ({
   email,
@@ -44,5 +44,34 @@ describe('who is chosen, without React', () => {
       { email: 'a@ug.uchile.cl', list: 'Curso' },
       { email: 'b@ug.uchile.cl', list: 'Otra' },
     ]);
+  });
+});
+
+describe('accountCount', () => {
+  it('the invited with an account, those without an invitation and the blocked not invited, once each', () => {
+    const blocked = (email: string, hasAccount: boolean) => ({
+      email,
+      reason: null,
+      blockedBy: 'demo@ug.uchile.cl',
+      blockedAt: '2026-11-20T12:00:00.000Z',
+      hasAccount,
+    });
+    expect(
+      accountCount({
+        openToDomain: true,
+        lists: [],
+        invited: [{ ...person('a@ug.uchile.cl'), hasAccount: true }, person('b@ug.uchile.cl')],
+        accountsWithoutInvite: [
+          { email: 'c@ug.uchile.cl', createdAt: '2026-11-01', lastSeenAt: null },
+        ],
+        blocked: [
+          blocked('a@ug.uchile.cl', true),
+          blocked('d@ug.uchile.cl', true),
+          blocked('e@ug.uchile.cl', false),
+        ],
+        owner: null,
+        youAreOwner: false,
+      }),
+    ).toBe(3);
   });
 });

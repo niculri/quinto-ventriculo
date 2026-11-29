@@ -42,6 +42,17 @@ describe('questionRecords', () => {
     expect(r.get('b')).toEqual({ seen: true, everWrong: false, lastWrong: false });
   });
 
+  it('answers to a version after the current one (a publication undone) do not count', () => {
+    const r = questionRecords(
+      [status('a', 2), status('a', 3, { lastCorrect: false, everWrong: true })],
+      [{ id: 'a', version: 2, answerVersion: 1 }],
+    );
+    expect(r.get('a')).toEqual({ seen: true, everWrong: false, lastWrong: false });
+    expect(
+      questionRecords([status('a', 3)], [{ id: 'a', version: 2, answerVersion: 1 }]).has('a'),
+    ).toBe(false);
+  });
+
   it('answers saved without a version count only while the answer never changed', () => {
     const old = [status('a', null, { lastCorrect: false, everWrong: true })];
     expect(questionRecords(old, [{ id: 'a' }]).get('a')).toEqual({

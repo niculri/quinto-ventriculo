@@ -71,15 +71,19 @@ export function useQuizSession(options: {
       ...(round && !extra.choice ? { roundInfo: roundInfo(round) } : {}),
       ...(extra.answer ? { answer: extra.answer } : {}),
     });
-    // «Días de estudio» counts the questions of tests: once this one is saved, it reads them again.
-    if (extra.answer) {
+    // Once saved, what reads it again: «Días de estudio» and each question's record after an answer, and the
+    // section's history (the cover's last finished round) when the round ends.
+    const stale = [
+      ...(extra.answer ? [heatmapKeys.all, quizKeys.status(quizId)] : []),
+      ...(round?.finished && !state.round?.finished
+        ? [quizKeys.history(quizId, section.sectionId)]
+        : []),
+    ];
+    if (stale.length) {
       void saver
         .flush()
         .then(() =>
-          Promise.all([
-            queryClient.invalidateQueries({ queryKey: heatmapKeys.all }),
-            queryClient.invalidateQueries({ queryKey: quizKeys.status(quizId) }),
-          ]),
+          Promise.all(stale.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
         );
     }
     queryClient.setQueryData<SavedQuiz>(quizKeys.saved(quizId), (old) => ({

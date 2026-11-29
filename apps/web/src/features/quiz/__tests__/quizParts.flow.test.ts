@@ -774,6 +774,19 @@ describe('the results', () => {
     expect(router.state.location.pathname).toBe(`${BASE}/pautas`);
   });
 
+  it('a round that ends reads the history again, for the last finished round of the cover', async () => {
+    const user = userEvent.setup();
+    const { repo } = recording();
+    const history = vi.spyOn(repo, 'history');
+    renderApp(`${BASE}/pautas`, { quiz: repo });
+    await start();
+    await user.click(option(/Nada/));
+    const reads = history.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Hay que repasar');
+    await waitFor(() => expect(history.mock.calls.length).toBeGreaterThan(reads));
+  });
+
   it('«Repetir todo» mixes the questions again when the mode says so', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.3);
     const user = userEvent.setup();

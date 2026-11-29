@@ -62,7 +62,7 @@ export const quizHistoryQuery = (quiz: QuizRepository, quizId: string, sectionId
     queryFn: () => quiz.history(quizId, sectionId),
   });
 
-// Read again each time the cover shows: «Cuáles preguntas» counts what was answered since.
+// Read with the page and again once each answer is saved: «Cuáles preguntas» counts what was answered since.
 export const questionStatusQuery = (quiz: QuizRepository, quizId: string | null) =>
   queryOptions({
     queryKey: quizKeys.status(quizId ?? ''),

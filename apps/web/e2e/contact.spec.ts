@@ -84,12 +84,12 @@ test('the landing page says where to write, as a mailto link, and nothing moves'
   );
 });
 
-test('the notice of an uninvited account has the address as a link, and nothing moves', async ({
+test('the notice of a refused account has the address as a link, and nothing moves', async ({
   page,
 }) => {
-  await loadAndMeasureShift(page, '/?notice=invite');
+  await loadAndMeasureShift(page, '/?notice=refused');
   const notice = page.getByRole('alert');
-  await expect(notice).toContainText('solo entran personas invitadas');
+  await expect(notice).toContainText('Tu cuenta no puede entrar a El Quinto Ventrículo');
   await expect(notice).not.toContainText('Nico');
   const link = notice.getByRole('link', { name: CONTACT_EMAIL });
   await expect(link).toHaveAttribute('href', MAILTO);

@@ -7,6 +7,9 @@ export const QuizId = Slug;
 
 export const QuizSectionId = Slug;
 
+/** Segments a test's own pages take after its slug (its statistics): no section may be called so. */
+export const QUIZ_RESERVED_SECTION_IDS = ['stats'] as const;
+
 export const QuizGroupId = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, 'id de grupo inválido');
@@ -18,6 +21,12 @@ export const QuizQuestionId = z
 
 /** HTML already converted and safe; the web sanitizes it again before showing it. */
 const Html = z.string();
+
+/** A unit of the assessment (a week), as its taxonomy will name it. */
+export const QuizUnitId = Slug;
+
+export const QuizUnit = z.object({ id: QuizUnitId, title: z.string().min(1) });
+export type QuizUnit = z.infer<typeof QuizUnit>;
 
 export const QUIZ_THEME_TOKENS = ['ac', 'ac-b', 'ac2', 'ac2-b', 'on-ac', 'g1', 'g2', 'g3'] as const;
 const ThemeColors = z.record(
@@ -73,6 +82,14 @@ const QuestionBase = z.object({
   table: QuizTable.optional(),
   explanation: Html.optional(),
   origin: Html.optional(),
+  /** What was corrected in the question since its source, shown under its explanation. */
+  change: Html.optional(),
+  /** The id of its unit (a week): one of its section's `units`. */
+  unit: QuizUnitId.optional(),
+  /** Given by the content database as it reads a section; a question never carries them in its document. */
+  version: z.number().int().positive().optional(),
+  /** The version since which its answer is the same: only answers given to one from it to `version` count. */
+  answerVersion: z.number().int().positive().optional(),
 });
 
 const ChoiceQuestion = QuestionBase.extend({
@@ -128,6 +145,8 @@ export const QuizSectionSummary = z.object({
   notice: Html.optional(),
   groupsTitle: z.string(),
   listing: QuizListing.optional(),
+  /** The units its questions are of, in order: absent when its questions have none. */
+  units: z.array(QuizUnit).min(1).optional(),
   questionCount: z.number().int().positive(),
   hasChoices: z.boolean(),
   groups: z.array(QuizGroupSummary).min(1),

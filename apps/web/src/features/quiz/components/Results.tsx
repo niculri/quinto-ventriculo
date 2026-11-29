@@ -1,4 +1,5 @@
-// A finished round's results: score, the repeat buttons and the wrong answers with the correct one.
+// A finished round's results: score, the repeat buttons, the test's statistics and the wrong answers with the right one.
+import { Link } from 'react-router';
 import { resultTitle, score, wrongAnswers } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuestionEntry } from '../model/entries';
@@ -42,6 +43,7 @@ export function Results({
   round,
   entries,
   sectionName,
+  stats,
   onRepeatAll,
   onRepeatWrong,
   onHome,
@@ -50,6 +52,8 @@ export function Results({
   round: Round;
   entries: Map<string, QuestionEntry>;
   sectionName: string | null;
+  /** The statistics of the round's section. */
+  stats: string;
   onRepeatAll: () => void;
   onRepeatWrong: () => void;
   onHome: () => void;
@@ -86,6 +90,10 @@ export function Results({
         <button type="button" className="btn2" onClick={onHome}>
           {s.results.home}
         </button>
+        {/* As big as the buttons beside it (.quiz button). */}
+        <Link to={stats} className="btn2 font-[family-name:var(--fbody)] text-[15px]">
+          {s.results.stats}
+        </Link>
       </div>
       <div className="repaso">
         {wrong.length ? (

@@ -163,7 +163,8 @@ describe('practice tests', () => {
       (r) => r.history('g', 'write'),
       // Two rounds started at the same moment; the later one first in the list, as its id says.
       step(21, { roundInfo: info(21), answer: answer(21, 0, at(1)) }),
-      step(21, { answer: answer(21, 1, at(2)) }),
+      // With the version of its question, which the history gives back (null without one).
+      step(21, { answer: { ...answer(21, 1, at(2)), questionVersion: 3 } }),
       step(21, { answer: answer(21, 2, at(2)) }),
       step(21, { roundInfo: info(21, { finished: true }) }),
       step(20, { roundInfo: info(20), answer: answer(20, 0, at(2)) }),
@@ -191,12 +192,77 @@ describe('practice tests', () => {
       [id(20), 1, 1, 'abandoned'],
       [id(21), 3, 2, 'finished'],
     ]);
-    expect(last.answers.map((a) => [a.roundId, a.position])).toEqual([
-      [id(20), 0],
-      [id(21), 1],
-      [id(21), 2],
-      [id(21), 0],
+    expect(last.answers.map((a) => [a.roundId, a.position, a.questionVersion])).toEqual([
+      [id(20), 0, null],
+      [id(21), 1, 3],
+      [id(21), 2, null],
+      [id(21), 0, null],
     ]);
     expect(QuizHistory.parse(got.raw.memory[0])).toEqual({ rounds: [], answers: [] });
+  });
+
+  it('the state of a test’s questions: per question and version, first and last by the moment, only of that test', async () => {
+    const { sql, memory } = await pair();
+    const at = (m: number) => `2026-03-10T12:${String(m).padStart(2, '0')}:00.000Z`;
+    const given = (round: number, questionId: string, correct: boolean, m: number, v?: number) =>
+      save({
+        quizId: 'st',
+        sectionId: 's',
+        round: { id: id(round) },
+        roundInfo: info(round),
+        answer: {
+          roundId: id(round),
+          questionId,
+          position: 0,
+          chosen: correct ? 0 : 1,
+          correct,
+          answeredAt: at(m),
+          ...(v ? { questionVersion: v } : {}),
+        },
+      });
+    const got = await onBoth(sql, memory, [
+      (r) => r.questionStatus('st'),
+      // Saved out of order: the moment of each answer decides which is first.
+      given(31, 'q-2', true, 5, 2),
+      given(32, 'q-2', false, 1, 2),
+      given(33, 'q-10', true, 2),
+      given(34, 'q-2', true, 3, 3),
+      save({
+        quizId: 'otro',
+        sectionId: 's',
+        round: null,
+        roundInfo: info(35),
+        answer: answer(35, 0, at(4)),
+      }),
+      (r) => r.questionStatus('st'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    expect(got.raw.sql[0]).toEqual([]);
+    expect(got.raw.sql.at(-1)).toEqual([
+      {
+        questionId: 'q-10',
+        version: null,
+        attempts: 1,
+        firstCorrect: true,
+        lastCorrect: true,
+        everWrong: false,
+      },
+      {
+        questionId: 'q-2',
+        version: 2,
+        attempts: 2,
+        firstCorrect: false,
+        lastCorrect: true,
+        everWrong: true,
+      },
+      {
+        questionId: 'q-2',
+        version: 3,
+        attempts: 1,
+        firstCorrect: true,
+        lastCorrect: true,
+        everWrong: false,
+      },
+    ]);
   });
 });

@@ -143,6 +143,7 @@ export {
 } from './anki';
 export {
   ImportedQuiz,
+  QUIZ_RESERVED_SECTION_IDS,
   QUIZ_THEME_TOKENS,
   QuizDetail,
   quizDetail,
@@ -159,6 +160,7 @@ export {
   QuizSummary,
   QuizTable,
   QuizTheme,
+  QuizUnit,
 } from './quiz';
 export {
   CONTENT_SCHEMA_VERSION,

@@ -1,16 +1,16 @@
-// A test section's cover: tabs, the round saved halfway, «Comenzar» with the groups to practice, the mode and the list.
+// A test section's cover: tabs, the round saved halfway, the card to start a round with its choices, and the list.
 import { isResumable } from '@qv/quiz';
 import type { Preferences, Round } from '@qv/quiz';
-import type { QuizDetail, QuizSectionSummary } from '@qv/schema';
+import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import { useDraftOnly } from '../../catalog/hooks/useDraftOnly';
 import { useDraftQuestions } from '../hooks/useDraftQuestions';
 import { useDiscardArm, useTabFocus } from '../hooks/useCoverState';
-import { chosenCount } from '../model/cover';
+import { useQuizHistory } from '../hooks/useQuizData';
+import type { Records } from '../model/selection';
 import { DraftOnlyNotice } from '../../../shared/ui/DraftOnlyNotice';
 import { coverStrings as s } from './strings/Cover.strings';
 import { startFormStrings } from './strings/StartForm.strings';
 import { Html } from './Html';
-import { ModeSwitches } from './ModeSwitches';
 import { ResumeBanner } from './ResumeBanner';
 import { SectionTabs } from './SectionTabs';
 import { StartForm } from './StartForm';
@@ -45,6 +45,9 @@ function CoverTitle({ quiz, heading }: { quiz: QuizDetail; heading: string | nul
 export function Cover({
   quiz,
   section,
+  detail,
+  records,
+  stats,
   round,
   preferences,
   onChoose,
@@ -57,6 +60,10 @@ export function Cover({
 }: {
   quiz: QuizDetail;
   section: QuizSectionSummary;
+  detail: QuizSectionDetail;
+  records: Records;
+  /** The test's statistics. */
+  stats: string;
   round: Round | null;
   preferences: Preferences;
   onChoose: (p: Preferences) => void;
@@ -72,7 +79,8 @@ export function Cover({
   const draftQuestions = useDraftQuestions(quiz);
   const sections = quiz.sections;
   const active = sections.findIndex((x) => x.id === section.id);
-  const chosen = chosenCount(section, preferences);
+  const history = useQuizHistory(quiz.id, section.id);
+  const last = history.data?.rounds.find((r) => r.status === 'finished') ?? null;
   const { armed, setArmed } = useDiscardArm();
   const tabsRef = useTabFocus(focusTab, active);
 
@@ -88,6 +96,7 @@ export function Cover({
       {isResumable(round) ? (
         <ResumeBanner
           round={round}
+          last={last}
           armed={armed}
           setArmed={setArmed}
           onResume={onResume}
@@ -108,16 +117,13 @@ export function Cover({
           ) : null}
           <StartForm
             section={section}
+            detail={detail}
             preferences={preferences}
-            chosen={chosen}
+            records={records}
+            replacing={isResumable(round)}
+            stats={stats}
             onChoose={onChoose}
             onStart={onStart}
-          />
-
-          <ModeSwitches
-            preferences={preferences}
-            hasChoices={section.hasChoices}
-            onChoose={onChoose}
           />
         </>
       )}

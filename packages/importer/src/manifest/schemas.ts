@@ -10,6 +10,7 @@ import {
   NoteHeader,
   NoteKind,
   NotePractice,
+  QuizUnit,
   Semester,
   Slug,
   WebCode,
@@ -90,7 +91,21 @@ export const QuizzesManifest = z.object({
           }),
         )
         .optional(),
-      questions: z.record(z.string(), z.object({ explanation: z.string().min(1) })).optional(),
+      /** By question id: an explanation that replaces test.json's, and the question's unit (one of `units`). */
+      questions: z
+        .record(
+          z.string(),
+          z
+            .object({ explanation: z.string().min(1).optional(), unit: Slug.optional() })
+            .refine((o) => o.explanation !== undefined || o.unit !== undefined, {
+              error: 'cada pregunta de «questions» necesita «explanation» o «unit»',
+            }),
+        )
+        .optional(),
+      /** The units (weeks) the questions are of; with them, every question of the test names its own. */
+      units: z.array(QuizUnit).min(1).optional(),
+      /** Publishes each question's «cambio» (what was corrected since its source). Off by default. */
+      changes: z.boolean().optional(),
       /** A question's id becomes its place in the group: only for a test that grows only at the end of each group. */
       allowPositionalIds: z.boolean().optional(),
     }),

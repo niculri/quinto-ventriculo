@@ -28,6 +28,8 @@ export interface RoundAnswer {
   /** Original index of the alternative, not its place on screen. */
   chosen: number | null;
   correct: boolean;
+  /** The time ran out before answering: it counts as wrong. */
+  timedOut?: true;
   at: string;
 }
 
@@ -47,11 +49,14 @@ export interface Round {
   screen: Screen;
   finished: boolean;
   startedAt: string;
+  /** The time for each question; absent: no limit. */
+  seconds?: number;
 }
 
 export interface StartOptions {
   shuffle: boolean;
   shuffleOptions: boolean;
+  seconds?: number | undefined;
   random?: Random;
   id?: string;
   origin?: RoundOrigin;
@@ -116,6 +121,7 @@ export function startRound(questions: readonly QuestionInfo[], options: StartOpt
     screen: 'question',
     finished: false,
     startedAt: (options.now ?? new Date()).toISOString(),
+    ...(options.seconds ? { seconds: options.seconds } : {}),
   };
 }
 
@@ -267,11 +273,12 @@ export function isResumable(round: Round | null): round is Round {
 export function restart(
   round: Round,
   questions: ReadonlyMap<string, QuestionInfo>,
-  options: Omit<StartOptions, 'shuffle' | 'shuffleOptions' | 'origin'> = {},
+  options: Omit<StartOptions, 'shuffle' | 'shuffleOptions' | 'origin' | 'seconds'> = {},
 ): Round {
   return startRound(resolve(round.queue, questions), {
     ...options,
     origin: 'restart',
+    seconds: round.seconds,
     shuffle: round.shuffled,
     shuffleOptions: round.shuffleOptions,
   });
@@ -280,11 +287,12 @@ export function restart(
 export function repeatAll(
   round: Round,
   questions: ReadonlyMap<string, QuestionInfo>,
-  options: Omit<StartOptions, 'shuffleOptions' | 'origin'>,
+  options: Omit<StartOptions, 'shuffleOptions' | 'origin' | 'seconds'>,
 ): Round {
   return startRound(resolve(round.queue, questions), {
     ...options,
     origin: 'repeat_all',
+    seconds: round.seconds,
     shuffleOptions: round.shuffleOptions,
   });
 }
@@ -292,13 +300,14 @@ export function repeatAll(
 export function repeatWrong(
   round: Round,
   questions: ReadonlyMap<string, QuestionInfo>,
-  options: Omit<StartOptions, 'shuffle' | 'shuffleOptions' | 'origin'> = {},
+  options: Omit<StartOptions, 'shuffle' | 'shuffleOptions' | 'origin' | 'seconds'> = {},
 ): Round | null {
   const wrong = wrongAnswers(round).map((a) => a.questionId);
   if (!wrong.length) return null;
   return startRound(resolve(wrong, questions), {
     ...options,
     origin: 'repeat_wrong',
+    seconds: round.seconds,
     shuffle: false,
     shuffleOptions: round.shuffleOptions,
   });

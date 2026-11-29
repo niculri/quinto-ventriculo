@@ -71,7 +71,7 @@ test('studying a deck and answering a test: the same «Volver», the counts cent
 
   await quizBack.click();
   await expect(page.getByRole('region', { name: 'Ronda a medias' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Comenzar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Empezar otra' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${TEST_URL}/pautas$`));
 });
 

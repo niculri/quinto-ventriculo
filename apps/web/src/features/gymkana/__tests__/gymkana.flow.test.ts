@@ -28,6 +28,7 @@ function recording() {
     load: inner.load,
     openRounds: inner.openRounds,
     history: inner.history,
+    questionStatus: inner.questionStatus,
     save: async (s) => {
       steps.push(structuredClone(s));
       await inner.save(s);

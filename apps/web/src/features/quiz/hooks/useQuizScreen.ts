@@ -64,6 +64,7 @@ export function useQuizScreen(o: {
     saved: o.saved[section.id],
     showCover: o.fromTab || !o.inRound,
     topics: o.topics,
+    unitIds: section.units?.map((u) => u.id) ?? [],
   });
   const { round, current, actions } = session;
   const screen = round?.screen ?? 'cover';

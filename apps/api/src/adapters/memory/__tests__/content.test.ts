@@ -1,7 +1,7 @@
 // Tests for the content repository in memory: its search mimics Postgres' (no accents, by prefix, every word).
 import { describe, expect, it } from 'vitest';
-import { HIGHLIGHT_END, HIGHLIGHT_START } from '@qv/schema';
-import type { ContentBundle } from '@qv/schema';
+import { HIGHLIGHT_END, HIGHLIGHT_START, QUIZ_THEME_TOKENS } from '@qv/schema';
+import type { ContentBundle, ImportedQuiz } from '@qv/schema';
 import { bundle } from '../../../test/draftApp';
 import { memoryRepository } from '../content';
 
@@ -128,5 +128,69 @@ describe('what a bundle does not know', () => {
     expect(Object.keys((await repo.note('uno'))!)).not.toEqual(
       expect.arrayContaining(['sections', 'hash', 'media']),
     );
+  });
+});
+
+describe('a test of the bundle', () => {
+  const colors = Object.fromEntries(QUIZ_THEME_TOKENS.map((k) => [k, '#1F6F75'])) as Record<
+    (typeof QUIZ_THEME_TOKENS)[number],
+    string
+  >;
+  const quiz: ImportedQuiz = {
+    id: 'practica',
+    slug: 'practica',
+    courseId: 'biologia-celular',
+    assessmentId: 'biologia-celular/certamen-2',
+    title: 'Práctica',
+    position: 1,
+    questionCount: 1,
+    sectionCount: 1,
+    updatedAt: '2026-11-20T12:00:00.000Z',
+    kicker: '',
+    heading: '',
+    footer: '',
+    theme: { light: colors, dark: colors },
+    sections: [
+      {
+        id: 'unica',
+        name: 'Única',
+        description: '',
+        groupsTitle: 'Temas',
+        questionCount: 1,
+        hasChoices: true,
+        groups: [
+          {
+            id: '01',
+            name: 'Uno',
+            questions: [
+              {
+                id: 'P-1',
+                kind: 'choice',
+                prompt: '¿Cuál?',
+                options: ['a', 'b'],
+                correct: 0,
+                figures: [],
+                figureBeside: false,
+                fixedOrder: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    hash: 'h',
+    media: [],
+  };
+
+  it('a section gives each question at its first version, as the database gives it', async () => {
+    const repo = memoryRepository({ ...bundle('x'), quizzes: [quiz] });
+    const json = await repo.quizSectionJson('practica', 'unica');
+    expect(typeof json).toBe('string');
+    const section = JSON.parse(json as string) as { groups: { questions: object[] }[] };
+    expect(section.groups[0]!.questions[0]).toMatchObject({
+      id: 'P-1',
+      version: 1,
+      answerVersion: 1,
+    });
   });
 });

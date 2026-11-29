@@ -77,6 +77,7 @@ describe('convertFigure', () => {
       warnings: [],
       images: new Map(),
       positional: [],
+      changes: false,
     };
     return { state, inputs, calls: () => calls };
   };

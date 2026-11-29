@@ -1130,6 +1130,7 @@ export type Database = {
         Returns: string[]
       }
       purge_deleted_accounts: { Args: never; Returns: Json }
+      quiz_question_status: { Args: { p_quiz_id: string }; Returns: Json }
       reconcile_cards: { Args: { p: Json }; Returns: Json }
       record_practice: { Args: { p: Json }; Returns: Json }
       record_review: { Args: { a: Json }; Returns: Json }

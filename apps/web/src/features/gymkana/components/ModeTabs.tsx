@@ -1,5 +1,5 @@
 // The gymkana's page as tabs: its two ways of doing it, «Modo Anki» and «Modo CA»; the arrows move between them.
-import { useRef } from 'react';
+import { CardTabs } from '../../../shared/ui/CardTabs';
 import { modeTabsStrings as s } from './strings/ModeTabs.strings';
 
 const GYMKANA_MODES = ['anki', 'ca'] as const;
@@ -36,49 +36,19 @@ export function ModeTabs({
   active: GymkanaMode;
   onMode: (mode: GymkanaMode) => void;
 }) {
-  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   return (
-    <div
-      role="tablist"
-      aria-label={s.label}
-      className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface-2 p-1.5"
-    >
-      {GYMKANA_MODES.map((mode, i) => {
-        const selected = mode === active;
-        return (
-          <button
-            key={mode}
-            ref={(el) => {
-              tabsRef.current[i] = el;
-            }}
-            id={modeTabId(mode)}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            aria-controls={modePanelId(mode)}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onMode(mode)}
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              e.preventDefault();
-              const step = e.key === 'ArrowRight' ? 1 : GYMKANA_MODES.length - 1;
-              const next = GYMKANA_MODES[(i + step) % GYMKANA_MODES.length]!;
-              onMode(next);
-              tabsRef.current[GYMKANA_MODES.indexOf(next)]?.focus();
-            }}
-            className={`flex flex-col items-start gap-0.5 rounded-xl border-[1.5px] px-2 py-2.5 text-left sm:px-3 transition-colors ${
-              selected
-                ? 'border-brand bg-surface text-ink shadow-soft'
-                : 'border-transparent text-muted hover:text-ink'
-            }`}
-          >
-            <span className="font-serif text-sm font-semibold whitespace-nowrap sm:text-base">
-              {s.name[mode]}
-            </span>
-            <span className="hidden text-xs text-muted sm:block">{s.hint[mode]}</span>
-          </button>
-        );
-      })}
-    </div>
+    <CardTabs
+      label={s.label}
+      className="mt-6"
+      active={active}
+      onSelect={onMode}
+      tabs={GYMKANA_MODES.map((mode) => ({
+        id: mode,
+        name: s.name[mode],
+        hint: s.hint[mode],
+        tabId: modeTabId(mode),
+        panelId: modePanelId(mode),
+      }))}
+    />
   );
 }

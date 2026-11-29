@@ -1,4 +1,5 @@
-// The explanations of an answered question: why each alternative (the right and the chosen marked) and the key idea.
+// The explanations of an answered question: why each alternative (the right and the chosen marked), the key idea and
+// what was corrected in it since its source.
 import { LETTERS } from '@qv/quiz';
 import type { QuizQuestion } from '@qv/schema';
 import { explanationStrings as s } from './strings/Explanation.strings';
@@ -39,6 +40,12 @@ export function Explanation({
         <div className="exp">
           <div className="rl">{perOption ? s.question.keyIdea : s.question.explanation}</div>
           <Html html={question.explanation} />
+        </div>
+      ) : null}
+      {question.change ? (
+        <div className="cambio">
+          <div className="rl">{s.question.change}</div>
+          <Html html={question.change} />
         </div>
       ) : null}
     </>

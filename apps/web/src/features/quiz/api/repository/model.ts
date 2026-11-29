@@ -2,6 +2,7 @@
 export type {
   AnswerInfo,
   OpenRound,
+  QuestionStatus,
   QuizHistory,
   QuizStep,
   RoundInfo,

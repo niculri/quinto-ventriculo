@@ -159,6 +159,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'semesters/:number/courses/:courseId/tests/:assessment/:quizSlug/stats',
+            lazy: page(
+              () => import('../features/quiz/pages/QuizStatsPage'),
+              (m) => m.QuizStatsPage,
+            ),
+          },
+          {
             path: 'semesters/:number/courses/:courseId/tests/:assessment/:quizSlug/:sectionId?',
             lazy: page(
               () => import('../features/quiz/pages/QuizPage'),

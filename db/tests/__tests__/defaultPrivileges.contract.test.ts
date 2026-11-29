@@ -20,6 +20,7 @@ const GRANTED_LATER = [
   'admin_unblock_emails(jsonb)',
   'mark_news_seen(timestamp with time zone)',
   'my_card_stats(text[])',
+  'quiz_question_status(text)',
   'save_study_preferences(jsonb)',
   'storage_health()',
   'study_heatmap(text[],text[])',

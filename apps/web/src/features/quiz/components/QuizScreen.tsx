@@ -85,6 +85,7 @@ function ResultsScreen({
   round: Round;
   entries: Map<string, QuestionEntry>;
   sectionName: string | null;
+  stats: string;
   course: CourseRef;
   actions: RoundActions;
   onReport: (entry: QuestionEntry) => void;
@@ -107,6 +108,38 @@ function ResultsScreen({
   );
 }
 
+type QuizScreenProps = Parameters<typeof QuizScreen>[0];
+
+function CoverScreen({
+  view,
+  ...props
+}: QuizScreenProps & { view: ReturnType<typeof useQuizScreen> }) {
+  const { quiz, section, course } = props;
+  const { round, preferences, actions, records } = view.session;
+  return (
+    <>
+      {props.crumbs}
+      <Cover
+        quiz={quiz}
+        section={section}
+        detail={props.detail}
+        records={records}
+        stats={paths.quizStats(course, quiz, quiz.sections.length > 1 ? section.id : null)}
+        round={round}
+        preferences={preferences}
+        onChoose={actions.choose}
+        onStart={actions.start}
+        onResume={actions.resume}
+        onDiscard={actions.discard}
+        onTab={view.tab}
+        focusTab={props.fromTab}
+        heading={props.heading ?? null}
+      />
+      {quiz.footer ? <Html as="p" className="wrap wide qz-foot" html={quiz.footer} /> : null}
+    </>
+  );
+}
+
 export function QuizScreen(props: {
   quiz: QuizDetail;
   section: QuizSectionSummary;
@@ -123,7 +156,7 @@ export function QuizScreen(props: {
   const { quiz, section, course, crumbs } = props;
   const view = useQuizScreen({ ...props, topics: props.topics ?? null });
   const { session, screen, popups, restartRef } = view;
-  const { round, preferences, current, entries, actions } = session;
+  const { round, current, entries, actions } = session;
 
   return (
     <>
@@ -142,25 +175,7 @@ export function QuizScreen(props: {
         <SaveWarning wide={screen !== 'question'} onRetry={actions.retrySaving} />
       ) : null}
 
-      {screen === 'cover' ? (
-        <>
-          {crumbs}
-          <Cover
-            quiz={quiz}
-            section={section}
-            round={round}
-            preferences={preferences}
-            onChoose={actions.choose}
-            onStart={actions.start}
-            onResume={actions.resume}
-            onDiscard={actions.discard}
-            onTab={view.tab}
-            focusTab={props.fromTab}
-            heading={props.heading ?? null}
-          />
-          {quiz.footer ? <Html as="p" className="wrap wide qz-foot" html={quiz.footer} /> : null}
-        </>
-      ) : null}
+      {screen === 'cover' ? <CoverScreen {...props} view={view} /> : null}
 
       {screen === 'question' && round && current ? (
         <>
@@ -169,12 +184,14 @@ export function QuizScreen(props: {
             entry={current}
             sectionLabel={section.label}
             sectionIndex={view.sectionIndex}
+            units={section.units}
             revealed={view.revealed}
             onReveal={view.reveal}
             onAnswer={actions.answer}
             onSelfAssess={actions.selfAssess}
             onNext={actions.next}
             onSkip={actions.skip}
+            onTimeout={actions.timeOut}
             onZoom={popups.setZoom}
             onReport={() => popups.setReporting(current)}
           />
@@ -187,6 +204,7 @@ export function QuizScreen(props: {
           round={round}
           entries={entries}
           sectionName={quiz.sections.length > 1 ? section.name : null}
+          stats={paths.quizStats(course, quiz, quiz.sections.length > 1 ? section.id : null)}
           course={course}
           actions={actions}
           onReport={popups.setReporting}

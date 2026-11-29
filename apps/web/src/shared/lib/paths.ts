@@ -79,6 +79,11 @@ export const paths = {
       }`,
       { topics: topics?.length ? topics.join(',') : null },
     ),
+  quizStats: (
+    course: CourseRef,
+    quiz: { assessmentId: string; slug: string },
+    section?: string | null,
+  ) => withQuery(`${paths.quiz(course, quiz)}/stats`, { section: section ?? null }),
   deck: (ref: DeckRef) => [`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg)].join('/'),
   deckStudy: (ref: DeckRef, query?: FromQuery) =>
     withQuery([`${paths.course(ref.course)}/anki`, ...ref.segments.map(seg), 'study'].join('/'), {

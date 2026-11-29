@@ -34,6 +34,8 @@ export {
   OpenRound,
   PastAnswer,
   PastRound,
+  QuestionStatus,
+  QUIZ_RPC,
   QuizAnswerRow,
   QuizHistory,
   QuizRoundRow,

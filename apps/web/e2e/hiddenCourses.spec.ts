@@ -73,9 +73,10 @@ test.describe('a course turned off', () => {
     ).toBe(404);
     expect((await page.request.get('/api/quizzes', { headers: AUTH })).status()).toBe(200);
     const quizzes = (await (await page.request.get('/api/quizzes', { headers: AUTH })).json()) as {
-      quizzes: unknown[];
+      quizzes: { courseId: string }[];
     };
-    expect(quizzes.quizzes).toEqual([]);
+    // Only the test of a course still on (Anatomía II) is left.
+    expect(quizzes.quizzes.map((q) => q.courseId)).toEqual(['anatomia-2']);
 
     await forgetCache(page);
     await menu.getByRole('link', { name: 'Inicio' }).click();

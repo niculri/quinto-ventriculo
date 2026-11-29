@@ -71,6 +71,7 @@ function checkQuestion(
   units: string[],
   ref: string,
   groupRef: string,
+  manifestUnit: string | undefined,
 ): void {
   const { problems } = ctx;
   if (!units.length) {
@@ -89,6 +90,13 @@ function checkQuestion(
   if (!topic) return;
   if (topic.id !== entry.topic) return;
   const its = ctx.unitOfTopic.get(entry.topic)!;
+  if (manifestUnit !== undefined && manifestUnit !== its) {
+    problems.add(
+      'otra unidad',
+      `La pregunta ${ref} es de la unidad ${manifestUnit} en el manifiesto del test, y su tema ${labelOf(ctx, entry.topic)} es de la unidad ${its}.`,
+    );
+    return;
+  }
   if (units.includes(its)) {
     ctx.counted.push({ unit: its, topic: entry.topic });
     return;
@@ -119,7 +127,7 @@ function checkPublishedQuestions(
           questions++;
           const ref = `${quiz.id}/${question.id}`;
           published.add(ref);
-          checkQuestion(ctx, mapQuestions, units, ref, groupRef);
+          checkQuestion(ctx, mapQuestions, units, ref, groupRef, question.unit);
         }
       }
     }

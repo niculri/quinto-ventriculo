@@ -1,6 +1,7 @@
 // Practice test schemas: `@qv/schema/quiz`.
 export {
   ImportedQuiz,
+  QUIZ_RESERVED_SECTION_IDS,
   QUIZ_THEME_TOKENS,
   QuizDetail,
   quizDetail,
@@ -17,4 +18,6 @@ export {
   QuizSummary,
   QuizTable,
   QuizTheme,
+  QuizUnit,
+  QuizUnitId,
 } from './quizzes';

@@ -1,6 +1,5 @@
 // The mode of a round: mix the order of the questions and, if the section has alternatives, of the alternatives.
 import type { Preferences } from '@qv/quiz';
-import { card } from '../../../shared/ui/styles';
 import { Switch } from '../../../shared/ui/Switch';
 import { modeSwitchesStrings as s } from './strings/ModeSwitches.strings';
 
@@ -17,10 +16,10 @@ export function ModeSwitches({
     <div
       role="group"
       aria-label={s.cover.mode}
-      className={`${card} mt-4 grid gap-x-8 gap-y-2 px-4 py-3 text-sm sm:grid-cols-2`}
+      className="mt-5 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2"
     >
       <label
-        className="flex cursor-pointer items-center justify-between gap-3"
+        className="flex cursor-pointer items-center justify-between gap-4"
         title={s.cover.shuffleHint}
       >
         {s.cover.shuffle}
@@ -32,7 +31,7 @@ export function ModeSwitches({
       </label>
       {hasChoices ? (
         <label
-          className="flex cursor-pointer items-center justify-between gap-3"
+          className="flex cursor-pointer items-center justify-between gap-4"
           title={s.cover.shuffleOptionsHint}
         >
           {s.cover.shuffleOptions}

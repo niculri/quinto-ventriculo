@@ -1,28 +1,7 @@
-// Restores a saved round and the cover's choices against the test's questions as they are today, and summarizes
-// a round for the history.
+// Restores a saved round against the test's questions as they are today, and summarizes a round for the history.
+import { SECONDS_CHOICES } from './preferences';
 import { ROUND_ORIGINS, newRoundId } from './round';
 import type { QuestionInfo, Round, RoundAnswer, RoundOrigin, Screen } from './round';
-
-export interface Preferences {
-  groups: string[];
-  shuffle: boolean;
-  shuffleOptions: boolean;
-}
-
-export function restorePreferences(raw: unknown, groupIds: readonly string[]): Preferences {
-  const p = isObject(raw) ? raw : {};
-  const saved = Array.isArray(p.groups) ? p.groups.filter((g) => typeof g === 'string') : null;
-  let groups = saved ? groupIds.filter((g) => saved.includes(g)) : groupIds.slice();
-  if (!groups.length) groups = groupIds.slice();
-  return { groups, shuffle: p.shuffle === true, shuffleOptions: p.shuffleOptions === true };
-}
-
-export function selectQuestions<G extends { id: string; questions: readonly unknown[] }>(
-  groups: readonly G[],
-  chosen: readonly string[],
-): G['questions'][number][] {
-  return groups.filter((g) => chosen.includes(g.id)).flatMap((g) => [...g.questions]);
-}
 
 const SCREENS: Screen[] = ['cover', 'question', 'results'];
 
@@ -83,7 +62,10 @@ function restoreOrders(
 function restoreVerdict(
   a: Record<string, unknown>,
   q: QuestionInfo,
-): { chosen: number | null; correct: boolean } | null {
+): { chosen: number | null; correct: boolean; timedOut?: true } | null {
+  // The time ran out: nothing chosen, and it counts as wrong.
+  if (a.timedOut === true && a.chosen === null)
+    return { chosen: null, correct: false, timedOut: true };
   if ((q.options ?? 0) >= 2) {
     if (typeof a.chosen !== 'number' || !Number.isInteger(a.chosen)) return null;
     if (a.chosen < 0 || a.chosen >= q.options!) return null;
@@ -116,6 +98,7 @@ function restoreAnswer(
     questionId: q.id,
     chosen: verdict.chosen,
     correct: verdict.correct,
+    ...(verdict.timedOut ? { timedOut: true as const } : {}),
     at: typeof a.at === 'string' ? a.at : new Date(0).toISOString(),
   };
 }
@@ -170,7 +153,15 @@ export function restoreRound(
     screen,
     finished,
     startedAt: typeof raw.startedAt === 'string' ? raw.startedAt : new Date(0).toISOString(),
+    ...secondsOf(raw.seconds),
   };
+}
+
+/** A round's time for each question, when it is one the cover offers. */
+function secondsOf(raw: unknown): { seconds?: number } {
+  return typeof raw === 'number' && SECONDS_CHOICES.some((n) => n && n === raw)
+    ? { seconds: raw }
+    : {};
 }
 
 function validOrder(o: unknown[], n: number) {

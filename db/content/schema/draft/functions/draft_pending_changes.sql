@@ -18,7 +18,7 @@ begin
   -- rebuild_draft() says better why)
   for r in select m.name as tbl,
                   case m.name when 'notes' then array['version', 'published_at', 'version_at']
-                              when 'quiz_questions' then array['version'] else '{}'::text[] end as decided
+                              when 'quiz_questions' then array['version', 'answer_version'] else '{}'::text[] end as decided
              from public.draft_mirror() m
             where m.kind = 'table' and m.name not in ('anki_card_changes', 'content_meta') order by m.name loop
     if to_regclass(format('draft.%I', r.tbl)) is null then

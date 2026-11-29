@@ -440,6 +440,8 @@ describe('what the draft changes', () => {
       ),
     ).toBe('answer');
     expect(await cls(base, { ...base, origin: 'Certamen 2021' })).toBe('no_answer');
+    expect(await cls(base, { ...base, change: 'Se corrigió la clave.' })).toBe('no_answer');
+    expect(await cls({ ...base, unit: 's09' }, { ...base, unit: 's10' })).toBe('no_answer');
     // Shuffling «todas las anteriores» can change which one is right.
     expect(await cls({ ...base, fixedOrder: true }, { ...base, fixedOrder: false })).toBe('answer');
     expect(await cls(base, { ...base, figureBeside: true })).toBe('no_answer');

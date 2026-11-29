@@ -43,8 +43,14 @@ export function WrongAnswer({
           <>
             <dt>{s.results.yours}</dt>
             <dd className="cm">
-              <Html html={q.options[chosen!]!} />
-              {why(chosen!)}
+              {chosen === null ? (
+                s.results.timedOut
+              ) : (
+                <>
+                  <Html html={q.options[chosen]!} />
+                  {why(chosen)}
+                </>
+              )}
             </dd>
             <dt>{s.results.correct}</dt>
             <dd className="cb">

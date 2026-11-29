@@ -29,7 +29,8 @@ const USERS: Record<string, Domain> = {
   },
   quizzes: {
     table: 'quiz_answers quiz_progress quiz_rounds readings',
-    function: 'quota_quiz_bytes readings_progress_never_decreases save_quiz_progress',
+    function:
+      'quiz_question_status quota_quiz_bytes readings_progress_never_decreases save_quiz_progress',
   },
   reports: {
     table: 'content_reports report_blocks report_resolutions',

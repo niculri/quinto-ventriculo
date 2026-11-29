@@ -167,6 +167,50 @@ describe('a synthetic test in the skill’s format', () => {
     expect(JSON.stringify(q)).not.toContain('Revisión: algo');
   });
 
+  it('publishes each «cambio» only when the manifest asks for it', async () => {
+    const base = { slug: 'p', position: 1, folder: 'Test - Prueba', allowPositionalIds: true };
+    const on = await convertQuiz(
+      { ...base, changes: true },
+      ASSESSMENT,
+      root,
+      recordingProcessor().process,
+    );
+    const [first, second] = on.quiz.sections[0]!.groups[0]!.questions;
+    expect(first).toMatchObject({ change: 'Revisión: algo' });
+    expect(second).not.toHaveProperty('change');
+    const off = await convertQuiz(
+      { ...base, changes: false },
+      ASSESSMENT,
+      root,
+      recordingProcessor().process,
+    );
+    expect(JSON.stringify(off.quiz)).not.toContain('Revisión: algo');
+  });
+
+  it('a section called as one of the test’s own pages stops it', async () => {
+    const t = join(root, 'Test - Reservada');
+    await mkdir(join(t, 'a'), { recursive: true });
+    await writeFile(
+      join(t, 'test.json'),
+      JSON.stringify({
+        titulo: 'Reservada',
+        secciones: [{ id: 'stats', nombre: 'Estadísticas', carpeta: 'a' }],
+      }),
+    );
+    await writeFile(
+      join(t, 'a', '01.json'),
+      JSON.stringify({ preguntas: [{ id: 'r-1', q: 'x', r: 'y' }] }),
+    );
+    await expect(
+      convertQuiz(
+        { slug: 'reservada', position: 1, folder: 'Test - Reservada' },
+        ASSESSMENT,
+        root,
+        recordingProcessor().process,
+      ),
+    ).rejects.toThrow(/la sección «stats» tiene un id que el sitio usa para otra página/);
+  });
+
   it('the manifest gives its name on the site and leaves out what repeats the context', async () => {
     const r = await convertQuiz(
       {

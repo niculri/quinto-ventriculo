@@ -5,11 +5,13 @@ import { Loading } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { button, card } from '../../../shared/ui/styles';
 import { useGymkanaResults } from '../hooks/useGymkanaResults';
+import type { Cut, Tally } from '../../quiz/model/tallies';
+import { percent } from '../../quiz/model/tallies';
+import { Hardest, ResultsFigures, RoundList, TallyList } from '../../quiz/components/ResultsParts';
+import { resultsPartsStrings as p } from '../../quiz/components/strings/ResultsParts.strings';
 import type { GymkanaResults } from '../model/results';
 import type { GymkanaStations } from '../model/stations';
-import { Hardest, ResultsFigures, RoundList, TallyList } from './ResultsParts';
 import { caStartStrings } from './strings/CaStart.strings';
-import { resultsPartsStrings } from './strings/ResultsParts.strings';
 import { resultsViewStrings as s } from './strings/ResultsView.strings';
 
 export function ResultsView({
@@ -52,6 +54,38 @@ function NoRounds({ ca }: { ca: string }) {
   );
 }
 
+const rowOf = (key: string, label: string, tally: Tally) => ({
+  key,
+  label,
+  share: percent(tally),
+  text: tally.answered
+    ? `${p.tally(tally.right, tally.answered)} · ${p.percent(percent(tally))}`
+    : p.none,
+});
+
+function partialNote(cut: Cut | null) {
+  if (!cut) return null;
+  const lines = [
+    cut.rounds === null ? null : s.partialRounds(cut.rounds),
+    cut.answers === null ? null : s.partialAnswers(cut.answers),
+  ];
+  return lines.filter((l) => l !== null).join(' ');
+}
+
+export function Figures({ results }: { results: GymkanaResults }) {
+  return (
+    <ResultsFigures
+      label={s.figures}
+      items={[
+        [p.finished, results.finished.toLocaleString('es-CL')],
+        [s.answered, results.totals.answered.toLocaleString('es-CL')],
+        [p.right, p.percent(percent(results.totals))],
+      ]}
+      note={partialNote(results.partial)}
+    />
+  );
+}
+
 function Results({
   results,
   data,
@@ -63,30 +97,34 @@ function Results({
   replacing: boolean;
   onPractice: (stations: string[]) => void;
 }) {
-  const p = resultsPartsStrings;
+  const regions = new Map(data.places.regions.map((r) => [r.tag, r.label]));
   return (
     <>
-      <ResultsFigures results={results} />
+      <Figures results={results} />
       {results.byPriority.length > 1 ? (
         <TallyList
-          title={p.byPriority}
-          rows={results.byPriority.map((t) => ({
-            key: String(t.priority),
-            label: caStartStrings.priority(t.priority),
-            tally: t,
-          }))}
+          title={s.byPriority}
+          rows={results.byPriority.map((t) =>
+            rowOf(String(t.priority), caStartStrings.priority(t.priority), t),
+          )}
         />
       ) : null}
       {results.byRegion.length ? (
         <TallyList
-          title={p.byRegion}
-          rows={results.byRegion.map((t) => ({ key: t.tag, label: t.label, tally: t }))}
+          title={s.byRegion}
+          rows={results.byRegion.map((t) => rowOf(t.tag, t.label, t))}
         />
       ) : null}
       {results.hardest.length ? (
         <Hardest
-          hardest={results.hardest}
-          places={data.places}
+          items={results.hardest.map(({ station, answered, wrong }) => ({
+            key: station.key,
+            label: station.name,
+            hint: station.region ? regions.get(station.region) : null,
+            answered,
+            wrong,
+          }))}
+          practice={s.practice(results.hardest.length)}
           replacing={replacing}
           onPractice={onPractice}
         />

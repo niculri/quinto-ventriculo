@@ -53,7 +53,7 @@ begin
                    (select string_agg(format('p.%I', c), ', ') from unnest(cols) c));
     decided := case next_one
                  when 'notes' then array['version', 'published_at', 'version_at']
-                 when 'quiz_questions' then array['version']
+                 when 'quiz_questions' then array['version', 'answer_version']
                  else '{}'::text[] end;
     return next;
     done := done || next_one;

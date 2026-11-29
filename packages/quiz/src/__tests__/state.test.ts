@@ -1,13 +1,11 @@
-// Tests of restoring saved rounds and cover choices against the questions of today, and of round summaries.
+// Tests of restoring saved rounds against the questions of today, and of round summaries.
 import { describe, expect, it } from 'vitest';
 import {
   answerChoice,
   currentQuestionId,
   finish,
   next,
-  restorePreferences,
   restoreRound,
-  selectQuestions,
   skip,
   selfAssess,
   startRound,
@@ -16,6 +14,7 @@ import {
 import type { QuestionInfo, Round } from '..';
 import { back, seededRandom } from '../round';
 import { summarize } from '../state';
+import { timeOut } from '../timeout';
 
 const Q: QuestionInfo[] = [
   { id: 'a', options: 4, correct: 0 },
@@ -46,44 +45,6 @@ function halfway(): Round {
 }
 
 const roundTrip = (r: unknown) => JSON.parse(JSON.stringify(r)) as unknown;
-
-describe('preferences of the cover', () => {
-  it('defaults: every group, nothing shuffled', () => {
-    expect(restorePreferences(null, ['01', '02'])).toEqual({
-      groups: ['01', '02'],
-      shuffle: false,
-      shuffleOptions: false,
-    });
-  });
-
-  it('keeps the saved ones; groups that no longer exist go, and none left means all', () => {
-    expect(
-      restorePreferences({ groups: ['02', 'x'], shuffle: true, shuffleOptions: true }, [
-        '01',
-        '02',
-      ]),
-    ).toEqual({ groups: ['02'], shuffle: true, shuffleOptions: true });
-    expect(restorePreferences({ groups: ['x'] }, ['01', '02']).groups).toEqual(['01', '02']);
-    expect(restorePreferences({ groups: 'nope', shuffle: 'yes' }, ['01']).shuffle).toBe(false);
-  });
-
-  it('keeps the order of the groups, not the order they were chosen in', () => {
-    expect(restorePreferences({ groups: ['03', '01'] }, ['01', '02', '03']).groups).toEqual([
-      '01',
-      '03',
-    ]);
-  });
-
-  it('selects the questions of the chosen groups, in the order of the groups', () => {
-    const groups = [
-      { id: '01', questions: [1, 2] },
-      { id: '02', questions: [3] },
-      { id: '03', questions: [4, 5] },
-    ];
-    expect(selectQuestions(groups, ['03', '01'])).toEqual([1, 2, 4, 5]);
-    expect(selectQuestions(groups, [])).toEqual([]);
-  });
-});
 
 describe('saving and continuing a round', () => {
   it('a round read back is the same round', () => {
@@ -434,5 +395,57 @@ describe('an order saved for a question that has no alternatives', () => {
     const at = r.queue.indexOf('c');
     r.orders[at] = [0, 1];
     expect(restoreRound(r, BY_ID)!.orders[at]).toBeNull();
+  });
+});
+
+describe('a round with a time for each question', () => {
+  it('keeps its time and a question whose time ran out after reloading', () => {
+    let r = startRound(Q, { shuffle: false, shuffleOptions: false, seconds: 60, id: 'r', now: T0 });
+    r = next(timeOut(r, Q[0]!, T0));
+    r = timeOut(r, Q[1]!, T0);
+    const back = restoreRound(roundTrip(r), BY_ID)!;
+    expect(back.seconds).toBe(60);
+    expect(back.answers).toEqual([
+      {
+        position: 0,
+        questionId: 'a',
+        chosen: null,
+        correct: false,
+        timedOut: true,
+        at: T0.toISOString(),
+      },
+      {
+        position: 1,
+        questionId: 'b',
+        chosen: null,
+        correct: false,
+        timedOut: true,
+        at: T0.toISOString(),
+      },
+    ]);
+  });
+
+  it('a short question whose time ran out also stays without an answer', () => {
+    let r = startRound([Q[2]!], { shuffle: false, shuffleOptions: false, id: 'r', now: T0 });
+    r = timeOut(r, Q[2]!, T0);
+    expect(restoreRound(roundTrip(r), BY_ID)!.answers[0]).toMatchObject({
+      timedOut: true,
+      correct: false,
+    });
+  });
+
+  it('a time the cover does not offer is dropped, and a choice question without a choice is not taken', () => {
+    const r = roundTrip({
+      ...startRound(Q, { shuffle: false, shuffleOptions: false, id: 'r', now: T0 }),
+      seconds: 7,
+    });
+    expect(restoreRound(r, BY_ID)!.seconds).toBeUndefined();
+    const raw = roundTrip({
+      ...startRound(Q, { shuffle: false, shuffleOptions: false, id: 'r', now: T0 }),
+      answers: [
+        { position: 0, questionId: 'a', chosen: null, correct: false, at: T0.toISOString() },
+      ],
+    });
+    expect(restoreRound(raw, BY_ID)!.answers).toEqual([]);
   });
 });

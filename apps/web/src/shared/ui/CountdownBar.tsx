@@ -1,10 +1,10 @@
-// The time left at a station, as a bar that empties; at zero, the station is answered with what was written.
+// The time left for a question or a station, as a bar that empties; at zero, `onTimeout`.
 import { useEffect, useEffectEvent, useState } from 'react';
-import { caTimerStrings as s } from './strings/CaTimer.strings';
+import { countdownBarStrings as s } from './strings/CountdownBar.strings';
 
 const TICK_MS = 250;
 
-export function CaTimer({ seconds, onTimeout }: { seconds: number; onTimeout: () => void }) {
+export function CountdownBar({ seconds, onTimeout }: { seconds: number; onTimeout: () => void }) {
   const [left, setLeft] = useState(seconds * 1000);
   const timeout = useEffectEvent(onTimeout);
   useEffect(() => {

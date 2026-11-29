@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.release_question_class(old_doc jsonb, new_doc 
 AS $function$
 declare
   k text;
-  neutral text[] := array['explanation', 'optionExplanations', 'origin', 'figureBeside'];
+  neutral text[] := array['explanation', 'optionExplanations', 'origin', 'figureBeside', 'change', 'unit'];
   b jsonb;
   a jsonb;
   touched boolean := false;

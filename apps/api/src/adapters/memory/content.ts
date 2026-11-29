@@ -45,7 +45,12 @@ export function memoryRepository(bundle: ContentBundle): ContentRepository {
         const q = quizOf(id);
         const s = q?.sections.find((x) => x.id === sectionId);
         if (!q || !s) return null;
-        return JSON.stringify({ quizId: q.id, sectionId: s.id, groups: s.groups });
+        // A bundle is one import: each question is at its first version, as the database gives it.
+        const groups = s.groups.map((g) => ({
+          ...g,
+          questions: g.questions.map((x) => ({ ...x, version: 1, answerVersion: 1 })),
+        }));
+        return JSON.stringify({ quizId: q.id, sectionId: s.id, groups });
       }),
 
     deckJson: (id) =>

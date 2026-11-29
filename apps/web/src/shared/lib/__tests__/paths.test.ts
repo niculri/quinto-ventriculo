@@ -45,6 +45,16 @@ describe('the URLs', () => {
     );
   });
 
+  it('a test’s statistics name the tab only when given', () => {
+    const quiz = { assessmentId: 'biologia-celular/certamen-2', slug: 'practica' };
+    expect(paths.quizStats(course, quiz)).toBe(
+      '/semesters/2/courses/biologia-celular/tests/certamen-2/practica/stats',
+    );
+    expect(paths.quizStats(course, quiz, 'pautas')).toBe(
+      '/semesters/2/courses/biologia-celular/tests/certamen-2/practica/stats?section=pautas',
+    );
+  });
+
   it('the old browser takes a card’s template only with its note, and template 0 counts', () => {
     expect(paths.browse({ note: 'g/1', ord: 0 })).toBe('/anki/browse?note=g%2F1&ord=0');
     expect(paths.browse({ ord: 3 })).toBe('/anki/browse');

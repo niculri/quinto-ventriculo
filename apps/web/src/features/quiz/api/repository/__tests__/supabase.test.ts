@@ -37,6 +37,28 @@ describe('supabaseQuizRepository', () => {
     expect(calls).toContainEqual(['eq', 'quiz_id', 'q']);
   });
 
+  it('the state of a test’s questions from quiz_question_status(), as the app names it', async () => {
+    const { client, calls } = fakeClient({
+      data: [['q1', 2, 3, false, true, true]],
+      error: null,
+    });
+    expect(await supabaseQuizRepository(client).questionStatus('t')).toEqual([
+      {
+        questionId: 'q1',
+        version: 2,
+        attempts: 3,
+        firstCorrect: false,
+        lastCorrect: true,
+        everWrong: true,
+      },
+    ]);
+    expect(calls).toEqual([['rpc', 'quiz_question_status', { p_quiz_id: 't' }]]);
+    const failing = fakeClient({ data: null, error: { message: 'caída' } });
+    await expect(supabaseQuizRepository(failing.client).questionStatus('t')).rejects.toThrow(
+      'No se pudo leer tus preguntas (caída).',
+    );
+  });
+
   it('no rows is no progress', async () => {
     const { client } = fakeClient({ data: null, error: null });
     expect(await supabaseQuizRepository(client).load('q')).toEqual({});
@@ -123,6 +145,7 @@ describe('a section’s history', () => {
     position: 0,
     correct: true,
     answered_at: '2026-11-02T10:01:00+00:00',
+    question_version: 2,
   };
 
   it('its last rounds with an answer and its last answers, the latest first, as the app names them', async () => {
@@ -151,6 +174,7 @@ describe('a section’s history', () => {
           position: 0,
           correct: true,
           answeredAt: '2026-11-02T10:01:00.000Z',
+          questionVersion: 2,
         },
       ],
     });

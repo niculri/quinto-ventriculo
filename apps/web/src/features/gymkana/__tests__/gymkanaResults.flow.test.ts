@@ -31,6 +31,7 @@ const given = (r: PastRound, position: number, questionId: string, correct: bool
     position,
     correct,
     answeredAt: r.startedAt,
+    questionVersion: null,
   }) satisfies PastAnswer;
 
 function withHistory(history: () => Promise<QuizHistory>): QuizRepository {

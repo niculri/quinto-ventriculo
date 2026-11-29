@@ -1,0 +1,15 @@
+{
+  "titulo": "Certámenes de prueba",
+  "id": "certamenes-de-prueba",
+  "grupos_titulo": "Qué certámenes",
+  "tema": "teal",
+  "secciones": [
+    {
+      "id": "certamenes",
+      "nombre": "Certámenes",
+      "etiqueta": "Certamen",
+      "carpeta": "certamenes",
+      "descripcion": "Las {n} preguntas inventadas de los certámenes de prueba."
+    }
+  ]
+}

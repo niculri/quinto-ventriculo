@@ -1152,6 +1152,536 @@
       "media": ["tests/ee87cca7e9c56116af5c6b3160fd6450.webp"],
       "hash": "e2f7221414a7241273c04410552dffcbdab6c03e97bd8ad06066ebe986b417e3-borrador",
       "updatedAt": "2026-11-01T12:00:00.000Z"
+    },
+    {
+      "id": "anatomia-2-certamen-2-certamenes-de-prueba",
+      "slug": "certamenes-de-prueba",
+      "courseId": "anatomia-2",
+      "assessmentId": "anatomia-2/certamen-2",
+      "title": "Certámenes de prueba",
+      "position": 1,
+      "questionCount": 38,
+      "sectionCount": 1,
+      "kicker": "",
+      "heading": "",
+      "footer": "",
+      "theme": {
+        "light": {
+          "ac": "#1F6F75",
+          "ac-b": "#D5EAEB",
+          "ac2": "#B8621F",
+          "ac2-b": "#F6E3D2",
+          "on-ac": "#FFFFFF",
+          "g1": "#1F6F75",
+          "g2": "#E08A3C",
+          "g3": "#5B6FB5"
+        },
+        "dark": {
+          "ac": "#6CC3C8",
+          "ac-b": "#163338",
+          "ac2": "#EBA06A",
+          "ac2-b": "#3A2718",
+          "on-ac": "#0E1720",
+          "g1": "#5DB8BD",
+          "g2": "#EBA06A",
+          "g3": "#93A3E0"
+        }
+      },
+      "sections": [
+        {
+          "id": "certamenes",
+          "name": "Certámenes",
+          "label": "Certamen",
+          "description": "Las 38 preguntas inventadas de los certámenes de prueba.",
+          "groupsTitle": "Qué certámenes",
+          "questionCount": 38,
+          "hasChoices": true,
+          "groups": [
+            {
+              "id": "01",
+              "name": "Certamen de prueba 2025",
+              "topic": "Pauta inventada",
+              "questions": [
+                {
+                  "id": "s01-a01",
+                  "prompt": "Pregunta inventada s01-a01, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a01.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a02",
+                  "prompt": "Pregunta inventada s01-a02, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a02.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a03",
+                  "prompt": "Pregunta inventada s01-a03, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a03.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a04",
+                  "prompt": "Pregunta inventada s01-a04, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a04.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a05",
+                  "prompt": "Pregunta inventada s01-a05, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a05.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a06",
+                  "prompt": "Pregunta inventada s01-a06, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a06.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a07",
+                  "prompt": "Pregunta inventada s01-a07, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a07.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a08",
+                  "prompt": "Pregunta inventada s01-a08, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a08.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a09",
+                  "prompt": "Pregunta inventada s01-a09, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a09.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a10",
+                  "prompt": "Pregunta inventada s01-a10, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a10.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a11",
+                  "prompt": "Pregunta inventada s01-a11, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a11.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a12",
+                  "prompt": "Pregunta inventada s01-a12, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a12.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a13",
+                  "prompt": "Pregunta inventada s01-a13, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a13.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a14",
+                  "prompt": "Pregunta inventada s01-a14, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a14.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a15",
+                  "prompt": "Pregunta inventada s01-a15, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a15.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a16",
+                  "prompt": "Pregunta inventada s01-a16, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a16.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a17",
+                  "prompt": "Pregunta inventada s01-a17, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a17.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a18",
+                  "prompt": "Pregunta inventada s01-a18, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a18.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a19",
+                  "prompt": "Pregunta inventada s01-a19, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a19.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-a20",
+                  "prompt": "Pregunta inventada s01-a20, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-a20.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s02-a21",
+                  "prompt": "Pregunta inventada s02-a21, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-a21.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                },
+                {
+                  "id": "s02-a22",
+                  "prompt": "Pregunta inventada s02-a22, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-a22.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                },
+                {
+                  "id": "s02-a23",
+                  "prompt": "Pregunta inventada s02-a23, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-a23.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                }
+              ]
+            },
+            {
+              "id": "02",
+              "name": "Certamen de prueba 2024",
+              "questions": [
+                {
+                  "id": "s01-b01",
+                  "prompt": "Pregunta inventada s01-b01, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b01.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b02",
+                  "prompt": "Pregunta inventada s01-b02, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b02.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b03",
+                  "prompt": "Pregunta inventada s01-b03, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b03.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b04",
+                  "prompt": "Pregunta inventada s01-b04, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b04.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b05",
+                  "prompt": "Pregunta inventada s01-b05, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b05.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b06",
+                  "prompt": "Pregunta inventada s01-b06, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b06.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b07",
+                  "prompt": "Pregunta inventada s01-b07, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b07.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b08",
+                  "prompt": "Pregunta inventada s01-b08, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b08.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b09",
+                  "prompt": "Pregunta inventada s01-b09, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b09.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b10",
+                  "prompt": "Pregunta inventada s01-b10, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b10.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b11",
+                  "prompt": "Pregunta inventada s01-b11, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b11.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s01-b12",
+                  "prompt": "Pregunta inventada s01-b12, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s01-b12.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s01"
+                },
+                {
+                  "id": "s02-b13",
+                  "prompt": "Pregunta inventada s02-b13, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-b13.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                },
+                {
+                  "id": "s02-b14",
+                  "prompt": "Pregunta inventada s02-b14, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-b14.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                },
+                {
+                  "id": "s02-b15",
+                  "prompt": "Pregunta inventada s02-b15, ¿cuál es la correcta?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "La idea inventada de s02-b15.",
+                  "kind": "choice",
+                  "options": ["La primera", "La segunda", "La tercera"],
+                  "correct": 0,
+                  "fixedOrder": false,
+                  "unit": "s02"
+                }
+              ]
+            }
+          ],
+          "units": [
+            {
+              "id": "s01",
+              "title": "S1 · Semana inventada"
+            },
+            {
+              "id": "s02",
+              "title": "S2 · Otra semana inventada"
+            }
+          ]
+        }
+      ],
+      "media": [],
+      "hash": "903dd1e075102f1486693fb45cdaa43462e662c66334880ad2cee4bffa35e874",
+      "updatedAt": "2026-11-01T12:00:00.000Z"
     }
   ],
   "ankiBrowseIndexes": [

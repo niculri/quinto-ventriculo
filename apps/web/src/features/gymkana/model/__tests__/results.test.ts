@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { answer, startRound, toggle } from '@qv/gymkana';
 import type { PastAnswer, PastRound } from '@qv/schema/user';
 import { GYM_DECK, GYM_INDEX } from '../../../../test/fixtures/gymkana';
-import { HARDEST, gymkanaResults, percent } from '../results';
+import { HARDEST, percent } from '../../../quiz/model/tallies';
+import { gymkanaResults } from '../results';
 import { gymkanaStations } from '../stations';
 import type { GymkanaStations } from '../stations';
 
@@ -29,6 +30,7 @@ const given = (roundId: string, position: number, questionId: string, correct: b
     position,
     correct,
     answeredAt: '2026-11-02T10:01:00.000Z',
+    questionVersion: null,
   }) satisfies PastAnswer;
 
 describe('gymkanaResults', () => {

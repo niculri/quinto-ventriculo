@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { GymkanaResults } from '../../model/results';
-import { ResultsFigures } from '../ResultsParts';
+import { Figures } from '../ResultsView';
 
 const RESULTS: GymkanaResults = {
   finished: 3,
@@ -15,13 +15,13 @@ const RESULTS: GymkanaResults = {
 };
 
 const figures = (partial: GymkanaResults['partial']) => {
-  const { unmount } = render(<ResultsFigures results={{ ...RESULTS, partial }} />);
+  const { unmount } = render(<Figures results={{ ...RESULTS, partial }} />);
   const text = screen.getByRole('region', { name: 'Tus resultados en el Modo CA' }).textContent;
   unmount();
   return text;
 };
 
-describe('ResultsFigures', () => {
+describe('Figures', () => {
   it('shows the rounds finished, the stations answered and the share right', () => {
     expect(figures(null)).toBe('Rondas terminadas3Estaciones respondidas1.234Buenas50 %');
   });

@@ -163,7 +163,8 @@ describe('practice tests', () => {
       (r) => r.history('g', 'write'),
       // Two rounds started at the same moment; the later one first in the list, as its id says.
       step(21, { roundInfo: info(21), answer: answer(21, 0, at(1)) }),
-      step(21, { answer: answer(21, 1, at(2)) }),
+      // With the version of its question, which the history gives back (null without one).
+      step(21, { answer: { ...answer(21, 1, at(2)), questionVersion: 3 } }),
       step(21, { answer: answer(21, 2, at(2)) }),
       step(21, { roundInfo: info(21, { finished: true }) }),
       step(20, { roundInfo: info(20), answer: answer(20, 0, at(2)) }),
@@ -191,11 +192,11 @@ describe('practice tests', () => {
       [id(20), 1, 1, 'abandoned'],
       [id(21), 3, 2, 'finished'],
     ]);
-    expect(last.answers.map((a) => [a.roundId, a.position])).toEqual([
-      [id(20), 0],
-      [id(21), 1],
-      [id(21), 2],
-      [id(21), 0],
+    expect(last.answers.map((a) => [a.roundId, a.position, a.questionVersion])).toEqual([
+      [id(20), 0, null],
+      [id(21), 1, 3],
+      [id(21), 2, null],
+      [id(21), 0, null],
     ]);
     expect(QuizHistory.parse(got.raw.memory[0])).toEqual({ rounds: [], answers: [] });
   });

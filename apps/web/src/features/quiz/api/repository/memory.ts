@@ -67,6 +67,7 @@ function historyOf(d: LocalData, quizId: string, sectionId: string): QuizHistory
         position: a.position,
         correct: a.correct,
         answeredAt: a.answeredAt,
+        questionVersion: a.questionVersion ?? null,
       })),
   };
 }

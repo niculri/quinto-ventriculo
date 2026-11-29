@@ -80,6 +80,7 @@ export const QuizAnswerRow = z.object({
   position: z.number(),
   correct: z.boolean(),
   answered_at: z.string(),
+  question_version: z.number().nullable(),
 });
 
 export const PastRound = z.object({
@@ -100,6 +101,8 @@ export const PastAnswer = z.object({
   position: z.number(),
   correct: z.boolean(),
   answeredAt: z.string(),
+  /** The version of the question it answered; null before versions were saved, and in the gymkana. */
+  questionVersion: z.number().nullable(),
 });
 export type PastAnswer = z.infer<typeof PastAnswer>;
 

@@ -427,7 +427,7 @@ exports[`users database: the calls of each adapter > quiz 1`] = `
           "authorization": "Bearer publishable-test-key",
         },
         "method": "GET",
-        "path": "/rest/v1/quiz_answers?select=round_id,question_id,position,correct,answered_at&quiz_id=eq.q1&section_id=eq.write&order=answered_at.desc,round_id.asc,position.asc&limit=1000",
+        "path": "/rest/v1/quiz_answers?select=round_id,question_id,position,correct,answered_at,question_version&quiz_id=eq.q1&section_id=eq.write&order=answered_at.desc,round_id.asc,position.asc&limit=1000",
       },
     ],
     "result": {

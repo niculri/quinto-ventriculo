@@ -3,30 +3,15 @@
 import { score } from '@qv/gymkana';
 import type { CaRound } from '@qv/gymkana';
 import type { PastAnswer, PastRound, QuizHistory } from '@qv/schema/user';
-import { correctPercent } from '@qv/study';
+import { cutOf, emptyTally, hardestOf, tallyBy } from '../../quiz/model/tallies';
+import type { Cut, Limits, Tally } from '../../quiz/model/tallies';
 import { answerId } from './saving';
 import type { GymkanaStations, Station } from './stations';
 
-export interface Tally {
-  answered: number;
-  right: number;
-}
-
-export interface HardStation {
+interface HardStation {
   station: Station;
   answered: number;
   wrong: number;
-}
-
-export interface Limits {
-  rounds: number;
-  answers: number;
-}
-
-/** What was read only in part: the last rounds (all the figures) or the last answers (by priority, region, station). */
-export interface Cut {
-  rounds: number | null;
-  answers: number | null;
 }
 
 export interface GymkanaResults {
@@ -37,16 +22,6 @@ export interface GymkanaResults {
   hardest: HardStation[];
   rounds: PastRound[];
   partial: Cut | null;
-}
-
-export const HARDEST = 10;
-
-const empty = (): Tally => ({ answered: 0, right: 0 });
-
-function add(tallies: Map<string | number, Tally>, key: string | number | null, right: boolean) {
-  if (key === null) return;
-  const t = tallies.get(key) ?? empty();
-  tallies.set(key, { answered: t.answered + 1, right: t.right + (right ? 1 : 0) });
 }
 
 /**
@@ -78,33 +53,6 @@ function corrected(
   return { answers, rounds };
 }
 
-function hardestOf(tallies: Map<string | number, Tally>, byKey: ReadonlyMap<string, Station>) {
-  const out: HardStation[] = [];
-  for (const [key, t] of tallies) {
-    if (t.right < t.answered) {
-      out.push({
-        station: byKey.get(String(key))!,
-        answered: t.answered,
-        wrong: t.answered - t.right,
-      });
-    }
-  }
-  return out
-    .sort(
-      (a, b) =>
-        b.wrong - a.wrong ||
-        b.wrong / b.answered - a.wrong / a.answered ||
-        a.station.name.localeCompare(b.station.name, 'es'),
-    )
-    .slice(0, HARDEST);
-}
-
-function cutOf(history: QuizHistory, limits: Limits): Cut | null {
-  const rounds = history.rounds.length >= limits.rounds ? limits.rounds : null;
-  const answers = history.answers.length >= limits.answers ? limits.answers : null;
-  return rounds === null && answers === null ? null : { rounds, answers };
-}
-
 export function gymkanaResults(
   history: QuizHistory,
   data: GymkanaStations,
@@ -116,16 +64,14 @@ export function gymkanaResults(
   const byAnswer = new Map(data.stations.map((s) => [answerId(s), s]));
   // Only the answers of the rounds read: with more rounds than read, older answers would count in no total.
   const read = new Set(rounds.map((r) => r.id));
-  const priorities = new Map<string | number, Tally>();
-  const regions = new Map<string | number, Tally>();
-  const stations = new Map<string | number, Tally>();
-  for (const a of answers) {
+  const counted = answers.flatMap((a) => {
     const station = byAnswer.get(a.questionId);
-    if (!station || !read.has(a.roundId)) continue;
-    add(priorities, station.priority, a.correct);
-    add(regions, station.region, a.correct);
-    add(stations, station.key, a.correct);
-  }
+    return station && read.has(a.roundId) ? [{ station, correct: a.correct }] : [];
+  });
+  const right = (x: { correct: boolean }) => x.correct;
+  const priorities = tallyBy(counted, (x) => x.station.priority, right);
+  const regions = tallyBy(counted, (x) => x.station.region, right);
+  const stations = tallyBy(counted, (x) => x.station.key, right);
   const present = [...new Set(data.stations.map((s) => s.priority))]
     .filter((p): p is number => p !== null)
     .sort((a, b) => a - b);
@@ -133,19 +79,22 @@ export function gymkanaResults(
     finished: rounds.filter((r) => r.status === 'finished').length,
     totals: rounds.reduce(
       (t, r) => ({ answered: t.answered + r.answered, right: t.right + r.correct }),
-      empty(),
+      emptyTally(),
     ),
-    byPriority: present.map((priority) => ({ priority, ...(priorities.get(priority) ?? empty()) })),
+    byPriority: present.map((priority) => ({
+      priority,
+      ...(priorities.get(priority) ?? emptyTally()),
+    })),
     byRegion: data.places.regions.map((r) => ({
       tag: r.tag,
       label: r.label,
-      ...(regions.get(r.tag) ?? empty()),
+      ...(regions.get(r.tag) ?? emptyTally()),
     })),
-    hardest: hardestOf(stations, byKey),
+    hardest: hardestOf(stations, (key) => byKey.get(key)!.name).map(({ key, ...missed }) => ({
+      station: byKey.get(key)!,
+      ...missed,
+    })),
     rounds,
     partial: cutOf(history, limits),
   };
 }
-
-/** The share of right answers as the rest of the site rounds it (100 only if all, 0 only if none); 0 without any. */
-export const percent = (t: Tally) => correctPercent({ answers: t.answered, correct: t.right }) ?? 0;

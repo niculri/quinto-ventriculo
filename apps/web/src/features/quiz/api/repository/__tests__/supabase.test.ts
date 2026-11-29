@@ -145,6 +145,7 @@ describe('a section’s history', () => {
     position: 0,
     correct: true,
     answered_at: '2026-11-02T10:01:00+00:00',
+    question_version: 2,
   };
 
   it('its last rounds with an answer and its last answers, the latest first, as the app names them', async () => {
@@ -173,6 +174,7 @@ describe('a section’s history', () => {
           position: 0,
           correct: true,
           answeredAt: '2026-11-02T10:01:00.000Z',
+          questionVersion: 2,
         },
       ],
     });

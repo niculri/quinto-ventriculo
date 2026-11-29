@@ -1,6 +1,5 @@
-// What the student did with each question of a test, from quiz_question_status(): only the answers to the question
-// as it is today count (a changed key starts over, an undone one too; an explanation fixed does not), also its
-// first attempt.
+// What the student did with each question of a test, from quiz_question_status(), and its first attempt: only the
+// answers to the question as it is today count (a changed or undone key starts over; a fixed explanation does not).
 import type { QuestionRecord } from '@qv/quiz';
 import type { QuizQuestion } from '@qv/schema';
 import type { QuestionStatus } from '@qv/schema/user';

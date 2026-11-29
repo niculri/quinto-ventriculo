@@ -76,6 +76,8 @@ export function quizIn(found: Found | null, courseId: string, assessment: string
   );
 }
 
+const waiting = (q: UseQueryResult) => q.isPending && q.errorUpdateCount === 0;
+
 export function useQuizPage(): QuizPageView {
   const { courseId = '', number = '', assessment = '', quizSlug = '', sectionId } = useParams();
   const { location, topics } = useArrival(sectionId);
@@ -89,13 +91,14 @@ export function useQuizPage(): QuizPageView {
   const active: QuizSectionSummary | null =
     sections.length === 1 ? sections[0]! : (sections.find((x) => x.id === sectionId) ?? null);
   const detail = useQuizSection(quiz.data?.id ?? null, active?.id ?? null);
-  // The cover waits for what the student did, so its numbers and its last round do not move once shown.
+  // The cover waits for what the student did, so its numbers and its last round do not move once shown; once it has
+  // failed, not again: the cover's own reading would start it over and the page would go back to «loading» forever.
   const status = useQuestionStatus(quiz.data?.id ?? null);
   const history = useQuizHistory(quiz.data?.id ?? null, active?.id ?? null);
   const fonts = useReadingFonts();
 
   // A failed refetch (to renew the photo URLs) keeps the data, so the round goes on.
-  const failed = [catalog, quiz, saved, detail].find((q) => q.isError && q.data === undefined);
+  const failed = [catalog, quiz, saved, detail].find((q) => q.isLoadingError);
   if (failed) return { kind: 'error', query: failed };
   if (!catalog.data) return { kind: 'loading' };
   if (!found || !summary) return { kind: 'notFound' };
@@ -112,7 +115,7 @@ export function useQuizPage(): QuizPageView {
     return { kind: 'canonical', path: paths.quiz(course, data, tab) };
   }
   if (!active) return { kind: 'notFound' };
-  if (!detail.data || !fonts || status.isPending || history.isPending) return { kind: 'loading' };
+  if (!detail.data || !fonts || waiting(status) || waiting(history)) return { kind: 'loading' };
   const inAssessment = course.assessments.find((a) => a.id === data.assessmentId);
   const state = location.state as QuizState | null;
   return {

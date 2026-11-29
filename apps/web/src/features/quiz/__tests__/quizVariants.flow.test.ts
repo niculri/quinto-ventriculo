@@ -1,5 +1,5 @@
-// Practice tests unlike the usual one (one tab outside its assessment, several tests), and the rarer moments of a round:
-// no errors, a short answer by click, statements alone, a save failing on the results, a report cancelled.
+// Practice tests unlike the usual one (one tab outside its assessment, several tests, weeks) and the rarer moments of
+// a round: no errors, the last one finished, what was answered unreadable, clicks, statements, saves and reports.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import type { Catalog, QuizDetail } from '@qv/schema';
 import { fakeApi } from '../../../test/fakes/api';
 import { CATALOG } from '../../../test/fixtures/catalog';
 import { QUIZ, QUIZ_SECTIONS } from '../../../test/fixtures/quiz';
+import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../test/fixtures/quizWeeks';
 import { renderApp } from '../../../test/render';
 import { localQuizRepository } from '../api/repository';
 import type { QuizRepository } from '../api/repository';
@@ -97,6 +98,74 @@ describe('an assessment with several tests', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Ruta' })).getByRole('link', { name: 'Tests' }),
     ).toHaveAttribute('href', `${COURSE}/assessments/certamen-2/tests`);
+  });
+});
+
+describe('the cover and what the student did', () => {
+  it('a round halfway after a finished one: its banner says how the last one went', async () => {
+    const user = userEvent.setup();
+    renderApp(`${BASE}/pautas`);
+    await start();
+    for (const right of [/Splicing alternativo/, /A la caja TATA/, /Filamentos intermedios/]) {
+      await user.click(options().getByRole('button', { name: right }));
+      await user.click(screen.getByRole('button', { name: /^(Siguiente|Ver resultado)$/ }));
+    }
+    await user.click(await screen.findByRole('button', { name: 'Repetir todo' }));
+    await user.click(await screen.findByRole('button', { name: /Splicing alternativo/ }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Volver a Biología celular · Certamen 2' }),
+    );
+    const banner = await screen.findByRole('region', { name: 'Ronda a medias' });
+    expect(
+      await within(banner).findByText(/^Tu última ronda terminada: 3 de 3 buenas, el .+\.$/),
+    ).toBeInTheDocument();
+  });
+
+  it('what was answered cannot be read: the cover opens once, and only «Cuáles» needs it', async () => {
+    const user = userEvent.setup();
+    const inner = localQuizRepository(null);
+    let calls = 0;
+    const quiz: QuizRepository = {
+      ...inner,
+      questionStatus: async () => {
+        calls++;
+        throw new Error('No se pudo leer tus preguntas (caída).');
+      },
+    };
+    renderApp(`${BASE}/pautas`, { quiz });
+    expect(await screen.findByRole('button', { name: 'Comenzar' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: /Cuáles preguntas/ }));
+    await user.click(
+      await screen.findByRole('menuitemradio', { name: 'Las que no he respondido' }),
+    );
+    expect(
+      await screen.findByText('No se pudo leer lo que ya respondiste.', {
+        ignore: '[aria-hidden="true"]',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
+    // The page's reading and the cover's own: the cover does not send the page back to «loading».
+    expect(calls).toBe(2);
+  });
+});
+
+describe('a test whose questions have a week', () => {
+  it('its cover lets choose the weeks', async () => {
+    const quiz: QuizDetail = { ...QUIZ, sections: [WEEKS_SECTION] };
+    renderApp(BASE, {
+      api: fakeApi({
+        quiz: async () => quiz,
+        quizSection: async () => ({ ...WEEKS_DETAIL, quizId: QUIZ.id }),
+      }),
+    });
+    const weeks = await screen.findByRole('group', { name: 'Semana' });
+    expect(
+      within(weeks)
+        .getAllByRole('switch')
+        .map((x) => x.getAttribute('aria-label')),
+    ).toEqual(['S9 · Cuello', 'S10 · Hombro', 'S11 · Codo']);
+    expect(screen.getByText('8 preguntas elegidas')).toBeInTheDocument();
   });
 });
 

@@ -26,13 +26,7 @@ export {
   wrongAnswers,
 } from './round';
 export type { QuestionInfo, Round, RoundAnswer, RoundOrigin } from './round';
-export {
-  COUNT_CHOICES,
-  ONLY_CHOICES,
-  restorePreferences,
-  SECONDS_CHOICES,
-  selectQuestions,
-} from './preferences';
+export { COUNT_CHOICES, ONLY_CHOICES, restorePreferences, SECONDS_CHOICES } from './preferences';
 export type { Only, Preferences } from './preferences';
 export { passesOnly, sample } from './selection';
 export type { QuestionRecord } from './selection';

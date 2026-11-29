@@ -54,11 +54,13 @@ describe('StartForm', () => {
 
   it('nothing chosen, or what was answered unknown: «Comenzar» waits', () => {
     show({ ...all, units: [] });
-    expect(screen.getByText('Ninguna pregunta con lo elegido.')).toBeInTheDocument();
+    // Its place keeps the longest texts, unseen.
+    const shown = { ignore: '[aria-hidden="true"]' };
+    expect(screen.getByText('Ninguna pregunta con lo elegido.', shown)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
     document.body.innerHTML = '';
     show({ ...all, only: 'wrong' }, null);
-    expect(screen.getByText('No se pudo leer lo que ya respondiste.')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo leer lo que ya respondiste.', shown)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
   });
 
@@ -66,10 +68,11 @@ describe('StartForm', () => {
     const { onChoose } = show({ ...all, only: 'unseen', units: ['s09'] });
     const groups = screen.getByRole('group', { name: 'Qué certámenes' });
     expect(within(groups).getByText('Pauta inventada')).toBeInTheDocument();
-    expect(within(groups).getAllByText('1 de 4 preguntas')).toHaveLength(2);
+    // Each number twice: under the label on a phone, at the end of the row from `sm`.
+    expect(within(groups).getAllByText('1 de 4 preguntas')).toHaveLength(4);
     const weeks = screen.getByRole('group', { name: 'Semana' });
-    expect(within(weeks).getByText('2 de 3 preguntas')).toBeInTheDocument();
-    expect(within(weeks).getAllByText('3 preguntas')).toHaveLength(1);
+    expect(within(weeks).getAllByText('2 de 3 preguntas')).toHaveLength(2);
+    expect(within(weeks).getAllByText('3 preguntas')).toHaveLength(2);
     await userEvent.setup().click(within(weeks).getByRole('switch', { name: 'S11 · Codo' }));
     expect(onChoose).toHaveBeenCalledWith({ ...all, only: 'unseen', units: ['s09', 's11'] });
     await userEvent.setup().click(within(groups).getByRole('switch', { name: 'Certamen 2025' }));

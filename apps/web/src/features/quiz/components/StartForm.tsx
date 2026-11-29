@@ -63,7 +63,7 @@ export function StartForm({
         </button>
         <Reserved
           className="font-medium max-sm:order-2 max-sm:basis-full"
-          longest={s.cover.chosenOf(total, total)}
+          longest={[s.cover.chosenOf(total, total), s.cover.none, s.cover.unknown]}
         >
           {chosenLine(preferences, passing)}
         </Reserved>

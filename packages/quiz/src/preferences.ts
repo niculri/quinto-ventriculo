@@ -50,10 +50,3 @@ export function restorePreferences(
     shuffleOptions: p.shuffleOptions === true,
   };
 }
-
-export function selectQuestions<G extends { id: string; questions: readonly unknown[] }>(
-  groups: readonly G[],
-  chosen: readonly string[],
-): G['questions'][number][] {
-  return groups.filter((g) => chosen.includes(g.id)).flatMap((g) => [...g.questions]);
-}

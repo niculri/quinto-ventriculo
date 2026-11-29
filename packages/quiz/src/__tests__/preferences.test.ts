@@ -1,6 +1,6 @@
-// Tests of the cover's choices: their defaults, what a saved one keeps and what it drops, and the chosen questions.
+// Tests of the cover's choices: their defaults, and what a saved one keeps and what it drops.
 import { describe, expect, it } from 'vitest';
-import { restorePreferences, selectQuestions } from '../preferences';
+import { restorePreferences } from '../preferences';
 
 const DEFAULTS = {
   units: [],
@@ -60,15 +60,5 @@ describe('preferences of the cover', () => {
         ['s09'],
       ),
     ).toEqual({ ...DEFAULTS, groups: ['01'], units: ['s09'] });
-  });
-
-  it('selects the questions of the chosen groups, in the order of the groups', () => {
-    const groups = [
-      { id: '01', questions: [1, 2] },
-      { id: '02', questions: [3] },
-      { id: '03', questions: [4, 5] },
-    ];
-    expect(selectQuestions(groups, ['03', '01'])).toEqual([1, 2, 4, 5]);
-    expect(selectQuestions(groups, [])).toEqual([]);
   });
 });

@@ -72,7 +72,9 @@ describe('a practice test', () => {
     await user.click(screen.getByRole('switch', { name: /Núcleo/ }));
     expect(screen.getByText('2 preguntas elegidas')).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: /Transcripción/ }));
-    expect(screen.getByText('Ninguna pregunta con lo elegido.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ninguna pregunta con lo elegido.', { ignore: '[aria-hidden="true"]' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
 
     await user.click(within(tabs).getByRole('tab', { name: /Preguntas nuevas/ }));

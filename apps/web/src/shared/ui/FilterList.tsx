@@ -22,6 +22,7 @@ export function FilterList<T>({
   chosen,
   countLabel,
   onChange,
+  countUnder = false,
   className = 'mt-6',
 }: {
   title: string;
@@ -30,6 +31,8 @@ export function FilterList<T>({
   /** «4 de 6 estaciones», «12 de 44 preguntas». */
   countLabel: (count: number, total: number) => string;
   onChange: (chosen: T[]) => void;
+  /** On a phone, the number under the label: long labels keep the row's width, and a new number moves nothing. */
+  countUnder?: boolean;
   className?: string;
 }) {
   return (
@@ -42,8 +45,15 @@ export function FilterList<T>({
               <span className="min-w-0 flex-1 break-words">
                 {o.label}
                 {o.hint ? <span className="block text-xs text-muted">{o.hint}</span> : null}
+                {countUnder ? (
+                  <span className="block text-xs text-muted tabular-nums sm:hidden">
+                    {countLabel(o.count, o.total)}
+                  </span>
+                ) : null}
               </span>
-              <span className="flex-none text-muted tabular-nums">
+              <span
+                className={`flex-none text-muted tabular-nums ${countUnder ? 'hidden sm:block' : ''}`}
+              >
                 {countLabel(o.count, o.total)}
               </span>
               <Switch

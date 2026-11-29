@@ -48,6 +48,7 @@ export function QuestionFilters({
           }))}
           chosen={preferences.groups}
           countLabel={s.questionsOf}
+          countUnder
           onChange={(groups) => onChoose({ ...preferences, groups })}
         />
       ) : null}
@@ -64,6 +65,7 @@ export function QuestionFilters({
           }))}
           chosen={preferences.units}
           countLabel={s.questionsOf}
+          countUnder
           onChange={(chosen) => onChoose({ ...preferences, units: chosen })}
         />
       ) : null}

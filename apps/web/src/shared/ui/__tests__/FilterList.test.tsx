@@ -31,4 +31,20 @@ describe('FilterList', () => {
     await user.click(screen.getByRole('switch', { name: 'Equis' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  it('with countUnder, the number also under the label, for a phone', () => {
+    render(
+      <FilterList
+        title="Letras"
+        options={OPTIONS}
+        chosen={['x']}
+        countLabel={(n, total) => `${n} de ${total}`}
+        onChange={() => undefined}
+        countUnder
+      />,
+    );
+    const [under, beside] = screen.getAllByText('2 de 5');
+    expect(under).toHaveClass('sm:hidden');
+    expect(beside).toHaveClass('hidden', 'sm:block');
+  });
 });

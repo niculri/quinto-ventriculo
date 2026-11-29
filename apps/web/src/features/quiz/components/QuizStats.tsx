@@ -51,7 +51,15 @@ function partialNote(cut: Cut | null) {
   return lines.filter((l) => l !== null).join(' ');
 }
 
-function Seen({ stats, onPractice }: { stats: Stats; onPractice: (ids: string[]) => void }) {
+function Seen({
+  stats,
+  replacing,
+  onPractice,
+}: {
+  stats: Stats;
+  replacing: boolean;
+  onPractice: (ids: string[]) => void;
+}) {
   const seen = stats.total - stats.unseen.length;
   const missing = stats.unseen.length;
   return (
@@ -67,13 +75,16 @@ function Seen({ stats, onPractice }: { stats: Stats; onPractice: (ids: string[])
         />
       </span>
       {missing ? (
-        <button
-          type="button"
-          onClick={() => onPractice(stats.unseen)}
-          className={`${button.base} ${button.secondary} mt-3`}
-        >
-          {s.practiceUnseen(missing)}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onPractice(stats.unseen)}
+            className={`${button.base} ${button.secondary}`}
+          >
+            {s.practiceUnseen(missing)}
+          </button>
+          {replacing ? <span className="text-sm text-muted">{p.replaces}</span> : null}
+        </div>
       ) : null}
     </section>
   );
@@ -120,7 +131,7 @@ export function QuizStats({
         ]}
         note={partialNote(stats.partial)}
       />
-      <Seen stats={stats} onPractice={onPractice} />
+      <Seen stats={stats} replacing={replacing} onPractice={onPractice} />
       {stats.byGroup.length > 1 ? (
         <TallyList
           wide
@@ -144,11 +155,21 @@ export function QuizStats({
   );
 }
 
-export function NoRounds({ test }: { test: string }) {
+export function NoRounds({
+  test,
+  tabs,
+  weeks,
+}: {
+  test: string;
+  /** Whether the test has tabs, each with its own rounds. */
+  tabs: boolean;
+  /** Whether the tab's questions have a week. */
+  weeks: boolean;
+}) {
   return (
     <div className={`${card} p-4 sm:p-6`}>
-      <h2 className="font-serif text-lg font-semibold">{s.emptyTitle}</h2>
-      <p className="mt-2 text-sm text-muted">{s.emptyText}</p>
+      <h2 className="font-serif text-lg font-semibold">{s.emptyTitle(tabs)}</h2>
+      <p className="mt-2 text-sm text-muted">{s.emptyText(weeks)}</p>
       <Link to={test} className={`${button.base} ${button.primary} mt-4`}>
         {s.goToTest}
       </Link>

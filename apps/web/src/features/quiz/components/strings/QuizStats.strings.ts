@@ -9,7 +9,8 @@ export const quizStatsStrings = {
   fewHint: 'Desde 10 respondidas',
   range: (low: number, high: number) => `entre ${low} y ${high} %`,
   few: (n: number) => pluralGrouped(n, 'respondida', 'respondidas'),
-  partialRounds: (n: number) => `Se cuentan tus últimas ${pluralGrouped(n, 'ronda', 'rondas')}.`,
+  partialRounds: (n: number) =>
+    `En las rondas terminadas y en «Tus rondas» se cuentan tus últimas ${pluralGrouped(n, 'ronda', 'rondas')}.`,
   partialAnswers: (n: number) =>
     `En las que más fallas se cuentan tus últimas ${pluralGrouped(n, 'respuesta', 'respuestas')}.`,
   seen: (seen: number, total: number) =>
@@ -29,8 +30,9 @@ export const quizStatsStrings = {
     repeat_wrong: 'Repetir las malas',
   },
   questions: (n: number) => pluralGrouped(n, 'pregunta', 'preguntas'),
-  emptyTitle: 'Todavía no haces rondas en esta pestaña',
-  emptyText:
-    'Cuando respondas tus primeras preguntas, aquí verás cuántas llevas buenas (solo tu primer intento de cada una), cómo te va por grupo y por semana, las que más fallas y cada ronda que hiciste.',
+  emptyTitle: (tabs: boolean) =>
+    tabs ? 'Todavía no haces rondas en esta pestaña' : 'Todavía no haces rondas de este test',
+  emptyText: (weeks: boolean) =>
+    `Cuando respondas tus primeras preguntas, aquí verás cuántas llevas buenas (solo tu primer intento de cada una), cómo te va por grupo${weeks ? ' y por semana' : ''}, las que más fallas y cada ronda que hiciste.`,
   goToTest: 'Ir al test',
 } as const;

@@ -52,7 +52,15 @@ function SectionStats({
     unitIds: section.units?.map((u) => u.id) ?? [],
   });
   const test = paths.quiz(course, quiz, quiz.sections.length > 1 ? section.id : null);
-  if (!data.history.rounds.length) return <NoRounds test={test} />;
+  if (!data.history.rounds.length) {
+    return (
+      <NoRounds
+        test={test}
+        tabs={quiz.sections.length > 1}
+        weeks={(section.units?.length ?? 0) > 1}
+      />
+    );
+  }
   const stats = quizStats({ ...data, units: section.units, limits: LIMITS });
   return (
     <QuizStats

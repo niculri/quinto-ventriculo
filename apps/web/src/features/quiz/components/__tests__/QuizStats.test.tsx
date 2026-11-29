@@ -1,10 +1,11 @@
 // Tests of a section's statistics as shown: the share with its minimums (only how many, «x de n», with the range),
-// the questions not seen with their round, a week's bars and each round's origin.
+// the questions not seen with their round, a week's bars, each round's origin and the page without rounds.
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { QuizStats as Stats } from '../../model/stats';
-import { QuizStats } from '../QuizStats';
+import { NoRounds, QuizStats } from '../QuizStats';
 
 const STATS: Stats = {
   finished: 4,
@@ -45,7 +46,8 @@ describe('QuizStats', () => {
     render(<QuizStats stats={STATS} replacing={false} onPractice={() => undefined} />);
     expect(screen.getByRole('region', { name: 'Tus resultados' })).toHaveTextContent(
       'Rondas terminadas4Preguntas respondidas20Buenas14 de 20entre 48 y 85 %' +
-        'Se cuentan tus últimas 200 rondas. En las que más fallas se cuentan tus últimas 1.000 respuestas.',
+        'En las rondas terminadas y en «Tus rondas» se cuentan tus últimas 200 rondas. ' +
+        'En las que más fallas se cuentan tus últimas 1.000 respuestas.',
     );
     expect(rowsOf('Por grupo')).toEqual([
       ['Certamen 20257 de 12', '58%'],
@@ -67,6 +69,14 @@ describe('QuizStats', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Practicar las 2 que no has visto' }));
     expect(onPractice).toHaveBeenCalledWith(['x', 'y']);
+    expect(screen.queryByText('La ronda a medias se descarta.')).toBeNull();
+  });
+
+  it('over a round halfway, the round of the ones not seen says it is discarded', () => {
+    render(<QuizStats stats={STATS} replacing onPractice={() => undefined} />);
+    expect(
+      screen.getByRole('button', { name: 'Practicar las 2 que no has visto' }).parentElement,
+    ).toHaveTextContent('La ronda a medias se descarta.');
   });
 
   it('with one group and one week, neither list', () => {
@@ -79,5 +89,26 @@ describe('QuizStats', () => {
     );
     expect(screen.queryByRole('heading', { name: 'Por grupo' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Por semana' })).toBeNull();
+  });
+
+  it('without rounds: «esta pestaña» only with tabs, and the weeks only when there are', () => {
+    render(
+      <MemoryRouter>
+        <NoRounds test="/tests/x" tabs={false} weeks={false} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading')).toHaveTextContent('Todavía no haces rondas de este test');
+    expect(screen.getByText(/cómo te va por grupo, las que más fallas/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir al test' })).toHaveAttribute('href', '/tests/x');
+    document.body.innerHTML = '';
+    render(
+      <MemoryRouter>
+        <NoRounds test="/tests/x" tabs weeks />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading')).toHaveTextContent(
+      'Todavía no haces rondas en esta pestaña',
+    );
+    expect(screen.getByText(/por grupo y por semana/)).toBeInTheDocument();
   });
 });

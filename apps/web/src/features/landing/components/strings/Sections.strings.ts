@@ -10,7 +10,7 @@ export const sectionsStrings = {
     },
     cards: {
       title: 'Tarjetas que te dicen cuándo repasar',
-      text: 'Tarjetas con FSRS, el método de Anki que calcula cuándo repasar cada una para no olvidarla. Activas las semanas o clases que te tocan, eliges cuántas nuevas ver al día y pones la fecha de tu prueba: el sitio arma el plan para que llegues con todo visto. El temporizador es opcional, y el «Modo avanzado» trae el Anki completo para quien lo quiere.',
+      text: 'Tarjetas con FSRS, el método que usa Anki para calcular cuándo repasar cada una antes de que la olvides. Activas las semanas o clases que te tocan, eliges cuántas nuevas ver al día y pones la fecha de tu prueba: el sitio arma el plan para que llegues con todo visto. El temporizador es opcional, y el «Modo avanzado» trae el Anki completo para quien lo quiere.',
     },
     tests: {
       title: 'Tests de práctica',

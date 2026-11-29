@@ -15,7 +15,7 @@ describe('noticeCodeForError', () => {
   it.each([
     [`No puede entrar (${ACCOUNT_REFUSED_CODE})`, 'refused'],
     [`Escribe a alguien@${ALLOWED_DOMAIN} (${ACCOUNT_REFUSED_CODE.toUpperCase()})`, 'refused'],
-    ['Solo personas invitadas', 'google'],
+    ['El Quinto Ventrículo está en prueba: por ahora solo entran cuentas invitadas.', 'refused'],
     [`Solo cuentas @${ALLOWED_DOMAIN.toUpperCase()}`, 'domain'],
     ['Something went wrong with Google', 'google'],
   ])('«%s» → %s', (description, code) => {

@@ -279,7 +279,7 @@ export function PrivacyPage() {
             material, pero tu cuenta y tu avance quedan guardados por si se desbloquea, hasta que
             pidas eliminarlos o pasen los {INACTIVE_ACCOUNT_MONTHS} meses sin uso. El bloqueo dura
             hasta que se levanta, aunque se borre la cuenta: si no, bastaría con borrarla para
-            volver a entrar. Al levantarlo, se borra.
+            volver a entrar. Al levantarlo, su registro se borra.
           </li>
           <li>
             Lo necesario para deshacer tus respuestas se borra pasadas 48 horas, la siguiente vez

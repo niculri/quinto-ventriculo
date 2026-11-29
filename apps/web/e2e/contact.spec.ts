@@ -1,4 +1,4 @@
-// E2e tests of where to write, as a mailto link, on the landing page and in the notice of an uninvited account.
+// E2e tests of where to write, as a mailto link, on the landing page and in the notice of a refused account.
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
 import { CONTACT_EMAIL } from '@qv/schema';

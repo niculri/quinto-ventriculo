@@ -7,7 +7,7 @@ export interface AccessChecker {
 }
 
 /** Without a users' database to ask (tests, the local demo), a valid token of the domain is enough. */
-export const ANYONE_INVITED: AccessChecker = { check: () => Promise.resolve('allowed') };
+export const ANYONE_ALLOWED: AccessChecker = { check: () => Promise.resolve('allowed') };
 
 /** For a Worker without the users' publishable key: it fails closed. */
 export const ACCESS_UNAVAILABLE: AccessChecker = {

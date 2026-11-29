@@ -24,10 +24,11 @@ export function noticeText(code: string | null): string | null {
   return Object.hasOwn(NOTICES, code) ? NOTICES[code as NoticeCode] : GOOGLE_NOTICE;
 }
 
-// The hook's refused account goes first, by its code: its message also names a domain (the contact's).
+// The hook's refused account goes first, by its code: its message also names a domain (the contact's). A users
+// database without the block list refuses with «invitadas» and no code: it is the same refusal.
 export function noticeCodeForError(description: string): NoticeCode {
   const text = description.toLowerCase();
-  if (text.includes(ACCOUNT_REFUSED_CODE)) return 'refused';
+  if (text.includes(ACCOUNT_REFUSED_CODE) || text.includes('invitad')) return 'refused';
   return text.includes(ALLOWED_DOMAIN) ? 'domain' : 'google';
 }
 

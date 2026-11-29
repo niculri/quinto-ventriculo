@@ -1,5 +1,5 @@
-// The content version as the routes read it: kept a few seconds in each isolate, one read at a time, and null when it
-// cannot be read.
+// The content version as the routes read it: kept a few seconds in each isolate, read by each request on its own, and
+// null when it cannot be read.
 import type { Dependencies } from '../dependencies';
 import type { ReleaseRepository } from '../ports/releases';
 
@@ -12,7 +12,6 @@ export interface ContentVersionReader {
 
 export function contentVersionReader(deps: Dependencies): ContentVersionReader {
   let kept: { until: number; version: string } | null = null;
-  let reading: Promise<string | null> | null = null;
   // A read that started before `forget` must not keep what it brings.
   let generation = 0;
 
@@ -26,8 +25,6 @@ export function contentVersionReader(deps: Dependencies): ContentVersionReader {
     } catch (e) {
       console.error(e);
       return null;
-    } finally {
-      if (asked === generation) reading = null;
     }
   };
 
@@ -35,13 +32,13 @@ export function contentVersionReader(deps: Dependencies): ContentVersionReader {
     read() {
       if (!deps.configured.contentVersion) return Promise.resolve(null);
       if (kept && kept.until > Date.now()) return Promise.resolve(kept.version);
-      reading ??= fetchVersion(generation);
-      return reading;
+      // Never another request's read: a Worker cancels what a request was waiting for when it ends, and a promise
+      // left pending there never settles in the ones that awaited it.
+      return fetchVersion(generation);
     },
     forget() {
       generation += 1;
       kept = null;
-      reading = null;
     },
   };
 }

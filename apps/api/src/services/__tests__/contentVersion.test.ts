@@ -1,4 +1,4 @@
-// Tests for the content version as the routes read it: kept for its time, one read at a time, forgotten at once.
+// Tests for the content version as the routes read it: kept for its time, read by each request, forgotten at once.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveDependencies } from '../../dependencies';
 import type { AppOptions } from '../../dependencies';
@@ -52,11 +52,15 @@ describe('contentVersionReader', () => {
     expect(await r.read()).toBe('nueva');
   });
 
-  it('requests that arrive together share one read', async () => {
-    const current = vi.fn(() => Promise.resolve('a'));
+  it('a request does not wait for the read of another, which may never answer', async () => {
+    const current = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(() => new Promise(() => undefined))
+      .mockResolvedValue('a');
     const r = reader({ contentVersion: { current } });
-    expect(await Promise.all([r.read(), r.read(), r.read()])).toEqual(['a', 'a', 'a']);
-    expect(current).toHaveBeenCalledTimes(1);
+    void r.read();
+    expect(await r.read()).toBe('a');
+    expect(current).toHaveBeenCalledTimes(2);
   });
 
   it('a read that started before forgetting does not keep what it brings', async () => {

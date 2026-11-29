@@ -1,5 +1,6 @@
-// Tests the site map: a page whose code does not arrive (a deploy that removed it, or no network) shows the route's error.
-import { screen } from '@testing-library/react';
+// Tests the site map: a page whose code does not arrive (a deploy that removed it, or no network) shows the route's error,
+// and only the public pages may be indexed.
+import { screen, waitFor } from '@testing-library/react';
 import type { RouteObject } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render';
@@ -26,6 +27,25 @@ describe('the routes', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/home');
+  });
+
+  it.each([
+    ['/', false],
+    ['/privacy', false],
+    ['/terms/', false],
+    ['/about', false],
+    ['/licenses', false],
+    ['/?notice=deletion', true],
+    ['/home', true],
+    ['/auth/callback', true],
+  ])('%s asks not to be indexed: %s', async (route, noindex) => {
+    const robots = () => document.head.querySelector('meta[name="robots"]');
+    renderApp(route, { session: null });
+    if (noindex) await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    else {
+      await screen.findAllByRole('heading', { level: 1 });
+      expect(robots()).toBeNull();
+    }
   });
 
   it('the made-up article for looking at the reading exists only in development', async () => {

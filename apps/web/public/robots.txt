@@ -1,0 +1,3 @@
+# Search engines may read the site: the pages behind a session ask not to be indexed themselves.
+User-agent: *
+Disallow: /api/

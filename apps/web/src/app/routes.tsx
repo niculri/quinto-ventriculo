@@ -1,5 +1,6 @@
-// The site map: a few public routes and everything else behind ProtectedRoute, each page loaded on its first visit.
-import { Navigate, Outlet, ScrollRestoration } from 'react-router';
+// The site map: a few public routes and everything else behind ProtectedRoute, each page loaded on its first visit; only
+// the landing page and the legal pages may be indexed.
+import { Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { LandingPage } from '../features/landing/pages/LandingPage';
@@ -8,6 +9,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { LegalRoute } from './LegalRoute';
 import { RouteError } from '../shared/ui/RouteError';
 import { paths } from '../shared/lib/paths';
+import { useNoIndex } from '../shared/hooks/useNoIndex';
 import { SETTINGS_GROUPS } from '../features/settings/sections';
 import { ADMIN_GROUPS } from '../features/admin';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
@@ -18,7 +20,18 @@ import {
   SemesterAnkiRedirect,
 } from './Redirects';
 
+const INDEXABLE = new Set<string>([
+  paths.landing(),
+  paths.privacy,
+  paths.terms,
+  paths.about,
+  paths.licenses,
+]);
+
 function Root() {
+  const { pathname, search } = useLocation();
+  // With a query (`?next=`, `?notice=`) the landing page is a copy of itself.
+  useNoIndex(search !== '' || !INDEXABLE.has(pathname.replace(/(.)\/+$/, '$1')));
   return (
     <>
       <ScrollRestoration />

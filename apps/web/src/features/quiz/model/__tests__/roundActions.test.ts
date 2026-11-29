@@ -88,6 +88,17 @@ describe('roundActions', () => {
     expect(again.commit).not.toHaveBeenCalled();
   });
 
+  it('a round of just some questions starts from the cover, in their order, and skips those not in the section', () => {
+    const { a, commit } = actions(null);
+    a.practice(['A-p04-36', 'gone', 'D-p01-03'], { ...all, seconds: 90 });
+    const [round, extra] = commit.mock.calls[0]!;
+    expect(round).toMatchObject({ queue: ['A-p04-36', 'D-p01-03'], origin: 'cover', seconds: 90 });
+    expect(extra).toBeUndefined();
+    const none = actions(null);
+    none.a.practice(['gone'], all);
+    expect(none.commit).not.toHaveBeenCalled();
+  });
+
   it('starting with no group chosen does nothing', () => {
     const { a, commit } = actions(null);
     a.start({ ...all, groups: [] });

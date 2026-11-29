@@ -21,7 +21,7 @@ import {
   useSavedQuiz,
 } from './useQuizData';
 
-type Found = NonNullable<ReturnType<typeof findCourse>>;
+export type Found = NonNullable<ReturnType<typeof findCourse>>;
 
 export type QuizPageView =
   | { kind: 'error'; query: UseQueryResult }
@@ -67,7 +67,8 @@ function useArrival(sectionId: string | undefined) {
   return { location, topics };
 }
 
-function quizIn(found: Found | null, courseId: string, assessment: string, slug: string) {
+/** The test of a course's assessment with that slug, if the catalog has it. */
+export function quizIn(found: Found | null, courseId: string, assessment: string, slug: string) {
   return (
     found?.course.assessments
       .find((a) => a.id === `${courseId}/${assessment}`)

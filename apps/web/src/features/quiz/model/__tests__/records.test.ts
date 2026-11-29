@@ -1,7 +1,7 @@
 // Tests of what the student did with each question: only the answers to its current answer count.
 import { describe, expect, it } from 'vitest';
 import type { QuestionStatus } from '@qv/schema/user';
-import { questionRecords } from '../records';
+import { countsSince, firstAttempts, questionRecords } from '../records';
 
 const status = (
   questionId: string,
@@ -65,5 +65,31 @@ describe('questionRecords', () => {
 
   it('questions not in the section are left out', () => {
     expect([...questionRecords([status('z', 1)], [{ id: 'a' }]).keys()]).toEqual([]);
+  });
+});
+
+describe('firstAttempts', () => {
+  it('the first attempt of the oldest version that counts, for each question answered', () => {
+    const r = firstAttempts(
+      [
+        status('a', 1, { firstCorrect: true }),
+        status('a', 3, { firstCorrect: true }),
+        status('a', 2, { firstCorrect: false }),
+        status('b', null, { firstCorrect: false }),
+        status('c', 1, { attempts: 0 }),
+      ],
+      [{ id: 'a', answerVersion: 2 }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+    );
+    expect([...r]).toEqual([
+      ['a', false],
+      ['b', false],
+    ]);
+  });
+
+  it('answers without a version count only while the answer never changed', () => {
+    expect(countsSince(null, 1)).toBe(true);
+    expect(countsSince(null, 2)).toBe(false);
+    expect(countsSince(2, 2)).toBe(true);
+    expect(countsSince(1, 2)).toBe(false);
   });
 });

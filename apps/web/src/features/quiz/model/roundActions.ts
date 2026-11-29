@@ -52,6 +52,16 @@ export function roundActions(o: {
       );
       commit(r, { preferences: p });
     },
+    /** A round of just these (the ones missed most, the ones not seen), with the cover's choices of order and time. */
+    practice: (ids: readonly string[], p: Preferences) => {
+      const known = ids.filter((id) => infos.has(id));
+      if (!known.length) return;
+      const r = startRound(
+        known.map((id) => infos.get(id)!),
+        { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions, seconds: p.seconds },
+      );
+      commit(r);
+    },
     choose: o.choose,
     resume: () => {
       if (round) commit(resume(round));

@@ -11,6 +11,7 @@ export const resultsStrings = {
     repeatAll: 'Repetir todo',
     repeatWrong: 'Repetir solo las malas',
     home: 'Volver al inicio',
+    stats: 'Estadísticas',
     toReview: 'Para repasar (',
     clean: 'Sin errores. Todas las respuestas fueron correctas.',
   },

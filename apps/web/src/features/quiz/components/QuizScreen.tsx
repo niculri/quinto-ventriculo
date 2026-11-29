@@ -85,6 +85,7 @@ function ResultsScreen({
   round: Round;
   entries: Map<string, QuestionEntry>;
   sectionName: string | null;
+  stats: string;
   course: CourseRef;
   actions: RoundActions;
   onReport: (entry: QuestionEntry) => void;
@@ -123,7 +124,7 @@ function CoverScreen({
         section={section}
         detail={props.detail}
         records={records}
-        stats={paths.quizStats(course, quiz)}
+        stats={paths.quizStats(course, quiz, quiz.sections.length > 1 ? section.id : null)}
         round={round}
         preferences={preferences}
         onChoose={actions.choose}
@@ -203,6 +204,7 @@ export function QuizScreen(props: {
           round={round}
           entries={entries}
           sectionName={quiz.sections.length > 1 ? section.name : null}
+          stats={paths.quizStats(course, quiz, quiz.sections.length > 1 ? section.id : null)}
           course={course}
           actions={actions}
           onReport={popups.setReporting}

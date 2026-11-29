@@ -14,7 +14,12 @@ const UNITS = [
   { id: 's11', title: 'S11 - Codo' },
 ];
 const base = { slug: 'semanas', position: 1, folder: 'Test - Semanas' };
-const all = { a1: { unit: 's10' }, a2: { unit: 's09' }, b1: { unit: 's10' } };
+const all = {
+  a1: { unit: 's10' },
+  a2: { unit: 's09' },
+  b1: { unit: 's10' },
+  b2: { unit: 's10' },
+};
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'qv-units-'));
@@ -33,7 +38,7 @@ beforeAll(async () => {
   );
   const q = (id: string) => ({ id, q: `¿${id}?`, o: ['1', '2'], ok: 'A' });
   await writeFile(join(t, 'a', '01.json'), JSON.stringify({ preguntas: [q('a1'), q('a2')] }));
-  await writeFile(join(t, 'b', '01.json'), JSON.stringify({ preguntas: [q('b1')] }));
+  await writeFile(join(t, 'b', '01.json'), JSON.stringify({ preguntas: [q('b1'), q('b2')] }));
 });
 
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -73,7 +78,10 @@ describe('the units of a test’s questions', () => {
         units: UNITS.slice(0, 2),
         questions: { a1: { unit: 's10' }, a2: { unit: 's09' } },
       }),
-    ).rejects.toThrow(/1 pregunta\(s\) sin unidad \(b1\)/);
+    ).rejects.toThrow(/2 pregunta\(s\) sin unidad \(b1, b2\)/);
+    await expect(convert({ units: UNITS.slice(0, 2), questions: {} })).rejects.toThrow(
+      /4 pregunta\(s\) sin unidad \(a1, a2, b1…\)/,
+    );
     await expect(
       convert({ units: UNITS.slice(0, 2), questions: { ...all, b1: { unit: 's12' } } }),
     ).rejects.toThrow(/la pregunta «b1» es de la unidad «s12», que «units» no tiene/);

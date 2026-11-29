@@ -63,6 +63,7 @@ describe('supabaseQuizRepository', () => {
     const { client } = fakeClient({ data: null, error: null });
     expect(await supabaseQuizRepository(client).load('q')).toEqual({});
     expect(await supabaseQuizRepository(client).openRounds()).toEqual([]);
+    expect(await supabaseQuizRepository(client).questionStatus('q')).toEqual([]);
   });
 
   it('saves a step whole through save_quiz_progress()', async () => {

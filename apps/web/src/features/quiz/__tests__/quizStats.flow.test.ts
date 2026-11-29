@@ -1,10 +1,17 @@
-// Tests of a test's statistics page: no rounds yet, a round played and its results' «Estadísticas», the figures with
-// their minimums, the ones missed most with a round of just them, the tabs and the address.
+// Tests of a test's statistics page: no rounds yet, a round played, its figures and the ones missed most, the tabs,
+// the address, a test of one tab with weeks, and what fails to load.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import type { Catalog, QuizDetail } from '@qv/schema';
+import { ApiRequestError } from '../../../shared/lib/api';
+import { fakeApi } from '../../../test/fakes/api';
+import { CATALOG } from '../../../test/fixtures/catalog';
+import { QUIZ } from '../../../test/fixtures/quiz';
+import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../test/fixtures/quizWeeks';
 import { renderApp } from '../../../test/render';
 import { localQuizRepository } from '../api/repository';
+import type { QuizRepository } from '../api/repository';
 
 const BASE = '/semesters/2/courses/biologia-celular/tests/certamen-2/practica';
 
@@ -105,5 +112,83 @@ describe('a test’s statistics', () => {
       '/semesters/1/courses/biologia-celular/tests/certamen-2/practica/stats',
     );
     await waitFor(() => expect(router.state.location.pathname).toBe(`${BASE}/stats`));
+  });
+});
+
+/** The test with a single tab whose questions have a week, in an assessment with another test. */
+const WEEKS_QUIZ: QuizDetail = { ...QUIZ, sections: [WEEKS_SECTION] };
+function withTwoTests(): Catalog {
+  const c = structuredClone(CATALOG);
+  const a = c.semesters[1]!.courses[0]!.assessments[0]!;
+  a.quizzes = [a.quizzes[0]!, { ...a.quizzes[0]!, id: 'otro', slug: 'otro', title: 'Otro test' }];
+  return c;
+}
+const weeksApi = () =>
+  fakeApi({
+    catalog: async () => withTwoTests(),
+    quiz: async () => WEEKS_QUIZ,
+    quizSection: async () => ({ ...WEEKS_DETAIL, quizId: QUIZ.id }),
+  });
+
+describe('a test of one tab with weeks, beside another test', () => {
+  it('no tabs, the crumbs through «Tests», and the test without a tab in its link', async () => {
+    renderApp(`${BASE}/stats`, { api: weeksApi() });
+    expect(await screen.findByText('Todavía no haces rondas de este test')).toBeInTheDocument();
+    expect(screen.getByText(/por grupo y por semana/)).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir al test' })).toHaveAttribute('href', BASE);
+    const crumbs = within(screen.getByRole('navigation', { name: 'Ruta' }));
+    expect(crumbs.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Inicio',
+      '2° Semestre',
+      'Biología celular',
+      'Certamen 2',
+      'Tests',
+      'Práctica de Biocel',
+      'Estadísticas',
+    ]);
+    expect(crumbs.getByRole('link', { name: 'Práctica de Biocel' })).toHaveAttribute('href', BASE);
+  });
+});
+
+describe('what fails to load', () => {
+  it('the test: says so, and «Reintentar» reads it again', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const api = fakeApi({
+      quiz: async () => {
+        if (++calls === 1) throw new ApiRequestError(500, 'internal', 'Algo falló.');
+        return QUIZ;
+      },
+    });
+    renderApp(`${BASE}/stats`, { api });
+    expect(await screen.findByText('No se pudo cargar')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('tablist', { name: 'Secciones del test' })).toBeInTheDocument();
+  });
+
+  it('what the student did: the page stays, the tab says so, and «Reintentar» reads it again', async () => {
+    const user = userEvent.setup();
+    const inner = localQuizRepository(null);
+    let calls = 0;
+    const quiz: QuizRepository = {
+      ...inner,
+      questionStatus: async (id) => {
+        if (++calls === 1) throw new Error('No se pudo leer tus preguntas (caída).');
+        return inner.questionStatus(id);
+      },
+    };
+    renderApp(`${BASE}/stats?section=pautas`, { quiz });
+    expect(await screen.findByText('No se pudo cargar')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Estadísticas');
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Todavía no haces rondas en esta pestaña')).toBeInTheDocument();
+  });
+
+  it('a test outside the assessment the catalog lists it in is not found', async () => {
+    renderApp(`${BASE}/stats`, {
+      api: fakeApi({ quiz: async () => ({ ...QUIZ, assessmentId: 'biologia-celular/otro' }) }),
+    });
+    expect(await screen.findByText(/No encontr/)).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { createDatabase } from '@qv/db/testing';
 import { fakeSupabase, signIn } from '@qv/db/postgrest';
-import { OpenRound, QuizHistory, SavedQuiz } from '@qv/schema/user';
+import { OpenRound, QuestionStatus, QuizHistory, SavedQuiz } from '@qv/schema/user';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import { localQuizRepository } from '../memory';
@@ -263,6 +263,60 @@ describe('practice tests', () => {
         lastCorrect: true,
         everWrong: false,
       },
+    ]);
+  });
+
+  it('the state of a question answered twice at the same moment: by round, then by position; a version after none', async () => {
+    const { sql, memory } = await pair();
+    const at = '2026-03-10T13:00:00.000Z';
+    const given = (
+      round: number,
+      questionId: string,
+      position: number,
+      correct: boolean,
+      v?: number,
+    ) =>
+      save({
+        quizId: 'tie',
+        sectionId: 's',
+        round: { id: id(round) },
+        roundInfo: info(round),
+        answer: {
+          roundId: id(round),
+          questionId,
+          position,
+          chosen: correct ? 0 : 1,
+          correct,
+          answeredAt: at,
+          ...(v ? { questionVersion: v } : {}),
+        },
+      });
+    const got = await onBoth(sql, memory, [
+      // The same round, the same moment: the earlier position is the first attempt.
+      given(41, 'q-a', 1, true),
+      given(41, 'q-a', 0, false),
+      // Two rounds at the same moment: the round's id decides.
+      given(43, 'q-b', 0, true),
+      given(42, 'q-b', 0, false),
+      // The same question with and without a version, saved in either order.
+      given(44, 'q-c', 0, true, 2),
+      given(45, 'q-c', 0, false),
+      given(46, 'q-d', 0, false),
+      given(47, 'q-d', 0, true, 2),
+      (r) => r.questionStatus('tie'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    expect(
+      QuestionStatus.array()
+        .parse(got.raw.sql.at(-1))
+        .map((q) => [q.questionId, q.version, q.attempts, q.firstCorrect, q.lastCorrect]),
+    ).toEqual([
+      ['q-a', null, 2, false, true],
+      ['q-b', null, 2, false, true],
+      ['q-c', null, 1, false, false],
+      ['q-c', 2, 1, true, true],
+      ['q-d', null, 1, false, false],
+      ['q-d', 2, 1, true, true],
     ]);
   });
 });

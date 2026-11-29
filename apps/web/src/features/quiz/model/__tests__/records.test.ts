@@ -86,6 +86,20 @@ describe('firstAttempts', () => {
     ]);
   });
 
+  it('answers saved without a version come before the first one that has it', () => {
+    const r = firstAttempts(
+      [status('a', 2, { firstCorrect: true }), status('a', null, { firstCorrect: false })],
+      [{ id: 'a' }],
+    );
+    expect(r.get('a')).toBe(false);
+    expect(
+      firstAttempts(
+        [status('a', null, { firstCorrect: true }), status('a', 2, { firstCorrect: false })],
+        [{ id: 'a' }],
+      ).get('a'),
+    ).toBe(true);
+  });
+
   it('answers without a version count only while the answer never changed', () => {
     expect(countsSince(null, 1)).toBe(true);
     expect(countsSince(null, 2)).toBe(false);

@@ -4,6 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { WEEKS_DETAIL } from '../../../../test/fixtures/quizWeeks';
+import { questionIndex } from '../../model/entries';
 import type { QuizStats as Stats } from '../../model/stats';
 import { NoRounds, QuizStats } from '../QuizStats';
 
@@ -77,6 +79,59 @@ describe('QuizStats', () => {
     expect(
       screen.getByRole('button', { name: 'Practicar las 2 que no has visto' }).parentElement,
     ).toHaveTextContent('La ronda a medias se descarta.');
+  });
+
+  it('from 10 first attempts and under 20, «x de n» without the range; one not seen, one missed most, no rounds', async () => {
+    const a1 = questionIndex(WEEKS_DETAIL).get('a1')!;
+    const onPractice = vi.fn();
+    render(
+      <QuizStats
+        stats={{
+          ...STATS,
+          first: { answered: 12, right: 9 },
+          unseen: ['x'],
+          hardest: [
+            {
+              entry: { ...a1, question: { ...a1.question, origin: 'Certamen 2021' } },
+              answered: 2,
+              wrong: 2,
+            },
+          ],
+          rounds: [],
+          partial: { rounds: 200, answers: null },
+        }}
+        replacing={false}
+        onPractice={onPractice}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Tus resultados' })).toHaveTextContent(
+      // Without a range its line stays, blank, so nothing moves when it comes.
+      'Rondas terminadas4Preguntas respondidas12Buenas9 de 12 ' +
+        'En las rondas terminadas y en «Tus rondas» se cuentan tus últimas 200 rondas.',
+    );
+    expect(screen.getByText('Preguntas vistas: 21 de 22').parentElement).toHaveTextContent(
+      'Preguntas vistas: 21 de 22 · te falta 1',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Practicar la que no has visto' }));
+    expect(onPractice).toHaveBeenLastCalledWith(['x']);
+    const hardest = screen.getByRole('heading', { name: 'Las que más fallas' }).parentElement!;
+    expect(hardest.querySelector('li')).toHaveTextContent('¿Pregunta a1?Certamen 2021');
+    await userEvent.click(screen.getByRole('button', { name: 'Practicar esta' }));
+    expect(onPractice).toHaveBeenLastCalledWith(['a1']);
+    expect(screen.queryByRole('heading', { name: 'Tus rondas' })).toBeNull();
+  });
+
+  it('only the answers cut: the note says only that', () => {
+    render(
+      <QuizStats
+        stats={{ ...STATS, partial: { rounds: null, answers: 1000 } }}
+        replacing={false}
+        onPractice={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Tus resultados' })).toHaveTextContent(
+      /entre 48 y 85 %En las que más fallas se cuentan tus últimas 1\.000 respuestas\.$/,
+    );
   });
 
   it('with one group and one week, neither list', () => {

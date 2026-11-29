@@ -251,8 +251,12 @@ describe('practice tests', () => {
       chosen: 1,
       correct: true,
       answeredAt: new Date().toISOString(),
+      questionVersion: 2,
     };
     await rpc(ana, 'save_quiz_progress', { p: { ...step, answer: answerInfo } });
+    expect(await rpc(ana, 'quiz_question_status', { p_quiz_id: 'test-a' })).toEqual([
+      ['q1', 2, 1, true, true, false],
+    ]);
     await rpc(ana, 'save_quiz_progress', {
       p: { ...step, round: null, roundInfo: { ...roundInfo, finished: true } },
     });

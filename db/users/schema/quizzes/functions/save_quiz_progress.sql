@@ -41,10 +41,10 @@ begin
 
   if ans is not null then
     insert into public.quiz_answers
-      (user_id, round_id, quiz_id, section_id, question_id, position, chosen, correct, answered_at)
+      (user_id, round_id, quiz_id, section_id, question_id, position, chosen, correct, answered_at, question_version)
     values (me, (ans ->> 'roundId')::uuid, quiz, section, ans ->> 'questionId', (ans ->> 'position')::integer,
             (ans ->> 'chosen')::smallint, (ans ->> 'correct')::boolean,
-            coalesce((ans ->> 'answeredAt')::timestamptz, now()))
+            coalesce((ans ->> 'answeredAt')::timestamptz, now()), (ans ->> 'questionVersion')::smallint)
     on conflict (user_id, round_id, position) do nothing;
     update public.quiz_rounds r set
       answered = c.answered, correct = c.correct, updated_at = now()

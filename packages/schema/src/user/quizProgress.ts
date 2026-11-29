@@ -34,6 +34,8 @@ export const AnswerInfo = z.object({
   chosen: z.number().nullable(),
   correct: z.boolean(),
   answeredAt: z.string(),
+  /** The version of the question it answers (the content database's); the gymkana sends none. */
+  questionVersion: z.number().int().min(1).max(32767).optional(),
 });
 export type AnswerInfo = z.infer<typeof AnswerInfo>;
 
@@ -105,9 +107,26 @@ export type PastAnswer = z.infer<typeof PastAnswer>;
 export const QuizHistory = z.object({ rounds: PastRound.array(), answers: PastAnswer.array() });
 export type QuizHistory = z.infer<typeof QuizHistory>;
 
+/** `quiz_question_status()`: [question, version or null, attempts, first right, last right, ever wrong]. */
+const QuestionStatusRows = z.array(
+  z.tuple([z.string(), z.number().nullable(), z.number(), z.boolean(), z.boolean(), z.boolean()]),
+);
+
+/** What the student did with one version of a question of a test (null: answered before versions were saved). */
+export const QuestionStatus = z.object({
+  questionId: z.string(),
+  version: z.number().nullable(),
+  attempts: z.number(),
+  firstCorrect: z.boolean(),
+  lastCorrect: z.boolean(),
+  everWrong: z.boolean(),
+});
+export type QuestionStatus = z.infer<typeof QuestionStatus>;
+
 export const QUIZ_RPC = {
   save_quiz_progress: rpcContract(
     z.object({ p: QuizStep.extend({ preferences: z.json().optional(), round: z.json() }) }),
     z.null(),
   ),
+  quiz_question_status: rpcContract(z.object({ p_quiz_id: z.string() }), QuestionStatusRows),
 } satisfies UsersContracts;

@@ -1,6 +1,6 @@
 // The practice test progress as it is saved: which origins a round has and what a step may carry.
 import { describe, expect, it } from 'vitest';
-import { QUIZ_RPC, QuizStep, RoundInfo, RoundOrigin, SavedQuiz } from '../quizProgress';
+import { AnswerInfo, QUIZ_RPC, QuizStep, RoundInfo, RoundOrigin, SavedQuiz } from '../quizProgress';
 
 const ok = (s: { safeParse: (v: unknown) => { success: boolean } }, v: unknown) =>
   s.safeParse(v).success;
@@ -70,5 +70,32 @@ describe('quiz progress', () => {
     expect(ok(args, { p: { ...step, round: { n: Number.NaN } } })).toBe(false);
     expect(ok(args, { p: { ...step, round: undefined } })).toBe(false);
     expect(ok(QUIZ_RPC.save_quiz_progress.returns, null)).toBe(true);
+  });
+
+  it('an answer may say the version of the question it answers, a whole number the column can keep', () => {
+    const answer = {
+      roundId: 'r',
+      questionId: 'q1',
+      position: 0,
+      chosen: 1,
+      correct: true,
+      answeredAt: 't',
+    };
+    expect(ok(AnswerInfo, { ...answer, questionVersion: 3 })).toBe(true);
+    expect(ok(AnswerInfo, { ...answer, questionVersion: 0 })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, questionVersion: 1.5 })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, questionVersion: 40_000 })).toBe(false);
+  });
+
+  it('the state of a test’s questions: one row per question and version, the version null before there were any', () => {
+    const rows = QUIZ_RPC.quiz_question_status.returns;
+    expect(
+      ok(rows, [
+        ['q1', 2, 3, false, true, true],
+        ['q1', null, 1, true, true, false],
+      ]),
+    ).toBe(true);
+    expect(ok(rows, [['q1', 2, 3, false, true]])).toBe(false);
+    expect(ok(QUIZ_RPC.quiz_question_status.args, { p_quiz_id: 'test-a' })).toBe(true);
   });
 });

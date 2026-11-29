@@ -13,7 +13,7 @@ import { ReviewMenu, StudyCard } from '../../study';
 import { upcomingStations } from '../model/stations';
 import type { Station } from '../model/stations';
 import { RIGHT, WRONG } from '../model/verdict';
-import { CaTimer } from './CaTimer';
+import { CountdownBar } from '../../../shared/ui/CountdownBar';
 import { CaVerdict } from './CaVerdict';
 import { stationScreenStrings as s } from './strings/StationScreen.strings';
 
@@ -59,7 +59,7 @@ export function StationScreen({
         {round.seconds > 0 && !result ? (
           // Over the card's top edge, so the card starts where it does when studying with Anki.
           <div className="absolute inset-x-0 top-0 h-1.5">
-            <CaTimer
+            <CountdownBar
               key={station.key}
               seconds={round.seconds}
               onTimeout={() => onSubmit(text, true)}

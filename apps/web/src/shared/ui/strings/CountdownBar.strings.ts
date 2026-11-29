@@ -1,6 +1,6 @@
-// The texts of CaTimer.
+// The texts of CountdownBar.
 
-export const caTimerStrings = {
+export const countdownBarStrings = {
   left: 'Tiempo que queda',
   seconds: (n: number) => `${n} s`,
 } as const;

@@ -8,7 +8,7 @@ import { Select } from '../../../shared/ui/Select';
 import { button, card } from '../../../shared/ui/styles';
 import { chosenStations, countBy, countWithin } from '../model/stations';
 import type { GymkanaStations } from '../model/stations';
-import { FilterList } from './FilterList';
+import { FilterList } from '../../../shared/ui/FilterList';
 import { caStartStrings as s } from './strings/CaStart.strings';
 
 const COUNTS = COUNT_CHOICES.map((n) => ({ value: String(n), label: n ? String(n) : s.all }));
@@ -142,10 +142,12 @@ function CaFilters({
           options={[...priorities.keys()].sort().map((n) => ({
             value: Number(n),
             label: s.priority(Number(n)),
+            name: s.priority(Number(n)),
             count: inPriorities.get(n) ?? 0,
             total: priorities.get(n)!,
           }))}
           chosen={p.filter.priorities}
+          countLabel={s.stations}
           onChange={(priorities) => filter({ priorities })}
         />
       ) : null}
@@ -155,10 +157,12 @@ function CaFilters({
           options={places.regions.map((r) => ({
             value: r.tag,
             label: r.label,
+            name: r.label,
             count: inRegions.get(r.tag) ?? 0,
             total: regions.get(r.tag) ?? 0,
           }))}
           chosen={p.filter.regions}
+          countLabel={s.stations}
           onChange={(regions) => filter({ regions })}
         />
       ) : null}
@@ -168,10 +172,12 @@ function CaFilters({
           options={places.sources.map((x) => ({
             value: x.label,
             label: x.label,
+            name: x.label,
             count: inSources.get(x.label) ?? 0,
             total: sources.get(x.label) ?? 0,
           }))}
           chosen={p.filter.sources}
+          countLabel={s.stations}
           onChange={(sources) => filter({ sources })}
         />
       ) : null}

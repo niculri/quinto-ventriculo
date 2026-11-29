@@ -21,4 +21,8 @@ export const caStartStrings = {
   replaces: 'La ronda a medias se descarta.',
   chosen: (n: number) => pluralGrouped(n, 'estación elegida', 'estaciones elegidas'),
   chooseOne: 'Elige al menos una estación.',
+  stations: (n: number, total: number) =>
+    n === total
+      ? pluralGrouped(total, 'estación', 'estaciones')
+      : `${n.toLocaleString('es-CL')} de ${pluralGrouped(total, 'estación', 'estaciones')}`,
 } as const;

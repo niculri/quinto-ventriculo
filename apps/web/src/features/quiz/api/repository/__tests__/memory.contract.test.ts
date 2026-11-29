@@ -199,4 +199,69 @@ describe('practice tests', () => {
     ]);
     expect(QuizHistory.parse(got.raw.memory[0])).toEqual({ rounds: [], answers: [] });
   });
+
+  it('the state of a test’s questions: per question and version, first and last by the moment, only of that test', async () => {
+    const { sql, memory } = await pair();
+    const at = (m: number) => `2026-03-10T12:${String(m).padStart(2, '0')}:00.000Z`;
+    const given = (round: number, questionId: string, correct: boolean, m: number, v?: number) =>
+      save({
+        quizId: 'st',
+        sectionId: 's',
+        round: { id: id(round) },
+        roundInfo: info(round),
+        answer: {
+          roundId: id(round),
+          questionId,
+          position: 0,
+          chosen: correct ? 0 : 1,
+          correct,
+          answeredAt: at(m),
+          ...(v ? { questionVersion: v } : {}),
+        },
+      });
+    const got = await onBoth(sql, memory, [
+      (r) => r.questionStatus('st'),
+      // Saved out of order: the moment of each answer decides which is first.
+      given(31, 'q-2', true, 5, 2),
+      given(32, 'q-2', false, 1, 2),
+      given(33, 'q-10', true, 2),
+      given(34, 'q-2', true, 3, 3),
+      save({
+        quizId: 'otro',
+        sectionId: 's',
+        round: null,
+        roundInfo: info(35),
+        answer: answer(35, 0, at(4)),
+      }),
+      (r) => r.questionStatus('st'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    expect(got.raw.sql[0]).toEqual([]);
+    expect(got.raw.sql.at(-1)).toEqual([
+      {
+        questionId: 'q-10',
+        version: null,
+        attempts: 1,
+        firstCorrect: true,
+        lastCorrect: true,
+        everWrong: false,
+      },
+      {
+        questionId: 'q-2',
+        version: 2,
+        attempts: 2,
+        firstCorrect: false,
+        lastCorrect: true,
+        everWrong: true,
+      },
+      {
+        questionId: 'q-2',
+        version: 3,
+        attempts: 1,
+        firstCorrect: true,
+        lastCorrect: true,
+        everWrong: false,
+      },
+    ]);
+  });
 });

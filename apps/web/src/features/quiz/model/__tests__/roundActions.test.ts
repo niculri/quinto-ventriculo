@@ -95,6 +95,18 @@ describe('roundActions', () => {
     expect(none.commit).not.toHaveBeenCalled();
   });
 
+  it('an answer carries the version of its question when the section gave one, and none otherwise', () => {
+    const round = started();
+    const entry = index.get('D-p01-03')!;
+    const versioned = { ...entry, question: { ...entry.question, version: 4, answerVersion: 2 } };
+    const { a, commit } = actions(round, versioned);
+    a.answer(0);
+    expect(commit.mock.calls[0]![1]?.answer).toMatchObject({ questionVersion: 4 });
+    const plain = actions(round);
+    plain.a.answer(0);
+    expect(plain.commit.mock.calls[0]![1]?.answer).not.toHaveProperty('questionVersion');
+  });
+
   it('a short answer is judged by the student, and saved', () => {
     const nuevas = QUIZ_SECTIONS.nuevas!;
     const shortIndex = questionIndex(nuevas);

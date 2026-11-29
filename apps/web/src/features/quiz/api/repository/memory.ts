@@ -2,7 +2,14 @@
 import { settle } from '../../../../shared/lib/settle';
 import type { QuizRepository } from './port';
 import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
-import type { AnswerInfo, QuizHistory, QuizStep, RoundInfo, SavedQuiz } from './model';
+import type {
+  AnswerInfo,
+  QuestionStatus,
+  QuizHistory,
+  QuizStep,
+  RoundInfo,
+  SavedQuiz,
+} from './model';
 import { storageKeys } from '../../../../shared/lib/storage';
 
 interface LocalData {
@@ -62,6 +69,35 @@ function historyOf(d: LocalData, quizId: string, sectionId: string): QuizHistory
         answeredAt: a.answeredAt,
       })),
   };
+}
+
+/** As quiz_question_status(): per question and version, its answers in the order they were given. */
+function statusOf(d: LocalData, quizId: string): QuestionStatus[] {
+  const byKey = new Map<string, LocalData['answers']>();
+  for (const a of d.answers) {
+    if (a.quizId !== quizId) continue;
+    const key = JSON.stringify([a.questionId, a.questionVersion ?? null]);
+    byKey.set(key, [...(byKey.get(key) ?? []), a]);
+  }
+  const rows = [...byKey.values()].map((list) => {
+    const given = list.sort(
+      (a, b) =>
+        -later(a.answeredAt, b.answeredAt) ||
+        byText(a.roundId, b.roundId) ||
+        a.position - b.position,
+    );
+    return {
+      questionId: given[0]!.questionId,
+      version: given[0]!.questionVersion ?? null,
+      attempts: given.length,
+      firstCorrect: given[0]!.correct,
+      lastCorrect: given.at(-1)!.correct,
+      everWrong: given.some((a) => !a.correct),
+    };
+  });
+  return rows.sort(
+    (a, b) => byText(a.questionId, b.questionId) || (a.version ?? 0) - (b.version ?? 0),
+  );
 }
 
 /** A new round, and an answer once (each save of one marks its round as changed, as quiz_rounds.updated_at). */
@@ -157,6 +193,7 @@ export function localQuizRepository(storage: Storage | null = safeLocalStorage()
         write(d);
       }),
     history: (quizId, sectionId) => settle(() => historyOf(read(), quizId, sectionId)),
+    questionStatus: (quizId) => settle(() => statusOf(read(), quizId)),
     openRounds: () =>
       settle(() => {
         const d = read();

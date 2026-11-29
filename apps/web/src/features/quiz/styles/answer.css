@@ -1,4 +1,5 @@
-/* After answering: the short answer, the explanation, the verdict, «Reportar error» and the footer with the keys. */
+/* After answering: the short answer, the explanation and what was corrected, the verdict, «Reportar error» and the
+   footer with the keys. */
 .quiz .abierta {
   margin-top: 16px;
 }
@@ -18,6 +19,16 @@
   background: var(--surf2);
   color: var(--ink2);
 }
+.quiz .cambio {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--surf);
+  border: 1px dashed var(--line);
+  color: var(--ink2);
+}
 .quiz .rl {
   font-family: var(--fmono);
   font-size: 11.5px;
@@ -27,7 +38,8 @@
   color: var(--mute);
   margin-bottom: 4px;
 }
-.quiz .resp .rl {
+.quiz .resp .rl,
+.quiz .cambio .rl {
   color: var(--ac);
 }
 .quiz .autoev {

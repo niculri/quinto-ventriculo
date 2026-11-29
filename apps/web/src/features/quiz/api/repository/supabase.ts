@@ -1,11 +1,13 @@
 // The user's practice test progress in the users database (round and cover choices per section, rounds and answers).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
-import { QuizAnswerRow, QuizRoundRow } from '@qv/schema/user';
+import { QUIZ_RPC, QuizAnswerRow, QuizRoundRow } from '@qv/schema/user';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import type { QuizRepository } from './port';
 import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
-import type { SavedQuiz } from './model';
+import type { QuestionStatus, QuizHistory, SavedQuiz } from './model';
+
+type Client = SupabaseClient<Database>;
 
 const RoundRows = QuizRoundRow.array();
 const AnswerRows = QuizAnswerRow.array();
@@ -14,7 +16,7 @@ const iso = (at: string) => new Date(at).toISOString();
 /** The rows of a read: PostgREST sends `[]` when nothing matched, and a response with no body reads the same. */
 const rowsOf = <T>(data: T[] | null): T[] => data ?? [];
 
-export function supabaseQuizRepository(client: SupabaseClient<Database>): QuizRepository {
+export function supabaseQuizRepository(client: Client): QuizRepository {
   return {
     async load(quizId) {
       const r = await client
@@ -54,48 +56,75 @@ export function supabaseQuizRepository(client: SupabaseClient<Database>): QuizRe
         updatedAt: x.updated_at,
       }));
     },
-    async history(quizId, sectionId) {
-      const [rounds, answers] = await Promise.all([
-        client
-          .from('quiz_rounds')
-          .select('id, origin, question_count, answered, correct, status, started_at, finished_at')
-          .eq('quiz_id', quizId)
-          .eq('section_id', sectionId)
-          .gt('answered', 0)
-          .order('started_at', { ascending: false })
-          .order('id')
-          .limit(HISTORY_ROUNDS),
-        client
-          .from('quiz_answers')
-          .select('round_id, question_id, position, correct, answered_at')
-          .eq('quiz_id', quizId)
-          .eq('section_id', sectionId)
-          .order('answered_at', { ascending: false })
-          .order('round_id')
-          .order('position')
-          .limit(HISTORY_ANSWERS),
-      ]);
-      const error = rounds.error ?? answers.error;
-      if (error) throw new Error(`No se pudo leer tus rondas (${error.message}).`);
-      return {
-        rounds: fromDatabase('quiz_rounds', RoundRows, rowsOf(rounds.data)).map((r) => ({
-          id: r.id,
-          origin: r.origin,
-          questionCount: r.question_count,
-          answered: r.answered,
-          correct: r.correct,
-          status: r.status,
-          startedAt: iso(r.started_at),
-          finishedAt: r.finished_at === null ? null : iso(r.finished_at),
-        })),
-        answers: fromDatabase('quiz_answers', AnswerRows, rowsOf(answers.data)).map((a) => ({
-          roundId: a.round_id,
-          questionId: a.question_id,
-          position: a.position,
-          correct: a.correct,
-          answeredAt: iso(a.answered_at),
-        })),
-      };
-    },
+    history: (quizId, sectionId) => readHistory(client, quizId, sectionId),
+    questionStatus: (quizId) => readQuestionStatus(client, quizId),
   };
+}
+
+/** A section's last rounds with an answer and its last answers, the latest first. */
+async function readHistory(
+  client: Client,
+  quizId: string,
+  sectionId: string,
+): Promise<QuizHistory> {
+  const [rounds, answers] = await Promise.all([
+    client
+      .from('quiz_rounds')
+      .select('id, origin, question_count, answered, correct, status, started_at, finished_at')
+      .eq('quiz_id', quizId)
+      .eq('section_id', sectionId)
+      .gt('answered', 0)
+      .order('started_at', { ascending: false })
+      .order('id')
+      .limit(HISTORY_ROUNDS),
+    client
+      .from('quiz_answers')
+      .select('round_id, question_id, position, correct, answered_at')
+      .eq('quiz_id', quizId)
+      .eq('section_id', sectionId)
+      .order('answered_at', { ascending: false })
+      .order('round_id')
+      .order('position')
+      .limit(HISTORY_ANSWERS),
+  ]);
+  const error = rounds.error ?? answers.error;
+  if (error) throw new Error(`No se pudo leer tus rondas (${error.message}).`);
+  return {
+    rounds: fromDatabase('quiz_rounds', RoundRows, rowsOf(rounds.data)).map((r) => ({
+      id: r.id,
+      origin: r.origin,
+      questionCount: r.question_count,
+      answered: r.answered,
+      correct: r.correct,
+      status: r.status,
+      startedAt: iso(r.started_at),
+      finishedAt: r.finished_at === null ? null : iso(r.finished_at),
+    })),
+    answers: fromDatabase('quiz_answers', AnswerRows, rowsOf(answers.data)).map((a) => ({
+      roundId: a.round_id,
+      questionId: a.question_id,
+      position: a.position,
+      correct: a.correct,
+      answeredAt: iso(a.answered_at),
+    })),
+  };
+}
+
+/** quiz_question_status(), as the app names it. */
+async function readQuestionStatus(client: Client, quizId: string): Promise<QuestionStatus[]> {
+  const r = await client.rpc('quiz_question_status', { p_quiz_id: quizId });
+  if (r.error) throw new Error(`No se pudo leer tus preguntas (${r.error.message}).`);
+  const rows = fromDatabase(
+    'quiz_question_status',
+    QUIZ_RPC.quiz_question_status.returns,
+    r.data ?? [],
+  );
+  return rows.map(([questionId, version, attempts, firstCorrect, lastCorrect, everWrong]) => ({
+    questionId,
+    version,
+    attempts,
+    firstCorrect,
+    lastCorrect,
+    everWrong,
+  }));
 }

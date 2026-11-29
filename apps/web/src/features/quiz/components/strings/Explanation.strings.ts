@@ -6,5 +6,6 @@ export const explanationStrings = {
     theRightNote: '(la correcta) ',
     keyIdea: 'Idea clave',
     explanation: 'Explicación',
+    change: 'Qué se cambió en esta pregunta',
   },
 } as const;

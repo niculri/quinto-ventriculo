@@ -45,8 +45,8 @@ export function roundInfo(round: Round): RoundInfo {
   };
 }
 
-/** The answer just given: the one at the round's place. */
-export function answerStep(r: Round): AnswerInfo {
+/** The answer just given: the one at the round's place, with the version of its question when the section gave it. */
+export function answerStep(r: Round, questionVersion?: number): AnswerInfo {
   const a = r.answers.find((x) => x.position === r.index)!;
   return {
     roundId: r.id,
@@ -55,5 +55,6 @@ export function answerStep(r: Round): AnswerInfo {
     chosen: a.chosen,
     correct: a.correct,
     answeredAt: a.at,
+    ...(questionVersion === undefined ? {} : { questionVersion }),
   };
 }

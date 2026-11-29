@@ -1,76 +1,52 @@
-// «Comenzar» with how many questions it takes, and the groups (topics or classes) to practice, each with a switch.
-import { Play } from 'lucide-react';
+// The card to start a round: «Comenzar» with how many questions it takes and «Estadísticas» beside it, how many,
+// which ones and the time, the mixes, a line, and the questions to choose from.
+import { Link } from 'react-router';
+import { ChartColumn, Play } from 'lucide-react';
 import type { Preferences } from '@qv/quiz';
-import type { QuizSectionSummary } from '@qv/schema';
+import type { QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
+import { Reserved } from '../../../shared/ui/Reserved';
 import { button, card } from '../../../shared/ui/styles';
-import { Switch } from '../../../shared/ui/Switch';
-import { plainText, toggledGroups } from '../model/cover';
+import { chosenIds, countable } from '../model/selection';
+import type { Records } from '../model/selection';
 import { startFormStrings as s } from './strings/StartForm.strings';
-import { Html } from './Html';
+import { ModeSwitches } from './ModeSwitches';
+import { QuestionFilters, hasFilters } from './QuestionFilters';
+import { RoundOptions } from './RoundOptions';
 
-function Groups({
-  section,
-  preferences,
-  onChoose,
-}: {
-  section: QuizSectionSummary;
-  preferences: Preferences;
-  onChoose: (p: Preferences) => void;
-}) {
-  const toggle = (id: string, on: boolean) =>
-    onChoose({ ...preferences, groups: toggledGroups(section, preferences, id, on) });
-  return (
-    <div className="mt-8">
-      <fieldset>
-        <legend className="float-left w-full text-sm text-[var(--muted)]">
-          {section.groupsTitle}
-        </legend>
-        <ul className="clear-both pt-2 divide-y divide-[var(--border)] text-sm">
-          {section.groups.map((g) => (
-            <li key={g.id}>
-              <label className="flex cursor-pointer items-center gap-4 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <Html className="block font-medium" html={g.name} />
-                  {g.topic ? (
-                    <Html className="block text-xs text-[var(--muted)]" html={g.topic} />
-                  ) : null}
-                  <span className="block text-xs text-[var(--muted)] sm:hidden">
-                    {s.questions(g.questionCount)}
-                  </span>
-                </span>
-                <span className="hidden flex-none text-[var(--muted)] tabular-nums sm:block">
-                  {s.questions(g.questionCount)}
-                </span>
-                <Switch
-                  label={plainText(g.name)}
-                  checked={preferences.groups.includes(g.id)}
-                  onChange={(on) => toggle(g.id, on)}
-                />
-              </label>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
-    </div>
-  );
+/** How many questions the round would take of how many pass, or why it cannot start. */
+function chosenLine(p: Preferences, passing: number | null): string {
+  if (passing === null) return s.cover.unknown;
+  if (!passing) return s.cover.none;
+  return p.count && p.count < passing
+    ? s.cover.chosenOf(p.count, passing)
+    : s.cover.chosen(passing);
 }
 
 export function StartForm({
   section,
+  detail,
   preferences,
-  chosen,
+  records,
+  stats,
   onChoose,
   onStart,
 }: {
   section: QuizSectionSummary;
+  detail: QuizSectionDetail;
   preferences: Preferences;
-  chosen: number;
+  records: Records;
+  /** The test's statistics. */
+  stats: string;
   onChoose: (p: Preferences) => void;
   onStart: (p: Preferences) => void;
 }) {
+  const passing = countable(preferences, records)
+    ? chosenIds(detail, preferences, records).length
+    : null;
+  const total = section.questionCount;
   return (
     <form
-      className={`${card} mt-6 p-4 sm:p-6`}
+      className={`${card} mt-4 p-4 sm:p-6`}
       onSubmit={(e) => {
         e.preventDefault();
         onStart(preferences);
@@ -79,19 +55,39 @@ export function StartForm({
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
-          disabled={!chosen}
+          disabled={!passing}
           className={`${button.base} ${button.primary} flex-1 py-3 text-base disabled:opacity-50 sm:flex-none sm:px-10`}
         >
           <Play className="size-4" aria-hidden="true" />
           {` ${s.cover.start}`}
         </button>
-        <span className="font-medium max-sm:basis-full">
-          {chosen ? s.cover.total(chosen) : s.cover.chooseOne}
-        </span>
+        <Reserved
+          className="font-medium max-sm:order-2 max-sm:basis-full"
+          longest={s.cover.chosenOf(total, total)}
+        >
+          {chosenLine(preferences, passing)}
+        </Reserved>
+        {/* On a phone beside «Comenzar», above how many were chosen; from `sm` at the end of the row. */}
+        <Link to={stats} className={`${button.base} ${button.secondary} max-sm:order-1 sm:ml-auto`}>
+          <ChartColumn className="size-4" aria-hidden="true" />
+          {` ${s.cover.stats}`}
+        </Link>
       </div>
 
-      {section.groups.length > 1 ? (
-        <Groups section={section} preferences={preferences} onChoose={onChoose} />
+      <RoundOptions preferences={preferences} onChoose={onChoose} />
+      <ModeSwitches preferences={preferences} hasChoices={section.hasChoices} onChoose={onChoose} />
+
+      {hasFilters(section) ? (
+        <>
+          <hr className="-mx-4 my-6 border-border sm:-mx-6" />
+          <QuestionFilters
+            section={section}
+            detail={detail}
+            preferences={preferences}
+            records={records}
+            onChoose={onChoose}
+          />
+        </>
       ) : null}
     </form>
   );

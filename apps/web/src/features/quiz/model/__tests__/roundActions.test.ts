@@ -6,15 +6,25 @@ import { QUIZ_SECTIONS } from '../../../../test/fixtures/quiz';
 import { questionIndex } from '../entries';
 import { roundActions } from '../roundActions';
 import type { Commit } from '../roundActions';
+import type { Records } from '../selection';
 
 const section = QUIZ_SECTIONS.pautas!;
 const index = questionIndex(section);
 const infos = new Map([...index].map(([id, e]) => [id, e.info]));
-const all: Preferences = { groups: ['01', '02'], shuffle: false, shuffleOptions: false };
+const all: Preferences = {
+  groups: ['01', '02'],
+  units: [],
+  count: 0,
+  only: 'all',
+  seconds: 0,
+  shuffle: false,
+  shuffleOptions: false,
+};
 
 function actions(
   round: Round | null,
   current = round ? index.get(round.queue[round.index]!) : null,
+  records: Records = null,
 ) {
   const commit = vi.fn<Commit>();
   const retry = vi.fn();
@@ -26,7 +36,9 @@ function actions(
     shuffle: false,
     round,
     saver: { retry },
-    groups: section.groups,
+    section,
+    records,
+    random: () => 0.5,
   });
   return { a, commit, retry };
 }
@@ -46,6 +58,34 @@ describe('roundActions', () => {
     expect(round?.queue).toEqual(['A-p04-36']);
     expect(extra).toEqual({ preferences: { ...all, groups: ['02'] } });
     expect(started().queue).toEqual(['D-p01-03', 'D-p02-04', 'A-p04-36']);
+  });
+
+  it('with fewer than all, a sample in the order of the test; «Cuáles» and the time go into the round', () => {
+    const { a, commit } = actions(
+      null,
+      null,
+      new Map([['D-p01-03', { seen: true, everWrong: false, lastWrong: false }]]),
+    );
+    a.start({ ...all, count: 10, only: 'unseen', seconds: 60 });
+    expect(commit.mock.calls[0]![0]).toMatchObject({
+      queue: ['D-p02-04', 'A-p04-36'],
+      seconds: 60,
+    });
+    const sample = actions(null);
+    sample.a.start({ ...all, count: 10 });
+    expect(sample.commit.mock.calls[0]![0]?.queue).toHaveLength(3);
+  });
+
+  it('when the time runs out, the question is answered as wrong without a choice, and saved', () => {
+    const round = started();
+    const { a, commit } = actions(round);
+    a.timeOut();
+    const [r, extra] = commit.mock.calls[0]!;
+    expect(r?.answers[0]).toMatchObject({ chosen: null, correct: false, timedOut: true });
+    expect(extra?.answer).toMatchObject({ questionId: 'D-p01-03', chosen: null, correct: false });
+    const again = actions(r);
+    again.a.timeOut();
+    expect(again.commit).not.toHaveBeenCalled();
   });
 
   it('starting with no group chosen does nothing', () => {
@@ -117,7 +157,8 @@ describe('roundActions', () => {
       infos: new Map([...shortIndex].map(([id, e]) => [id, e.info])),
       shuffle: false,
       saver: { retry: () => undefined },
-      groups: nuevas.groups,
+      section: nuevas,
+      records: null,
     };
     roundActions({ ...base, current: null, round: null }).start({ ...all, groups: ['01'] });
     const round = commit.mock.calls[0]![0]!;

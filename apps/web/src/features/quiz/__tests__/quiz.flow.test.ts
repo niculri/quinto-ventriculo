@@ -66,19 +66,19 @@ describe('a practice test', () => {
       within(tabs).getByRole('tab', { name: /Pautas de años pasados 3 preguntas/ }),
     ).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('group', { name: 'Qué temas practicar' })).toBeInTheDocument();
-    expect(screen.getByText('3 preguntas en total')).toBeInTheDocument();
+    expect(screen.getByText('3 preguntas elegidas')).toBeInTheDocument();
     expect(screen.getByText('Aviso de las pautas')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Mezclar orden de alternativas/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Mezclar el orden de las alternativas/)).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: /Núcleo/ }));
-    expect(screen.getByText('2 preguntas en total')).toBeInTheDocument();
+    expect(screen.getByText('2 preguntas elegidas')).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: /Transcripción/ }));
-    expect(screen.getByText('Elige al menos uno')).toBeInTheDocument();
+    expect(screen.getByText('Ninguna pregunta con lo elegido.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
 
     await user.click(within(tabs).getByRole('tab', { name: /Preguntas nuevas/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`${BASE}/nuevas`));
     expect(await screen.findByText('Materia que no salía')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Mezclar orden de alternativas/)).toBeNull();
+    expect(screen.queryByLabelText(/Mezclar el orden de las alternativas/)).toBeNull();
     expect(screen.queryByRole('group', { name: 'Qué clases practicar' })).toBeNull();
   });
 

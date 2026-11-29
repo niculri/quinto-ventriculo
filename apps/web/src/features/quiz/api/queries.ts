@@ -1,4 +1,5 @@
-// What a practice test page reads, with its keys: the test, a section's questions and what the user has saved of it.
+// What a practice test page reads, with its keys: the test, a section's questions, what the user has saved of it,
+// its history and what the user did with each question.
 import { queryOptions } from '@tanstack/react-query';
 import type { ApiClient } from '../../../shared/lib/api';
 import { CONTENT_QUERY } from '../../../shared/lib/contentQuery';
@@ -15,6 +16,7 @@ export const quizKeys = {
   saved: (quizId: string) => ['quiz-progress', quizId] as const,
   history: (quizId: string, sectionId: string) =>
     ['quiz-progress', quizId, 'history', sectionId] as const,
+  status: (quizId: string) => ['quiz-progress', quizId, 'status'] as const,
 };
 
 /** `published`: the admin mode reads the test as the students have it (see `useStudentsHave`). */
@@ -58,4 +60,12 @@ export const quizHistoryQuery = (quiz: QuizRepository, quizId: string, sectionId
   queryOptions({
     queryKey: quizKeys.history(quizId, sectionId),
     queryFn: () => quiz.history(quizId, sectionId),
+  });
+
+// Read again each time the cover shows: «Cuáles preguntas» counts what was answered since.
+export const questionStatusQuery = (quiz: QuizRepository, quizId: string | null) =>
+  queryOptions({
+    queryKey: quizKeys.status(quizId ?? ''),
+    queryFn: () => quiz.questionStatus(quizId!),
+    enabled: !!quizId,
   });

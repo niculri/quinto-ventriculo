@@ -1,4 +1,5 @@
-// Plays one section of a test: the cover's choices, the round and its actions, each step saved in the background.
+// Plays one section of a test: the cover's choices, what the student did with each question, the round and its
+// actions, each step saved in the background.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { currentQuestionId, restorePreferences, restoreRound, toCover } from '@qv/quiz';
@@ -9,8 +10,10 @@ import { useQuizRepository } from '../api/context';
 import { quizKeys } from '../api/queries';
 import type { AnswerInfo, SavedQuiz, SavedSection } from '../api/repository';
 import { questionIndex, roundInfo } from '../model/entries';
+import { questionRecords } from '../model/records';
 import type { QuestionEntry } from '../model/entries';
 import { roundActions } from '../model/roundActions';
+import { useQuestionStatus } from './useQuizData';
 import { useStepSaver } from './useStepSaver';
 
 const infosOf = (entries: ReadonlyMap<string, QuestionEntry>) =>
@@ -22,9 +25,10 @@ function initialState(
   saved: SavedSection | undefined,
   showCover: boolean,
   topics: readonly string[] | null | undefined,
+  unitIds: readonly string[],
 ) {
   const groupIds = section.groups.map((g) => g.id);
-  let preferences = restorePreferences(saved?.preferences, groupIds);
+  let preferences = restorePreferences(saved?.preferences, groupIds, unitIds);
   const chosen = groupIds.filter((g) => topics?.includes(g));
   if (chosen.length) preferences = { ...preferences, groups: chosen };
   let round = restoreRound(saved?.round, infosOf(questionIndex(section)));
@@ -40,18 +44,23 @@ export function useQuizSession(options: {
   saved: SavedSection | undefined;
   showCover: boolean;
   topics?: readonly string[] | null;
+  unitIds?: readonly string[];
 }) {
-  const { quizId, section, saved, showCover, topics } = options;
+  const { quizId, section, saved, showCover, topics, unitIds = [] } = options;
   const repository = useQuizRepository();
   const queryClient = useQueryClient();
-  const [state, setState] = useState(() => initialState(section, saved, showCover, topics));
-  const { saver, status } = useStepSaver(repository);
+  const [state, setState] = useState(() =>
+    initialState(section, saved, showCover, topics, unitIds),
+  );
+  const status = useQuestionStatus(quizId);
+  const { saver, status: saveStatus } = useStepSaver(repository);
   const entries = questionIndex(section);
   const infos = infosOf(entries);
 
   const commit = (
     round: Round | null,
-    extra: { preferences?: Preferences; answer?: AnswerInfo } = {},
+    // `choice`: only the cover's choices changed; the round, as it is, is not marked as played.
+    extra: { preferences?: Preferences; answer?: AnswerInfo; choice?: boolean } = {},
   ) => {
     setState((s) => ({ preferences: extra.preferences ?? s.preferences, round }));
     saver.push({
@@ -59,12 +68,19 @@ export function useQuizSession(options: {
       sectionId: section.sectionId,
       round,
       ...(extra.preferences ? { preferences: extra.preferences } : {}),
-      ...(round ? { roundInfo: roundInfo(round) } : {}),
+      ...(round && !extra.choice ? { roundInfo: roundInfo(round) } : {}),
       ...(extra.answer ? { answer: extra.answer } : {}),
     });
     // «Días de estudio» counts the questions of tests: once this one is saved, it reads them again.
     if (extra.answer) {
-      void saver.flush().then(() => queryClient.invalidateQueries({ queryKey: heatmapKeys.all }));
+      void saver
+        .flush()
+        .then(() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: heatmapKeys.all }),
+            queryClient.invalidateQueries({ queryKey: quizKeys.status(quizId) }),
+          ]),
+        );
     }
     queryClient.setQueryData<SavedQuiz>(quizKeys.saved(quizId), (old) => ({
       ...old,
@@ -78,18 +94,26 @@ export function useQuizSession(options: {
   };
 
   const { round, preferences } = state;
+  const records = status.data
+    ? questionRecords(
+        status.data,
+        section.groups.flatMap((g) => g.questions),
+      )
+    : null;
   const current = round && round.screen !== 'cover' ? entries.get(currentQuestionId(round)) : null;
 
   const actions = roundActions({
     commit,
-    choose: (p: Preferences) => setState((s) => ({ ...s, preferences: p })),
+    // Saved at once, so the choices are there after reloading.
+    choose: (p: Preferences) => commit(round, { preferences: p, choice: true }),
     current,
     infos,
     shuffle: preferences.shuffle,
     round,
     saver,
-    groups: section.groups,
+    section,
+    records,
   });
 
-  return { round, preferences, current, entries, actions, saving: status };
+  return { round, preferences, current, entries, actions, records, saving: saveStatus };
 }

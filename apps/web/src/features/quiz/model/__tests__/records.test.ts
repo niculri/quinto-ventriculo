@@ -1,0 +1,58 @@
+// Tests of what the student did with each question: only the answers to its current answer count.
+import { describe, expect, it } from 'vitest';
+import type { QuestionStatus } from '@qv/schema/user';
+import { questionRecords } from '../records';
+
+const status = (
+  questionId: string,
+  version: number | null,
+  o: Partial<QuestionStatus> = {},
+): QuestionStatus => ({
+  questionId,
+  version,
+  attempts: 1,
+  firstCorrect: true,
+  lastCorrect: true,
+  everWrong: false,
+  ...o,
+});
+
+describe('questionRecords', () => {
+  it('a question never answered has no record', () => {
+    expect(questionRecords([], [{ id: 'a' }]).size).toBe(0);
+  });
+
+  it('joins the versions that count: ever wrong in any, wrong the last time in the newest', () => {
+    const r = questionRecords(
+      [status('a', 2, { lastCorrect: false, everWrong: true }), status('a', 3)],
+      [{ id: 'a', answerVersion: 2 }],
+    );
+    expect(r.get('a')).toEqual({ seen: true, everWrong: true, lastWrong: false });
+  });
+
+  it('answers to a version before the answer changed do not count', () => {
+    const r = questionRecords(
+      [status('a', 1, { lastCorrect: false, everWrong: true }), status('b', 1)],
+      [
+        { id: 'a', answerVersion: 2 },
+        { id: 'b', answerVersion: 1 },
+      ],
+    );
+    expect(r.has('a')).toBe(false);
+    expect(r.get('b')).toEqual({ seen: true, everWrong: false, lastWrong: false });
+  });
+
+  it('answers saved without a version count only while the answer never changed', () => {
+    const old = [status('a', null, { lastCorrect: false, everWrong: true })];
+    expect(questionRecords(old, [{ id: 'a' }]).get('a')).toEqual({
+      seen: true,
+      everWrong: true,
+      lastWrong: true,
+    });
+    expect(questionRecords(old, [{ id: 'a', answerVersion: 3 }]).has('a')).toBe(false);
+  });
+
+  it('questions not in the section are left out', () => {
+    expect([...questionRecords([status('z', 1)], [{ id: 'a' }]).keys()]).toEqual([]);
+  });
+});

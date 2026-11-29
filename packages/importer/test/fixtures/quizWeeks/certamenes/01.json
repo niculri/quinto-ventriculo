@@ -1,0 +1,167 @@
+{
+  "nombre": "Certamen de prueba 2025",
+  "tema": "Pauta inventada",
+  "preguntas": [
+    {
+      "q": "Pregunta inventada s01-a01, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a01.",
+      "nota": "[s01-a01]"
+    },
+    {
+      "q": "Pregunta inventada s01-a02, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a02.",
+      "nota": "[s01-a02]"
+    },
+    {
+      "q": "Pregunta inventada s01-a03, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a03.",
+      "nota": "[s01-a03]"
+    },
+    {
+      "q": "Pregunta inventada s01-a04, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a04.",
+      "nota": "[s01-a04]"
+    },
+    {
+      "q": "Pregunta inventada s01-a05, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a05.",
+      "nota": "[s01-a05]"
+    },
+    {
+      "q": "Pregunta inventada s01-a06, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a06.",
+      "nota": "[s01-a06]"
+    },
+    {
+      "q": "Pregunta inventada s01-a07, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a07.",
+      "nota": "[s01-a07]"
+    },
+    {
+      "q": "Pregunta inventada s01-a08, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a08.",
+      "nota": "[s01-a08]"
+    },
+    {
+      "q": "Pregunta inventada s01-a09, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a09.",
+      "nota": "[s01-a09]"
+    },
+    {
+      "q": "Pregunta inventada s01-a10, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a10.",
+      "nota": "[s01-a10]"
+    },
+    {
+      "q": "Pregunta inventada s01-a11, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a11.",
+      "nota": "[s01-a11]"
+    },
+    {
+      "q": "Pregunta inventada s01-a12, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a12.",
+      "nota": "[s01-a12]"
+    },
+    {
+      "q": "Pregunta inventada s01-a13, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a13.",
+      "nota": "[s01-a13]"
+    },
+    {
+      "q": "Pregunta inventada s01-a14, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a14.",
+      "nota": "[s01-a14]"
+    },
+    {
+      "q": "Pregunta inventada s01-a15, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a15.",
+      "nota": "[s01-a15]"
+    },
+    {
+      "q": "Pregunta inventada s01-a16, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a16.",
+      "nota": "[s01-a16]"
+    },
+    {
+      "q": "Pregunta inventada s01-a17, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a17.",
+      "nota": "[s01-a17]"
+    },
+    {
+      "q": "Pregunta inventada s01-a18, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a18.",
+      "nota": "[s01-a18]"
+    },
+    {
+      "q": "Pregunta inventada s01-a19, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a19.",
+      "nota": "[s01-a19]"
+    },
+    {
+      "q": "Pregunta inventada s01-a20, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s01-a20.",
+      "nota": "[s01-a20]"
+    },
+    {
+      "q": "Pregunta inventada s02-a21, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s02-a21.",
+      "nota": "[s02-a21]"
+    },
+    {
+      "q": "Pregunta inventada s02-a22, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s02-a22.",
+      "nota": "[s02-a22]"
+    },
+    {
+      "q": "Pregunta inventada s02-a23, ¿cuál es la correcta?",
+      "o": ["La primera", "La segunda", "La tercera"],
+      "ok": "A",
+      "exp": "La idea inventada de s02-a23.",
+      "nota": "[s02-a23]"
+    }
+  ]
+}

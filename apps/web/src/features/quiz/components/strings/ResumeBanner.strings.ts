@@ -1,5 +1,7 @@
 // The texts of ResumeBanner.
 
+import { formatDate } from '../../../../shared/lib/dates';
+
 export const resumeBannerStrings = {
   cover: {
     resume: {
@@ -8,6 +10,8 @@ export const resumeBannerStrings = {
       go: 'Continuar',
       discard: 'Descartar',
       sure: '¿Seguro? Descartar',
+      last: (correct: number, answered: number, finishedAt: string) =>
+        `Tu última ronda terminada: ${correct} de ${answered} buenas, el ${formatDate(finishedAt)}.`,
     },
   },
 } as const;

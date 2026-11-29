@@ -68,7 +68,7 @@ describe('a single tab outside its assessment, without kicker, heading, descript
 
   it('the topics of a link choose its only tab’s groups, and leave the address', async () => {
     const { router } = renderApp(`${BASE}?topics=02`, { api: fakeApi({ quiz: async () => bare }) });
-    expect(await screen.findByText('1 pregunta en total')).toBeInTheDocument();
+    expect(await screen.findByText('1 pregunta elegida')).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 

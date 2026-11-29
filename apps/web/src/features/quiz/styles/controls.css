@@ -1,7 +1,8 @@
 /* The test's own form controls and buttons. */
 .quiz fieldset {
   border: 0;
-  margin: 0;
+  /* Only the browser's sides: the space above is the page's (`mt-6`). */
+  margin-inline: 0;
   padding: 0;
   min-width: 0;
 }

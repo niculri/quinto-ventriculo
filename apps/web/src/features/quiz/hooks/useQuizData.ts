@@ -1,9 +1,16 @@
-// The reads of a practice test page: the test, a section's questions and what the user has saved of it.
+// The reads of a practice test page: the test, a section's questions, what the user has saved of it, a section's
+// history and what the user did with each question.
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useStudentsHave } from '../../catalog/hooks/useStudentView';
 import { useQuizRepository } from '../api/context';
-import { quizDetailQuery, quizSectionQuery, savedQuizQuery } from '../api/queries';
+import {
+  questionStatusQuery,
+  quizDetailQuery,
+  quizHistoryQuery,
+  quizSectionQuery,
+  savedQuizQuery,
+} from '../api/queries';
 
 /** The test and its section as the students have them in the admin mode: what only the draft has is not in the round. */
 export function useQuizDetail(id: string | null) {
@@ -18,4 +25,15 @@ export function useQuizSection(id: string | null, sectionId: string | null) {
 
 export function useSavedQuiz(quizId: string | null) {
   return useQuery(savedQuizQuery(useQuizRepository(), quizId));
+}
+
+export function useQuestionStatus(quizId: string | null) {
+  return useQuery(questionStatusQuery(useQuizRepository(), quizId));
+}
+
+export function useQuizHistory(quizId: string | null, sectionId: string | null) {
+  return useQuery({
+    ...quizHistoryQuery(useQuizRepository(), quizId ?? '', sectionId ?? ''),
+    enabled: !!quizId && !!sectionId,
+  });
 }

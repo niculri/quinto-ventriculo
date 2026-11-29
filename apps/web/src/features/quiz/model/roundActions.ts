@@ -8,16 +8,19 @@ import {
   repeatWrong,
   restart,
   resume,
-  selectQuestions,
+  sample,
   selfAssess,
   skip,
   startRound,
+  timeOut,
   toCover,
 } from '@qv/quiz';
 import type { Preferences, QuestionInfo, Round } from '@qv/quiz';
 import type { QuizSectionDetail } from '@qv/schema';
 import type { AnswerInfo } from '@qv/schema/user';
 import { answerStep } from './entries';
+import { chosenIds } from './selection';
+import type { Records } from './selection';
 import type { QuestionEntry } from './entries';
 
 export type Commit = (
@@ -33,14 +36,20 @@ export function roundActions(o: {
   shuffle: boolean;
   round: Round | null;
   saver: { retry: () => void };
-  groups: QuizSectionDetail['groups'];
+  section: QuizSectionDetail;
+  records: Records;
+  random?: () => number;
 }) {
-  const { commit, current, infos, shuffle, round, saver, groups } = o;
+  const { commit, current, infos, shuffle, round, saver, section, records } = o;
   return {
+    // With fewer than all, a sample at random of the chosen ones; without «Mezclar», in the order of the test.
     start: (p: Preferences) => {
-      const questions = selectQuestions(groups, p.groups).map((q) => infos.get(q.id)!);
-      if (!questions.length) return;
-      const r = startRound(questions, { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions });
+      const ids = sample(chosenIds(section, p, records), p.count, o.random);
+      if (!ids.length) return;
+      const r = startRound(
+        ids.map((id) => infos.get(id)!),
+        { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions, seconds: p.seconds },
+      );
       commit(r, { preferences: p });
     },
     choose: o.choose,
@@ -58,6 +67,11 @@ export function roundActions(o: {
     selfAssess: (knewIt: boolean) => {
       if (!round || !current || isAnswered(round)) return;
       const r = selfAssess(round, current.info, knewIt);
+      commit(r, { answer: answerStep(r, current.question.version) });
+    },
+    timeOut: () => {
+      if (!round || !current || isAnswered(round)) return;
+      const r = timeOut(round, current.info);
       commit(r, { answer: answerStep(r, current.question.version) });
     },
     next: () => {

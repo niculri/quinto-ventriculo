@@ -178,7 +178,7 @@ describe('the topics of a link', () => {
   it('are chosen once, for their own tab, and leave the address', async () => {
     const user = userEvent.setup();
     const { router } = renderApp(`${BASE}/pautas?topics=02&x=1#arriba`);
-    expect(await screen.findByText('1 pregunta en total')).toBeInTheDocument();
+    expect(await screen.findByText('1 pregunta elegida')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /Transcripción/ })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: /Núcleo/ })).toBeChecked();
     await waitFor(() => expect(router.state.location.search).toBe('?x=1'));
@@ -186,7 +186,7 @@ describe('the topics of a link', () => {
     await user.click(screen.getByRole('tab', { name: /Preguntas nuevas/ }));
     await screen.findByText('Materia que no salía');
     await user.click(screen.getByRole('tab', { name: /Pautas de años pasados/ }));
-    expect(await screen.findByText('3 preguntas en total')).toBeInTheDocument();
+    expect(await screen.findByText('3 preguntas elegidas')).toBeInTheDocument();
   });
 
   it('bring the cover back over a round in the middle', async () => {
@@ -208,36 +208,44 @@ describe('the topics of a link', () => {
     const banner = await screen.findByRole('region', { name: 'Ronda a medias' });
     expect(banner).toHaveTextContent('Tienes una ronda a medias');
     expect(banner).toHaveTextContent('Vas en la pregunta 1 de 3 · 1 buena y 0 malas');
-    expect(screen.getByText('1 pregunta en total')).toBeInTheDocument();
+    expect(screen.getByText('1 pregunta elegida')).toBeInTheDocument();
   });
 });
 
 describe('the cover', () => {
-  it('the mode and the topics go with «Comenzar», and the round starts in the history', async () => {
+  it('the mode is saved as it is chosen, and «Comenzar» starts the round in the history', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.3);
     const user = userEvent.setup();
     const { repo, steps } = recording();
     const { router } = renderApp(`${BASE}/pautas`, { quiz: repo });
-    const shuffle = await screen.findByRole('switch', { name: 'Mezclar orden de preguntas' });
+    const shuffle = await screen.findByRole('switch', {
+      name: 'Mezclar el orden de las preguntas',
+    });
     expect(shuffle.closest('label')).toHaveAttribute(
       'title',
       'Apagado: salen en el orden original, útil para reconocerlas.',
     );
     expect(
-      screen.getByRole('switch', { name: 'Mezclar orden de alternativas' }).closest('label'),
+      screen.getByRole('switch', { name: 'Mezclar el orden de las alternativas' }).closest('label'),
     ).toHaveAttribute('title', 'Evita memorizar la posición de la correcta.');
     expect(screen.getByRole('group', { name: 'Modo' })).toBeInTheDocument();
     await user.click(shuffle);
-    await user.click(screen.getByRole('switch', { name: 'Mezclar orden de alternativas' }));
-    expect(steps).toEqual([]);
+    await user.click(screen.getByRole('switch', { name: 'Mezclar el orden de las alternativas' }));
+    await waitFor(() => expect(steps.at(-1)?.preferences).toMatchObject({ shuffleOptions: true }));
+    expect(steps.every((s) => s.round === null && !s.roundInfo)).toBe(true);
+    const chosen = steps.length;
     await user.click(screen.getByRole('button', { name: 'Comenzar' }));
-    await waitFor(() => expect(steps.length).toBe(1));
-    expect(steps[0]!.preferences).toEqual({
+    await waitFor(() => expect(steps.length).toBe(chosen + 1));
+    expect(steps.at(-1)!.preferences).toEqual({
       groups: ['01', '02'],
+      units: [],
+      count: 0,
+      only: 'all',
+      seconds: 0,
       shuffle: true,
       shuffleOptions: true,
     });
-    expect(steps[0]!.roundInfo).toMatchObject({ shuffled: true, shuffleOptions: true });
+    expect(steps.at(-1)!.roundInfo).toMatchObject({ shuffled: true, shuffleOptions: true });
     await waitFor(() =>
       expect(router.state.location.state).toEqual({ fromTab: false, inRound: true }),
     );
@@ -296,7 +304,7 @@ describe('the cover', () => {
     expect(within(list).getByText('Clase 8').closest('li')).toHaveClass('lsub');
     expect(within(list).getByText('Hebra molde')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Qué clases practicar' })).toBeNull();
-    expect(screen.getByText('1 pregunta en total')).toBeInTheDocument();
+    expect(screen.getByText('1 pregunta elegida')).toBeInTheDocument();
   });
 });
 
@@ -655,7 +663,9 @@ describe('a question', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.3);
     const user = userEvent.setup();
     renderApp(`${BASE}/pautas`);
-    await user.click(await screen.findByRole('switch', { name: 'Mezclar orden de alternativas' }));
+    await user.click(
+      await screen.findByRole('switch', { name: 'Mezclar el orden de las alternativas' }),
+    );
     await start();
     await question('¿Qué muestra el gel?');
     const shown = () =>
@@ -769,7 +779,9 @@ describe('the results', () => {
     const user = userEvent.setup();
     const { repo, steps } = recording();
     renderApp(`${BASE}/pautas`, { quiz: repo });
-    await user.click(await screen.findByRole('switch', { name: 'Mezclar orden de preguntas' }));
+    await user.click(
+      await screen.findByRole('switch', { name: 'Mezclar el orden de las preguntas' }),
+    );
     await start();
     await screen.findByRole('heading', { level: 2 });
     await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));

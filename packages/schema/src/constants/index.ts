@@ -1,5 +1,5 @@
 // Constants shared with the databases and the legal pages: `@qv/schema/constants`.
-export { ALLOWED_DOMAIN, CONTACT_EMAIL, isAllowedEmail } from './domain';
+export { ACCOUNT_REFUSED_CODE, ALLOWED_DOMAIN, CONTACT_EMAIL, isAllowedEmail } from './domain';
 export { CALLOUT_LABELS, calloutLabel } from './callouts';
 export {
   ACCOUNT_DELETION_DAYS,

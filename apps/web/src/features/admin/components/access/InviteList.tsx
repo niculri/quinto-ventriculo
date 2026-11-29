@@ -29,6 +29,7 @@ export function InviteList({
   onAppoint: (target: Appointing) => void;
 }) {
   const counts = listCounts(report, list);
+  const blocked = new Set(report.blocked.map((b) => b.email));
   const removable = removableCount(people);
   return (
     <article aria-label={s.invited.list(list)} className={card}>
@@ -71,6 +72,7 @@ export function InviteList({
             invite={p}
             isOwner={p.email === report.owner}
             youAreOwner={report.youAreOwner}
+            blocked={blocked.has(p.email)}
             chosen={chosen.has(p.email)}
             onChoose={(on) => onChoose([p.email], on)}
             busy={busy}

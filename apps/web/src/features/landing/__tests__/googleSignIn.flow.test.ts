@@ -141,8 +141,8 @@ describe('with Google ready', () => {
 
   it.each([
     [
-      'El Quinto Ventrículo está en prueba: por ahora solo entran cuentas invitadas.',
-      /por ahora solo entran personas invitadas/,
+      'Tu cuenta no puede entrar a El Quinto Ventrículo. Si crees que es un error, escribe a contacto@quintoventriculo.cl. (qv-account-refused)',
+      /Tu cuenta no puede entrar a El Quinto Ventrículo/,
     ],
     [
       'El Quinto Ventrículo es solo para cuentas @ug.uchile.cl.',

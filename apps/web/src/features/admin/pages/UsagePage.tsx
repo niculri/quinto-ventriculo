@@ -9,7 +9,9 @@ import { UsageChart } from '../components/usage/UsageChart';
 import { DetailsLoading, UsageDetails } from '../components/usage/UsageDetails';
 import { UsageSummary } from '../components/usage/UsageSummary';
 import { WorkerRequests } from '../components/usage/WorkerRequests';
+import { useAccessReport } from '../hooks/useAccess';
 import { useUsageReport } from '../hooks/useUsageReport';
+import { accountCount } from '../model/access';
 import { usagePageStrings as s } from './strings/UsagePage.strings';
 
 /** The visits and the pages are in Cloudflare Web Analytics; `:account` opens the viewer's own account. */
@@ -18,7 +20,15 @@ const WEB_ANALYTICS_URL = 'https://dash.cloudflare.com/?to=/:account/web-analyti
 export function UsagePage() {
   const usage = useUsageReport();
   const catalog = useCatalog();
-  const data = usage.data && catalog.data ? { usage: usage.data, catalog: catalog.data } : null;
+  const access = useAccessReport();
+  const data =
+    usage.data && catalog.data && access.data
+      ? {
+          usage: usage.data,
+          catalog: catalog.data,
+          accounts: access.data.openToDomain ? accountCount(access.data) : null,
+        }
+      : null;
   return (
     <>
       <AdminSectionTitle title={s.title}>
@@ -39,11 +49,11 @@ export function UsagePage() {
         </Link>
         .
       </p>
-      {usage.isError || catalog.isError ? (
+      {usage.isError || catalog.isError || access.isError ? (
         <div className="mt-6">
           <ErrorWithRetry
-            error={usage.error ?? catalog.error}
-            onRetry={() => void Promise.all([usage.refetch(), catalog.refetch()])}
+            error={usage.error ?? catalog.error ?? access.error}
+            onRetry={() => void Promise.all([usage.refetch(), catalog.refetch(), access.refetch()])}
           />
         </div>
       ) : (
@@ -52,7 +62,7 @@ export function UsagePage() {
           <UsageChart report={data?.usage ?? null} />
           {data ? (
             <>
-              <UsageDetails report={data.usage} catalog={data.catalog} />
+              <UsageDetails report={data.usage} catalog={data.catalog} accounts={data.accounts} />
               <WorkerRequests report={data.usage} />
             </>
           ) : (

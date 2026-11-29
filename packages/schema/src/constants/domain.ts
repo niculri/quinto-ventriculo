@@ -1,8 +1,11 @@
-// The access domain, the contact address and the email check.
+// The access domain, the contact address, the code of a refused account and the email check.
 
 export const ALLOWED_DOMAIN = 'ug.uchile.cl';
 
 export const CONTACT_EMAIL = 'contacto@quintoventriculo.cl';
+
+/** In the sign-up hook's refusal of an @ug.uchile.cl account that cannot enter (not invited, or blocked). */
+export const ACCOUNT_REFUSED_CODE = 'qv-account-refused';
 
 /** Exactly the allowed domain, not a subdomain or a look-alike. */
 export function isAllowedEmail(email: string | null | undefined): boolean {

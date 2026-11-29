@@ -1,5 +1,5 @@
-// «Acceso» once its report came: the accounts without an invitation, who comes in, the form, the invited by list with
-// the people chosen to move, and the popups to remove and to name.
+// «Acceso» once its report came: the accounts without an invitation (only with the site closed), who comes in, the
+// form, the invited by list with the people chosen to move, the blocked, and the popups to remove and to name.
 import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { LiveToast } from '../../../../shared/ui/Toast';
@@ -10,6 +10,7 @@ import { useMoveBar } from '../../hooks/useMoveBar';
 import type { Appointing, Removing } from '../../model/access';
 import { accessViewStrings as s } from './strings/AccessView.strings';
 import { AdminDialog } from './AdminDialog';
+import { BlockedSection } from './BlockedSection';
 import { InviteForm } from './InviteForm';
 import { InviteList } from './InviteList';
 import { MoveBar } from './MoveBar';
@@ -24,7 +25,9 @@ export function AccessView({ report }: { report: AccessReport }) {
   const byList = invitesByList(report.invited);
   return (
     <>
-      {report.accountsWithoutInvite.length ? <Strays report={report} /> : null}
+      {report.accountsWithoutInvite.length && !report.openToDomain ? (
+        <Strays report={report} />
+      ) : null}
       <section aria-labelledby="who" className={`${card} mt-6 flex gap-3 px-4 py-4 sm:px-5`}>
         <Users className="mt-0.5 size-5 flex-none text-brand" aria-hidden="true" />
         <div className="min-w-0">
@@ -64,6 +67,7 @@ export function AccessView({ report }: { report: AccessReport }) {
           <p className="mt-3 text-muted">{s.invited.none}</p>
         )}
       </section>
+      <BlockedSection blocked={report.blocked} />
       {/* A new popup for each one: nothing of the one before stays (what was written, its answer). */}
       {removing ? (
         <RemoveDialog

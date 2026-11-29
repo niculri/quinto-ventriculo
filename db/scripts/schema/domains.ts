@@ -6,10 +6,11 @@ type Domain = Partial<Record<ObjectKind, string>>;
 /** Space-separated names, to keep each domain readable; a new object must be placed here or the snapshot fails. */
 const USERS: Record<string, Domain> = {
   access: {
-    table: 'access_settings admin_emails invited_emails',
-    function: `access_report access_status admin_access_report admin_invite_emails admin_move_invites admin_remove_invites
-      admin_set_admin caller_is_owner hook_before_user_created invite_emails is_admin is_allowed_email
-      is_allowed_user is_invited normalize_invite_email remove_invites require_admin_session token_session_open`,
+    table: 'access_settings admin_emails blocked_emails invited_emails',
+    function: `access_report access_status admin_access_report admin_block_emails admin_invite_emails admin_move_invites
+      admin_remove_invites admin_set_admin admin_unblock_emails block_emails caller_is_owner hook_before_user_created
+      invite_emails is_admin is_allowed_email is_allowed_user is_invited normalize_invite_email remove_invites
+      require_admin_session token_session_open unblock_emails`,
   },
   account: {
     table: 'account_deletions legal_acceptances profiles',

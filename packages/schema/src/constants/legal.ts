@@ -3,8 +3,8 @@
 // Changing the text of /terms or /privacy means a new version here, and everybody is asked again. A number, or two
 // joined by a dot: the database takes nothing else.
 export const LEGAL_VERSIONS = {
-  terms: { version: '3', date: '2026-11-08' },
-  privacy: { version: '5', date: '2026-11-27' },
+  terms: { version: '4', date: '2026-11-28' },
+  privacy: { version: '6', date: '2026-11-28' },
 } as const;
 
 export const ACCOUNT_DELETION_DAYS = 7;

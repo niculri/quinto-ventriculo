@@ -1,6 +1,7 @@
 // The invite list of the users database: who can sign up and save progress, and who can read the list.
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ACCOUNT_REFUSED_CODE } from '@qv/schema';
 import { asUser, createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -34,7 +35,8 @@ describe('invite list', () => {
   it('rejects an uninvited @ug.uchile.cl account with its own message', async () => {
     const r = await hook('otra.persona@ug.uchile.cl');
     expect(r.error?.http_code).toBe(403);
-    expect(r.error?.message).toMatch(/solo entran cuentas invitadas/);
+    expect(r.error?.message).toContain(ACCOUNT_REFUSED_CODE);
+    expect(r.error?.message).not.toMatch(/invitad|bloquead/);
   });
 
   it('still rejects other domains with the domain message, even if listed', async () => {
@@ -67,8 +69,8 @@ describe('invite list', () => {
         )
       ).rows[0]!.r;
     expect(await fromIdToken('dueno@ug.uchile.cl')).toEqual({});
-    expect((await fromIdToken('otra.persona@ug.uchile.cl')).error?.message).toMatch(
-      /solo entran cuentas invitadas/,
+    expect((await fromIdToken('otra.persona@ug.uchile.cl')).error?.message).toContain(
+      ACCOUNT_REFUSED_CODE,
     );
     expect((await fromIdToken('alguien@gmail.com')).error?.message).toMatch(
       /solo para cuentas @ug.uchile.cl/,

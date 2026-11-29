@@ -1,4 +1,4 @@
-// The accounts that exist without an invitation, on top of «Acceso».
+// The accounts that exist without an invitation, on top of «Acceso» while the site is only for the invited.
 import { TriangleAlert } from 'lucide-react';
 import { formatDate, formatDateTime } from '../../../../shared/lib/dates';
 import type { AccessReport } from '../../api/repository';
@@ -17,11 +17,7 @@ export function Strays({ report }: { report: AccessReport }) {
           <h3 id="strays" className="font-semibold">
             {s.strays.title(n)}
           </h3>
-          <p className="mt-1 text-sm text-muted">
-            {s.strays.before}
-            {report.openToDomain ? '' : s.strays.notSeen}
-            {s.strays.after}
-          </p>
+          <p className="mt-1 text-sm text-muted">{s.strays.text}</p>
           <ul className="mt-3 space-y-1 text-sm">
             {report.accountsWithoutInvite.map((a) => (
               <li key={a.email} className="flex flex-wrap justify-between gap-x-4">

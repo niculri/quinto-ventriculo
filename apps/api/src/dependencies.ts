@@ -1,6 +1,6 @@
 // What the API is built from: the four parts it cannot work without and the optional ones, which `resolveDependencies`
 // replaces with a null implementation, so that nothing after it asks whether one exists.
-import { ANYONE_INVITED } from './ports/access';
+import { ANYONE_ALLOWED } from './ports/access';
 import { NO_ANNOUNCEMENTS } from './ports/announcements';
 import type { AnnouncementRepository } from './ports/announcements';
 import type { AccessChecker } from './ports/access';
@@ -140,7 +140,7 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     signer: options.signer,
     now: options.now ?? (() => Math.floor(Date.now() / 1000)),
     preview: options.preview ?? null,
-    access: options.access ?? ANYONE_INVITED,
+    access: options.access ?? ANYONE_ALLOWED,
     admins: options.admins ?? NO_ADMINS,
     releases: options.releases ?? NO_RELEASES,
     announcements: options.announcements ?? NO_ANNOUNCEMENTS,

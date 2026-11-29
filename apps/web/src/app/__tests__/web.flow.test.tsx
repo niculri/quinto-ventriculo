@@ -10,13 +10,13 @@ import { headerParts, noteDates, versionedCode } from '../../features/notes/mode
 import { findPracticeDeck, practiceLink, topicsSection } from '../../features/notes/model/practice';
 import { buildAnkiTree } from '../../features/catalog/model/tree';
 import { sanitizeInBrowser } from '../../features/notes/model/sanitize';
-import { DOMAIN_NOTICE, GOOGLE_NOTICE, INVITE_NOTICE } from '../../features/session/model/notices';
+import { DOMAIN_NOTICE, GOOGLE_NOTICE, REFUSED_NOTICE } from '../../features/session/model/notices';
 import { safeDestination } from '../../features/session/model/destination';
 import { RouteError } from '../../shared/ui/RouteError';
 import { resultLink } from '../../features/search/model/results';
 import { paths } from '../../shared/lib/paths';
 import { initials } from '../../shared/lib/initials';
-import { CONTACT_EMAIL } from '@qv/schema';
+import { ACCOUNT_REFUSED_CODE, CONTACT_EMAIL } from '@qv/schema';
 import { fakeApi } from '../../test/fakes/api';
 import { CATALOG } from '../../test/fixtures/catalog';
 import { DECK_PATH } from '../../test/fixtures/deck';
@@ -50,21 +50,23 @@ describe('access', () => {
     // What is there has no mark (all of it is there); what is coming says «Pronto».
     expect(items(inside)).toEqual([
       ['Apuntes tipo wiki, con buscador', null],
-      ['Tarjetas de estudio con FSRS', null],
+      ['Tarjetas que te dicen cuándo repasar', null],
       ['Tests de práctica', null],
-      ['Estadísticas de estudio', null],
-      ['Ordenado como la carrera', null],
+      ['Gymkana de anatomía', null],
+      ['Tu avance, a la vista', null],
+      ['Ordenado, al día y corregido entre todos', null],
     ]);
     expect(items(coming)).toEqual([
-      ['Gymkana de anatomía', 'Pronto'],
+      ['Más ramos y certámenes', 'Pronto'],
       ['Resúmenes de certamen', 'Pronto'],
+      ['Seminarios resueltos', 'Pronto'],
     ]);
     expect(screen.queryByText(/Pronto se lanzará/)).toBeNull();
     expect(screen.queryByText(/quedaste|a medias/)).toBeNull();
     const data = screen.getByText('¿Qué datos míos se guardan?').nextElementSibling as HTMLElement;
     expect(data).toHaveTextContent(/tus respuestas en los tests; los errores que reportas/);
     expect(data).toHaveTextContent(
-      /el administrador ve la lista de invitados, los reportes con el nombre de quien los escribió y las fallas de páginas con la cuenta a la que le pasaron\. Puedes descargar tus datos o eliminar tu cuenta cuando quieras\./,
+      /el administrador ve las invitaciones y las cuentas bloqueadas, los reportes con el nombre de quien los escribió y las fallas de páginas con la cuenta a la que le pasaron\. Puedes descargar tus datos o eliminar tu cuenta cuando quieras\./,
     );
     expect(data).not.toHaveTextContent(/descargar todo/);
     expect(within(data).getByRole('link', { name: 'política de privacidad' })).toHaveAttribute(
@@ -300,18 +302,18 @@ describe('access', () => {
     expect(await screen.findByText(DOMAIN_NOTICE)).toBeInTheDocument();
   });
 
-  it('the Google callback with an uninvited account leads to the invite notice', async () => {
+  it('the Google callback with a refused account leads to its notice', async () => {
     const { router } = renderApp(
       `/auth/callback?error=access_denied&error_description=${encodeURIComponent(
-        `El Quinto Ventrículo está en prueba: por ahora solo entran cuentas invitadas. Si deberías tener acceso, escribe a ${CONTACT_EMAIL}.`,
+        `Tu cuenta no puede entrar a El Quinto Ventrículo. Si crees que es un error, escribe a ${CONTACT_EMAIL}. (${ACCOUNT_REFUSED_CODE})`,
       )}`,
       { session: null },
     );
-    await waitFor(() => expect(router.state.location.search).toBe('?notice=invite'));
+    await waitFor(() => expect(router.state.location.search).toBe('?notice=refused'));
     const notice = await screen.findByRole('alert');
-    expect(notice).toHaveTextContent(INVITE_NOTICE);
-    expect(INVITE_NOTICE).toContain(CONTACT_EMAIL);
-    expect(INVITE_NOTICE).not.toMatch(/Nico|Ulriksen/);
+    expect(notice).toHaveTextContent(REFUSED_NOTICE);
+    expect(REFUSED_NOTICE).toContain(CONTACT_EMAIL);
+    expect(REFUSED_NOTICE).not.toMatch(/Nico|Ulriksen|invitad/);
     expect(within(notice).getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute(
       'href',
       `mailto:${CONTACT_EMAIL}`,

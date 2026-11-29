@@ -1,4 +1,5 @@
-// Zod schemas of the site's access as the admin panel shows it: invitations, administrators and the account owner.
+// Zod schemas of the site's access as the admin panel shows it: invitations, the block list, administrators and the
+// account owner.
 import { z } from 'zod';
 import { NoArgs, rpcContract } from '../database/contract';
 import type { UsersContracts } from './functions';
@@ -16,14 +17,25 @@ export const AccessInvite = z.object({
 });
 export type AccessInvite = z.infer<typeof AccessInvite>;
 
+/** Never enters, whether the site is open to the domain or it is invited. */
+export const AccessBlocked = z.object({
+  email: z.string(),
+  reason: z.string().nullable(),
+  blockedBy: z.string(),
+  blockedAt: z.string(),
+  hasAccount: z.boolean(),
+});
+export type AccessBlocked = z.infer<typeof AccessBlocked>;
+
 export const AccessReport = z.object({
-  /** Only read here: removing an invitation does not take away access. */
+  /** Only read here: with it on, removing an invitation does not take away access, blocking does. */
   openToDomain: z.boolean(),
   lists: z.array(z.object({ list: z.string(), invited: z.number(), withAccount: z.number() })),
   invited: z.array(AccessInvite),
   accountsWithoutInvite: z.array(
     z.object({ email: z.string(), createdAt: z.string(), lastSeenAt: z.string().nullable() }),
   ),
+  blocked: z.array(AccessBlocked),
   /** Never removed as an administrator; null until the row is marked. */
   owner: z.string().nullable(),
   youAreOwner: z.boolean(),
@@ -67,9 +79,26 @@ export const MoveResult = z.object({
 });
 export type MoveResult = z.infer<typeof MoveResult>;
 
+/** An administrator is never blocked: they come back in `keptAdmins`. */
+export const BlockResult = z.object({
+  blocked: z.array(z.string()),
+  already: z.array(z.string()),
+  rejected: z.array(RejectedInvite),
+  keptAdmins: z.array(z.string()),
+  sessionsClosed: z.number(),
+});
+export type BlockResult = z.infer<typeof BlockResult>;
+
+export const UnblockResult = z.object({
+  unblocked: z.array(z.string()),
+  notBlocked: z.array(z.string()),
+});
+export type UnblockResult = z.infer<typeof UnblockResult>;
+
 /**
  * `access_report()` and what `admin_access_report()` adds; a database without the site owner's column lacks those two,
- * and one without `last_seen_at` (the last use of the session) only has the last sign-in.
+ * one without `last_seen_at` (the last use of the session) only has the last sign-in, and one without the block list
+ * has no `blocked`.
  */
 export const AccessReportRow = z.object({
   open_to_domain: z.boolean(),
@@ -95,6 +124,17 @@ export const AccessReportRow = z.object({
       last_seen_at: z.string().nullable().optional(),
     }),
   ),
+  blocked: z
+    .array(
+      z.object({
+        email: z.string(),
+        reason: z.string().nullable(),
+        blocked_by: z.string(),
+        blocked_at: z.string(),
+        has_account: z.boolean(),
+      }),
+    )
+    .optional(),
   owner: z.string().nullable().optional(),
   you_are_owner: z.boolean().optional(),
 });
@@ -133,6 +173,20 @@ export const ACCESS_RPC = {
       already: Emails,
       not_invited: Emails,
     }),
+  ),
+  admin_block_emails: rpcContract(
+    z.object({ p: z.object({ emails: Emails, reason: z.string().optional() }) }),
+    z.object({
+      blocked: Emails,
+      already: Emails,
+      rejected: z.array(RejectedInvite),
+      kept_admins: Emails,
+      sessions_closed: z.number(),
+    }),
+  ),
+  admin_unblock_emails: rpcContract(
+    z.object({ p: z.object({ emails: Emails }) }),
+    z.object({ unblocked: Emails, not_blocked: Emails }),
   ),
   admin_set_admin: rpcContract(
     z.object({ p: z.object({ email: z.string(), admin: z.boolean() }) }),

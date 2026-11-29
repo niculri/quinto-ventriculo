@@ -3,7 +3,14 @@
 import type { DeckImpact } from '@qv/schema';
 import { AccessError, MAX_EMAILS, normalizeEmail } from './model';
 import { blankToNull } from '../../../../shared/lib/blankToNull';
-import type { AccessInvite, InviteResult, MoveResult, RemoveResult, SetAdminResult } from './model';
+import type {
+  AccessBlocked,
+  AccessInvite,
+  InviteResult,
+  MoveResult,
+  RemoveResult,
+  SetAdminResult,
+} from './model';
 
 const TOO_MANY = `A lo más ${MAX_EMAILS} correos por vez.`;
 /** What the Supabase adapter says for a refusal it does not name. */
@@ -11,8 +18,8 @@ const FAILED = 'No se pudo. Revisa tu conexión e intenta de nuevo.';
 /** Characters as the database counts them (code points, not UTF-16 units). */
 const length = (text: string) => Array.from(text).length;
 
-/** Why an email is not invited, in the order invite_emails() checks it. */
-function refusalOf(
+/** Why an email is not invited (or blocked), in the order invite_emails() and block_emails() check it. */
+export function refusalOf(
   email: string,
   seen: Set<string>,
 ): InviteResult['rejected'][number]['reason'] | null {
@@ -144,7 +151,11 @@ export function deckImpactOf(deckIds: readonly string[]): DeckImpact[] {
 export function withAdminSet(
   invites: AccessInvite[],
   { email, admin }: { email: string; admin: boolean },
-  { youAreOwner, ownerEmail }: { youAreOwner: boolean; ownerEmail: string | null },
+  {
+    youAreOwner,
+    ownerEmail,
+    blocked,
+  }: { youAreOwner: boolean; ownerEmail: string | null; blocked: readonly AccessBlocked[] },
 ): { result: SetAdminResult; next: AccessInvite[] } {
   if (!youAreOwner) {
     throw new AccessError('Solo el dueño del sitio nombra o quita administradores.');
@@ -155,6 +166,9 @@ export function withAdminSet(
   if (!admin && e === ownerEmail) throw new AccessError('Al dueño del sitio no se le quita.');
   if (admin && !found) {
     throw new AccessError('Primero tiene que estar invitado. Recarga la página.');
+  }
+  if (admin && blocked.some((b) => b.email === e)) {
+    throw new AccessError('Esa cuenta está bloqueada: primero hay que desbloquearla.');
   }
   const changed = !!found && found.admin !== admin;
   const next = changed ? invites.map((i) => (i.email === e ? { ...i, admin } : i)) : invites;

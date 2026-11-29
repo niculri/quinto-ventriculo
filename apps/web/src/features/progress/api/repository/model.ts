@@ -37,7 +37,7 @@ export const PRACTICE_BATCH_DECKS = 100;
 /** The database counts practice up to this a day and takes the rest without failing, so the final review goes on. */
 export const PRACTICE_DAY_MAX = 5000;
 
-/** The database refused a batch of practice (day's cap, too large, no longer invited): retrying would fail the same. */
+/** The database refused a batch of practice (day's cap, too large, no longer allowed in): retrying would fail the same. */
 export class PracticeRefusedError extends Error {}
 
 /**

@@ -1,5 +1,5 @@
-// Administrators and invitations in the users database. The database decides who is an administrator and what each
-// one can read (RLS and `is_admin()`); the web only uses the answer to show the panel.
+// Administrators, invitations and the block list in the users database. The database decides who is an administrator
+// and what each one can read (RLS and `is_admin()`); the web only uses the answer to show the panel.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { databaseError } from '@qv/schema/database';
@@ -29,6 +29,13 @@ const accessReportOf = (r: AccessReportRow): AccessReport => ({
     createdAt: a.created_at,
     lastSeenAt: a.last_seen_at ?? a.last_sign_in_at,
   })),
+  blocked: (r.blocked ?? []).map((b) => ({
+    email: b.email,
+    reason: b.reason,
+    blockedBy: b.blocked_by,
+    blockedAt: b.blocked_at,
+    hasAccount: b.has_account,
+  })),
   owner: r.owner ?? null,
   youAreOwner: r.you_are_owner === true,
 });
@@ -48,6 +55,9 @@ function accessError(raw: DbErrorLike): AccessError {
   if (error.says('not_invited')) {
     return new AccessError('Primero tiene que estar invitado. Recarga la página.');
   }
+  if (error.says('account_blocked')) {
+    return new AccessError('Esa cuenta está bloqueada: primero hay que desbloquearla.');
+  }
   if (error.hasCode('42501')) return new AccessError('Solo para administradores.');
   if (error.hasCode('P0002')) return new AccessError('Esa lista ya no existe. Recarga la página.');
   if (error.says('too_many_emails')) {
@@ -59,6 +69,9 @@ function accessError(raw: DbErrorLike): AccessError {
   }
   if (error.says('note_too_long')) {
     return new AccessError('La nota tiene a lo más 200 letras.');
+  }
+  if (error.says('reason_too_long')) {
+    return new AccessError('El motivo tiene a lo más 200 letras.');
   }
   return new AccessError('No se pudo. Revisa tu conexión e intenta de nuevo.');
 }
@@ -117,6 +130,26 @@ export function supabaseAdminRepository(client: SupabaseClient<Database>): Admin
       if (error) throw accessError(error);
       const r = fromDatabase('admin_move_invites', ACCESS_RPC.admin_move_invites.returns, data);
       return { moved: r.moved, already: r.already, notInvited: r.not_invited };
+    },
+    async block({ emails, reason }) {
+      const { data, error } = await client.rpc('admin_block_emails', {
+        p: { emails, ...(reason ? { reason } : {}) },
+      });
+      if (error) throw accessError(error);
+      const r = fromDatabase('admin_block_emails', ACCESS_RPC.admin_block_emails.returns, data);
+      return {
+        blocked: r.blocked,
+        already: r.already,
+        rejected: r.rejected,
+        keptAdmins: r.kept_admins,
+        sessionsClosed: r.sessions_closed,
+      };
+    },
+    async unblock(emails) {
+      const { data, error } = await client.rpc('admin_unblock_emails', { p: { emails } });
+      if (error) throw accessError(error);
+      const r = fromDatabase('admin_unblock_emails', ACCESS_RPC.admin_unblock_emails.returns, data);
+      return { unblocked: r.unblocked, notBlocked: r.not_blocked };
     },
     async setAdmin({ email, admin }) {
       const { data, error } = await client.rpc('admin_set_admin', { p: { email, admin } });

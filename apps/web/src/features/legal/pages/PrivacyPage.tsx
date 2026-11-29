@@ -32,10 +32,7 @@ export function PrivacyPage() {
       </Part>
 
       <Part id="datos" title="2. Qué datos guardamos">
-        <p>
-          Son los datos de quienes entran al sitio: estudiantes con una cuenta @ug.uchile.cl
-          invitada.
-        </p>
+        <p>Son los datos de quienes entran al sitio: estudiantes con una cuenta @ug.uchile.cl.</p>
         <ul>
           <li>
             <strong>Tu cuenta.</strong> Tu correo @ug.uchile.cl, tu nombre, tu foto y el
@@ -48,8 +45,12 @@ export function PrivacyPage() {
             entraste.
           </li>
           <li>
-            <strong>Tu invitación.</strong> Tu correo, la lista con la que te invitaron (por
-            ejemplo, la de tu curso), una nota opcional, quién la cargó y la fecha.
+            <strong>Tu invitación, si te invitaron.</strong> Tu correo, la lista con la que te
+            invitaron (por ejemplo, la de tu curso), una nota opcional, quién la cargó y la fecha.
+          </li>
+          <li>
+            <strong>Si se bloquea tu cuenta,</strong> tu correo, el motivo (si se anotó), quién la
+            bloqueó y cuándo.
           </li>
           <li>
             <strong>Tu estudio de tarjetas.</strong> El estado de cada tarjeta que estudiaste
@@ -121,14 +122,19 @@ export function PrivacyPage() {
       <Part id="fuente" title="3. De dónde salen">
         <p>
           Tu nombre, tu correo, tu foto y el identificador de tu cuenta los entrega Google cuando
-          entras. Tu invitación la carga el responsable, a partir de las listas de cursos que
-          recibe. Todo lo demás sale de lo que haces en el sitio.
+          entras. Tu invitación, si la hay, la carga el responsable a partir de las listas de cursos
+          que recibe, y un bloqueo lo anota un administrador. Todo lo demás sale de lo que haces en
+          el sitio.
         </p>
       </Part>
 
       <Part id="finalidades" title="4. Para qué los usamos">
         <ul>
-          <li>Para dejarte entrar y comprobar que estás invitado.</li>
+          <li>Para dejarte entrar con tu cuenta @ug.uchile.cl.</li>
+          <li>
+            Para dejar fuera a una cuenta que use mal el sitio (punto 6 de los términos de uso), con
+            la lista de cuentas bloqueadas.
+          </li>
           <li>
             Para guardar tu avance (cuándo te toca cada tarjeta, tus tests y tus opciones) y
             mostrártelo en cualquier dispositivo.
@@ -153,6 +159,11 @@ export function PrivacyPage() {
           , y porque das tu consentimiento al aceptar esta política la primera vez que entras.
           Puedes retirarlo cuando quieras eliminando tu cuenta; eso no cambia lo que se hizo antes.
         </p>
+        <p>
+          El bloqueo de una cuenta se basa en el interés legítimo de mantener el sitio seguro y de
+          hacer cumplir los términos de uso que aceptaste: sin él no se podría dejar fuera a quien
+          los rompe.
+        </p>
       </Part>
 
       <Part id="quien-los-ve" title="6. Quién los ve">
@@ -165,15 +176,16 @@ export function PrivacyPage() {
             tus reportes, ni si alguien más reportó lo mismo que tú.
           </li>
           <li>
-            <strong>El administrador del sitio</strong> (hoy, el responsable) ve la lista de
-            invitados (correo, lista, nota, fecha, si ya tienes cuenta y tu último ingreso), los
-            reportes de errores con el nombre y el correo de quien los escribió (ocultos hasta que
-            los pide), y cifras que suman a muchos estudiantes sin decir quiénes (por ejemplo,
-            cuántos estudiaron un mazo). También ve las fallas de páginas de los últimos 30 días,
-            con el correo y el nombre de la cuenta a la que le pasaron. Qué parte de tus reportes
-            resultaron ser errores no lo ve: el sitio solo lo usa para ordenar los reportes que
-            revisa primero. Como administra la base de datos, también puede ver lo guardado: solo lo
-            usa para mantener el sitio y responder tus pedidos.
+            <strong>El administrador del sitio</strong> (hoy, el responsable) ve las invitaciones
+            (correo, lista, nota, fecha, si ya tienes cuenta y tu último ingreso), las cuentas
+            bloqueadas (correo, motivo, quién la bloqueó y cuándo), los reportes de errores con el
+            nombre y el correo de quien los escribió (ocultos hasta que los pide), y cifras que
+            suman a muchos estudiantes sin decir quiénes (por ejemplo, cuántos estudiaron un mazo).
+            También ve las fallas de páginas de los últimos 30 días, con el correo y el nombre de la
+            cuenta a la que le pasaron. Qué parte de tus reportes resultaron ser errores no lo ve:
+            el sitio solo lo usa para ordenar los reportes que revisa primero. Como administra la
+            base de datos, también puede ver lo guardado: solo lo usa para mantener el sitio y
+            responder tus pedidos.
           </li>
           <li>
             <strong>Si escribes al correo de contacto</strong>, tu mensaje llega a la casilla de
@@ -225,7 +237,7 @@ export function PrivacyPage() {
 
       <Part id="seguridad" title="8. Cómo los cuidamos">
         <ul>
-          <li>Solo entran cuentas @ug.uchile.cl invitadas, con Google.</li>
+          <li>Solo entran cuentas @ug.uchile.cl, con Google, y nunca una cuenta bloqueada.</li>
           <li>La base de datos misma deja a cada estudiante leer y cambiar solo lo suyo.</li>
           <li>Todo viaja cifrado (HTTPS).</li>
           <li>
@@ -249,8 +261,8 @@ export function PrivacyPage() {
             <strong>Si pides eliminarla,</strong> tienes {ACCOUNT_DELETION_DAYS} días para
             arrepentirte: si vuelves a entrar antes, se cancela. Pasados esos días (a lo más una
             hora después), se borra todo lo tuyo: tu cuenta, tus sesiones, tu avance, tus tests, tus
-            opciones, tu invitación y tus aceptaciones. Tus reportes de errores quedan sin tu nombre
-            ni tu correo, porque sirven para corregir el material.
+            opciones, tu invitación (si la tienes) y tus aceptaciones. Tus reportes de errores
+            quedan sin tu nombre ni tu correo, porque sirven para corregir el material.
           </li>
           <li>
             <strong>Tus reportes de errores,</strong> con tu nombre mientras se revisan y hasta 12
@@ -263,9 +275,11 @@ export function PrivacyPage() {
             correo y después se borrará tu cuenta, igual que si pidieras eliminarla.
           </li>
           <li>
-            <strong>Si te sacan de la lista de invitados,</strong> se cierran tus sesiones y dejas
-            de ver el material, pero tu cuenta y tu avance quedan guardados por si vuelves, hasta
-            que pidas eliminarlos o pasen los {INACTIVE_ACCOUNT_MONTHS} meses sin uso.
+            <strong>Si se bloquea tu cuenta,</strong> se cierran tus sesiones y dejas de ver el
+            material, pero tu cuenta y tu avance quedan guardados por si se desbloquea, hasta que
+            pidas eliminarlos o pasen los {INACTIVE_ACCOUNT_MONTHS} meses sin uso. El bloqueo dura
+            hasta que se levanta, aunque se borre la cuenta: si no, bastaría con borrarla para
+            volver a entrar. Al levantarlo, su registro se borra.
           </li>
           <li>
             Lo necesario para deshacer tus respuestas se borra pasadas 48 horas, la siguiente vez
@@ -315,6 +329,10 @@ export function PrivacyPage() {
           <li>
             <strong>Oposición y bloqueo:</strong> si no quieres que usemos algún dato tuyo, o
             quieres que dejemos de usarlo por un tiempo, escribe a <ContactLink />.
+          </li>
+          <li>
+            <strong>Si tu cuenta está bloqueada,</strong> puedes pedir igual tus datos, o que se
+            revise el bloqueo, escribiendo a <ContactLink />.
           </li>
         </ul>
         <p>

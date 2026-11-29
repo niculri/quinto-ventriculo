@@ -144,6 +144,7 @@ exports[`users database: the calls of each adapter > admin 1`] = `
     ],
     "result": {
       "accountsWithoutInvite": [],
+      "blocked": [],
       "invited": [],
       "lists": [],
       "openToDomain": false,
@@ -261,6 +262,89 @@ exports[`users database: the calls of each adapter > admin 1`] = `
       "admin": true,
     },
     "step": "setAdmin",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "p": {
+            "emails": [
+              "a@ug.uchile.cl",
+            ],
+          },
+        },
+        "headers": {
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/admin_block_emails",
+      },
+    ],
+    "result": {
+      "already": [],
+      "blocked": [],
+      "keptAdmins": [],
+      "rejected": [],
+      "sessionsClosed": 0,
+    },
+    "step": "block",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "p": {
+            "emails": [],
+            "reason": "r",
+          },
+        },
+        "headers": {
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/admin_block_emails",
+      },
+    ],
+    "result": {
+      "already": [],
+      "blocked": [],
+      "keptAdmins": [],
+      "rejected": [],
+      "sessionsClosed": 0,
+    },
+    "step": "block with a reason",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "p": {
+            "emails": [
+              "a@ug.uchile.cl",
+            ],
+          },
+        },
+        "headers": {
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/admin_unblock_emails",
+      },
+    ],
+    "result": {
+      "notBlocked": [],
+      "unblocked": [],
+    },
+    "step": "unblock",
   },
 ]
 `;

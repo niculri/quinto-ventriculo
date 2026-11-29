@@ -375,6 +375,7 @@ describe('downloading my data', () => {
     expect(Object.entries(counts).filter(([, n]) => n === 0)).toEqual([
       ['account_deletions', 0],
       ['admin_emails', 0],
+      ['blocked_emails', 0],
       ['report_blocks', 0],
     ]);
     const text = JSON.stringify(data);

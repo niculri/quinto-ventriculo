@@ -9,6 +9,7 @@ export const inviteRowStrings = {
     noAccount: 'todavía sin cuenta',
     owner: 'Dueño',
     admin: 'Administrador',
+    blocked: 'Bloqueada',
     unappoint: 'Quitar administrador',
     unappointLabel: (email: string) => `Quitar administrador a ${email}`,
     appoint: 'Hacer administrador',

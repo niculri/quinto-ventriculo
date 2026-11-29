@@ -1,13 +1,16 @@
-// The administrators and invitations domain, its limits and error, and how an email is normalized.
+// The administrators, invitations and block list domain, its limits and error, and how an email is normalized.
 
 export type {
+  AccessBlocked,
   AccessInvite,
   AccessReport,
+  BlockResult,
   InviteRejection,
   InviteResult,
   MoveResult,
   RemoveResult,
   SetAdminResult,
+  UnblockResult,
 } from '@qv/schema/user';
 
 export const MAX_EMAILS = 500;

@@ -73,7 +73,7 @@ export function useQuizStatsPage(): QuizStatsView {
   const status = useQuestionStatus(quiz.data?.id ?? null);
   const history = useQuizHistory(quiz.data?.id ?? null, active?.id ?? null);
 
-  const failedPage = [catalog, quiz, saved].find((q) => q.isError && q.data === undefined);
+  const failedPage = [catalog, quiz, saved].find((q) => q.isLoadingError);
   if (failedPage) return { kind: 'error', query: failedPage };
   if (!catalog.data) return { kind: 'loading' };
   if (!found || !summary) return { kind: 'notFound' };
@@ -84,7 +84,7 @@ export function useQuizStatsPage(): QuizStatsView {
   if (String(semester.number) !== number) {
     return { kind: 'canonical', path: paths.quizStats(course, quiz.data, wanted?.id) };
   }
-  const failed = [detail, status, history].find((q) => q.isError && q.data === undefined) ?? null;
+  const failed = [detail, status, history].find((q) => q.isLoadingError) ?? null;
   return {
     kind: 'ready',
     quiz: quiz.data,

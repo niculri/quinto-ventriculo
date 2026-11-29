@@ -13,7 +13,8 @@ export function SectionTabs({
   onTab,
 }: {
   sections: QuizSectionSummary[];
-  active: number;
+  /** The id of the section shown. */
+  active: string;
   tabsRef: RefObject<(HTMLButtonElement | null)[]>;
   onTab: (sectionId: string) => void;
 }) {
@@ -22,7 +23,7 @@ export function SectionTabs({
       label={s.cover.tabs}
       className="mt-6"
       tabsRef={tabsRef}
-      active={sections[active]?.id ?? ''}
+      active={active}
       onSelect={onTab}
       tabs={sections.map((section) => ({
         id: section.id,

@@ -98,7 +98,7 @@ function Body({ view }: { view: Ready }) {
       {quiz.sections.length > 1 ? (
         <SectionTabs
           sections={quiz.sections}
-          active={quiz.sections.findIndex((x) => x.id === section.id)}
+          active={section.id}
           tabsRef={tabsRef}
           onTab={view.onTab}
         />

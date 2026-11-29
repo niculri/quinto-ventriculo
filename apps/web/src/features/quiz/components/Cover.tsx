@@ -88,7 +88,7 @@ export function Cover({
     <section className="wrap wide portada" aria-labelledby="quiz-title">
       <CoverTitle quiz={quiz} heading={heading} />
       {sections.length > 1 ? (
-        <SectionTabs sections={sections} active={active} tabsRef={tabsRef} onTab={onTab} />
+        <SectionTabs sections={sections} active={section.id} tabsRef={tabsRef} onTab={onTab} />
       ) : null}
       {section.description ? (
         <Html as="p" className="mt-4 text-sm text-[var(--muted)]" html={section.description} />

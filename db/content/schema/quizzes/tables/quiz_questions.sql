@@ -21,6 +21,9 @@ create table public.quiz_questions (
 
 CREATE INDEX quiz_questions_order ON public.quiz_questions USING btree (quiz_id, section_id, "position");
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.quiz_questions FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.quiz_questions enable always trigger release_note_write;
+
 alter table public.quiz_questions enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.quiz_questions to service_role;

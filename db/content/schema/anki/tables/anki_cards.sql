@@ -18,6 +18,8 @@ CREATE INDEX anki_cards_deck ON public.anki_cards USING btree (deck_id);
 CREATE TRIGGER anki_card_added AFTER INSERT ON public.anki_cards FOR EACH ROW EXECUTE FUNCTION public.anki_card_changed();
 CREATE TRIGGER anki_card_moved AFTER UPDATE OF deck_id ON public.anki_cards FOR EACH ROW WHEN ((old.deck_id IS DISTINCT FROM new.deck_id)) EXECUTE FUNCTION public.anki_card_changed();
 CREATE TRIGGER anki_card_removed AFTER DELETE ON public.anki_cards FOR EACH ROW EXECUTE FUNCTION public.anki_card_changed();
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_cards FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_cards enable always trigger release_note_write;
 
 alter table public.anki_cards enable row level security;
 

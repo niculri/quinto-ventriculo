@@ -87,6 +87,8 @@ begin
              || ' enabled=' || t.tgenabled::text
       from objects o join pg_catalog.pg_trigger t on t.tgrelid = o.oid and not t.tgisinternal
      where o.kind = 'table'
+       -- (release_watch() puts its own trigger on both sides, outside what rebuild_draft() copies)
+       and t.tgfoid <> 'public.release_note_write()'::pg_catalog.regprocedure
        -- In public, only the triggers whose function the draft copies.
        and (o.sch = 'draft'
             or exists (select from public.draft_mirror() f where f.kind = 'function' and f.oid = t.tgfoid))
@@ -179,6 +181,9 @@ begin
        where p.pronamespace = 'draft'::regnamespace and pg_catalog.has_function_privilege(r.oid, p.oid, 'execute')
     ) x
    where r.rolname in ('anon', 'authenticated')
+  union all
+  select 'guard', g.sch || '.' || g.tbl, 'release_fingerprint() would not know when it is written: run public.release_watch()'
+    from public.release_watch_gaps() g
    order by 1, 2;
 end;
 $function$;

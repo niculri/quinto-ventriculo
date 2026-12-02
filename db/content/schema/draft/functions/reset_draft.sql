@@ -29,6 +29,8 @@ begin
   execute 'lock table ' || (select string_agg(format('public.%I', x), ', ') from unnest(tables) x)
           || ' in share mode';
   execute 'truncate table ' || (select string_agg(format('draft.%I', x), ', ') from unnest(tables) x);
+  -- (the copy below runs with the triggers off: release_fingerprint() learns of it here)
+  insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
 
   -- Parents before children (a table that points to itself is filled in one statement: its keys are checked at
   -- the end of it).
@@ -81,6 +83,9 @@ begin
       execute format('alter table draft.%I disable trigger %I', r.tbl, r.tgname);
     end if;
   end loop;
+
+  -- «enable trigger user» left release_note_write firing only on origin: back to always.
+  perform public.release_watch();
 
   for r in select m.name from public.draft_mirror() m where m.kind = 'sequence' loop
     execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from public.%I s',

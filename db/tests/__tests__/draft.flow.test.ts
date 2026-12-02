@@ -59,7 +59,10 @@ async function dump(schema: string) {
   const out: Record<string, string> = {};
   const relations = await q<{ name: string; kind: string }>(
     `select c.relname as name, c.relkind::text as kind from pg_class c
-      where c.relnamespace = $1::regnamespace and c.relkind in ('r', 'S') order by 1`,
+      where c.relnamespace = $1::regnamespace and c.relkind in ('r', 'S')
+        -- (what release_fingerprint() keeps to know when to compute again, not content)
+        and c.relname not in ('release_writes', 'release_fingerprint_cache')
+      order by 1`,
     [schema],
   );
   for (const { name, kind } of relations) {
@@ -170,18 +173,27 @@ describe('the drift test', () => {
     const mirror = await q<{ kind: string; n: number }>(
       `select kind, count(*)::int as n from public.draft_mirror() group by kind order by kind`,
     );
-    const inDraft = await q<{ tables: number; functions: number; triggers: number }>(
+    const inDraft = await q<{
+      tables: number;
+      functions: number;
+      triggers: number;
+      watched: number;
+    }>(
       `select (select count(*)::int from pg_class where relnamespace = 'draft'::regnamespace and relkind = 'r') as tables,
               (select count(*)::int from pg_proc where pronamespace = 'draft'::regnamespace) as functions,
               (select count(*)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid
-                where c.relnamespace = 'draft'::regnamespace and not t.tgisinternal) as triggers`,
+                where c.relnamespace = 'draft'::regnamespace and not t.tgisinternal
+                  and t.tgname <> 'release_note_write') as triggers,
+              (select count(*)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid
+                where c.relnamespace = 'draft'::regnamespace and t.tgname = 'release_note_write') as watched`,
     );
     expect(Object.fromEntries(mirror.map((m) => [m.kind, m.n]))).toMatchObject({
       table: 15,
       sequence: 1,
       function: inDraft[0]!.functions,
     });
-    expect(inDraft[0]).toMatchObject({ tables: 15, triggers: 3 });
+    // Each table the fingerprint reads (all but the card changes) tells release_fingerprint() when it is written.
+    expect(inDraft[0]).toMatchObject({ tables: 15, triggers: 3, watched: 14 });
     const missing = await q<{ name: string }>(
       `select c.relname as name from pg_class c where c.relnamespace = 'draft'::regnamespace
           and c.relname in ('unpublish_log', 'unpublished_note_versions', 'draft_exclusions')

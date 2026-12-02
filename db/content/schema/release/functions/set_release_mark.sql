@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION public.set_release_mark(fingerprint text, mark text, 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
+ SET statement_timeout TO '55s'
 AS $function$
 begin
   if fingerprint is distinct from public.release_fingerprint() then

@@ -188,6 +188,7 @@ describe('content/unpublished.json', () => {
         'biologia-celular/certamen-3',
         'salud-publica/certamen',
         'bioestadistica/control-sumativo-6',
+        'bioestadistica/controles-formativos',
       ]) {
         expect(ids).toContain(id);
       }
@@ -203,7 +204,10 @@ describe('content/unpublished.json', () => {
         'Primeros auxilios y signos vitales',
         'Ser médica/o en la Universidad de Chile',
       ]);
-      expect(of('bioestadistica')).toEqual([1, 2, 3, 4, 5, 6].map((i) => `Control sumativo ${i}`));
+      expect(of('bioestadistica')).toEqual([
+        ...[1, 2, 3, 4, 5, 6].map((i) => `Control sumativo ${i}`),
+        'Controles formativos',
+      ]);
       expect(m.catalog.assessments.filter((a) => /examen/i.test(a.name))).toEqual([]);
       expect(
         m.catalog.assessments.filter((a) => 'suggestedDate' in a && a.suggestedDate != null),
@@ -217,7 +221,11 @@ describe('content/unpublished.json', () => {
         code: 'QV-BC-C2-SEM8',
         slug: 'seminario-8-comunicacion-intercelular',
       });
-      expect(seminar.practice).toBeUndefined();
+      expect(seminar.practice).toEqual({
+        quizId: 'biologia-celular-certamen-3-test',
+        section: 'nuevas',
+        groups: ['02'],
+      });
       expect(seminar.sourceFile).toContain('/Certamen 3/Seminario 8 - Comunicación intercelular/');
     },
   );

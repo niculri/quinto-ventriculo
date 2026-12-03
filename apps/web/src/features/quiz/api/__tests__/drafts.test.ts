@@ -2,7 +2,7 @@
 // blocked.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Round } from '@qv/quiz';
-import { keepDrafts, readDrafts } from '../drafts';
+import { forgetDrafts, keepDrafts, readDrafts } from '../drafts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,5 +40,20 @@ describe('the drafts of a section', () => {
     });
     expect(() => keepDrafts('q', 's2', round())).not.toThrow();
     expect(readDrafts('q', 's2')).toBeNull();
+  });
+
+  it('every test’s are forgotten at once, and nothing else of the browser', () => {
+    keepDrafts('q', 's1', round());
+    keepDrafts('otro', 's2', round());
+    localStorage.setItem('qv-theme', 'dark');
+    forgetDrafts();
+    expect(readDrafts('q', 's1')).toBeNull();
+    expect(readDrafts('otro', 's2')).toBeNull();
+    expect(localStorage.getItem('qv-theme')).toBe('dark');
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    keepDrafts('q', 's1', round());
+    expect(() => forgetDrafts()).not.toThrow();
   });
 });

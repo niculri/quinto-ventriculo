@@ -32,6 +32,9 @@ describe('storage keys', () => {
   it('a test’s tab and a date hint carry their id', () => {
     expect(storageKeys.quizTab('q1')).toBe('qv-quiz-tab:q1');
     expect(storageKeys.quizDrafts('q1', 's')).toBe('qv-quiz-drafts:q1/s');
+    expect(storageKeys.quizDrafts('q1', 's')).toMatch(
+      new RegExp(`^${storageKeys.quizDraftsPrefix}`),
+    );
     expect(storageKeys.examDateHint('n1')).toBe('qv-exam-date:n1');
   });
 });

@@ -75,6 +75,17 @@ describe('SessionProvider', () => {
     expect(client.getQueryData(['x'])).toBeUndefined();
   });
 
+  it('once signed out, the browser keeps nothing a student wrote in a test', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('qv-quiz-drafts:q/s', '{"roundId":"r","drafts":{}}');
+    mount(fakeSession(SESSION_ANA));
+    expect(await screen.findByText('signed-in')).toBeInTheDocument();
+    expect(localStorage.getItem('qv-quiz-drafts:q/s')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'out' }));
+    expect(await screen.findByText('signed-out')).toBeInTheDocument();
+    expect(localStorage.getItem('qv-quiz-drafts:q/s')).toBeNull();
+  });
+
   it('a session that arrives after the page left signs nobody out', async () => {
     let arrive: (s: Session) => void = () => undefined;
     const service = fakeSession(null);

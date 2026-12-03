@@ -141,7 +141,8 @@ export function startRound(questions: readonly QuestionInfo[], options: StartOpt
     screen: 'question',
     finished: false,
     startedAt: (options.now ?? new Date()).toISOString(),
-    ...(options.seconds ? { seconds: options.seconds } : {}),
+    // Essays have no time: a round of essays alone has none, and keeps no place for the bar.
+    ...(options.seconds && questions.some((q) => !q.essay) ? { seconds: options.seconds } : {}),
   };
 }
 

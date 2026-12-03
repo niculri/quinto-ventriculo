@@ -2,6 +2,7 @@
 // never runs out, «repetir las malas» and a saved round resumed with criteria marked.
 import { describe, expect, it } from 'vitest';
 import {
+  answerChoice,
   answerEssay,
   draftOf,
   editDraft,
@@ -9,6 +10,7 @@ import {
   essayPercent,
   essayScore,
   essayTotals,
+  finish,
   next,
   repeatWrong,
   restoreDrafts,
@@ -101,6 +103,15 @@ describe('answering an essay', () => {
     expect(() => answerEssay({ ...start(), screen: 'cover' }, ESSAY, [])).toThrow();
     expect(() => answerEssay(start([CHOICE]), CHOICE, [])).toThrow(/no es de desarrollo/);
     expect(() => selfAssess(start(), ESSAY, true)).toThrow(/de desarrollo/);
+  });
+
+  it('a round of essays alone has no time, also when it repeats one with time', () => {
+    expect(start([ESSAY, OTHER], 60).seconds).toBeUndefined();
+    const essayWrong = next(answerEssay(start([ESSAY, CHOICE], 60), ESSAY, [], T0));
+    const bothWrong = finish(timeOut(essayWrong, CHOICE, T0));
+    expect(repeatWrong(bothWrong, ALL, { id: 'r2' })!.seconds).toBe(60);
+    const onlyEssayWrong = finish(answerChoice(essayWrong, CHOICE, 2, T0));
+    expect(repeatWrong(onlyEssayWrong, ALL, { id: 'r3' })!.seconds).toBeUndefined();
   });
 
   it('has no time: it never runs out, also in a round with time', () => {

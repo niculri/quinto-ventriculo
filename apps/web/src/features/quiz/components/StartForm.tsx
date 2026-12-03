@@ -6,7 +6,7 @@ import type { Preferences } from '@qv/quiz';
 import type { QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import { Reserved } from '../../../shared/ui/Reserved';
 import { button, card } from '../../../shared/ui/styles';
-import { chosenIds, countable, hasEssays, mixedKinds } from '../model/selection';
+import { chosenIds, countable, essayShare, mixedKinds } from '../model/selection';
 import type { Records } from '../model/selection';
 import { startFormStrings as s } from './strings/StartForm.strings';
 import { ModeSwitches } from './ModeSwitches';
@@ -82,7 +82,7 @@ export function StartForm({
       <RoundOptions
         preferences={preferences}
         kinds={mixedKinds(detail)}
-        essays={hasEssays(detail)}
+        essays={essayShare(detail)}
         onChoose={onChoose}
       />
       <ModeSwitches preferences={preferences} hasChoices={section.hasChoices} onChoose={onChoose} />

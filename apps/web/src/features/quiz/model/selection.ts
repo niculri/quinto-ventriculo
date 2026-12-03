@@ -26,9 +26,12 @@ export const mixedKinds = (detail: QuizSectionDetail) => {
   return kinds.has('essay') && kinds.has('choice');
 };
 
-/** Whether the section has essays: they have no time, and the cover says so. */
-export const hasEssays = (detail: QuizSectionDetail) =>
-  itemsOf(detail).some((i) => i.question.kind === 'essay');
+/** How many of the section's questions are essays, which have no time: none, some (the cover says so) or all. */
+export function essayShare(detail: QuizSectionDetail): 'none' | 'some' | 'all' {
+  const items = itemsOf(detail);
+  const essays = items.filter((i) => i.question.kind === 'essay').length;
+  return !essays ? 'none' : essays === items.length ? 'all' : 'some';
+}
 
 /** «Cuáles preguntas» and, in a section with both kinds, the kind chosen (a short answer goes only with «Todas»). */
 const passesOnlyOf = (q: QuizQuestion, p: Preferences, records: Records, mixed: boolean) =>

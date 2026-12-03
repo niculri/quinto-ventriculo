@@ -1,5 +1,5 @@
 // How many questions a round takes, which of the chosen ones and of which kind, and the time for each one (essays have
-// none, and the line under it says so while a time is chosen).
+// none: a line says so while a time is chosen, and a section of essays alone has no time to choose).
 import { COUNT_CHOICES, KIND_CHOICES, ONLY_CHOICES, SECONDS_CHOICES } from '@qv/quiz';
 import type { KindChoice, Only, Preferences } from '@qv/quiz';
 import { Select } from '../../../shared/ui/Select';
@@ -22,15 +22,16 @@ export function RoundOptions({
   preferences: Preferences;
   /** The section has essays and questions with alternatives: the kind can be chosen. */
   kinds: boolean;
-  /** The section has essays: they have no time. */
-  essays: boolean;
+  /** Essays have no time: with some, a line says so while a time is chosen; with all, there is no time to choose. */
+  essays: 'none' | 'some' | 'all';
   onChoose: (p: Preferences) => void;
 }) {
+  const timed = essays !== 'all';
   return (
     <>
-      {/* The middle one is wider: «Las que fallé la última vez» fits whole. With the kind, two by two. */}
+      {/* The middle one is wider: «Las que fallé la última vez» fits whole. With two or four, two by two. */}
       <div
-        className={`mt-6 grid gap-4 ${kinds ? 'sm:grid-cols-2' : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]'}`}
+        className={`mt-6 grid gap-4 ${kinds || !timed ? 'sm:grid-cols-2' : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]'}`}
       >
         <div className="grid gap-1.5 text-sm font-medium">
           <span aria-hidden="true">{s.count}</span>
@@ -61,18 +62,20 @@ export function RoundOptions({
             />
           </div>
         ) : null}
-        <div className="grid gap-1.5 text-sm font-medium">
-          <span aria-hidden="true">{s.seconds}</span>
-          <Select
-            label={s.seconds}
-            value={String(p.seconds)}
-            options={SECONDS}
-            onChange={(v) => onChoose({ ...p, seconds: Number(v) })}
-          />
-        </div>
+        {timed ? (
+          <div className="grid gap-1.5 text-sm font-medium">
+            <span aria-hidden="true">{s.seconds}</span>
+            <Select
+              label={s.seconds}
+              value={String(p.seconds)}
+              options={SECONDS}
+              onChange={(v) => onChoose({ ...p, seconds: Number(v) })}
+            />
+          </div>
+        ) : null}
       </div>
       {/* Its place is kept whether or not a time is chosen, so nothing under it moves. */}
-      {essays ? (
+      {essays === 'some' ? (
         <p className={`mt-2 text-sm text-muted ${p.seconds ? '' : 'invisible'}`}>
           {s.essaysNoTime}
         </p>

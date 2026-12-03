@@ -3,7 +3,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { QuizDetail } from '@qv/schema';
+import type { QuizDetail, QuizSectionDetail } from '@qv/schema';
 import type { QuizStep } from '@qv/schema/user';
 import { fakeApi } from '../../../test/fakes/api';
 import { ESSAY_DETAIL, ESSAY_SECTION, QUIZ } from '../../../test/fixtures/quiz';
@@ -16,12 +16,21 @@ const QUIZ_WITH_ESSAYS: QuizDetail = { ...QUIZ, sections: [ESSAY_SECTION] };
 
 afterEach(() => localStorage.clear());
 
-function open(quiz: QuizRepository = localQuizRepository(null)) {
+/** The same tab without its question with alternatives. */
+const ONLY_ESSAYS: QuizSectionDetail = {
+  ...ESSAY_DETAIL,
+  groups: ESSAY_DETAIL.groups.map((g) => ({
+    ...g,
+    questions: g.questions.filter((q) => q.kind === 'essay'),
+  })),
+};
+
+function open(quiz: QuizRepository = localQuizRepository(null), detail = ESSAY_DETAIL) {
   return renderApp(URL, {
     quiz,
     api: fakeApi({
       quiz: async () => QUIZ_WITH_ESSAYS,
-      quizSection: async () => ESSAY_DETAIL,
+      quizSection: async () => detail,
     }),
   });
 }
@@ -64,6 +73,17 @@ describe('the cover of a tab with essays and alternatives', () => {
     expect(screen.getByText('Las preguntas de desarrollo no llevan tiempo.')).not.toHaveClass(
       'invisible',
     );
+  });
+});
+
+describe('the cover of a tab of essays alone', () => {
+  it('has no time to choose, nor the line that says essays have none', async () => {
+    open(localQuizRepository(null), ONLY_ESSAYS);
+    expect(await screen.findByText('2 preguntas elegidas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cuáles preguntas/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tiempo por pregunta/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Tipo de pregunta/ })).toBeNull();
+    expect(screen.queryByText('Las preguntas de desarrollo no llevan tiempo.')).toBeNull();
   });
 });
 

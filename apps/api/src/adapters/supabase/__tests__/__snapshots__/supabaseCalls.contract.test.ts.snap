@@ -830,30 +830,7 @@ exports[`content database: the calls of each adapter > release 1`] = `
   {
     "calls": [
       {
-        "body": {
-          "after_key": "k",
-          "max_rows": 500,
-        },
-        "headers": {
-          "accept": "application/json",
-          "apikey": "service-test-key",
-          "authorization": "Bearer service-test-key",
-          "content-type": "application/json",
-        },
-        "method": "POST",
-        "path": "/rest/v1/rpc/release_texts",
-      },
-    ],
-    "result": "stream: {"ok":true}",
-    "step": "textsJson",
-  },
-  {
-    "calls": [
-      {
-        "body": {
-          "after_key": null,
-          "max_rows": 50,
-        },
+        "body": {},
         "headers": {
           "apikey": "service-test-key",
           "authorization": "Bearer service-test-key",
@@ -861,16 +838,16 @@ exports[`content database: the calls of each adapter > release 1`] = `
           "content-type": "application/json",
         },
         "method": "POST",
-        "path": "/rest/v1/rpc/release_media",
+        "path": "/rest/v1/rpc/release_check_inputs",
       },
     ],
     "result": {
-      "keys": [
+      "media": [
         "a.png",
       ],
-      "next": null,
+      "texts": [],
     },
-    "step": "media",
+    "step": "checkInputs",
   },
   {
     "calls": [

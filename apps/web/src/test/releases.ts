@@ -26,8 +26,7 @@ export const RELEASE_OVERVIEW: ReleaseOverview = {
 export const releaseApi = (changes: Parameters<typeof fakeApi>[0] = {}) =>
   fakeApi({
     releaseOverview: async () => RELEASE_OVERVIEW,
-    releaseTexts: async () => ({ items: [], next: null }),
-    releaseMedia: async () => ({ checked: [], missing: [], next: null }),
+    releaseChecks: async () => ({ phrases: [], missingImages: [] }),
     releaseLog: async () => ({ releases: [] }),
     ...changes,
   });

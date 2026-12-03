@@ -56,6 +56,10 @@ describe('the other functions', () => {
     expect(CONTENT_RPC.release_media.returns.safeParse({ keys: [], next: null }).success).toBe(
       true,
     );
+    expect(CONTENT_RPC.release_texts.args.safeParse({ after_key: null }).success).toBe(false);
+    expect(
+      CONTENT_RPC.release_check_inputs.returns.safeParse({ texts: [], media: [] }).success,
+    ).toBe(true);
   });
 
   it('a mark is one of the three, with who checked it', () => {

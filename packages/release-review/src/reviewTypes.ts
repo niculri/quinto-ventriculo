@@ -1,6 +1,5 @@
 // The vocabulary of the review list: its rules, what a check holds and what the review is made from.
-import type { ReleaseMarkId, ReleaseSummary } from '@qv/schema/release';
-import type { PhraseHit } from './processPhrases';
+import type { ReleaseMarkId, ReleasePhraseHit, ReleaseSummary } from '@qv/schema/release';
 
 export type CheckSeverity = 'block' | 'warn';
 
@@ -83,7 +82,7 @@ export interface ReleaseReviewInput {
   /** null while the image store is being checked. */
   missingImages: readonly string[] | null;
   /** null while the new texts are being read. */
-  phrases: readonly PhraseHit[] | null;
+  phrases: readonly ReleasePhraseHit[] | null;
   /** In Santiago. */
   today: string;
   marks?: readonly ReleaseMarkId[];

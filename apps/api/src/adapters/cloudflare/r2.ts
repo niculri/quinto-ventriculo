@@ -15,5 +15,17 @@ export function r2Store(bucket: R2Bucket): MediaStore {
     async has(key) {
       return (await bucket.head(key)) !== null;
     },
+    async list({ folder, startAfter, cursor }) {
+      const page = await bucket.list({
+        prefix: folder,
+        delimiter: '/',
+        limit: 1000,
+        ...(cursor ? { cursor } : startAfter ? { startAfter } : {}),
+      });
+      return {
+        keys: page.objects.map((o) => o.key),
+        cursor: page.truncated ? page.cursor : null,
+      };
+    },
   };
 }

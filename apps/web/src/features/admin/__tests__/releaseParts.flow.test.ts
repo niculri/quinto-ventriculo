@@ -122,7 +122,7 @@ describe('«Publicaciones», piece by piece', () => {
 
   it('a check with more than 8 items shows 8, then all, then 8 again', async () => {
     const missing = Array.from({ length: 11 }, (_, i) => `img-${i}.png`);
-    open(adminApi({ releaseMedia: async () => ({ checked: [], missing, next: null }) }));
+    open(adminApi({ releaseChecks: async () => ({ phrases: [], missingImages: missing }) }));
     const row = await waitFor(() => {
       const r = document.querySelector('[data-rule="missing_image"]');
       expect(r?.textContent).toMatch(/11/);
@@ -185,7 +185,7 @@ describe('«Publicaciones», piece by piece', () => {
   it('a review whose texts or images could not be read says so', async () => {
     open(
       adminApi({
-        releaseTexts: async () => {
+        releaseChecks: async () => {
           throw new Error('offline');
         },
       }),

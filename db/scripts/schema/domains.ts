@@ -79,7 +79,7 @@ const CONTENT: Record<string, Domain> = {
   release: {
     table:
       'release_changes release_fingerprint_cache release_marks release_versions release_writes releases',
-    function: `publish_release release_article_changes release_browse_index_changes release_card_changes
+    function: `publish_release release_article_changes release_browse_index_changes release_card_changes release_check_inputs
       release_cloze_signature release_digest_columns release_digest_shift release_digests
       release_digest_key release_digests_fingerprint release_fingerprint release_items release_json_text release_log
       release_media release_neutral_fields release_note_changes release_note_write release_question_changes

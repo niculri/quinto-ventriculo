@@ -3,6 +3,9 @@
 /** Points as they are written in Chile: «1,1», «0,35», «2». */
 export const pointsText = (n: number) => n.toLocaleString('es-CL', { maximumFractionDigits: 2 });
 
+/** Points with their word: «1 punto», «1,5 puntos». */
+export const pointsWord = (n: number) => `${pointsText(n)} ${n === 1 ? 'punto' : 'puntos'}`;
+
 export const verdictStrings = {
   verdict: {
     right: 'Correcta',

@@ -151,6 +151,18 @@ describe('answering essays', () => {
     expect(screen.getByText('Marcaste 0,3 de 1,5 puntos')).toBeInTheDocument();
   });
 
+  it('one essay worth a point: «de 1 punto» in its results', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('switch', { name: /Membranas/ }));
+    await user.click(screen.getByRole('button', { name: 'Comenzar' }));
+    await screen.findByText('Vale 1 punto');
+    await user.keyboard(' 1{Enter}{Enter}');
+    expect(
+      await screen.findByText('En las de desarrollo sacaste 0,5 de 1 punto (buena desde el 60 %).'),
+    ).toBeInTheDocument();
+  });
+
   it('a round with time: the essay has no bar, the question with alternatives does', async () => {
     const user = userEvent.setup();
     open();

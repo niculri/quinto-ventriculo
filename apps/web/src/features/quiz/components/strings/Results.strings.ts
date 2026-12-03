@@ -1,6 +1,6 @@
 // The texts of Results.
 
-import { pointsText } from '../../model/strings/verdict.strings';
+import { pointsText, pointsWord } from '../../model/strings/verdict.strings';
 
 export const resultsStrings = {
   results: {
@@ -17,6 +17,6 @@ export const resultsStrings = {
     toReview: 'Para repasar (',
     clean: 'Sin errores. Todas las respuestas fueron correctas.',
     essays: (score: number, points: number) =>
-      `En las de desarrollo sacaste ${pointsText(score)} de ${pointsText(points)} puntos (buena desde el 60 %).`,
+      `En las de desarrollo sacaste ${pointsText(score)} de ${pointsWord(points)} (buena desde el 60 %).`,
   },
 } as const;

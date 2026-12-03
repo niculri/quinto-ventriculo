@@ -50,7 +50,7 @@ export function SimpleDeckTree({
   const onNow = all.filter((d) => !isOff(rowSwitch(d, nodes, a))).map((d) => d.id);
   const [everOn, setEverOn] = useState<ReadonlySet<string>>(() => new Set(onNow));
   if (onNow.some((id) => !everOn.has(id))) setEverOn(new Set([...everOn, ...onNow]));
-  const rows = onlyOn ? all.filter((d) => everOn.has(d.id) || onNow.includes(d.id)) : all;
+  const rows = onlyOn ? all.filter((d) => everOn.has(d.id)) : all;
   return (
     <>
       <ul aria-label={label} className="divide-y divide-border text-sm">

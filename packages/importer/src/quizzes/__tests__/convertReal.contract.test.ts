@@ -459,3 +459,39 @@ describe.skipIf(!haveReal)(
     });
   },
 );
+
+/** The first real test with essays (with a rubric), as its manifest in the private repository publishes it. */
+const ESSAYS_MANIFEST = PRIVATE.content
+  ? join(PRIVATE.content, 'tests', 'salud-publica-certamen.json')
+  : '';
+const haveEssays = !!PRIVATE.content && realMaterialHere([ESSAYS_MANIFEST]);
+
+describe.skipIf(!haveEssays)(
+  skipped('a real test with essays, as its manifest publishes it', haveEssays),
+  () => {
+    it('its essays keep the ids of their tags, their criteria add up to their worth, and no question is left open', async () => {
+      const manifest = JSON.parse(readFileSync(ESSAYS_MANIFEST, 'utf8')) as {
+        tests: QuizEntry[];
+      };
+      const r = await convertQuiz(
+        manifest.tests[0]!,
+        ASSESSMENT,
+        MATERIAL,
+        recordingProcessor().process,
+      );
+      expect(r.warnings).toEqual([]);
+      const all = r.quiz.sections.flatMap((s) => s.groups.flatMap((g) => g.questions));
+      const essays = all.flatMap((q) => (q.kind === 'essay' ? [q] : []));
+      expect(essays.map((q) => q.id).sort()).toEqual([
+        'isp-des-01',
+        'isp-des-02',
+        'isp-des-03',
+        'isp-des-04',
+      ]);
+      for (const q of essays) {
+        expect(q.criteria.reduce((t, c) => t + c.points, 0)).toBeCloseTo(q.points, 3);
+      }
+      expect(all.filter((q) => q.kind === 'short').map((q) => q.id)).toEqual([]);
+    });
+  },
+);

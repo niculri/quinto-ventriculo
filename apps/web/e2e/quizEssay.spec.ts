@@ -77,12 +77,12 @@ test('an essay: written, reloaded halfway, its rubric marked, its score, and the
   await next.click();
 
   await expect(page.getByText('Vale 1 punto')).toBeVisible();
-  // The last question: «Ver resultado» instead of «Siguiente», and the same footer.
-  const keys = page.getByText(/^Atajos:/);
-  const empty = await at(keys);
+  // The last question: «Ver resultado» instead of «Siguiente».
+  const results = page.getByRole('button', { name: 'Ver resultado' });
+  const empty = await at(results);
   await page.keyboard.press(' ');
   await expect(page.getByText('Respuesta modelo')).toBeVisible();
-  expect(await at(keys)).toEqual(empty);
+  expect(await at(results)).toEqual(empty);
   await page.keyboard.press('1');
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');

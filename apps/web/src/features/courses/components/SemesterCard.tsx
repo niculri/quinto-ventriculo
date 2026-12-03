@@ -6,9 +6,8 @@ import { semesterHasMaterial } from '@qv/schema/http';
 import { paths } from '../../../shared/lib/paths';
 import { card, linkCard } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
-import { countDecks, countNotes, materialLabel } from '../../catalog/model/catalog';
+import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
 import { semesterCardStrings as s } from './strings/SemesterCard.strings';
-import { assessmentCardsStrings } from './strings/AssessmentCards.strings';
 
 export function SemesterCard({
   semester,
@@ -19,10 +18,7 @@ export function SemesterCard({
 }) {
   const notes = semester.courses.reduce((t, c) => t + countNotes(c), 0);
   const decks = semester.courses.reduce((t, c) => t + countDecks(catalog, c.id), 0);
-  const tests = semester.courses.reduce(
-    (t, c) => t + c.assessments.reduce((u, a) => u + a.quizzes.length, 0),
-    0,
-  );
+  const tests = semester.courses.reduce((t, c) => t + countTests(c), 0);
   if (!semesterHasMaterial(catalog, semester)) {
     return (
       <div className={`${card} border-dashed p-5 shadow-none`}>
@@ -56,7 +52,7 @@ export function SemesterCard({
       </ul>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
         <BookOpen className="size-3.5" aria-hidden="true" />
-        {materialLabel(notes, decks) || assessmentCardsStrings.tests(tests)}
+        {materialLabel(notes, decks, tests)}
       </p>
     </Link>
   );

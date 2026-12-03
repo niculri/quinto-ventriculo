@@ -364,7 +364,10 @@ describe('while the data arrives, nothing that will have to change', () => {
 
   it('the course’s page has what to turn on before the counts arrive', async () => {
     renderApp(COURSE_PATH, { study: student(), api: slowDeck() });
-    expect(await screen.findByText(/Qué estás estudiando · 0 de 1/)).toBeInTheDocument();
+    const units = await screen.findByRole('button', { name: /Qué estás estudiando · 0 de 1/ });
+    expect(units).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('switch', { name: /Activar S1/ })).toBeNull();
+    await userEvent.click(units);
     expect(await screen.findByRole('switch', { name: /Activar S1/ })).toBeInTheDocument();
   });
 

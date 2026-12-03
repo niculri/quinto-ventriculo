@@ -1,6 +1,7 @@
-// The simple deck list: what is left to see and today of each deck, a switch for each topic or lecture (a
-// week's turns all its topics), «Estudiar» that turns on what is off, and the notice to undo that.
+// The simple deck list: each deck's counts, a switch for each topic or lecture, «Estudiar» and the notice to undo.
+// With `onlyOn`, only the rows that are or were on while shown: turning one off does not take it from under the finger.
 
+import { useState } from 'react';
 import type { Counts } from '@qv/srs';
 import { activation, EMPTY_PLAN } from '@qv/study';
 import type { SeenCounts, StudyPlan } from '@qv/study';
@@ -11,6 +12,7 @@ import { useCollapsed } from '../hooks/useCollapsed';
 import { activationNotice } from '../model/activationNotice';
 import {
   allNodes,
+  isOff,
   rowsToTurnOn,
   rowSwitch,
   switchRows,
@@ -28,6 +30,7 @@ export function SimpleDeckTree({
   seen,
   label = s.tree.label,
   upTo,
+  onlyOn = false,
 }: {
   root: CourseDeckNode;
   counts: Map<string, Counts> | undefined;
@@ -35,6 +38,7 @@ export function SimpleDeckTree({
   seen: SeenCounts | undefined;
   label?: string;
   upTo?: number;
+  onlyOn?: boolean;
 }) {
   const { collapsed, toggle } = useCollapsed();
   const { prefs } = usePreferences();
@@ -42,7 +46,11 @@ export function SimpleDeckTree({
   const known = plan ?? EMPTY_PLAN;
   const nodes = allNodes(root);
   const a = activation(nodes, known);
-  const rows = treeRows(root, known, collapsed, upTo);
+  const all = treeRows(root, known, collapsed, upTo);
+  const onNow = all.filter((d) => !isOff(rowSwitch(d, nodes, a))).map((d) => d.id);
+  const [everOn, setEverOn] = useState<ReadonlySet<string>>(() => new Set(onNow));
+  if (onNow.some((id) => !everOn.has(id))) setEverOn(new Set([...everOn, ...onNow]));
+  const rows = onlyOn ? all.filter((d) => everOn.has(d.id) || onNow.includes(d.id)) : all;
   return (
     <>
       <ul aria-label={label} className="divide-y divide-border text-sm">

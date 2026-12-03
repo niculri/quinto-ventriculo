@@ -133,7 +133,7 @@ describe('the first steps', () => {
     );
     expect(within(steps).getByRole('link', { name: 'Ir a tu ramo' })).toHaveAttribute(
       'href',
-      '/semesters/1/courses/anatomia-1',
+      '/semesters/1/courses/anatomia-1#elegir',
     );
     expect(saved.at(-1)?.semester).toBe(1);
     await userEvent.click(within(steps).getByRole('button', { name: 'Ocultar' }));
@@ -323,7 +323,7 @@ describe('«Tus ramos»', () => {
     );
     await waitFor(() => expect(within(mine).getAllByRole('listitem')).toHaveLength(1));
     expect(text(mine)).toMatchInlineSnapshot(
-      `"Tus ramos¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestre🧬Biología celular2 apuntesPróximamente: Física."`,
+      `"Tus ramos¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestre🧬Biología celular2 apuntes · 1 testPróximamente: Física."`,
     );
     expect(within(mine).getByRole('link', { name: /Biología celular/ })).toHaveAttribute(
       'href',

@@ -51,6 +51,10 @@ export function countNotes(course: CourseWithAssessments): number {
   return course.assessments.reduce((t, a) => t + a.notes.length, 0);
 }
 
+export function countTests(course: CourseWithAssessments): number {
+  return course.assessments.reduce((t, a) => t + a.quizzes.length, 0);
+}
+
 /** The ids of every test of a course. */
 export const quizIdsOf = (course: CourseWithAssessments): string[] =>
   course.assessments.flatMap((a) => a.quizzes.map((q) => q.id));
@@ -71,8 +75,10 @@ export function countDecks(catalog: Catalog, courseId: string, assessmentId?: st
   ).length;
 }
 
-export function materialLabel(notes: number, decks: number): string {
-  return [notes ? s.notes(notes) : '', decks ? s.decks(decks) : ''].filter(Boolean).join(' · ');
+export function materialLabel(notes: number, decks: number, tests: number): string {
+  return [notes ? s.notes(notes) : '', decks ? s.decks(decks) : '', tests ? s.tests(tests) : '']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function yearOfSemester(number: number): number {

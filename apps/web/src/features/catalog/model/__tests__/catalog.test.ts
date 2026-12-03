@@ -44,12 +44,14 @@ describe('countDecks', () => {
 
 describe('materialLabel', () => {
   it.each([
-    [1, 1, '1 apunte · 1 mazo'],
-    [2, 0, '2 apuntes'],
-    [0, 3, '3 mazos'],
-    [0, 0, ''],
-  ])('%i notes and %i decks read «%s»', (notes, decks, label) => {
-    expect(materialLabel(notes, decks)).toBe(label);
+    [1, 1, 0, '1 apunte · 1 mazo'],
+    [2, 0, 0, '2 apuntes'],
+    [0, 3, 0, '3 mazos'],
+    [30, 20, 4, '30 apuntes · 20 mazos · 4 tests'],
+    [0, 0, 1, '1 test'],
+    [0, 0, 0, ''],
+  ])('%i notes, %i decks and %i tests read «%s»', (notes, decks, tests, label) => {
+    expect(materialLabel(notes, decks, tests)).toBe(label);
   });
 });
 

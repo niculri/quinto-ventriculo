@@ -101,7 +101,8 @@ describe('answering essays', () => {
     expect(screen.queryByRole('switch')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Ver pauta' }));
 
-    expect(screen.getByText('Gasta energía')).toBeInTheDocument();
+    expect(box).toHaveValue('Gasta energía');
+    expect(box).toHaveAttribute('readonly');
     expect(screen.getByText('Usa energía para mover iones contra su gradiente…')).toBeVisible();
     const parts = screen.getAllByRole('group', { name: /^[ab]\)$/ });
     expect(parts.map((p) => within(p).getAllByRole('switch').length)).toEqual([2, 3]);
@@ -166,7 +167,7 @@ describe('answering essays', () => {
 
     open(quiz);
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Mi idea')).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'Tu respuesta' })).toHaveValue('Mi idea');
     expect(switchOf(/^2\./)).toBeChecked();
     expect(screen.getByText('Marcaste 0,3 de 1,5 puntos')).toBeInTheDocument();
   });

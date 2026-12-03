@@ -1,5 +1,6 @@
 // An essay question: what the student writes (optional) and «Ver pauta», then the model answer and the rubric by part,
 // a switch for each criterion met, the points marked so far in a place kept from the start, and «Listo».
+import { useId } from 'react';
 import { essayScore } from '@qv/quiz';
 import type { EssayDraft } from '@qv/quiz';
 import type { EssayQuestion } from '@qv/schema/quiz';
@@ -9,7 +10,10 @@ import { rubricParts } from '../model/rubric';
 import { essayAnswerStrings as s } from './strings/EssayAnswer.strings';
 import { Html } from './Html';
 
-/** Before the rubric, the box to write in and «Ver pauta»; after it, what was written, to compare. */
+/**
+ * The box to write in and «Ver pauta». Once the rubric is shown the box stays, read only, with what was written to
+ * compare, and «Ver pauta» keeps its place: nothing above the rubric moves.
+ */
 export function EssayDraftBox({
   draft,
   done,
@@ -21,25 +25,31 @@ export function EssayDraftBox({
   onWrite: (text: string) => void;
   onReveal: () => void;
 }) {
-  if (draft.revealed || done) {
-    return draft.text.trim() ? (
-      <div className="resp essay-own">
-        <div className="rl">{s.yours}</div>
-        <p>{draft.text}</p>
-      </div>
-    ) : null;
-  }
+  const id = useId();
+  const shown = draft.revealed || done;
   return (
     <div className="abierta">
+      <label className="rl" htmlFor={id}>
+        {s.yours}
+      </label>
       <textarea
+        id={id}
         className="essay-text"
-        aria-label={s.yours}
-        placeholder={s.hint}
+        placeholder={shown ? undefined : s.hint}
+        readOnly={shown}
         rows={6}
         value={draft.text}
         onChange={(e) => onWrite(e.target.value)}
       />
-      <button type="button" className="btn2 mt-3" onClick={onReveal}>
+      <button
+        type="button"
+        className="btn2 mt-3"
+        style={shown ? { visibility: 'hidden' } : undefined}
+        aria-hidden={shown || undefined}
+        tabIndex={shown ? -1 : undefined}
+        disabled={shown}
+        onClick={onReveal}
+      >
         {s.reveal}
       </button>
     </div>

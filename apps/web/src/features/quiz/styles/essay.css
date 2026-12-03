@@ -1,4 +1,4 @@
-/* An essay: the box to write in, what was written beside the rubric, its criteria by part with their switches, and the
+/* An essay: the box to write in (read only once the rubric is shown), its criteria by part with their switches, and the
    points marked with «Listo», in a row that keeps its place. */
 .quiz .essay-text {
   display: block;
@@ -21,9 +21,10 @@
   outline: 2px solid var(--ac);
   outline-offset: 2px;
 }
-.quiz .essay-own p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.quiz .essay-text[readonly] {
+  border-color: transparent;
+  background: var(--ac-b);
+  resize: none;
 }
 .quiz .essay-rubric {
   color: var(--ink);
@@ -64,4 +65,7 @@
   border-top: 1px solid var(--line);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.quiz .abierta > .rl {
+  display: block;
 }

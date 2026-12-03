@@ -42,17 +42,23 @@ test('an essay: written, reloaded halfway, its rubric marked, its score, and the
   await expect(page.getByRole('textbox', { name: 'Tu respuesta' })).toHaveValue(
     'Es una bomba que gasta energía.',
   );
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  // Where it is in the page (a click below the fold scrolls it).
+  const at = (l: typeof next) =>
+    l.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return [Math.round(b.x), Math.round(b.y + window.scrollY), Math.round(b.height)];
+    });
+  const unseen = [await at(box), await at(next)];
   await page.getByRole('button', { name: 'Ver pauta' }).click();
 
-  await expect(page.getByText('Es una bomba que gasta energía.')).toBeVisible();
   await expect(page.getByText('Respuesta modelo')).toBeVisible();
-  const next = page.getByRole('button', { name: 'Siguiente' });
+  // What was written stays where it was, to compare, and nothing above the rubric moves.
+  await expect(box).toHaveValue('Es una bomba que gasta energía.');
+  await expect(box).not.toBeEditable();
+  expect([await at(box), await at(next)]).toEqual(unseen);
   const done = page.getByRole('button', { name: 'Listo' });
   const total = page.getByText(/^Marcaste/);
-  const at = async (l: typeof next) => {
-    const b = (await l.boundingBox())!;
-    return [Math.round(b.x), Math.round(b.y)];
-  };
   // Where each one starts: the total's text grows to the right, nothing else changes.
   const boxes = async () => [await at(next), await at(done), await at(total)];
   const before = await boxes();
@@ -71,7 +77,12 @@ test('an essay: written, reloaded halfway, its rubric marked, its score, and the
   await next.click();
 
   await expect(page.getByText('Vale 1 punto')).toBeVisible();
+  // The last question: «Ver resultado» instead of «Siguiente», and the same footer.
+  const keys = page.getByText(/^Atajos:/);
+  const empty = await at(keys);
   await page.keyboard.press(' ');
+  await expect(page.getByText('Respuesta modelo')).toBeVisible();
+  expect(await at(keys)).toEqual(empty);
   await page.keyboard.press('1');
   await page.keyboard.press('2');
   await page.keyboard.press('Enter');

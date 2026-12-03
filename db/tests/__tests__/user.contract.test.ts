@@ -273,7 +273,7 @@ describe('practice tests', () => {
     ]);
     const answers = await rows(
       ana,
-      'select round_id, question_id, position, correct, answered_at, question_version from public.quiz_answers',
+      'select round_id, question_id, position, correct, answered_at, question_version, score from public.quiz_answers',
     );
     expect(QuizAnswerRow.array().parse(answers)).toMatchObject([{ question_id: 'q1' }]);
   });

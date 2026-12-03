@@ -452,6 +452,32 @@ describe('what the draft changes', () => {
         { kind: 'short', prompt: 'x', answer: 'B' },
       ),
     ).toBe('answer');
+    const essay = {
+      kind: 'essay',
+      prompt: 'x',
+      points: 1,
+      answer: 'A',
+      criteria: [
+        { id: 'a', part: 'a', text: 'Uno', points: 0.4 },
+        { id: 'b', text: 'Dos', points: 0.6 },
+      ],
+    };
+    const [a, b] = essay.criteria;
+    // Any change in the rubric changes what is right: a criterion's text, its points, its id or its part.
+    for (const criteria of [
+      [{ ...a, text: 'Otro' }, b],
+      [
+        { ...a, points: 0.5 },
+        { ...b, points: 0.5 },
+      ],
+      [{ ...a, id: 'c' }, b],
+      [{ ...a, part: 'b' }, b],
+      [b, a],
+    ]) {
+      expect(await cls(essay, { ...essay, criteria })).toBe('answer');
+    }
+    expect(await cls(essay, { ...essay, points: 2 })).toBe('answer');
+    expect(await cls(essay, { ...essay, explanation: 'Idea clave' })).toBe('no_answer');
     await q(
       `update draft.quiz_questions set group_id = '02' where quiz_id = 'practica-bc' and id = 'practica-bc-q1'`,
     );

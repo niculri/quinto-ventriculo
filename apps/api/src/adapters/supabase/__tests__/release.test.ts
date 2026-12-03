@@ -107,6 +107,13 @@ describe('the other calls of the release, with a client that answers what the te
       'rpc:release_media': failed('caído'),
     });
     await expect(old.repo.checkInputs()).rejects.toThrow('Content database (release_media): caído');
+    const noTexts = repo({
+      'rpc:release_check_inputs': failed('x', 'PGRST202'),
+      'rpc:release_texts': failed('caído'),
+    });
+    await expect(noTexts.repo.checkInputs()).rejects.toThrow(
+      'Content database (release_texts): caído',
+    );
   });
 
   it('a mark on an old fingerprint (P0409) is stale; any other error is an error', async () => {

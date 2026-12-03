@@ -155,6 +155,17 @@ describe('missingOnSite', () => {
     expect(await missingOnSite(store, asked)).toEqual(['cards/zy.webp']);
   });
 
+  it('a page with nothing but deeper folders goes on to the next one', async () => {
+    const asked = Array.from({ length: 60 }, (_, i) => `cards/k${String(i).padStart(2, '0')}.webp`);
+    // «cards/k00.weba/» to «cards/k00.webl/» sort between where the listing starts and the first key
+    const deeper = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map(
+      (c) => `cards/k00.web${c}/x.webp`,
+    );
+    const { store, count } = fakeStore([...asked, ...deeper], 10);
+    expect(await missingOnSite(store, asked)).toEqual([]);
+    expect(count.has).toBe(0);
+  });
+
   it('a store without listing asks each key', async () => {
     const { store, count } = fakeStore([card(1)], 1000, false);
     const asked = Array.from({ length: 80 }, (_, i) => card(i));

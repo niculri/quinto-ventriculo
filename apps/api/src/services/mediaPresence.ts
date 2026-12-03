@@ -55,7 +55,7 @@ function byFolder(keys: string[]): Map<string, string[]> {
     if (inFolder) inFolder.push(key);
     else out.set(folder, [key]);
   }
-  for (const list of out.values()) list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const list of out.values()) list.sort((a, b) => (a < b ? -1 : 1));
   return out;
 }
 

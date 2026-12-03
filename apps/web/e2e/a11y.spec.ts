@@ -214,6 +214,27 @@ test.describe('popups', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await axe(page, 'foto ampliada');
   });
+
+  test('an essay: its box, its rubric with a criterion marked, and its verdict', async ({
+    page,
+  }) => {
+    await page.goto(`${TEST_URL}/nuevas`);
+    await settled(page);
+    await page.getByRole('button', { name: /Tipo de pregunta/ }).click();
+    await page.getByRole('menuitemradio', { name: 'Desarrollo' }).click();
+    await page.getByRole('button', { name: 'Comenzar' }).click();
+    await expect(page.getByRole('textbox', { name: 'Tu respuesta' })).toBeVisible();
+    await axe(page, 'pregunta de desarrollo');
+    await page.getByRole('button', { name: 'Ver pauta' }).click();
+    await page.getByRole('switch', { name: /^1\./ }).click();
+    await expect(page.getByText(/^Marcaste 0,1 de/)).toBeVisible();
+    await axe(page, 'pauta de una pregunta de desarrollo');
+    await page.getByRole('button', { name: 'Listo' }).click();
+    await expect(page.getByRole('region', { name: 'Pregunta' }).getByRole('status')).toHaveText(
+      /Sacaste/,
+    );
+    await axe(page, 'veredicto de una pregunta de desarrollo');
+  });
 });
 
 test('a test’s results', async ({ page }) => {

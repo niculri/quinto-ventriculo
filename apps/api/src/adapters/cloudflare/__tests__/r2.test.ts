@@ -1,4 +1,4 @@
-// Tests for the media store on R2: what a missing object, a typeless one and a head answer.
+// Tests for the media store on R2: what a missing object, a typeless one, a head and a listing answer.
 import { describe, expect, it } from 'vitest';
 import { r2Store } from '../r2';
 
@@ -35,6 +35,39 @@ describe('r2Store', () => {
       contentType: 'application/octet-stream',
       etag: '"2"',
     });
+  });
+
+  it('a listing stays in its folder, starts where it is asked and gives a cursor only while there is more', async () => {
+    const asked: R2ListOptions[] = [];
+    const r2 = {
+      list: async (options: R2ListOptions) => {
+        asked.push(options);
+        return options.cursor
+          ? { objects: [{ key: 'cards/c.webp' }], delimitedPrefixes: [], truncated: false }
+          : {
+              objects: [{ key: 'cards/a.webp' }, { key: 'cards/b.webp' }],
+              delimitedPrefixes: ['cards/thumb/'],
+              truncated: true,
+              cursor: 'p2',
+            };
+      },
+    } as unknown as R2Bucket;
+    const store = r2Store(r2);
+    expect(await store.list?.({ folder: 'cards/', startAfter: 'cards/a.web' })).toEqual({
+      keys: ['cards/a.webp', 'cards/b.webp'],
+      cursor: 'p2',
+    });
+    expect(await store.list?.({ folder: 'cards/', startAfter: 'cards/a', cursor: 'p2' })).toEqual({
+      keys: ['cards/c.webp'],
+      cursor: null,
+    });
+    await store.list?.({ folder: 'cards/' });
+    const page = { prefix: 'cards/', delimiter: '/', limit: 1000 };
+    expect(asked).toEqual([
+      { ...page, startAfter: 'cards/a.web' },
+      { ...page, cursor: 'p2' },
+      page,
+    ]);
   });
 
   it('has asks only for the head, not for the body', async () => {

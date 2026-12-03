@@ -51,7 +51,9 @@ function byFolder(keys: string[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const key of keys) {
     const folder = key.slice(0, key.lastIndexOf('/') + 1);
-    out.set(folder, [...(out.get(folder) ?? []), key]);
+    const inFolder = out.get(folder);
+    if (inFolder) inFolder.push(key);
+    else out.set(folder, [key]);
   }
   for (const list of out.values()) list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   return out;

@@ -1,6 +1,7 @@
 // Zod schemas of the student's practice test progress: what is saved per section, the rounds and the answers.
 import { z } from 'zod';
 import { rpcContract } from '../database/contract';
+import { ESSAY_CRITERION_ID, ESSAY_MAX_CRITERIA } from '../quiz/quizzes';
 import type { UsersContracts } from './functions';
 
 /** Has to be @qv/quiz's `RoundOrigin` (a test in the web checks it). */
@@ -27,16 +28,27 @@ export const RoundInfo = z.object({
 });
 export type RoundInfo = z.infer<typeof RoundInfo>;
 
-export const AnswerInfo = z.object({
-  roundId: z.string(),
-  questionId: z.string(),
-  position: z.number(),
-  chosen: z.number().nullable(),
-  correct: z.boolean(),
-  answeredAt: z.string(),
-  /** The version of the question it answers (the content database's); the gymkana sends none. */
-  questionVersion: z.number().int().min(1).max(32767).optional(),
-});
+export const AnswerInfo = z
+  .object({
+    roundId: z.string(),
+    questionId: z.string(),
+    position: z.number(),
+    chosen: z.number().nullable(),
+    correct: z.boolean(),
+    answeredAt: z.string(),
+    /** The version of the question it answers (the content database's); the gymkana sends none. */
+    questionVersion: z.number().int().min(1).max(32767).optional(),
+    /** An essay's criteria the student marked; never its text, which stays in their browser. */
+    criteria: z.array(z.string().regex(ESSAY_CRITERION_ID)).max(ESSAY_MAX_CRITERIA).optional(),
+    /** An essay's points, from the criteria marked: as the column keeps it, with two decimals. */
+    score: z.number().min(0).max(9999.99).optional(),
+  })
+  .refine((a) => (a.criteria === undefined) === (a.score === undefined), {
+    error: 'los criterios y el puntaje van juntos',
+  })
+  .refine((a) => a.criteria === undefined || a.chosen === null, {
+    error: 'una pregunta de desarrollo no tiene alternativa elegida',
+  });
 export type AnswerInfo = z.infer<typeof AnswerInfo>;
 
 export const QuizStep = z.object({
@@ -81,6 +93,7 @@ export const QuizAnswerRow = z.object({
   correct: z.boolean(),
   answered_at: z.string(),
   question_version: z.number().nullable(),
+  score: z.number().nullable(),
 });
 
 export const PastRound = z.object({
@@ -103,6 +116,8 @@ export const PastAnswer = z.object({
   answeredAt: z.string(),
   /** The version of the question it answered; null before versions were saved, and in the gymkana. */
   questionVersion: z.number().nullable(),
+  /** An essay's points; absent in any other question. */
+  score: z.number().optional(),
 });
 export type PastAnswer = z.infer<typeof PastAnswer>;
 

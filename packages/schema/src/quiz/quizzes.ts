@@ -114,7 +114,51 @@ const ShortQuestion = QuestionBase.extend({
 });
 type ShortQuestion = z.infer<typeof ShortQuestion>;
 
-export const QuizQuestion = z.discriminatedUnion('kind', [ChoiceQuestion, ShortQuestion]);
+/** A criterion's id: the student's marks hang from it, so it stays when its text or points change. */
+export const ESSAY_CRITERION_ID = /^[a-z0-9-]{1,32}$/;
+export const ESSAY_MAX_CRITERIA = 20;
+
+/** Points have at most two decimals, as the users database keeps a score (numeric(6,2)). */
+const hundredths = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+const Points = z
+  .number()
+  .positive()
+  .max(9999)
+  .refine(hundredths, 'el puntaje lleva como mucho dos decimales');
+
+const EssayCriterion = z.object({
+  id: z.string().regex(ESSAY_CRITERION_ID, 'id de criterio inválido'),
+  /** «a», «b»: the criteria of one part of the question go together. */
+  part: z.string().min(1).max(8).optional(),
+  text: Html,
+  points: Points,
+});
+export type EssayCriterion = z.infer<typeof EssayCriterion>;
+
+/** Within a thousandth: the points of the criteria are decimals written by hand. */
+export const sumsTo = (criteria: readonly { points: number }[], points: number) =>
+  Math.abs(criteria.reduce((t, c) => t + c.points, 0) - points) <= 0.001;
+
+/** A question to write out, corrected with a rubric: the student marks the criteria they met and gets their points. */
+const EssayQuestion = QuestionBase.extend({
+  kind: z.literal('essay'),
+  /** What the question was worth in the test. */
+  points: Points,
+  criteria: z.array(EssayCriterion).min(1).max(ESSAY_MAX_CRITERIA),
+  /** The model answer. */
+  answer: Html,
+})
+  .refine((q) => new Set(q.criteria.map((c) => c.id)).size === q.criteria.length, {
+    error: 'hay criterios con el mismo id',
+  })
+  .refine((q) => sumsTo(q.criteria, q.points), { error: 'los criterios no suman el puntaje' });
+export type EssayQuestion = z.infer<typeof EssayQuestion>;
+
+export const QuizQuestion = z.discriminatedUnion('kind', [
+  ChoiceQuestion,
+  ShortQuestion,
+  EssayQuestion,
+]);
 export type QuizQuestion = z.infer<typeof QuizQuestion>;
 
 export const QuizGroup = z.object({

@@ -1,4 +1,5 @@
-// Follows the auth service: signs out accounts outside the allowed domain, and gives the page the session.
+// Follows the auth service: signs out accounts outside the allowed domain, forgets what a signed-out browser should
+// not keep, and gives the page the session.
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import { paths } from '../shared/lib/paths';
 import { useSessionService } from '../features/session/api/context';
 import { forgetAccounts } from '../features/account/api/remembered';
 import { forgetAcceptance } from '../features/account/api/acceptanceMark';
+import { forgetDrafts } from '../features/quiz/api/drafts';
 import { DOMAIN_NOTICE } from '../features/session/model/notices';
 import { SessionContext } from '../features/session/context';
 import type { SessionState } from '../features/session/context';
@@ -23,6 +25,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!s) {
         forgetAccounts();
         forgetAcceptance();
+        forgetDrafts();
         setState((prev) => ({
           status: 'signed-out',
           notice: prev.status === 'signed-out' ? prev.notice : null,

@@ -1,13 +1,28 @@
 // A practice-test round: one question at a time, verdicts, skip, back, results and repeats. The round is plain
 // JSON and every change returns a new one, so it can be saved as it is and continued after reloading.
 
+/** An essay's worth and its criteria with their points: it is answered by marking the ones met. */
+export interface EssayInfo {
+  points: number;
+  criteria: { id: string; points: number }[];
+}
+
+/** What the student wrote and marked in an essay before confirming; it never leaves their browser. */
+export interface EssayDraft {
+  text: string;
+  /** The rubric is on screen. */
+  revealed: boolean;
+  criteria: string[];
+}
+
 export interface QuestionInfo {
   id: string;
-  /** None: a short-answer question (the user says whether they knew it). */
+  /** None: a short-answer question (the user says whether they knew it) or an essay. */
   options?: number;
   correct?: number;
   /** The alternatives name each other («a y c», «todas las anteriores»), so they never shuffle. */
   fixedOrder?: boolean;
+  essay?: EssayInfo;
 }
 
 export type Random = () => number;
@@ -30,6 +45,9 @@ export interface RoundAnswer {
   correct: boolean;
   /** The time ran out before answering: it counts as wrong. */
   timedOut?: true;
+  /** An essay's criteria marked and its points; `correct` from ESSAY_PASS of its worth. */
+  criteria?: string[];
+  score?: number;
   at: string;
 }
 
@@ -49,8 +67,10 @@ export interface Round {
   screen: Screen;
   finished: boolean;
   startedAt: string;
-  /** The time for each question; absent: no limit. */
+  /** The time for each question; absent: no limit. Essays never have it. */
   seconds?: number;
+  /** By question id; kept only in the student's browser, and dropped when the round ends. */
+  drafts?: Record<string, EssayDraft>;
 }
 
 export interface StartOptions {
@@ -121,7 +141,8 @@ export function startRound(questions: readonly QuestionInfo[], options: StartOpt
     screen: 'question',
     finished: false,
     startedAt: (options.now ?? new Date()).toISOString(),
-    ...(options.seconds ? { seconds: options.seconds } : {}),
+    // Essays have no time: a round of essays alone has none, and keeps no place for the bar.
+    ...(options.seconds && questions.some((q) => !q.essay) ? { seconds: options.seconds } : {}),
   };
 }
 
@@ -204,6 +225,7 @@ export function selfAssess(
   check(round, question);
   if (isChoice(question))
     throw new Error('Esta pregunta tiene alternativas: se responde eligiendo una.');
+  if (question.essay) throw new Error('Esta pregunta es de desarrollo: se responde con la pauta.');
   if (isAnswered(round)) return round;
   const answer: RoundAnswer = {
     position: round.index,
@@ -252,8 +274,10 @@ export function canGoBack(round: Round): boolean {
   return round.screen === 'question' && round.index > 0;
 }
 
+/** What the student wrote is kept only until the round ends. */
 export function finish(round: Round): Round {
-  return { ...round, screen: 'results', finished: true };
+  const { drafts: _drafts, ...rest } = round;
+  return { ...rest, screen: 'results', finished: true };
 }
 
 export function toCover(round: Round): Round {

@@ -14,7 +14,10 @@ AS $function$
          (p.id is not null and d.id is not null
           and ((p.document -> 'correct') is distinct from (d.document -> 'correct')
                or public.release_json_text(p.document -> 'answer')
-                  is distinct from public.release_json_text(d.document -> 'answer'))),
+                  is distinct from public.release_json_text(d.document -> 'answer')
+               or (p.document -> 'points') is distinct from (d.document -> 'points')
+               or public.release_json_text(p.document -> 'criteria')
+                  is distinct from public.release_json_text(d.document -> 'criteria'))),
          (p.id is not null and d.id is not null
           and (p.section_id is distinct from d.section_id or p.group_id is distinct from d.group_id)),
          coalesce(dq.assessment_id, pq.assessment_id),

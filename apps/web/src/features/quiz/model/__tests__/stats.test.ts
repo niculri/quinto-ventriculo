@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizSectionDetail } from '@qv/schema';
 import type { PastAnswer, PastRound, QuestionStatus } from '@qv/schema/user';
+import { ESSAY_DETAIL } from '../../../../test/fixtures/quiz';
 import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../../test/fixtures/quizWeeks';
 import { quizStats } from '../stats';
 
@@ -125,5 +126,26 @@ describe('quizStats', () => {
       ['a4', 1, 2],
     ]);
     expect(s.partial).toEqual({ rounds: 1, answers: 9 });
+  });
+
+  it('the essays: the mean share of their points in the answers that count, and none without essays answered', () => {
+    const essay = (questionId: string, score: number, roundId = 'r1'): PastAnswer => ({
+      ...given(roundId, questionId, score > 0.5),
+      score,
+    });
+    const s = (answers: PastAnswer[]) =>
+      quizStats({
+        detail: ESSAY_DETAIL,
+        units: undefined,
+        statuses: [],
+        history: { rounds: [round('r1')], answers },
+        limits: LIMITS,
+      }).essays;
+    // 0.75 of 1.5 is 50 %, 1 of 1 is 100 %; the answer of a round not read and the choice question do not count.
+    expect(
+      s([essay('E-01', 0.75), essay('E-02', 1), essay('E-02', 0, 'r9'), given('r1', 'C-01', true)]),
+    ).toEqual({ answers: 2, percent: 75 });
+    expect(s([given('r1', 'C-01', true)])).toBeNull();
+    expect(s([{ ...given('r1', 'E-01', false) }])).toBeNull();
   });
 });

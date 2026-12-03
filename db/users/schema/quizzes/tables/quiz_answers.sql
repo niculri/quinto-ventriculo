@@ -11,14 +11,20 @@ create table public.quiz_answers (
   correct boolean not null,
   answered_at timestamp with time zone default now() not null,
   question_version smallint,
+  score numeric(6,2),
+  criteria text[],
   constraint quiz_answers_pkey PRIMARY KEY (user_id, round_id, "position"),
   constraint quiz_answers_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint quiz_answers_user_id_round_id_fkey FOREIGN KEY (user_id, round_id) REFERENCES public.quiz_rounds(user_id, id) ON DELETE CASCADE,
   constraint quiz_answers_chosen_check CHECK (((chosen >= 0) AND (chosen <= 5))),
+  constraint quiz_answers_criteria_check CHECK (((cardinality(criteria) <= 20) AND (array_position(criteria, NULL::text) IS NULL) AND ((cardinality(criteria) = 0) OR ((array_to_string(criteria, ','::text) ~ '^[a-z0-9-]{1,32}(,[a-z0-9-]{1,32})*$'::text) AND (cardinality(string_to_array(array_to_string(criteria, ','::text), ','::text)) = cardinality(criteria)))))),
+  constraint quiz_answers_essay_not_chosen CHECK (((criteria IS NULL) OR (chosen IS NULL))),
+  constraint quiz_answers_essay_together CHECK (((score IS NULL) = (criteria IS NULL))),
   constraint quiz_answers_position_check CHECK ((("position" >= 0) AND ("position" <= 9999))),
   constraint quiz_answers_question_id_check CHECK ((question_id ~ '^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$'::text)),
   constraint quiz_answers_question_version_check CHECK (((question_version >= 1) AND (question_version <= 32767))),
   constraint quiz_answers_quiz_id_check CHECK ((quiz_id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)),
+  constraint quiz_answers_score_check CHECK ((score >= (0)::numeric)),
   constraint quiz_answers_section_id_check CHECK ((section_id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))
 );
 

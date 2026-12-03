@@ -1,6 +1,7 @@
 // The state of a test section's screen: the session, the history entry of a round, the popups, «revealed» and the keys.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { draftOf } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { paths } from '../../../shared/lib/paths';
@@ -79,8 +80,14 @@ export function useQuizScreen(o: {
     round && screen === 'question'
       ? `${round.id}/${round.index}/${String(round.queue[round.index])}`
       : screen;
-  const revealed = revealedAt === position;
-  const reveal = () => setRevealedAt(position);
+  // An essay's rubric shown is part of its draft, so it is still shown after reloading.
+  const essay =
+    current?.question.kind === 'essay' && round ? draftOf(round, current.question.id) : null;
+  const revealed = essay ? essay.revealed : revealedAt === position;
+  const reveal = () => {
+    if (essay) actions.draft({ revealed: true });
+    else setRevealedAt(position);
+  };
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [position]);

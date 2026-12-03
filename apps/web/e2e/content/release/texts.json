@@ -30,7 +30,7 @@
   {
     "key": "q:biologia-celular-certamen-2-preguntas-de-practica",
     "kind": "quiz",
-    "text": "Preguntas de práctica |  |  |  | pautas | Pautas de prueba | Pauta original | 01 | Transcripción | Clase 1 | 2 | 02 | Núcleo | 1 | Aviso de la pauta de prueba. | true | Las 3 preguntas de la pauta de prueba. | Qué temas practicar | 3 | nuevas | Preguntas nuevas | Pregunta nueva | 01 | Clase 1 | 2 | Aviso de las nuevas. | Un tema | Otro tema | Clase 1 | Materia nueva | true | Las 2 preguntas , con su texto textual. En las de alternativas te dice al instante si está bien o mal; en las de respuesta corta ves la respuesta y marcas si la sabías. Al terminar muestra cuántas buenas y cuántas malas. | Qué clases practicar | 2",
+    "text": "Preguntas de práctica |  |  |  | pautas | Pautas de prueba | Pauta original | 01 | Transcripción | Clase 1 | 2 | 02 | Núcleo | 1 | Aviso de la pauta de prueba. | true | Las 3 preguntas de la pauta de prueba. | Qué temas practicar | 3 | nuevas | Preguntas nuevas | Pregunta nueva | 01 | Clase 1 | 4 | Aviso de las nuevas. | Un tema | Otro tema | Clase 1 | Materia nueva | true | Las 4 preguntas , con su texto textual. En las de alternativas te dice al instante si está bien o mal; en las de desarrollo pides la pauta, marcas los criterios que cumpliste y ves tu puntaje (buena desde el 60 %). Al terminar muestra cuántas buenas y cuántas malas. | Qué clases practicar | 4",
     "label": "Preguntas de práctica",
     "assessmentId": "biologia-celular/certamen-2"
   },

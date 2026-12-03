@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ImportError } from '../ImportError';
 import { FIGURE_REQUIRED, FigureSpec } from './chartSpecs';
 import { asText, textOk } from './inline';
+import { rubricRules } from './rubric';
 
 const LETTERS = 'ABCDEF';
 
@@ -127,6 +128,8 @@ function questionShape(folder: string) {
         .optional(),
       ok: z.unknown().optional(),
       r: optionalText('r'),
+      pts: z.unknown().optional(),
+      pauta: z.unknown().optional(),
       exp: optionalText('exp'),
       expo: z.unknown().optional(),
       fig: z
@@ -172,6 +175,7 @@ const questionRules = z.looseObject({}).superRefine((q, ctx) => {
     if ('ok' in q) add('tiene «ok» pero no alternativas («o»)');
     if (!textOk(q.r)) add('sin alternativas («o») hace falta la respuesta («r»)');
   }
+  rubricRules(q, add);
   if (q.fig_izq === true && !('fig' in q)) add('«fig_izq» sin figura («fig»)');
 });
 

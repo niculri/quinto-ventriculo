@@ -6,6 +6,8 @@ export const wrongAnswerStrings = {
     yours: 'Tu respuesta',
     correct: 'Correcta',
     answer: 'Respuesta',
+    score: 'Tu puntaje',
+    model: 'Respuesta modelo',
     timedOut: 'Sin responder: se acabó el tiempo',
   },
 } as const;

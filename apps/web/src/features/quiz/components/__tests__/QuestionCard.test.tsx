@@ -7,6 +7,7 @@ import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../../test/fixtures/quizWeeks
 import { questionIndex } from '../../model/entries';
 import { QuestionCard } from '../QuestionCard';
 
+const ESSAY_ACTIONS = { onWrite: vi.fn(), onToggle: vi.fn(), onConfirm: vi.fn() };
 const entries = questionIndex(WEEKS_DETAIL);
 const entry = entries.get('a3')!;
 const round = startRound([entry.info], {
@@ -31,6 +32,7 @@ function show(r: typeof round, onTimeout = vi.fn()) {
       onSkip={() => undefined}
       onTimeout={onTimeout}
       onZoom={() => undefined}
+      essay={ESSAY_ACTIONS}
     />,
   );
   return onTimeout;

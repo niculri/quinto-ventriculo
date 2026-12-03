@@ -10,7 +10,7 @@ import type {
   ReleaseQuestionItem,
 } from '@qv/schema';
 import { keyed } from '../../../../shared/lib/keyed';
-import { classTone, letter, textOf } from '../../model/releases';
+import { classTone, letter, rubricText, textOf } from '../../model/releases';
 import { itemChangesStrings } from './strings/ItemChanges.strings';
 import { Badge } from './Badge';
 
@@ -171,6 +171,22 @@ const QUESTION_FIELDS = ['context', 'prompt', 'answer', 'explanation', 'origin']
 const optionsOf = (o: Record<string, unknown>) =>
   Array.isArray(o.options) ? (o.options as string[]) : [];
 
+/** An essay's worth and rubric, when the question has one and (if it changes) it differs. */
+function RubricChange({
+  op,
+  before,
+  after,
+}: {
+  op: ReleaseOp;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+}) {
+  const b = rubricText(before);
+  const a = rubricText(after);
+  if ((b === null && a === null) || (op === 'changed' && b === a)) return null;
+  return <Field name={itemChangesStrings.items.rubric} before={b} after={a} />;
+}
+
 export function QuestionChange({ item: q }: { item: ReleaseQuestionItem }) {
   const b = q.before ?? {};
   const a = q.after ?? {};
@@ -184,7 +200,8 @@ export function QuestionChange({ item: q }: { item: ReleaseQuestionItem }) {
       >
         {q.keyChanged ? <Badge tone="warn">{itemChangesStrings.items.keyChanged}</Badge> : null}
       </ItemHead>
-      {q.keyChanged ? (
+      {/* Only alternatives have a letter: another question's key is its answer or its rubric, below. */}
+      {q.keyChanged && (typeof b.correct === 'number' || typeof a.correct === 'number') ? (
         <p className="mt-1 text-sm text-ink">
           {itemChangesStrings.items.correctWas(letter(b.correct), letter(a.correct))}
         </p>
@@ -207,6 +224,7 @@ export function QuestionChange({ item: q }: { item: ReleaseQuestionItem }) {
             after={textOf(a[k])}
           />
         ))}
+      <RubricChange op={q.op} before={b} after={a} />
       {Array.from({ length: n }, (_, i) => i)
         .filter((i) => q.op !== 'changed' || optionsOf(b)[i] !== optionsOf(a)[i])
         .map((i) => (

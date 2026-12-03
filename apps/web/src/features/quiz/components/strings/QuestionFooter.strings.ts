@@ -18,5 +18,8 @@ export const questionFooterStrings = {
     reveal: ' ver respuesta · ',
     knewIt: ' la sabía · ',
     didNot: ' no ·',
+    rubric: ' ver pauta · ',
+    mark: ' marcar · ',
+    done: 'listo, siguiente · ',
   },
 } as const;

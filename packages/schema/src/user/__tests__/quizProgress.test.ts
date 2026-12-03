@@ -87,6 +87,27 @@ describe('quiz progress', () => {
     expect(ok(AnswerInfo, { ...answer, questionVersion: 40_000 })).toBe(false);
   });
 
+  it('an essay answer brings the criteria marked and its score, together, and nothing chosen', () => {
+    const answer = {
+      roundId: 'r',
+      questionId: 'q1',
+      position: 0,
+      chosen: null,
+      correct: true,
+      answeredAt: 't',
+    };
+    expect(ok(AnswerInfo, { ...answer, criteria: ['a-tipo', 'b-2'], score: 1.1 })).toBe(true);
+    expect(ok(AnswerInfo, { ...answer, criteria: [], score: 0 })).toBe(true);
+    expect(ok(AnswerInfo, { ...answer, criteria: ['a'] })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, score: 1 })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, criteria: ['a'], score: -0.1 })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, criteria: ['A b'], score: 1 })).toBe(false);
+    const many = Array.from({ length: 21 }, (_, i) => `c${i}`);
+    expect(ok(AnswerInfo, { ...answer, criteria: many, score: 1 })).toBe(false);
+    expect(ok(AnswerInfo, { ...answer, criteria: many.slice(1), score: 1 })).toBe(true);
+    expect(ok(AnswerInfo, { ...answer, chosen: 1, criteria: ['a'], score: 1 })).toBe(false);
+  });
+
   it('the state of a test’s questions: one row per question and version, the version null before there were any', () => {
     const rows = QUIZ_RPC.quiz_question_status.returns;
     expect(

@@ -8,6 +8,31 @@
       "ok": "A",
       "expo": ["**Verdadera.** Dos.", "**Falsa.** Dos."],
       "nota": "[N-02] …"
+    },
+    {
+      "e": "Una célula inventada deja de fabricar una proteína de membrana.",
+      "q": "a) Explica qué hace esa proteína. b) Propón un experimento para comprobarlo.",
+      "pts": 1.5,
+      "pauta": [
+        { "id": "a-funcion", "parte": "a", "c": "Dice que **transporta** algo", "pts": 0.1 },
+        { "id": "a-gasto", "parte": "a", "c": "Dice que gasta energía", "pts": 0.3 },
+        { "id": "b-medir", "parte": "b", "c": "Propone qué medir", "pts": 0.35 },
+        { "id": "b-control", "parte": "b", "c": "Propone un control", "pts": 0.35 },
+        { "id": "b-espera", "parte": "b", "c": "Dice qué resultado espera", "pts": 0.4 }
+      ],
+      "r": "a) Es una bomba que mueve iones gastando energía. b) Medir los iones dentro y fuera, con y sin la proteína.",
+      "exp": "Idea clave: el transporte activo gasta energía.",
+      "nota": "[N-03] …"
+    },
+    {
+      "q": "¿Para qué sirve el ATP?",
+      "pts": 1,
+      "pauta": [
+        { "id": "uso", "c": "Dice para qué se usa", "pts": 0.5 },
+        { "id": "enlace", "c": "Dice dónde guarda la energía", "pts": 0.5 }
+      ],
+      "r": "Guarda energía en sus enlaces y la entrega a otras reacciones.",
+      "nota": "[N-04] …"
     }
   ]
 }

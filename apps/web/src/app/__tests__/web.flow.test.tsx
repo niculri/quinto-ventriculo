@@ -380,7 +380,7 @@ describe('catalog', () => {
     const main = screen.getByRole('main');
     expect(await within(main).findByText('2° Semestre')).toBeInTheDocument();
     expect(within(main).getByText(/Biología celular/)).toBeInTheDocument();
-    expect(within(main).getByText('2 apuntes')).toBeInTheDocument();
+    expect(within(main).getByText(/^2 apuntes( · \d+ tests?)?$/)).toBeInTheDocument();
   });
 
   it('the course lists its notes and a course without material says «Próximamente»', async () => {

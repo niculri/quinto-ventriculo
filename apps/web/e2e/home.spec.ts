@@ -101,7 +101,7 @@ test.describe('a student who just arrived', () => {
     ).toBeVisible();
 
     await steps.getByRole('link', { name: 'Ir a tu ramo' }).click();
-    await expect(page).toHaveURL(new RegExp(`${COURSE_URL}$`));
+    await expect(page).toHaveURL(new RegExp(`${COURSE_URL}#elegir$`));
     const week = page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' });
     await week.click();
     await expect(week).toBeChecked();

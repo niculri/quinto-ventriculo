@@ -1711,6 +1711,7 @@ export type Database = {
           ord: number
         }[]
       }
+      release_check_inputs: { Args: never; Returns: Json }
       release_cloze_signature: {
         Args: { fields: Json; occlusion: boolean }
         Returns: Json

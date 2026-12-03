@@ -7,10 +7,12 @@ import { CardIndexRecord } from '../anki/browseIndex';
 import { QuizDetail } from '../quiz/quizzes';
 import {
   PublishResult,
+  ReleaseCheckInputs,
   ReleaseChecks,
   ReleaseLog,
   ReleaseMark,
   ReleaseMarkId,
+  ReleaseTextPage,
   RevertResult,
 } from '../release/release';
 import { Announcement, AnnouncementRow } from '../release/announcements';
@@ -63,6 +65,11 @@ export const CONTENT_RPC = {
   anki_card_changes_since: rpcContract(
     z.object({ since: z.number(), max_rows: z.number().optional() }),
     CardChanges,
+  ),
+  release_check_inputs: rpcContract(NoArgs, ReleaseCheckInputs),
+  release_texts: rpcContract(
+    z.object({ after_key: z.string().nullable(), max_rows: z.number() }),
+    ReleaseTextPage,
   ),
   release_media: rpcContract(
     z.object({ after_key: z.string().nullable(), max_rows: z.number() }),

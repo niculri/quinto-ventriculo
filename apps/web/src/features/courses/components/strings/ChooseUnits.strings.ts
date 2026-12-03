@@ -5,6 +5,7 @@ export const chooseUnitsStrings = {
     title: 'Qué estás estudiando · ',
     of: ' de ',
     on: (n: number) => (n === 1 ? 'activada' : 'activadas'),
+    choose: ' · Elegir clases',
     list: (deck: string) => `Semanas y clases de ${deck}`,
   },
 } as const;

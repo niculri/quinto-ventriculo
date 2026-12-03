@@ -217,12 +217,29 @@ export type ReleaseText = z.infer<typeof ReleaseText>;
 export const ReleaseTextPage = page(ReleaseText);
 export type ReleaseTextPage = z.infer<typeof ReleaseTextPage>;
 
-export const ReleaseMediaPage = z.object({
-  checked: z.array(z.string()),
-  missing: z.array(z.string()),
-  next: z.string().nullable(),
+/** Every new text and every new image key of the draft, as release_check_inputs() gives them. */
+export const ReleaseCheckInputs = z.object({
+  texts: z.array(ReleaseText),
+  media: z.array(z.string()),
 });
-export type ReleaseMediaPage = z.infer<typeof ReleaseMediaPage>;
+export type ReleaseCheckInputs = z.infer<typeof ReleaseCheckInputs>;
+
+/** A phrase that only makes sense to whoever made the material, found in a new text. */
+export const ReleasePhraseHit = z.object({
+  key: z.string(),
+  assessmentId: z.string().nullable(),
+  label: z.string(),
+  rule: z.string(),
+  snippet: z.string(),
+});
+export type ReleasePhraseHit = z.infer<typeof ReleasePhraseHit>;
+
+/** What the Worker found in the draft's new texts and images, for the review list. */
+export const ReleaseCheckResult = z.object({
+  phrases: z.array(ReleasePhraseHit),
+  missingImages: z.array(z.string()),
+});
+export type ReleaseCheckResult = z.infer<typeof ReleaseCheckResult>;
 
 export const DeckImpact = z.object({
   deckId: z.string(),

@@ -1,48 +1,35 @@
-// Tests what «Publicaciones» reads: the texts and the missing images are read page after page until there is no
-// next one, the impact goes 300 decks per call, and nothing is asked before there is a draft.
+// Tests what «Publicaciones» reads: the checks of the texts and images come in one call, the impact goes 300 decks per
+// call, and nothing is asked before there is a draft.
 import { QueryClient } from '@tanstack/react-query';
-import type { DeckImpact, ReleaseText } from '@qv/schema';
+import type { DeckImpact } from '@qv/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../../../test/fakes/api';
 import { RELEASE_OVERVIEW } from '../../../../test/releases';
 import { localAdminRepository } from '../repository';
-import { impactQuery, missingImagesQuery, phrasesQuery } from '../releases';
+import { checksQuery, impactQuery } from '../releases';
 
-const text = (key: string, t: string): ReleaseText => ({
-  kind: 'article',
-  key,
-  assessmentId: 'a',
-  label: key,
-  text: t,
-});
-
-describe('reading the draft page by page', () => {
-  it('the texts of every page are checked for the process phrases', async () => {
-    const releaseTexts = vi.fn(async (after: string | null) =>
-      after === null
-        ? { items: [text('uno', 'Nada raro.')], next: 'p2' }
-        : { items: [text('dos', 'El dato se dedujo de la pauta.')], next: null },
-    );
-    const hits = await new QueryClient().query(phrasesQuery(fakeApi({ releaseTexts }), 'fp'));
-    expect(releaseTexts.mock.calls.map(([after]) => after)).toEqual([null, 'p2']);
-    expect(hits.map((h) => h.key)).toEqual(['dos']);
+describe('the checks of the draft', () => {
+  it('come in one call, as the Worker gives them', async () => {
+    const result = {
+      phrases: [
+        {
+          key: 'dos',
+          assessmentId: 'a',
+          label: 'dos',
+          rule: 'deduced',
+          snippet: 'se dedujo de la pauta',
+        },
+      ],
+      missingImages: ['b.png'],
+    };
+    const releaseChecks = vi.fn(async () => result);
+    const out = await new QueryClient().query(checksQuery(fakeApi({ releaseChecks }), 'fp'));
+    expect(releaseChecks).toHaveBeenCalledTimes(1);
+    expect(out).toEqual(result);
   });
 
-  it('the missing images of every page are joined', async () => {
-    const releaseMedia = vi.fn(async (after: string | null) =>
-      after === null
-        ? { checked: ['a.png'], missing: ['b.png'], next: 'x' }
-        : { checked: [], missing: ['c.png'], next: null },
-    );
-    const missing = await new QueryClient().query(
-      missingImagesQuery(fakeApi({ releaseMedia }), 'fp'),
-    );
-    expect(missing).toEqual(['b.png', 'c.png']);
-  });
-
-  it('without a draft neither is asked', () => {
-    expect(phrasesQuery(fakeApi(), undefined).enabled).toBe(false);
-    expect(missingImagesQuery(fakeApi(), undefined).enabled).toBe(false);
+  it('are not asked without a draft', () => {
+    expect(checksQuery(fakeApi(), undefined).enabled).toBe(false);
   });
 });
 

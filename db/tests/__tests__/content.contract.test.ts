@@ -99,6 +99,10 @@ describe('the content database', () => {
     await draft.save(bundle, media);
     const page = await rpc('release_media', { after_key: null, max_rows: 1 });
     if (page.next) await rpc('release_media', { after_key: page.next, max_rows: 1 });
+    const texts = await rpc('release_texts', { after_key: null, max_rows: 1 });
+    if (texts.next) await rpc('release_texts', { after_key: texts.next, max_rows: 1 });
+    const inputs = await rpc('release_check_inputs', undefined);
+    expect(inputs.texts.length).toBeGreaterThan(0);
     const fp = (await service<{ r: string }>('select public.release_fingerprint() as r'))[0]!.r;
     await rpc('set_release_mark', {
       fingerprint: fp,

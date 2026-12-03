@@ -4,6 +4,7 @@ import {
   CONTENT_SCHEMA_VERSION,
   PREVIEW_HEADER,
   PublishResult,
+  ReleaseCheckResult,
   ReleaseLog,
   ReleaseOverview,
 } from '@qv/schema';
@@ -34,8 +35,7 @@ describe('the release panel', () => {
     for (const path of [
       '/api/admin/release',
       '/api/admin/release/items?assessment=biologia-celular/certamen-2&kind=card',
-      '/api/admin/release/texts',
-      '/api/admin/release/media',
+      '/api/admin/release/checks',
     ]) {
       expect((await request(path, 'ana@ug.uchile.cl')).status, path).toBe(404);
     }
@@ -71,45 +71,40 @@ describe('the release panel', () => {
     ).toBe(400);
   });
 
-  it('the new images, and which of them the store does not have', async () => {
-    const r = await request('/api/admin/release/media', ADMIN);
-    expect(await r.json()).toEqual({
-      checked: ['cards/hay.webp', 'cards/falta.webp'],
-      missing: ['cards/falta.webp'],
-      next: 'cards/falta.webp',
-    });
+  it('the checks of the new texts and images, in one answer', async () => {
+    const r = await request('/api/admin/release/checks', ADMIN);
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    const checks = ReleaseCheckResult.parse(await r.json());
+    expect(checks.missingImages).toEqual(['cards/falta.webp']);
+    expect(checks.phrases.map(({ snippet: _s, ...hit }) => hit)).toEqual([
+      {
+        key: 'a:AP-BC-C2-11#',
+        assessmentId: 'biologia-celular/certamen-2',
+        label: 'Traducción',
+        rule: 'this-term',
+      },
+    ]);
+    expect(checks.phrases[0]!.snippet).toContain('este semestre');
   });
 
-  it('the lookups of a page go out together, not one after another, and keep the order', async () => {
-    const keys = Array.from({ length: 40 }, (_, i) => `cards/i${String(i).padStart(2, '0')}.webp`);
-    let inFlight = 0;
-    let most = 0;
+  it('a store that fails fails the checks: an image is never taken as there without an answer', async () => {
     const a = createApp({
       verifier: { verify: async () => ({ id: 'u', email: ADMIN }) },
       repository: memoryRepository(bundle('Traducción')),
-      releases: { ...releases, media: async () => ({ keys, next: null }) },
+      releases,
       media: {
         get: async () => null,
-        has: async (key) => {
-          inFlight += 1;
-          most = Math.max(most, inFlight);
-          await new Promise((r) => setTimeout(r, 5));
-          inFlight -= 1;
-          return Number(key.slice(7, 9)) % 2 === 0;
+        has: async () => {
+          throw new Error('R2 caído');
         },
       },
       signer: new MediaSigner('secreto-de-prueba-0123456789-0123456789'),
       admins: { isAdmin: async () => true },
     });
-    const r = await a.request('/api/admin/release/media', {
+    const r = await a.request('/api/admin/release/checks', {
       headers: { Authorization: 'Bearer t' },
     });
-    expect(await r.json()).toEqual({
-      checked: keys,
-      missing: keys.filter((_, i) => i % 2 === 1),
-      next: null,
-    });
-    expect(most).toBe(40);
+    expect(r.status).toBe(500);
   });
 
   it('a mark, by who checks it; 409 if the draft changed; 400 for an odd one', async () => {

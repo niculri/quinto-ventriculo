@@ -46,7 +46,6 @@ export {
   QuizzesQuery,
   ReleaseItemsQuery,
   ReleaseMarkRequest,
-  ReleasePageQuery,
   SearchQuery,
   UsageOpenBody,
   CLIENT_ERROR_BODY_UNITS,

@@ -2,6 +2,7 @@
 // marks, publishing and undoing kept in memory. Nothing is written in the folder.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ReleaseText } from '@qv/schema';
 import type { ReleaseMark, ReleaseRecord } from '@qv/schema';
 import type { PublishInput, ReleaseRepository } from '../../ports/releases';
 import { resolved } from './resolved';
@@ -11,7 +12,7 @@ type Summary = Record<string, unknown>;
 interface ReleaseFiles {
   summary: Summary;
   items: Record<string, { guid?: string; id?: string; key?: string }[]>;
-  texts: { key: string }[];
+  texts: ReleaseText[];
   browseIndexes: unknown[];
   media: string[];
 }
@@ -31,7 +32,6 @@ const NO_SUMMARY: Summary = {
 
 const PUBLISHED_FINGERPRINT = 'f'.repeat(32);
 const PAGE = 200;
-const TEXTS_PAGE = 500;
 
 async function readFiles(folder: string): Promise<ReleaseFiles> {
   const read = async <T>(name: string, fallback: T): Promise<T> => {
@@ -44,7 +44,7 @@ async function readFiles(folder: string): Promise<ReleaseFiles> {
   return {
     summary: await read<Summary>('summary.json', NO_SUMMARY),
     items: await read<ReleaseFiles['items']>('items.json', {}),
-    texts: await read<ReleaseFiles['texts']>('texts.json', []),
+    texts: ReleaseText.array().parse(await read<unknown>('texts.json', [])),
     browseIndexes: await read<unknown[]>('browse-indexes.json', []),
     media: await read<string[]>('media.json', []),
   };
@@ -159,15 +159,8 @@ function releaseStore(files: ReleaseFiles) {
         const list = state.published ? [] : (items[`${assessment}|${kind}`] ?? []);
         return JSON.stringify(pageOf(list, (x) => x.guid ?? x.key ?? x.id ?? '', after, PAGE));
       }),
-    textsJson: (after) =>
-      resolved(() =>
-        JSON.stringify(pageOf(state.published ? [] : texts, (x) => x.key, after, TEXTS_PAGE)),
-      ),
-    media: (after, limit) =>
-      resolved(() => {
-        const p = pageOf(state.published ? [] : media, (k) => k, after, limit);
-        return { keys: p.items, next: p.next };
-      }),
+    checkInputs: () =>
+      resolved(() => (state.published ? { texts: [], media: [] } : { texts, media })),
     setMark: (fp, mark, checked, by) =>
       resolved(() => setMark(files, state, fp, mark, checked, by)),
     publish: (input) => resolved(() => publish(files, state, input)),

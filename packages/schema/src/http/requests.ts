@@ -94,8 +94,6 @@ export const ReleaseItemsQuery = z.object({
   after: upTo(200).optional(),
 });
 
-export const ReleasePageQuery = z.object({ after: upTo(300).optional() });
-
 export const ReleaseMarkRequest = z.object({
   fingerprint: z.string().regex(HEX_32),
   mark: ReleaseMarkId,

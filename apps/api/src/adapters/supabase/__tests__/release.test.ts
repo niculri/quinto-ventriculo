@@ -53,19 +53,60 @@ describe('the other calls of the release, with a client that answers what the te
     return { repo: supabaseReleaseRepository('https://c.example.co', 'k', client), calls };
   };
 
-  it('the media keys are asked from a key on, and null at the start, in pages of the size asked', async () => {
-    const { repo: r, calls } = repo({
-      'rpc:release_media': ok({ keys: ['a.png', 'b.png'], next: 'b.png' }),
-    });
-    expect(await r.media(null, 50)).toEqual({ keys: ['a.png', 'b.png'], next: 'b.png' });
-    expect(calls[0]!.args).toEqual({ after_key: null, max_rows: 50 });
-    await r.media('b.png', 10);
-    expect(calls[1]!.args).toEqual({ after_key: 'b.png', max_rows: 10 });
+  const text = (key: string) => ({
+    kind: 'article',
+    key,
+    assessmentId: null,
+    label: key,
+    text: 't',
   });
 
-  it('a failure of the media list says which function', async () => {
-    const { repo: r } = repo({ 'rpc:release_media': failed('caído') });
-    await expect(r.media(null, 1)).rejects.toThrow('Content database (release_media): caído');
+  it('the checks read the new texts and images in one call', async () => {
+    const { repo: r, calls } = repo({
+      'rpc:release_check_inputs': ok({ texts: [text('a:1#')], media: ['cards/a.webp'] }),
+    });
+    expect(await r.checkInputs()).toEqual({ texts: [text('a:1#')], media: ['cards/a.webp'] });
+    expect(calls.map((c) => c.key)).toEqual(['rpc:release_check_inputs']);
+  });
+
+  it('a database without that function yet gives every page of the old ones, the biggest they give', async () => {
+    const page = <T>(items: T[], next: string | null) => ({ items, next });
+    const { repo: r, calls } = repo({
+      'rpc:release_check_inputs': failed('Could not find the function', 'PGRST202'),
+      'rpc:release_texts': ({ args }) =>
+        ok(
+          (args as { after_key: string | null }).after_key
+            ? page([text('k2')], null)
+            : page([text('k1')], 'k1'),
+        ),
+      'rpc:release_media': ({ args }) =>
+        ok(
+          (args as { after_key: string | null }).after_key
+            ? { keys: ['b.png'], next: null }
+            : { keys: ['a.png'], next: 'a.png' },
+        ),
+    });
+    expect(await r.checkInputs()).toEqual({
+      texts: [text('k1'), text('k2')],
+      media: ['a.png', 'b.png'],
+    });
+    expect(calls.slice(1).map((c) => [c.key, c.args])).toEqual([
+      ['rpc:release_texts', { after_key: null, max_rows: 1000 }],
+      ['rpc:release_texts', { after_key: 'k1', max_rows: 1000 }],
+      ['rpc:release_media', { after_key: null, max_rows: 1000 }],
+      ['rpc:release_media', { after_key: 'a.png', max_rows: 1000 }],
+    ]);
+  });
+
+  it('any other failure of the checks says which function', async () => {
+    const { repo: r } = repo({ 'rpc:release_check_inputs': failed('caído', 'P0001') });
+    await expect(r.checkInputs()).rejects.toThrow('Content database (release_check_inputs): caído');
+    const old = repo({
+      'rpc:release_check_inputs': failed('x', 'PGRST202'),
+      'rpc:release_texts': ok({ items: [], next: null }),
+      'rpc:release_media': failed('caído'),
+    });
+    await expect(old.repo.checkInputs()).rejects.toThrow('Content database (release_media): caído');
   });
 
   it('a mark on an old fingerprint (P0409) is stale; any other error is an error', async () => {

@@ -19,7 +19,7 @@ describe('the admin mode', () => {
       adminKeys.access,
       adminKeys.unpublished,
       releaseKeys.overview,
-      releaseKeys.texts('fp'),
+      releaseKeys.checks('fp'),
       reportKeys.queue,
       reportKeys.mine,
       studyKeys.preferences,

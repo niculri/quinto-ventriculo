@@ -4,28 +4,20 @@ import type { Context } from 'hono';
 import { CONTENT_SCHEMA_VERSION, PublishRequest, RevertRequest } from '@qv/schema';
 import type {
   PublishResponse,
+  ReleaseCheckResult,
   ReleaseLog,
   ReleaseMarks,
-  ReleaseMediaPage,
   RevertResult,
 } from '@qv/schema';
-import {
-  API_ROUTES as R,
-  ReleaseItemsQuery,
-  ReleaseMarkRequest,
-  ReleasePageQuery,
-} from '@qv/schema/http';
+import { API_ROUTES as R, ReleaseItemsQuery, ReleaseMarkRequest } from '@qv/schema/http';
 import type { AppContext } from '../../context';
 import type { AnnouncementRepository } from '../../ports/announcements';
 import type { ReleaseRepository } from '../../ports/releases';
 import type { AppEnv } from '../../env';
 import { JSON_TYPE, apiError } from '../../http';
 import { forgettingReleases } from '../../services/contentVersion';
-import { isOnSite } from '../../services/mediaPresence';
+import { releaseChecks } from '../../services/releaseChecks';
 import { publishRefusal, revertRefusal } from '../../services/releases';
-
-/** Images asked to the store for each page of the new ones. */
-const MEDIA_PAGE = 40;
 
 /** The release already went out: an announcement that could not be saved is told, not a failed publication. */
 async function saveAnnouncement(
@@ -103,26 +95,9 @@ export function releasesRoutes({ deps, mw, services }: AppContext) {
     return c.body(await deps.releases.itemsJson(assessment, kind, after ?? null), 200, JSON_TYPE);
   });
 
-  routes.get(R.releaseTexts.pattern, ...panel, async (c) => {
-    const query = ReleasePageQuery.safeParse({ after: c.req.query('after') });
-    if (!query.success) {
-      return c.json(apiError('invalid_release', 'Esa parte de la publicación no existe.'), 400);
-    }
-    return c.body(await deps.releases.textsJson(query.data.after ?? null), 200, JSON_TYPE);
-  });
-
-  routes.get(R.releaseMedia.pattern, ...panel, async (c) => {
-    const query = ReleasePageQuery.safeParse({ after: c.req.query('after') });
-    if (!query.success) {
-      return c.json(apiError('invalid_release', 'Esa parte de la publicación no existe.'), 400);
-    }
-    const page = await deps.releases.media(query.data.after ?? null, MEDIA_PAGE);
-    // All at once: one after another, 40 lookups took about 6 s a page in production (the runtime queues what is over
-    // its limit of simultaneous connections).
-    const there = await Promise.all(page.keys.map((key) => isOnSite(deps.media, key)));
-    const missing = page.keys.filter((_, i) => !there[i]);
-    return c.json({ checked: page.keys, missing, next: page.next } satisfies ReleaseMediaPage);
-  });
+  routes.get(R.releaseChecks.pattern, ...panel, async (c) =>
+    c.json((await releaseChecks(deps.releases, deps.media)) satisfies ReleaseCheckResult),
+  );
 
   routes.put(R.releaseMarks.pattern, ...panel, async (c) => {
     const body = ReleaseMarkRequest.safeParse(await c.req.json().catch(() => null));

@@ -450,6 +450,8 @@ describe('the keys', () => {
     expect(screen.queryByText('La molde')).toBeNull();
     await user.keyboard('{Enter}');
     expect(screen.getByText('La molde').closest('.resp')).toHaveTextContent('RespuestaLa molde');
+    // The focus goes to the answer shown, so a screen reader reads it; the keys go on working.
+    expect(screen.getByText('La molde').closest('.resp')).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Mostrar respuesta' })).toBeNull();
     await user.keyboard('3');
     await user.keyboard('1');

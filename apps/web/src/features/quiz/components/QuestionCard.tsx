@@ -230,7 +230,7 @@ export function QuestionCard({
   const answer = answerAt(round);
   const done = !!answer;
   const order = question.kind === 'choice' ? displayOrder(round, entry.info) : [];
-  const { nextRef, sectionRef } = useQuestionFocus(round, done);
+  const { nextRef, sectionRef } = useQuestionFocus(round, done, revealed);
 
   return (
     <section ref={sectionRef} className="wrap quizq" aria-label={s.question.region}>

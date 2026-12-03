@@ -168,8 +168,29 @@ describe('answering essays', () => {
     open(quiz);
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('textbox', { name: 'Tu respuesta' })).toHaveValue('Mi idea');
+    expect(screen.getByText('Respuesta modelo').parentElement).not.toHaveFocus();
     expect(switchOf(/^2\./)).toBeChecked();
     expect(screen.getByText('Marcaste 0,3 de 1,5 puntos')).toBeInTheDocument();
+  });
+
+  it('«Ver pauta» takes the focus to the model answer, and coming back to a rubric shown before does not', async () => {
+    const user = userEvent.setup();
+    open();
+    await chooseEssays(user);
+    await user.click(screen.getByRole('button', { name: 'Comenzar' }));
+    await user.click(await screen.findByRole('button', { name: 'Ver pauta' }));
+    const model = () => screen.getByText('Respuesta modelo').parentElement;
+    expect(model()).toHaveFocus();
+    await user.keyboard('1');
+    expect(switchOf(/^1\./)).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Saltar' }));
+    await screen.findByText('Vale 1 punto');
+    await user.keyboard(' ');
+    expect(model()).toHaveFocus();
+    await user.keyboard('{Enter}{Enter}');
+    await screen.findByText('Vale 1,5 puntos');
+    expect(switchOf(/^1\./)).toBeChecked();
+    expect(model()).not.toHaveFocus();
   });
 
   it('one essay worth a point: «de 1 punto» in its results', async () => {

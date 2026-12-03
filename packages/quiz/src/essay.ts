@@ -7,7 +7,7 @@ import type { EssayDraft, EssayInfo, QuestionInfo, Round, RoundAnswer } from './
 export const ESSAY_PASS = 0.6;
 
 /** What a draft may keep of what was written: far more than any answer to a test question. */
-export const DRAFT_MAX_LENGTH = 20_000;
+const DRAFT_MAX_LENGTH = 20_000;
 
 export interface EssayScore {
   /** The criteria marked that the question has, in its order. */
@@ -57,7 +57,7 @@ export function answerEssay(
   return { ...round, answers: [...round.answers, answer] };
 }
 
-export const EMPTY_DRAFT: EssayDraft = { text: '', revealed: false, criteria: [] };
+const EMPTY_DRAFT: EssayDraft = { text: '', revealed: false, criteria: [] };
 
 export function draftOf(round: Round, questionId = currentQuestionId(round)): EssayDraft {
   return round.drafts?.[questionId] ?? EMPTY_DRAFT;

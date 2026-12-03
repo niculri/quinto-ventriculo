@@ -116,8 +116,8 @@ export const PastAnswer = z.object({
   answeredAt: z.string(),
   /** The version of the question it answered; null before versions were saved, and in the gymkana. */
   questionVersion: z.number().nullable(),
-  /** An essay's points; null in any other question. */
-  score: z.number().nullable(),
+  /** An essay's points; absent in any other question. */
+  score: z.number().optional(),
 });
 export type PastAnswer = z.infer<typeof PastAnswer>;
 

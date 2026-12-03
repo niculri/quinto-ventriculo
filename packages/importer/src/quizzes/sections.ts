@@ -12,13 +12,20 @@ const DESCRIPTION_OPEN =
   'Las **{n} preguntas**, con su texto textual. En las de alternativas te dice al instante si está ' +
   'bien o mal; en las de respuesta corta ves la respuesta y marcas si la sabías. Al terminar ' +
   'muestra cuántas buenas y cuántas malas.';
+const DESCRIPTION_ESSAY =
+  'Las **{n} preguntas**, con su texto textual. En las de desarrollo escribes o piensas tu respuesta, ' +
+  'ves la pauta y marcas los criterios que cumpliste: te da tu puntaje, y cuenta como buena desde el ' +
+  '60 %. Al terminar muestra cuántas buenas y cuántas malas.';
 
 function describe(text: unknown, list: ParsedGroup[]): string {
   const total = list.reduce((t, g) => t + g.questions.length, 0);
-  const open = list.some((g) => g.questions.some((q) => q.o === undefined));
-  return inlineHtml(
-    (textOk(text) ? text : open ? DESCRIPTION_OPEN : DESCRIPTION).replaceAll('{n}', String(total)),
-  );
+  const questions = list.flatMap((g) => g.questions);
+  const fallback = questions.some((q) => q.pauta !== undefined)
+    ? DESCRIPTION_ESSAY
+    : questions.some((q) => q.o === undefined)
+      ? DESCRIPTION_OPEN
+      : DESCRIPTION;
+  return inlineHtml((textOk(text) ? text : fallback).replaceAll('{n}', String(total)));
 }
 
 function convertListing(s: Section | null): QuizListing | undefined {

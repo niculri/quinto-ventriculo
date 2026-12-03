@@ -418,6 +418,58 @@ describe('what the draft changes', () => {
     });
   });
 
+  it('an essay whose rubric or worth changes changes its key; its explanation alone does not', async () => {
+    const [a, b] = [
+      { id: 'a', text: 'Dice que mueve iones', points: 0.4 },
+      { id: 'b', text: 'Dice que gasta energía', points: 0.6 },
+    ];
+    const essay = { kind: 'essay', prompt: '¿Qué hace?', points: 1, answer: 'Mueve iones.' };
+    const set = (schema: string, quiz: string, id: string, doc: object) =>
+      q(`update ${schema}.quiz_questions set document = $1 where quiz_id = $2 and id = $3`, [
+        JSON.stringify(doc),
+        quiz,
+        id,
+      ]);
+    for (const schema of ['public', 'draft']) {
+      for (const [quiz, id] of [
+        ['practica-bc', 'practica-bc-q1'],
+        ['practica-bc', 'practica-bc-q2'],
+        ['practica-an', 'practica-an-q1'],
+      ] as const) {
+        await set(schema, quiz, id, { ...essay, criteria: [a, b] });
+      }
+    }
+    await set('draft', 'practica-bc', 'practica-bc-q1', {
+      ...essay,
+      criteria: [
+        { ...a, points: 0.5 },
+        { ...b, points: 0.5 },
+      ],
+    });
+    await set('draft', 'practica-bc', 'practica-bc-q2', {
+      ...essay,
+      criteria: [a, b],
+      explanation: 'Idea clave.',
+    });
+    await set('draft', 'practica-an', 'practica-an-q1', {
+      ...essay,
+      points: 2,
+      criteria: [a, { ...b, points: 1.6 }],
+    });
+    const keys = async (assessment: string) =>
+      Object.fromEntries(
+        (await items(assessment, 'question')).items.map(
+          (i) => [String(i.id), [i.classification, i.keyChanged]] as const,
+        ),
+      );
+    expect(await keys(BC)).toEqual({
+      'practica-bc-q1': ['answer', true],
+      'practica-bc-q2': ['no_answer', false],
+    });
+    expect(await keys(AN)).toEqual({ 'practica-an-q1': ['answer', true] });
+    expect(of(await summary(), BC).questions).toMatchObject({ answer: 1, keyChanged: 1 });
+  });
+
   it('a question: its prompt, a drawing or a caption, and a move to another topic', async () => {
     const cls = async (before: object, after: object) =>
       (

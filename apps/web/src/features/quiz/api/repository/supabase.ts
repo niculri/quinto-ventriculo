@@ -79,7 +79,7 @@ async function readHistory(
       .limit(HISTORY_ROUNDS),
     client
       .from('quiz_answers')
-      .select('round_id, question_id, position, correct, answered_at, question_version')
+      .select('round_id, question_id, position, correct, answered_at, question_version, score')
       .eq('quiz_id', quizId)
       .eq('section_id', sectionId)
       .order('answered_at', { ascending: false })
@@ -107,6 +107,7 @@ async function readHistory(
       correct: a.correct,
       answeredAt: iso(a.answered_at),
       questionVersion: a.question_version,
+      ...(a.score === null ? {} : { score: a.score }),
     })),
   };
 }

@@ -1,6 +1,6 @@
-// What a question says once answered: right or wrong (with the letter of the right one), known or to review, or
-// without an answer because the time ran out.
-import { LETTERS } from '@qv/quiz';
+// What a question says once answered: right or wrong (with the letter of the right one), known or to review, an
+// essay's points, or without an answer because the time ran out.
+import { essayPercent, LETTERS } from '@qv/quiz';
 import type { QuizQuestion } from '@qv/schema';
 import { verdictStrings as s } from './strings/verdict.strings';
 
@@ -11,7 +11,7 @@ export interface Verdict {
 
 export function verdictOf(
   question: QuizQuestion,
-  answer: { correct: boolean; timedOut?: true } | null,
+  answer: { correct: boolean; timedOut?: true; score?: number } | null,
   order: number[],
 ): Verdict | null {
   if (!answer) return null;
@@ -23,6 +23,11 @@ export function verdictOf(
     return answer.correct
       ? { good: true, text: s.verdict.right }
       : { good: false, text: s.verdict.wrong(LETTERS[order.indexOf(question.correct)]!) };
+  }
+  if (question.kind === 'essay') {
+    const score = answer.score ?? 0;
+    const percent = essayPercent(score, question.points);
+    return { good: answer.correct, text: s.verdict.essay(score, question.points, percent) };
   }
   return answer.correct
     ? { good: true, text: s.verdict.knew }

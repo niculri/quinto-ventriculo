@@ -241,6 +241,7 @@ describe('the cover', () => {
       units: [],
       count: 0,
       only: 'all',
+      kind: 'all',
       seconds: 0,
       shuffle: true,
       shuffleOptions: true,

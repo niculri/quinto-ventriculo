@@ -58,4 +58,26 @@ describe('verdictOf', () => {
       text: 'Sin responder: se acabó el tiempo',
     });
   });
+
+  it('an essay: its points of its worth and the share, right from 60 %, with a comma for decimals', () => {
+    const essay: QuizQuestion = {
+      id: 'e',
+      kind: 'essay',
+      prompt: 'p',
+      points: 1.5,
+      answer: 'a',
+      criteria: [{ id: 'a', text: 'x', points: 1.5 }],
+      figures: [],
+      figureBeside: false,
+    };
+    expect(verdictOf(essay, { correct: true, score: 1.1 }, [])).toEqual({
+      good: true,
+      text: 'Sacaste 1,1 de 1,5 (73 %)',
+    });
+    expect(verdictOf(essay, { correct: false, score: 0.35 }, [])).toEqual({
+      good: false,
+      text: 'Sacaste 0,35 de 1,5 (23 %)',
+    });
+    expect(verdictOf(essay, { correct: false }, [])!.text).toBe('Sacaste 0 de 1,5 (0 %)');
+  });
 });

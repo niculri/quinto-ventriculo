@@ -10,6 +10,28 @@ export interface QuestionEntry {
   number: number;
 }
 
+/** What @qv/quiz needs of a question: its alternatives and key, or an essay's worth and criteria. */
+function infoOf(question: QuizQuestion): QuestionInfo {
+  if (question.kind === 'choice') {
+    return {
+      id: question.id,
+      options: question.options.length,
+      correct: question.correct,
+      fixedOrder: question.fixedOrder,
+    };
+  }
+  if (question.kind === 'essay') {
+    return {
+      id: question.id,
+      essay: {
+        points: question.points,
+        criteria: question.criteria.map((c) => ({ id: c.id, points: c.points })),
+      },
+    };
+  }
+  return { id: question.id };
+}
+
 export function questionIndex(section: QuizSectionDetail): Map<string, QuestionEntry> {
   const map = new Map<string, QuestionEntry>();
   for (const group of section.groups) {
@@ -18,15 +40,7 @@ export function questionIndex(section: QuizSectionDetail): Map<string, QuestionE
         question,
         group,
         number: i + 1,
-        info:
-          question.kind === 'choice'
-            ? {
-                id: question.id,
-                options: question.options.length,
-                correct: question.correct,
-                fixedOrder: question.fixedOrder,
-              }
-            : { id: question.id },
+        info: infoOf(question),
       });
     });
   }
@@ -56,5 +70,6 @@ export function answerStep(r: Round, questionVersion?: number): AnswerInfo {
     correct: a.correct,
     answeredAt: a.at,
     ...(questionVersion === undefined ? {} : { questionVersion }),
+    ...(a.criteria ? { criteria: a.criteria, score: a.score! } : {}),
   };
 }

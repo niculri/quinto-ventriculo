@@ -14,6 +14,7 @@ export const storageKeys = {
   privacyAccepted: 'qv-privacy-accepted',
   examDateHint: (nodeId: string) => `qv-exam-date:${nodeId}`,
   quizTab: (quizId: string) => `qv-quiz-tab:${quizId}`,
+  quizDrafts: (quizId: string, sectionId: string) => `qv-quiz-drafts:${quizId}/${sectionId}`,
   demo: {
     prefix: 'qv-demo-',
     session: 'qv-demo-session',

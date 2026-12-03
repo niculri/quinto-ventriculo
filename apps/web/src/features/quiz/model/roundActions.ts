@@ -17,16 +17,14 @@ import {
 } from '@qv/quiz';
 import type { Preferences, QuestionInfo, Round } from '@qv/quiz';
 import type { QuizSectionDetail } from '@qv/schema';
-import type { AnswerInfo } from '@qv/schema/user';
 import { answerStep } from './entries';
 import { chosenIds } from './selection';
 import type { Records } from './selection';
 import type { QuestionEntry } from './entries';
+import { essayActions } from './essayActions';
+import type { Commit } from './essayActions';
 
-export type Commit = (
-  round: Round | null,
-  extra?: { preferences?: Preferences; answer?: AnswerInfo },
-) => void;
+export type { Commit } from './essayActions';
 
 export function roundActions(o: {
   commit: Commit;
@@ -79,6 +77,7 @@ export function roundActions(o: {
       const r = selfAssess(round, current.info, knewIt);
       commit(r, { answer: answerStep(r, current.question.version) });
     },
+    ...essayActions(commit, round, current),
     timeOut: () => {
       if (!round || !current || isAnswered(round)) return;
       const r = timeOut(round, current.info);

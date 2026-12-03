@@ -1,6 +1,6 @@
 // A finished round's results: score, the repeat buttons, the test's statistics and the wrong answers with the right one.
 import { Link } from 'react-router';
-import { resultTitle, score, wrongAnswers } from '@qv/quiz';
+import { essayTotals, resultTitle, score, wrongAnswers } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuestionEntry } from '../model/entries';
 import { resultsStrings as s } from './strings/Results.strings';
@@ -61,6 +61,7 @@ export function Results({
 }) {
   const result = score(round);
   const wrong = wrongAnswers(round);
+  const essays = essayTotals(round, new Map([...entries].map(([id, e]) => [id, e.info])));
   return (
     <section className="wrap wide res" aria-labelledby="quiz-result">
       {/* As every page: the title where the others have it, and its line right under it. */}
@@ -78,6 +79,9 @@ export function Results({
         {s.results.answered}
       </p>
       <Scoreboard correct={result.correct} wrong={result.wrong} percent={result.percent} />
+      {essays.count ? (
+        <p className="mt-3 text-sm text-muted">{s.results.essays(essays.score, essays.points)}</p>
+      ) : null}
       <div className="acciones">
         <button type="button" className="btn" onClick={onRepeatAll}>
           {s.results.repeatAll}
@@ -107,6 +111,7 @@ export function Results({
                 key={a.position}
                 entry={entries.get(a.questionId)!}
                 chosen={a.chosen}
+                score={a.score}
                 onReport={onReport}
               />
             ))}

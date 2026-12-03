@@ -1,10 +1,24 @@
 // Under a question: its keys, «Saltar» (hidden once answered, so «Siguiente» does not move) and «Siguiente».
 import type { RefObject } from 'react';
+import type { QuizQuestion } from '@qv/schema';
 import { keys } from '../../../shared/ui/keys';
 import { questionFooterStrings } from './strings/QuestionFooter.strings';
 
-function Shortcuts({ choice, options }: { choice: boolean; options: number }) {
-  return choice ? (
+function Shortcuts({ kind, options }: { kind: QuizQuestion['kind']; options: number }) {
+  if (kind === 'essay') {
+    return (
+      <>
+        <kbd>{questionFooterStrings.shortcuts.space}</kbd>
+        {questionFooterStrings.shortcuts.rubric}
+        <kbd>1</kbd>–<kbd>9</kbd>
+        {questionFooterStrings.shortcuts.mark}
+        <kbd>{keys('Enter')}</kbd> {questionFooterStrings.shortcuts.done}
+        <kbd>{questionFooterStrings.shortcuts.skipKey}</kbd>
+        {questionFooterStrings.shortcuts.skip}
+      </>
+    );
+  }
+  return kind === 'choice' ? (
     <>
       <kbd>1</kbd>–<kbd>{options}</kbd>
       {questionFooterStrings.shortcuts.answer}
@@ -28,7 +42,7 @@ function Shortcuts({ choice, options }: { choice: boolean; options: number }) {
 }
 
 export function QuestionFooter({
-  choice,
+  kind,
   options,
   done,
   skippable,
@@ -37,7 +51,7 @@ export function QuestionFooter({
   onSkip,
   onNext,
 }: {
-  choice: boolean;
+  kind: QuizQuestion['kind'];
   options: number;
   done: boolean;
   skippable: boolean;
@@ -50,7 +64,7 @@ export function QuestionFooter({
     <div className="pie">
       <span className="atajo">
         {questionFooterStrings.shortcuts.title}
-        <Shortcuts choice={choice} options={options} />
+        <Shortcuts kind={kind} options={options} />
       </span>
       <span className="pacc">
         <button

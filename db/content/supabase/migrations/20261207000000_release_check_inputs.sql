@@ -89,7 +89,15 @@ as $$
 $$;
 
 revoke all on function public.release_check_inputs() from public;
-grant execute on function public.release_check_inputs() to service_role;
+do $$
+begin
+  if exists (select from pg_roles where rolname = 'anon') then
+    revoke all on function public.release_check_inputs() from anon, authenticated;
+  end if;
+  if exists (select from pg_roles where rolname = 'service_role') then
+    grant execute on function public.release_check_inputs() to service_role;
+  end if;
+end $$;
 
 insert into public.draft_exclusions (kind, name, reason) values
   ('function', 'release_check_inputs', 'Review tool: reads the draft.');

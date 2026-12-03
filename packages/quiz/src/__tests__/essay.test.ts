@@ -64,6 +64,12 @@ describe('the score of an essay', () => {
       score: 0.9,
       correct: true,
     });
+    // A hundredth under the pass mark is under it, though the slack is a thousandth.
+    const under = {
+      points: 1.5,
+      criteria: [0.29, 0.6].map((p, i) => ({ id: `${i}`, points: p })),
+    };
+    expect(essayScore(under, ['0', '1'])).toMatchObject({ score: 0.89, correct: false });
     expect(essayScore(ESSAY.essay!, ['a-tipo', 'a-fund', 'b-fund'])).toMatchObject({
       score: 0.7,
       correct: false,

@@ -120,6 +120,35 @@ describe('an essay as it is published', () => {
       ],
     });
     expect(section.hasChoices).toBe(false);
-    expect(section.description).toContain('ves la pauta y marcas los criterios que cumpliste');
+    expect(section.description).toBe(
+      'Las <b>1 preguntas</b> de desarrollo. Escribe o piensa tu respuesta, pide la pauta, marca los ' +
+        'criterios que cumpliste y ves tu puntaje. Cuenta como buena desde el 60 % del puntaje.',
+    );
+  });
+
+  it('a section with essays and alternatives says what each kind does, as the skill’s page', async () => {
+    const t = join(root, 'Test - Mixto');
+    await mkdir(join(t, 'preguntas'), { recursive: true });
+    await writeFile(join(t, 'test.json'), JSON.stringify({ titulo: 'Mixto' }));
+    await writeFile(
+      join(t, 'preguntas', '01.json'),
+      JSON.stringify({
+        preguntas: [
+          { id: 'd1', ...ESSAY },
+          { id: 'c1', q: '¿Cuál?', o: ['Una', 'Otra'], ok: 'A' },
+        ],
+      }),
+    );
+    const { quiz } = await convertQuiz(
+      { slug: 'mixto', position: 1, folder: 'Test - Mixto' },
+      ASSESSMENT,
+      root,
+      recordingProcessor().process,
+    );
+    expect(quiz.sections[0]!.description).toBe(
+      'Las <b>2 preguntas</b>, con su texto textual. En las de alternativas te dice al instante si está ' +
+        'bien o mal; en las de desarrollo pides la pauta, marcas los criterios que cumpliste y ves tu ' +
+        'puntaje (buena desde el 60 %). Al terminar muestra cuántas buenas y cuántas malas.',
+    );
   });
 });

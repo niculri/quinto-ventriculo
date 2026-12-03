@@ -12,16 +12,23 @@ const DESCRIPTION_OPEN =
   'Las **{n} preguntas**, con su texto textual. En las de alternativas te dice al instante si está ' +
   'bien o mal; en las de respuesta corta ves la respuesta y marcas si la sabías. Al terminar ' +
   'muestra cuántas buenas y cuántas malas.';
-const DESCRIPTION_ESSAY =
-  'Las **{n} preguntas**, con su texto textual. En las de desarrollo escribes o piensas tu respuesta, ' +
-  'ves la pauta y marcas los criterios que cumpliste: te da tu puntaje, y cuenta como buena desde el ' +
-  '60 %. Al terminar muestra cuántas buenas y cuántas malas.';
+/** A section of essays alone, and one with essays and other questions. */
+const DESCRIPTION_ESSAYS =
+  'Las **{n} preguntas** de desarrollo. Escribe o piensa tu respuesta, pide la pauta, marca los ' +
+  'criterios que cumpliste y ves tu puntaje. Cuenta como buena desde el 60 % del puntaje.';
+const DESCRIPTION_MIXED =
+  'Las **{n} preguntas**, con su texto textual. En las de alternativas te dice al instante si está bien ' +
+  'o mal; en las de desarrollo pides la pauta, marcas los criterios que cumpliste y ves tu puntaje ' +
+  '(buena desde el 60 %). Al terminar muestra cuántas buenas y cuántas malas.';
 
 function describe(text: unknown, list: ParsedGroup[]): string {
   const total = list.reduce((t, g) => t + g.questions.length, 0);
   const questions = list.flatMap((g) => g.questions);
-  const fallback = questions.some((q) => q.pauta !== undefined)
-    ? DESCRIPTION_ESSAY
+  const essays = questions.filter((q) => q.pauta !== undefined).length;
+  const fallback = essays
+    ? essays === questions.length
+      ? DESCRIPTION_ESSAYS
+      : DESCRIPTION_MIXED
     : questions.some((q) => q.o === undefined)
       ? DESCRIPTION_OPEN
       : DESCRIPTION;

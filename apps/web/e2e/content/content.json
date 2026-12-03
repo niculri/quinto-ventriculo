@@ -1104,7 +1104,7 @@
           "id": "nuevas",
           "name": "Preguntas nuevas",
           "label": "Pregunta nueva",
-          "description": "Las <b>4 preguntas</b>, con su texto textual. En las de desarrollo escribes o piensas tu respuesta, ves la pauta y marcas los criterios que cumpliste: te da tu puntaje, y cuenta como buena desde el 60 %. Al terminar muestra cuántas buenas y cuántas malas.",
+          "description": "Las <b>4 preguntas</b>, con su texto textual. En las de alternativas te dice al instante si está bien o mal; en las de desarrollo pides la pauta, marcas los criterios que cumpliste y ves tu puntaje (buena desde el 60 %). Al terminar muestra cuántas buenas y cuántas malas.",
           "notice": "Aviso de las nuevas.",
           "groupsTitle": "Qué clases practicar",
           "listing": {
@@ -1213,7 +1213,7 @@
         }
       ],
       "media": ["tests/ee87cca7e9c56116af5c6b3160fd6450.webp"],
-      "hash": "1a06f9cca378eadd00a0970f19bd2089f8a8e85bb43279c734df3da5e2112a89",
+      "hash": "c2a7710f2e0077699f1548c1d02c931e0e71c58d56c227ad7a36c0a2a2bc8b9d",
       "updatedAt": "2026-11-01T12:00:00.000Z"
     },
     {

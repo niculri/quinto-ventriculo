@@ -125,7 +125,7 @@ function AnswerInput({
       <EssayDraftBox draft={draftOf(round)} done={!!answer} onWrite={onWrite} onReveal={onReveal} />
     );
   }
-  return !revealed && !answer ? <RevealButton onReveal={onReveal} /> : null;
+  return <RevealButton shown={revealed || !!answer} onReveal={onReveal} />;
 }
 
 /** What shows under the footer once asked for: a short answer and whether it was known, or an essay's rubric. */

@@ -2,10 +2,19 @@
 import { shortAnswerStrings as s } from './strings/ShortAnswer.strings';
 import { Html } from './Html';
 
-export function RevealButton({ onReveal }: { onReveal: () => void }) {
+/** Once the answer is shown it keeps its place, so the footer and the answer under it do not go up. */
+export function RevealButton({ shown, onReveal }: { shown: boolean; onReveal: () => void }) {
   return (
     <div className="abierta">
-      <button type="button" className="btn2" onClick={onReveal}>
+      <button
+        type="button"
+        className="btn2"
+        style={shown ? { visibility: 'hidden' } : undefined}
+        aria-hidden={shown || undefined}
+        tabIndex={shown ? -1 : undefined}
+        disabled={shown}
+        onClick={onReveal}
+      >
         {s.question.reveal}
       </button>
     </div>

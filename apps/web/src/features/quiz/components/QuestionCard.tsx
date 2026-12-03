@@ -57,8 +57,8 @@ function QuestionMeta({
 }
 
 /**
- * The time left, when the round has one and the question is not an essay (essays have none); its place stays once
- * answered, so the question does not move up.
+ * The time left, when the round has one; its place stays once answered and in an essay (which has no time), so no
+ * question of the round moves up.
  */
 function QuestionTimer({
   round,
@@ -71,10 +71,10 @@ function QuestionTimer({
   done: boolean;
   onTimeout: () => void;
 }) {
-  if (!round.seconds || essay) return null;
+  if (!round.seconds) return null;
   return (
     <div className="mb-3 h-1.5">
-      {done ? null : (
+      {done || essay ? null : (
         <CountdownBar
           key={`${round.id}/${round.index}`}
           seconds={round.seconds}

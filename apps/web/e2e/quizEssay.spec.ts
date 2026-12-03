@@ -89,3 +89,22 @@ test('an essay: written, reloaded halfway, its rubric marked, its score, and the
   await expect(page.getByLabel('Pregunta actual')).toHaveText('1 / 1');
   await expect(page.getByRole('textbox', { name: 'Tu respuesta' })).toHaveValue('');
 });
+
+test('in a round with time, an essay keeps the place of the bar it does not have: its text starts where the others’ does', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(URL);
+  await page.getByRole('button', { name: /Tiempo por pregunta/ }).click();
+  await page.getByRole('menuitemradio', { name: '60 segundos' }).click();
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  const top = async (text: string) => (await page.getByText(text).boundingBox())!.y;
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  const short = await top('¿Qué hebra se copia?');
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await expect(page.getByText('Vale 1,5 puntos')).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  expect(await top('Una célula inventada deja de fabricar una proteína de membrana.')).toBe(short);
+});

@@ -1,5 +1,5 @@
 // The phrases that only make sense to whoever made the material (or only this semester), found in the new texts.
-import type { ReleaseText } from '@qv/schema/release';
+import type { ReleasePhraseHit, ReleaseText } from '@qv/schema/release';
 
 /** Phrases that only make sense to whoever made the material, or only this semester: they warn, never block. */
 export const PROCESS_RULES: readonly { id: string; label: string; pattern: RegExp }[] = [
@@ -59,14 +59,6 @@ export const PROCESS_RULES: readonly { id: string; label: string; pattern: RegEx
   },
 ];
 
-export interface PhraseHit {
-  key: string;
-  assessmentId: string | null;
-  label: string;
-  rule: string;
-  snippet: string;
-}
-
 export function findProcessPhrases(
   text: string,
 ): { rule: string; label: string; snippet: string }[] {
@@ -87,7 +79,7 @@ export function findProcessPhrases(
   return out;
 }
 
-export function processPhrases(texts: readonly ReleaseText[]): PhraseHit[] {
+export function processPhrases(texts: readonly ReleaseText[]): ReleasePhraseHit[] {
   return texts.flatMap((t) =>
     findProcessPhrases(t.text).map((h) => ({
       key: t.key,

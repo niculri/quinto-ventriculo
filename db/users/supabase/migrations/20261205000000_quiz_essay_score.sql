@@ -2,7 +2,8 @@
 -- to, never what the student wrote (that stays in their browser until the round ends).
 --
 -- quiz_answers gets `score` (two decimals, at least 0) and `criteria` (up to 20 ids of the question's rubric, each as
--- the content's pattern). Both are empty in any other question, go together, and an essay has nothing chosen. Whether
+-- the content's pattern: joined with commas they match it, and splitting them again gives as many, so no id hides a
+-- comma). Both are empty in any other question, go together, and an essay has nothing chosen. Whether
 -- the answer is right (60 % of the question's points) is decided by the web from the question as it is today: this
 -- database does not know a question's points, which live in the content database. save_quiz_progress() writes both
 -- when the answer brings them; the rest of the function is the same.
@@ -16,7 +17,8 @@ alter table public.quiz_answers
     cardinality(criteria) <= 20
     and array_position(criteria, null) is null
     and (cardinality(criteria) = 0
-         or array_to_string(criteria, ',') ~ '^[a-z0-9-]{1,32}(,[a-z0-9-]{1,32})*$')),
+         or (array_to_string(criteria, ',') ~ '^[a-z0-9-]{1,32}(,[a-z0-9-]{1,32})*$'
+             and cardinality(string_to_array(array_to_string(criteria, ','), ',')) = cardinality(criteria)))),
   add constraint quiz_answers_essay_together check ((score is null) = (criteria is null)),
   add constraint quiz_answers_essay_not_chosen check (criteria is null or chosen is null);
 

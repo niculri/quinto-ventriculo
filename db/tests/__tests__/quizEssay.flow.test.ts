@@ -3,7 +3,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { callAs, signIn } from '../helpers/users';
-import { asUser, createDatabase } from '../pglite';
+import { applyMigration, asUser, createDatabase } from '../pglite';
 
 type Who = { sub: string; email: string };
 const ANA: Who = { sub: '00000000-0000-4000-8000-0000000000a2', email: 'ana@ug.uchile.cl' };
@@ -120,6 +120,10 @@ describe('an essay answer in the users database', () => {
     await expect(save(ANA, { ...at(3), criteria: ['x'.repeat(33)], score: 1 })).rejects.toThrow(
       /check constraint/,
     );
+    // Joined with commas they would read as two good ids.
+    await expect(save(ANA, { ...at(3), criteria: ['a,b'], score: 1 })).rejects.toThrow(
+      /check constraint/,
+    );
     await expect(save(ANA, { ...at(3), criteria: 'a-tipo', score: 1 })).rejects.toThrow(
       /criteria must be a list of ids/,
     );
@@ -180,5 +184,38 @@ describe('an essay answer in the users database', () => {
       score: 1.11,
       criteria: ['a-tipo', 'b-2'],
     });
+  });
+});
+
+describe('the web with essays and a database without the migration', () => {
+  it('saves an essay without its score and a question with alternatives as always, but reading the scores needs the migration, which keeps those rows', async () => {
+    const old = await createDatabase('users', [], '20261205000000_quiz_essay_score.sql');
+    await old.query('update public.access_settings set open_to_domain = true');
+    await old.query('insert into auth.users (id, email) values ($1, $2)', [ANA.sub, ANA.email]);
+    const step = (answer: Record<string, unknown>) =>
+      asUser(old, ANA, (tx) =>
+        tx.query('select public.save_quiz_progress($1)', [
+          {
+            quizId: QUIZ,
+            sectionId: 'desarrollo',
+            round: ROUND,
+            roundInfo: INFO,
+            answer: { roundId: R1, chosen: null, answeredAt: '2026-12-02T12:01:00Z', ...answer },
+          },
+        ]),
+      );
+    await step({ questionId: 'E-1', position: 0, correct: true, criteria: ['a'], score: 1 });
+    await step({ questionId: 'C-1', position: 2, chosen: 1, correct: false });
+    const read = (sql: string) => asUser(old, ANA, async (tx) => (await tx.query(sql)).rows);
+    expect(await read('select question_id, chosen, correct from public.quiz_answers')).toEqual([
+      { question_id: 'E-1', chosen: null, correct: true },
+      { question_id: 'C-1', chosen: 1, correct: false },
+    ]);
+    await expect(read('select score from public.quiz_answers')).rejects.toThrow(/score/);
+    await applyMigration(old, 'users', '20261205000000_quiz_essay_score.sql');
+    expect(await read('select question_id, score, criteria from public.quiz_answers')).toEqual([
+      { question_id: 'E-1', score: null, criteria: null },
+      { question_id: 'C-1', score: null, criteria: null },
+    ]);
   });
 });

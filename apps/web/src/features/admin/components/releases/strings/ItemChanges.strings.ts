@@ -29,6 +29,7 @@ export const itemChangesStrings = {
     section: (title: string, op: 'added' | 'removed' | 'changed') =>
       `${title}${op === 'added' ? ' (nueva)' : op === 'removed' ? ' (sale)' : ''}`,
     keyChanged: 'Cambia la clave',
+    rubric: 'Pauta',
     correctWas: (before: string, after: string) =>
       `La correcta era la ${before} y ahora es la ${after}`,
     movedFrom: (before: string, after: string) => `Pasa de «${before}» a «${after}».`,

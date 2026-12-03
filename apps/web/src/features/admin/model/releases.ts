@@ -151,3 +151,20 @@ export const letter = (i: unknown) =>
   typeof i === 'number' ? `${String.fromCharCode(97 + i)})` : releasesStrings.items.noLetter;
 
 export const textOf = (v: unknown) => (typeof v === 'string' ? v : null);
+
+const pointsOf = (v: unknown) =>
+  (typeof v === 'number' ? v : 0).toLocaleString('es-CL', { maximumFractionDigits: 2 });
+
+/** An essay's worth and its criteria with their points, as one text to compare; null in another question. */
+export function rubricText(o: Record<string, unknown>): string | null {
+  if (!Array.isArray(o.criteria)) return null;
+  const lines = (o.criteria as unknown[]).map((c) => {
+    const r: Record<string, unknown> = typeof c === 'object' && c !== null ? { ...c } : {};
+    return releasesStrings.items.criterion(
+      textOf(r.part),
+      textOf(r.text) ?? '',
+      pointsOf(r.points),
+    );
+  });
+  return [releasesStrings.items.worth(pointsOf(o.points)), ...lines].join(' · ');
+}

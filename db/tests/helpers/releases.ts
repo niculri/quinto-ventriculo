@@ -37,7 +37,7 @@ export async function discardTask(run: Run, by = 'dueno@ug.uchile.cl'): Promise<
   const task = (await run<{ r: Row | null }>('select public.release_task() as r'))[0]!.r;
   if (task === null) return null;
   const fn = task.kind === 'publish' ? 'publish_release_discard' : 'revert_release_discard';
-  let now = task;
+  let now: Row;
   do now = await releaseCall(run, fn, { id: task.releaseId, by });
   while (now.stage !== 'discarded');
   return now;

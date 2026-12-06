@@ -1,6 +1,5 @@
-// E2e tests of the release panel, publishing and undoing, and the admin mode (the draft), with the draft of
-// e2e/content/draft and what the database gives for it (e2e/content/release, written by db/tests/__tests__/release.flow.test.ts),
-// and a task of the atlas left half done.
+// E2e tests of the release panel (publishing and undoing in batches, a task left half done) and the admin mode, with
+// e2e/content/draft and what the database gives for it (e2e/content/release, from db/tests/__tests__/release.flow.test.ts).
 import { expect, test } from './test';
 import type { Locator, Page } from '@playwright/test';
 import { DECK_URL, adminModeIsOn, setAdminMode, signIn } from './helpers';

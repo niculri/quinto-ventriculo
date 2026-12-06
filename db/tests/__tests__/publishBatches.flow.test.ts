@@ -195,7 +195,7 @@ describe('publishing the atlas in batches', () => {
     const { steps } = await stepsHidden('revert_release_step', 2, started.task);
     expect(steps).toBeGreaterThan(2);
     const done = await releaseCall(service, 'revert_release_finish', { id: 2, by: BY });
-    expect(done).toMatchObject({ id: 2, revertedAt: expect.any(String) });
+    expect(done).toMatchObject({ id: 2, revertedAt: expect.any(String) as unknown });
     expect(await digests()).toEqual(before);
     expect(await found('nervio')).toEqual(['atlas:p-1']);
     expect((await release(2))!.status).toBe('reverted');
@@ -225,7 +225,7 @@ describe('publishing the atlas in batches', () => {
     expect((await release(2))!.status).toBe('published');
     expect(await releaseCall(service, 'revert_release', { id: 2, by: BY })).toMatchObject({
       id: 2,
-      revertedAt: expect.any(String),
+      revertedAt: expect.any(String) as unknown,
     });
     expect(await one('select public.release_task() as r')).toBeNull();
   });

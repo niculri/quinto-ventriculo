@@ -5,4 +5,4 @@ CREATE OR REPLACE FUNCTION public.release_batch_size()
  LANGUAGE sql
  IMMUTABLE
  SET search_path TO ''
-AS $function$ select 4000 $function$;
+AS $function$ select 2000 $function$;

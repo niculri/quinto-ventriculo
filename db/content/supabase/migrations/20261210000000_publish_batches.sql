@@ -63,13 +63,14 @@ create table public.release_tasks (
 create unique index release_tasks_one on public.release_tasks ((true));
 alter table public.release_tasks enable row level security;
 
--- How many atlas rows a call writes (measured: docs of the task, «publicacion-en-tandas-informe.md»).
+-- How many atlas rows a call writes. Measured over 71,000 terms: the worst batch of 2000 takes 0.3 s in PGlite, and
+-- the cloud ran about 20 to 35 times slower than PGlite, so it stays well under 20 s of the 55 s a call has.
 create function public.release_batch_size()
 returns integer
 language sql
 immutable
 set search_path = ''
-as $$ select 4000 $$;
+as $$ select 2000 $$;
 
 -- ───────────────────────────────────────────── the tables it publishes ─────────────────────────────────────────
 

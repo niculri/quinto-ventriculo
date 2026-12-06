@@ -14,6 +14,7 @@ create table public.release_changes (
   constraint release_changes_op_check CHECK ((op = ANY (ARRAY['insert'::text, 'update'::text, 'delete'::text])))
 );
 
-CREATE INDEX release_changes_release ON public.release_changes USING btree (release_id, table_name, op);
+CREATE INDEX release_changes_release ON public.release_changes USING btree (release_id, table_name, op, id);
+CREATE INDEX release_changes_release_id ON public.release_changes USING btree (release_id, id);
 
 alter table public.release_changes enable row level security;

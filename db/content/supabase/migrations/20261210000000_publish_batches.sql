@@ -42,6 +42,11 @@ alter table public.releases
 -- What an undoing step took out of public, to put it back if the undoing is discarded.
 alter table public.release_changes add column after jsonb;
 
+-- A batch reads its rows by id: with the id out of the key, each one read every row of its table and kind of change.
+drop index public.release_changes_release;
+create index release_changes_release on public.release_changes (release_id, table_name, op, id);
+create index release_changes_release_id on public.release_changes (release_id, id);
+
 -- The publication or undoing half done (one at most). The atlas changes of the task are the rows of release_changes
 -- of its publication, of the tables release_tables() marks `batched`, with ids from first_change to last_change; the
 -- ones already written are, publishing, those up to cursor_id; undoing, those from cursor_id.

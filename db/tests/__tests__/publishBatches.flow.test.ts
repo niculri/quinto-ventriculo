@@ -250,6 +250,7 @@ describe('a task cut halfway', () => {
       /revert_release: busy/,
     );
     await expect(service('select public.reset_draft()')).rejects.toThrow(/reset_draft: busy/);
+    await expect(q('select public.rebuild_draft()')).rejects.toThrow(/rebuild_draft: busy/);
     // (a mark that changes nothing is let through: it refuses as always, for an old fingerprint)
     await expect(
       service('select public.set_release_mark($1, $2, true, $3)', [
@@ -456,6 +457,138 @@ describe('the review of the atlas', () => {
       await q('select count(*)::int as n from public.release_changes where release_id = 2'),
     ).toEqual([{ n: 0 }]);
     expect(await log()).toEqual([{ id: 1, status: 'published', canRevert: true }]);
+    expect(await found('nervio')).toEqual(['atlas:p-1']);
+  });
+});
+
+describe('the migration over a draft with changes that are not published', () => {
+  const mirrored = async () =>
+    (
+      await q<{ name: string }>(
+        `select name from public.draft_mirror() where kind = 'table' order by name`,
+      )
+    ).map((r) => r.name);
+  /** Every row of every table the draft copies, and where its sequences go on. */
+  async function rows(schema: 'public' | 'draft') {
+    const out: Record<string, string> = {};
+    for (const t of await mirrored()) {
+      out[t] = (
+        await q<{ r: string }>(
+          `select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text), '[]')::text as r from ${schema}.${t} x`,
+        )
+      )[0]!.r;
+    }
+    return out;
+  }
+  const sequences = () =>
+    q(
+      `select sequencename, last_value from pg_catalog.pg_sequences where schemaname = 'draft' order by 1`,
+    );
+  const fingerprint = () => one<string>('select public.release_fingerprint() as r');
+
+  /**
+   * As the cloud is: the plates migration applied, a publication without atlas, the atlas imported to the draft. Plus
+   * a content table with an identity, and sequences of the draft gone further than public's.
+   */
+  async function withAtlasNotPublished() {
+    db = await createDatabase('content', [], MIGRATION);
+    const { bundle, media } = bundleOf(everything());
+    await new CloudTarget({ db: serviceRpc(() => db, []), store: memoryStore().store }).save(
+      bundle,
+      media,
+    );
+    await service('select public.reset_draft()');
+    await db.exec(`create table public.glossary (id bigint generated always as identity primary key, term text);
+      revoke all on public.glossary from anon, authenticated;
+      select public.rebuild_draft();`);
+    await changeAnArticle('Transcripción, segunda parte');
+    await publishToTheEnd(service, await request());
+    await saveDraft([ONE, TWO, THREE]);
+    await changeAnArticle('Transcripción, tercera parte');
+    await q(`insert into draft.glossary (term) values ('uno'), ('dos')`);
+    await q(`select nextval('draft.anki_card_change_seq')`);
+    expect(await q('select tbl from public.draft_pending_changes()')).toEqual(
+      expect.arrayContaining(
+        ['glossary', 'notes', 'plate_terms', 'plates'].map((tbl) => ({ tbl })),
+      ),
+    );
+  }
+
+  it('keeps the draft row by row, and the atlas publishes in batches after it', async () => {
+    await withAtlasNotPublished();
+    const draft = { rows: await rows('draft'), sequences: await sequences() };
+    const was = { digests: await digests('draft'), fingerprint: await fingerprint() };
+    const pending = await q('select * from public.draft_pending_changes()');
+
+    await applyMigration(db, 'content', MIGRATION);
+    expect(await rows('draft')).toEqual(draft.rows);
+    expect(await sequences()).toEqual(draft.sequences);
+    expect(await digests('draft')).toEqual(was.digests);
+    expect(await q('select * from public.draft_pending_changes()')).toEqual(pending);
+    expect(await q('select * from public.draft_drift()')).toEqual([]);
+    expect(await q('select count(*)::int as n from public.release_fingerprint_cache')).toEqual([
+      { n: 0 },
+    ]);
+    expect(await fingerprint()).toBe(was.fingerprint);
+    expect(await q(`select to_regnamespace('draft_kept') as r`)).toEqual([{ r: null }]);
+    expect(await found('mesonefros')).toEqual([]);
+
+    await batchSize(2);
+    expect(await publishToTheEnd(service, await request())).toMatchObject({ id: 2 });
+    expect(await found('mesonefros')).toEqual(['embrio:p-3']);
+    expect(await digests()).toEqual(was.digests);
+    expect(await rows('public')).toEqual(await rows('draft'));
+    expect(await log()).toEqual([
+      { id: 2, status: 'published', canRevert: true },
+      { id: 1, status: 'published', canRevert: false },
+    ]);
+  });
+
+  it('stops, and leaves everything as it was, when a table changed its columns or the migration wrote content', async () => {
+    await withAtlasNotPublished();
+    const draft = await rows('draft');
+    for (const [before, why] of [
+      ['alter table public.plates add column note text', /\(the columns of plates changed\)/],
+      [
+        'alter table public.plate_terms alter column ord type bigint',
+        /\(the columns of plate_terms changed\)/,
+      ],
+      [
+        `update public.semesters set name = name where number = 1`,
+        /\(this transaction wrote content, and the draft would take it back\)/,
+      ],
+    ] as const) {
+      await db.exec('begin');
+      await db.exec(before);
+      const error = await applyMigration(db, 'content', MIGRATION).then(
+        () => null,
+        (e: unknown) => e as Error,
+      );
+      await db.exec('rollback');
+      expect(error?.message, before).toMatch(
+        /^rebuild_draft: the draft has changes that are not published \(.*plate_terms.*\) and cannot be kept/,
+      );
+      expect(error?.message, before).toMatch(why);
+    }
+    expect(await rows('draft')).toEqual(draft);
+    expect(await q(`select to_regclass('public.release_tasks') as r`)).toEqual([{ r: null }]);
+  });
+
+  it('with nothing to keep, the draft is public again, as always', async () => {
+    db = await createDatabase('content', [], MIGRATION);
+    const { bundle, media } = bundleOf(everything());
+    await new CloudTarget({ db: serviceRpc(() => db, []), store: memoryStore().store }).save(
+      bundle,
+      media,
+    );
+    await service('select public.reset_draft()');
+    await saveDraft([ONE, TWO]);
+    await publishToTheEnd(service, await request());
+    expect(await q('select * from public.draft_pending_changes()')).toEqual([]);
+
+    await applyMigration(db, 'content', MIGRATION);
+    expect(await rows('draft')).toEqual(await rows('public'));
+    expect(await q('select * from public.draft_drift()')).toEqual([]);
     expect(await found('nervio')).toEqual(['atlas:p-1']);
   });
 });

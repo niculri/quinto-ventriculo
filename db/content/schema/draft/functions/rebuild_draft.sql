@@ -11,19 +11,25 @@ declare
   pattern text := public.draft_pattern('public');
   r record;
   def text;
+  why text;
+  keep boolean := false;
   privilege text;
   has_service boolean := exists (select from pg_catalog.pg_roles where rolname = 'service_role');
   has_anon boolean := exists (select from pg_catalog.pg_roles where rolname = 'anon');
   draft_ns oid;
   result jsonb;
 begin
-  -- Step 1.7, part 3: a draft with changes that are not published stops it.
+  perform public.release_busy('rebuild_draft');
   if coalesce(current_setting('qv.discard_draft', true), '') <> 'on' then
     select string_agg(format('%s (%s)', x.tbl, x.rows), ', ' order by x.tbl) into def
       from public.draft_pending_changes() x;
     if def is not null then
-      raise exception 'rebuild_draft: the draft has changes that are not published (%): publish them, or discard them with reset_draft(), before migrating; a migration that means to lose them says so first with «set local qv.discard_draft = ''on''»',
-        def;
+      why := public.draft_cannot_keep();
+      if why is not null then
+        raise exception 'rebuild_draft: the draft has changes that are not published (%) and cannot be kept (%): publish them, or discard them with reset_draft(), before migrating; a migration that means to lose them says so first with «set local qv.discard_draft = ''on''»',
+          def, why;
+      end if;
+      keep := true;
     end if;
   end if;
 
@@ -79,7 +85,12 @@ begin
       def;
   end if;
 
-  drop schema if exists draft cascade;
+  -- The draft kept waits aside until the new one takes its rows.
+  if keep then
+    alter schema draft rename to draft_kept;
+  else
+    drop schema if exists draft cascade;
+  end if;
   create schema draft;
   revoke all on schema draft from public;
   if has_anon then
@@ -222,10 +233,15 @@ begin
   perform public.release_watch();
   delete from public.release_fingerprint_cache where true;
   insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
-  result := public.reset_draft();
-  -- Revisión de cero (1.7, parte 3): every table the draft copies is one that publishing takes (it has a primary key,
-  -- its columns can be compared, and the foreign keys do not go in a circle). A migration that adds one that is not
-  -- stops here, in its own test, instead of the owner's next publication (or undoing).
+  if keep then
+    result := public.draft_copy('draft_kept');
+    drop schema draft_kept cascade;
+  else
+    result := public.reset_draft();
+  end if;
+  -- Every table the draft copies is one that publishing takes (it has a primary key, its columns can be compared, and
+  -- the foreign keys do not go in a circle). A migration that adds one that is not stops here, in its own test,
+  -- instead of the owner's next publication (or undoing).
   perform from public.release_tables();
   return result;
 end;

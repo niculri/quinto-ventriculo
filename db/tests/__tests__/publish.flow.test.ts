@@ -1,5 +1,5 @@
 // Publishing the draft and undoing the last publication: public = draft after publishing and the original after
-// undoing, byte for byte; the refusals, the versions, a student's progress and rebuild_draft() that stops.
+// undoing, byte for byte; the refusals, the versions, a student's progress and rebuild_draft() that keeps the draft or stops.
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CloudTarget } from '@qv/importer';
@@ -637,11 +637,19 @@ describe('a student’s progress', () => {
 });
 
 describe('the draft is not lost without a word', () => {
-  it('rebuild_draft() (the end of every migration) stops if the draft has changes that are not published', async () => {
+  it('rebuild_draft() (the end of every migration) keeps a draft with changes that are not published, and stops when a migration wrote content', async () => {
     await saveParts(draft, changed());
+    const kept = await dump('draft');
+    await q('select public.rebuild_draft()');
+    expect(await dump('draft')).toEqual(kept);
+    expect(await q('select * from public.draft_drift()')).toEqual([]);
+    await db.exec('begin');
+    await db.exec(`update public.semesters set name = name where number = 1`);
     await expect(q('select public.rebuild_draft()')).rejects.toThrow(
-      /the draft has changes that are not published \(.*anki_notes.*\)/,
+      /the draft has changes that are not published \(.*anki_notes.*\) and cannot be kept \(this transaction wrote content/,
     );
+    await db.exec('rollback');
+    expect(await dump('draft')).toEqual(kept);
     await db.transaction(async (tx) => {
       await tx.exec(`set local qv.discard_draft = 'on'`);
       await tx.query('select public.rebuild_draft()');

@@ -82,8 +82,8 @@ const CONTENT: Record<string, Domain> = {
   },
   draft: {
     table: 'draft_exclusions',
-    function: `discard_draft_assessment discard_draft_assessment_content draft_drift draft_mirror draft_pattern
-      draft_pending_changes rebuild_draft reset_draft`,
+    function: `discard_draft_assessment discard_draft_assessment_content draft_cannot_keep draft_copy draft_drift
+      draft_mirror draft_pattern draft_pending_changes rebuild_draft reset_draft`,
   },
   release: {
     table:

@@ -2305,6 +2305,8 @@ export type Database = {
         Args: { assessment: string }
         Returns: Json
       }
+      draft_cannot_keep: { Args: never; Returns: string }
+      draft_copy: { Args: { src: string }; Returns: Json }
       draft_drift: {
         Args: never
         Returns: {

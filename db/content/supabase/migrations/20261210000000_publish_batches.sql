@@ -30,6 +30,10 @@
 --     columns, the settings rows are read with) and release_shape() as when the task started (`changed`: only
 --     discarding is left). The finish checks, as publish_release did, that public's digests end as the draft's.
 --
+-- And a migration keeps a draft with changes that are not published (the atlas imported and not published yet), when
+-- no table it copies changed its columns and the migration wrote no content: rebuild_draft() makes the draft again and
+-- fills it with its own rows instead of public's (draft_cannot_keep() says why not, and then it stops as before).
+--
 -- Additive: the publications already made do not change, and the last one stays undoable (its shape and digests do
 -- not change: release_changes, releases and release_tasks are not content).
 
@@ -1532,14 +1536,17 @@ begin
 end;
 $$;
 
--- reset_draft() as before, but not while there is a task.
-CREATE OR REPLACE FUNCTION public.reset_draft()
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
- SET statement_timeout TO '55s'
-AS $function$
+-- ───────────────────────────────────────── the draft over a migration ────────────────────────────────────────
+
+-- Fills the draft's tables (empty, or emptied here) with the rows of the same tables of schema `src`: public's, or the
+-- draft's of before a migration (rebuild_draft()). Parents before children, with the draft's triggers off (the rows come
+-- whole); the triggers public has off stay off, and the sequences go on from `src`'s.
+create function public.draft_copy(src text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
   tables text[];
   done text[] := '{}';
@@ -1551,17 +1558,11 @@ declare
   n bigint;
   r record;
 begin
-  perform public.release_busy('reset_draft');
-  if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
-    raise exception 'reset_draft: there is no draft schema (run public.rebuild_draft())';
-  end if;
   select array_agg(m.name order by m.name) into tables from public.draft_mirror() m where m.kind = 'table';
   if tables is null then
     return counts;
   end if;
 
-  execute 'lock table ' || (select string_agg(format('public.%I', x), ', ') from unnest(tables) x)
-          || ' in share mode';
   execute 'truncate table ' || (select string_agg(format('draft.%I', x), ', ') from unnest(tables) x);
   -- (the copy below runs with the triggers off: release_fingerprint() learns of it here)
   insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
@@ -1594,13 +1595,13 @@ begin
       join pg_catalog.pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum
      where i.indrelid = format('public.%I', t)::regclass and i.indisprimary;
     execute format('alter table draft.%I disable trigger user', t);
-    execute format('insert into draft.%1$I (%2$s) %3$s select %2$s from public.%1$I %4$s',
+    execute format('insert into draft.%1$I (%2$s) %3$s select %2$s from %5$I.%1$I %4$s',
                    t, cols,
                    case when exists (select from pg_catalog.pg_attribute a
                                       where a.attrelid = format('public.%I', t)::regclass
                                         and a.attidentity <> '' and not a.attisdropped)
                         then 'overriding system value' else '' end,
-                   case when keys is null then '' else 'order by ' || keys end);
+                   case when keys is null then '' else 'order by ' || keys end, src);
     get diagnostics n = row_count;
     execute format('alter table draft.%I enable trigger user', t);
     counts := counts || jsonb_build_object(t, n);
@@ -1621,21 +1622,348 @@ begin
   -- «enable trigger user» left release_note_write firing only on origin: back to always.
   perform public.release_watch();
 
+  -- (a sequence `src` does not have yet goes on from public's)
   for r in select m.name from public.draft_mirror() m where m.kind = 'sequence' loop
-    execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from public.%I s',
-                   format('draft.%I', r.name), r.name);
+    execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from %s s',
+                   format('draft.%I', r.name),
+                   coalesce(to_regclass(format('%I.%I', src, r.name))::text, format('public.%I', r.name)));
   end loop;
   -- And the identity sequences (each table has its own, made by LIKE … INCLUDING IDENTITY): the rows came with their
-  -- values, so the next one has to start after them, as in public.
+  -- values, so the next one has to start after them, as in `src`.
   for r in select m.name as tbl, a.attname
              from public.draft_mirror() m
              join pg_catalog.pg_attribute a on a.attrelid = m.oid and a.attnum > 0 and not a.attisdropped
             where m.kind = 'table' and a.attidentity <> '' loop
     execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from %s s',
                    pg_catalog.pg_get_serial_sequence(format('draft.%I', r.tbl), r.attname),
-                   pg_catalog.pg_get_serial_sequence(format('public.%I', r.tbl), r.attname));
+                   pg_catalog.pg_get_serial_sequence(format('%I.%I', src, r.tbl), r.attname));
   end loop;
   return counts;
+end;
+$$;
+
+-- reset_draft() as before, but not while there is a task.
+CREATE OR REPLACE FUNCTION public.reset_draft()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '55s'
+AS $function$
+declare
+  tables text;
+begin
+  perform public.release_busy('reset_draft');
+  if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
+    raise exception 'reset_draft: there is no draft schema (run public.rebuild_draft())';
+  end if;
+  select string_agg(format('public.%I', m.name), ', ' order by m.name) into tables
+    from public.draft_mirror() m where m.kind = 'table';
+  if tables is not null then
+    execute 'lock table ' || tables || ' in share mode';
+  end if;
+  return public.draft_copy('public');
+end;
+$function$;
+
+-- Why the draft cannot be kept over this migration, or null: the draft's rows go whole into the new draft only if
+-- every table has the columns of public's (same names, order, types, collations and generated expressions) and this
+-- transaction wrote no content (a migration that fills public would be taken back by the next publication). A column
+-- that is new would get a value nobody imported, one that leaves would lose the draft's.
+create function public.draft_cannot_keep()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  p_public text := public.draft_pattern('public');
+  p_draft text := public.draft_pattern('draft');
+  changed text;
+begin
+  if exists (select from public.release_writes w where w.xid = pg_catalog.pg_current_xact_id_if_assigned()) then
+    return 'this transaction wrote content, and the draft would take it back';
+  end if;
+  with tables as (
+    select 'public' as sch, m.name, m.oid from public.draft_mirror() m where m.kind = 'table'
+    union all
+    select 'draft', c.relname::text, c.oid
+      from pg_catalog.pg_class c
+     where c.relnamespace = 'draft'::regnamespace and c.relkind in ('r', 'p')
+  ),
+  shapes as (
+    select t.sch, t.name,
+           string_agg(format('%I %s%s%s', a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod),
+                             coalesce(' collate ' || (select l.collname from pg_catalog.pg_collation l
+                                                       where l.oid = a.attcollation and a.attcollation <> 100), ''),
+                             case when a.attgenerated = '' then ''
+                                  else ' generated ' || regexp_replace(pg_catalog.pg_get_expr(d.adbin, d.adrelid),
+                                         case t.sch when 'public' then p_public else p_draft end, '@.\1', 'g') end),
+                      ', ' order by a.attnum) as shape
+      from tables t
+      join pg_catalog.pg_attribute a on a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped
+      left join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     group by t.sch, t.name
+  )
+  select string_agg(coalesce(p.name, d.name), ', ' order by coalesce(p.name, d.name)) into changed
+    from (select * from shapes where sch = 'public') p
+    full join (select * from shapes where sch = 'draft') d on d.name = p.name
+   where p.shape is distinct from d.shape;
+  if changed is not null then
+    return 'the columns of ' || changed || ' changed';
+  end if;
+  return null;
+end;
+$$;
+
+-- rebuild_draft() as before, but a draft with changes that are not published is kept over a migration that changes
+-- only what it makes again (functions, triggers, privileges, indexes, constraints): the draft is made again from
+-- public's catalog and filled with its own rows of before, instead of public's. Never while there is a task.
+CREATE OR REPLACE FUNCTION public.rebuild_draft()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET check_function_bodies TO 'off'
+ SET search_path TO ''
+AS $function$
+declare
+  pattern text := public.draft_pattern('public');
+  r record;
+  def text;
+  why text;
+  keep boolean := false;
+  privilege text;
+  has_service boolean := exists (select from pg_catalog.pg_roles where rolname = 'service_role');
+  has_anon boolean := exists (select from pg_catalog.pg_roles where rolname = 'anon');
+  draft_ns oid;
+  result jsonb;
+begin
+  perform public.release_busy('rebuild_draft');
+  if coalesce(current_setting('qv.discard_draft', true), '') <> 'on' then
+    select string_agg(format('%s (%s)', x.tbl, x.rows), ', ' order by x.tbl) into def
+      from public.draft_pending_changes() x;
+    if def is not null then
+      why := public.draft_cannot_keep();
+      if why is not null then
+        raise exception 'rebuild_draft: the draft has changes that are not published (%) and cannot be kept (%): publish them, or discard them with reset_draft(), before migrating; a migration that means to lose them says so first with «set local qv.discard_draft = ''on''»',
+          def, why;
+      end if;
+      keep := true;
+    end if;
+  end if;
+
+  -- Policies are not copied (this database has none: only the API reads it, with the service key).
+  if exists (select from pg_catalog.pg_policy p
+               join public.draft_mirror() m on m.kind = 'table' and m.oid = p.polrelid) then
+    raise exception 'rebuild_draft: a table of public has policies, and the draft does not copy them';
+  end if;
+
+  -- «drop schema … cascade» would also drop, without a word, whatever outside the draft depends on it (a view of
+  -- public over a draft table, a function with a SQL-standard body that reads it, a foreign key, a trigger, a
+  -- default): nothing outside the draft may.
+  draft_ns := (select n.oid from pg_catalog.pg_namespace n where n.nspname = 'draft');
+  select string_agg(distinct x.what, '; ' order by x.what) into def from (
+    select pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) as what
+      from pg_catalog.pg_depend d
+     where d.deptype in ('n', 'a')
+       and case d.refclassid
+             when 'pg_catalog.pg_class'::regclass then
+               (select o.relnamespace from pg_catalog.pg_class o where o.oid = d.refobjid)
+             when 'pg_catalog.pg_proc'::regclass then
+               (select o.pronamespace from pg_catalog.pg_proc o where o.oid = d.refobjid)
+             when 'pg_catalog.pg_type'::regclass then
+               (select o.typnamespace from pg_catalog.pg_type o where o.oid = d.refobjid)
+           end = draft_ns
+       -- (an object of a kind not listed here counts as outside: better to stop than to lose it)
+       and coalesce(case d.classid
+             when 'pg_catalog.pg_class'::regclass then
+               (select o.relnamespace from pg_catalog.pg_class o where o.oid = d.objid)
+             when 'pg_catalog.pg_proc'::regclass then
+               (select o.pronamespace from pg_catalog.pg_proc o where o.oid = d.objid)
+             when 'pg_catalog.pg_type'::regclass then
+               (select o.typnamespace from pg_catalog.pg_type o where o.oid = d.objid)
+             when 'pg_catalog.pg_constraint'::regclass then
+               (select o.connamespace from pg_catalog.pg_constraint o where o.oid = d.objid)
+             when 'pg_catalog.pg_trigger'::regclass then
+               (select c.relnamespace from pg_catalog.pg_trigger o
+                  join pg_catalog.pg_class c on c.oid = o.tgrelid where o.oid = d.objid)
+             when 'pg_catalog.pg_attrdef'::regclass then
+               (select c.relnamespace from pg_catalog.pg_attrdef o
+                  join pg_catalog.pg_class c on c.oid = o.adrelid where o.oid = d.objid)
+             when 'pg_catalog.pg_rewrite'::regclass then
+               (select c.relnamespace from pg_catalog.pg_rewrite o
+                  join pg_catalog.pg_class c on c.oid = o.ev_class where o.oid = d.objid)
+             when 'pg_catalog.pg_policy'::regclass then
+               (select c.relnamespace from pg_catalog.pg_policy o
+                  join pg_catalog.pg_class c on c.oid = o.polrelid where o.oid = d.objid)
+           end, 0) <> draft_ns
+  ) x
+   where draft_ns is not null;
+  if def is not null then
+    raise exception 'rebuild_draft: these objects outside the draft depend on it and would be dropped with it: %',
+      def;
+  end if;
+
+  -- The draft kept waits aside until the new one takes its rows.
+  if keep then
+    alter schema draft rename to draft_kept;
+  else
+    drop schema if exists draft cascade;
+  end if;
+  create schema draft;
+  revoke all on schema draft from public;
+  if has_anon then
+    execute 'revoke all on schema draft from anon, authenticated';
+  end if;
+  if has_service then
+    execute 'grant usage on schema draft to service_role';
+  end if;
+
+  -- Sequences first: the defaults of the tables use them.
+  for r in select m.name, s.* from public.draft_mirror() m join pg_catalog.pg_sequence s on s.seqrelid = m.oid
+            where m.kind = 'sequence' order by m.name loop
+    execute format(
+      'create sequence draft.%I as %s increment by %s minvalue %s maxvalue %s start with %s cache %s %s',
+      r.name, pg_catalog.format_type(r.seqtypid, null), r.seqincrement, r.seqmin, r.seqmax, r.seqstart,
+      r.seqcache, case when r.seqcycle then 'cycle' else 'no cycle' end);
+  end loop;
+
+  -- Tables: columns (with NOT NULL, generated columns and identities), then their defaults.
+  for r in select m.name from public.draft_mirror() m where m.kind = 'table' order by m.name loop
+    execute format(
+      'create table draft.%1$I (like public.%1$I including generated including identity including storage)',
+      r.name);
+  end loop;
+  for r in select m.name as tbl, a.attname, pg_catalog.pg_get_expr(d.adbin, d.adrelid) as expr
+             from public.draft_mirror() m
+             join pg_catalog.pg_attribute a on a.attrelid = m.oid and a.attnum > 0 and not a.attisdropped
+             join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+            where m.kind = 'table' and a.attgenerated = '' and a.attidentity = '' loop
+    execute format('alter table draft.%I alter column %I set default %s',
+                   r.tbl, r.attname, regexp_replace(r.expr, pattern, 'draft.\1', 'g'));
+  end loop;
+  -- Serial sequences belong to their column, as in public.
+  for r in select m.name as seq, t.relname as tbl, a.attname
+             from public.draft_mirror() m
+             join pg_catalog.pg_depend d on d.classid = 'pg_class'::regclass and d.objid = m.oid and d.deptype = 'a'
+             join pg_catalog.pg_class t on t.oid = d.refobjid
+             join pg_catalog.pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
+            where m.kind = 'sequence' loop
+    execute format('alter sequence draft.%I owned by draft.%I.%I', r.seq, r.tbl, r.attname);
+  end loop;
+
+  -- Constraints (the NOT NULL ones came with the columns), indexes, and then the foreign keys.
+  for r in select m.name as tbl, c.conname, pg_catalog.pg_get_constraintdef(c.oid) as def
+             from public.draft_mirror() m
+             join pg_catalog.pg_constraint c on c.conrelid = m.oid
+            where m.kind = 'table' and c.contype in ('p', 'u', 'c', 'x')
+            order by m.name, case c.contype when 'p' then 0 when 'u' then 1 else 2 end, c.conname loop
+    execute format('alter table draft.%I add constraint %I %s',
+                   r.tbl, r.conname, regexp_replace(r.def, pattern, 'draft.\1', 'g'));
+  end loop;
+  for r in select pg_catalog.pg_get_indexdef(i.indexrelid) as def
+             from public.draft_mirror() m
+             join pg_catalog.pg_index i on i.indrelid = m.oid
+            where m.kind = 'table'
+              and not exists (select from pg_catalog.pg_constraint c where c.conindid = i.indexrelid
+                                 and c.conrelid = m.oid and c.contype in ('p', 'u', 'x'))
+            order by 1 loop
+    execute regexp_replace(r.def, pattern, 'draft.\1', 'g');
+  end loop;
+  for r in select m.name as tbl, c.conname, pg_catalog.pg_get_constraintdef(c.oid) as def
+             from public.draft_mirror() m
+             join pg_catalog.pg_constraint c on c.conrelid = m.oid
+            where m.kind = 'table' and c.contype = 'f'
+            order by m.name, c.conname loop
+    if regexp_replace(r.def, pattern, '', 'g') ~ '\mREFERENCES\s+public\.' then
+      raise exception 'rebuild_draft: %.% points to a table that the draft does not copy', r.tbl, r.conname;
+    end if;
+    execute format('alter table draft.%I add constraint %I %s',
+                   r.tbl, r.conname, regexp_replace(r.def, pattern, 'draft.\1', 'g'));
+  end loop;
+
+  -- Row level security as in public (on, with no policies), and the same privileges for service_role.
+  for r in select m.name, c.relrowsecurity, c.relforcerowsecurity, m.oid
+             from public.draft_mirror() m join pg_catalog.pg_class c on c.oid = m.oid
+            where m.kind = 'table' loop
+    if r.relrowsecurity then
+      execute format('alter table draft.%I enable row level security', r.name);
+    end if;
+    if r.relforcerowsecurity then
+      execute format('alter table draft.%I force row level security', r.name);
+    end if;
+    execute format('revoke all on draft.%I from public', r.name);
+    if has_anon then
+      execute format('revoke all on draft.%I from anon, authenticated', r.name);
+    end if;
+    if has_service then
+      foreach privilege in array array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']
+      loop
+        if pg_catalog.has_table_privilege('service_role', r.oid, privilege) then
+          execute format('grant %s on draft.%I to service_role', privilege, r.name);
+        end if;
+      end loop;
+    end if;
+  end loop;
+  for r in select m.name, m.oid from public.draft_mirror() m where m.kind = 'sequence' loop
+    execute format('revoke all on sequence draft.%I from public', r.name);
+    if has_anon then
+      execute format('revoke all on sequence draft.%I from anon, authenticated', r.name);
+    end if;
+    if has_service then
+      foreach privilege in array array['usage', 'select', 'update'] loop
+        if pg_catalog.has_sequence_privilege('service_role', r.oid, privilege) then
+          execute format('grant %s on sequence draft.%I to service_role', privilege, r.name);
+        end if;
+      end loop;
+    end if;
+  end loop;
+
+  -- Functions, with the same privileges for service_role and none for anybody else.
+  for r in select m.oid, pg_catalog.pg_get_functiondef(m.oid) as def,
+                  pg_catalog.pg_get_function_identity_arguments(m.oid) as args, m.name
+             from public.draft_mirror() m where m.kind = 'function' order by m.name, m.oid loop
+    execute regexp_replace(r.def, pattern, 'draft.\1', 'g');
+    def := format('draft.%I(%s)', r.name, r.args);
+    execute format('revoke all on function %s from public', def);
+    if has_anon then
+      execute format('revoke all on function %s from anon, authenticated', def);
+    end if;
+    if has_service and pg_catalog.has_function_privilege('service_role', r.oid, 'execute') then
+      execute format('grant execute on function %s to service_role', def);
+    end if;
+  end loop;
+
+  -- Triggers of the copied tables whose function is copied too, as enabled as in public.
+  for r in select m.name as tbl, t.tgname, t.tgenabled, pg_catalog.pg_get_triggerdef(t.oid) as def
+             from public.draft_mirror() m
+             join pg_catalog.pg_trigger t on t.tgrelid = m.oid and not t.tgisinternal
+            where m.kind = 'table'
+              and exists (select from public.draft_mirror() f where f.kind = 'function' and f.oid = t.tgfoid)
+            order by m.name, t.tgname loop
+    execute regexp_replace(r.def, pattern, 'draft.\1', 'g');
+    if r.tgenabled = 'D' then
+      execute format('alter table draft.%I disable trigger %I', r.tbl, r.tgname);
+    end if;
+  end loop;
+
+  -- Every table of the draft is new: it gets the trigger that tells release_fingerprint() it was written, and the
+  -- fingerprint kept is forgotten (a migration may change what it reads without writing a row).
+  perform public.release_watch();
+  delete from public.release_fingerprint_cache where true;
+  insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
+  if keep then
+    result := public.draft_copy('draft_kept');
+    drop schema draft_kept cascade;
+  else
+    result := public.reset_draft();
+  end if;
+  -- Every table the draft copies is one that publishing takes (it has a primary key, its columns can be compared, and
+  -- the foreign keys do not go in a circle). A migration that adds one that is not stops here, in its own test,
+  -- instead of the owner's next publication (or undoing).
+  perform from public.release_tables();
+  return result;
 end;
 $function$;
 
@@ -1934,7 +2262,9 @@ insert into public.draft_exclusions (kind, name, reason) values
   ('function', 'revert_release_finish', 'Undoing a publication (in batches).'),
   ('function', 'revert_release_discard', 'Undoing a publication (in batches).'),
   ('function', 'plates_hidden', 'Shared with the draft: whether a publication is writing the atlas.'),
-  ('function', 'plates_status', 'Whether a publication is writing the atlas.');
+  ('function', 'plates_status', 'Whether a publication is writing the atlas.'),
+  ('function', 'draft_copy', 'Draft tool.'),
+  ('function', 'draft_cannot_keep', 'Draft tool.');
 
 do $$
 declare
@@ -1949,7 +2279,8 @@ declare
     'public.publish_release_discard(jsonb)', 'public.revert_release_step(jsonb)',
     'public.revert_release_finish(jsonb)', 'public.revert_release_discard(jsonb)', 'public.plates_hidden()',
     'public.plates_status()', 'public.search_plates(text, text[], text, integer, integer, boolean)',
-    'public.plate_search_all(text, text[], text, integer, integer, boolean)'];
+    'public.plate_search_all(text, text[], text, integer, integer, boolean)', 'public.draft_copy(text)',
+    'public.draft_cannot_keep()'];
   -- What the Worker calls.
   served text[] := array[
     'public.release_task()', 'public.publish_release_step(jsonb)', 'public.publish_release_finish(jsonb)',

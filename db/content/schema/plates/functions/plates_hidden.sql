@@ -5,4 +5,4 @@ CREATE OR REPLACE FUNCTION public.plates_hidden()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists (select from public.release_tasks t where t.total > 0); $function$;
+AS $function$ select exists (select from public.release_tasks t where t.total > 0 or t.review is not null); $function$;

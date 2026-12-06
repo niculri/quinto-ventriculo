@@ -19,7 +19,9 @@ begin
       detail = 'it is being discarded: only discarding goes on';
   end if;
   perform public.release_task_still('publish_release_step', t.release_id);
-  if t.cursor_id < t.last_change then
+  if t.review is not null then
+    perform public.release_review(t.release_id);
+  elsif t.cursor_id < t.last_change then
     hi := coalesce((select c.id from public.release_changes c
                      where c.release_id = t.release_id and c.id > t.cursor_id
                      order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
@@ -31,6 +33,7 @@ begin
         detail = format('%s (%s): %s', uq_table, uq_name, uq_detail);
     end;
     update public.release_tasks x set digests = t.digests, cursor_id = hi where x.release_id = t.release_id;
+    perform public.release_task_moved(t.release_id, t.cursor_id + 1, hi, 1);
   end if;
   return public.release_task_json(t.release_id);
 end;

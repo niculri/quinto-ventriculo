@@ -10,18 +10,32 @@ AS $function$
 declare
   t public.release_tasks := public.release_task_for('publish_release_discard', p, 'publish');
   lo bigint;
+  hi bigint;
   result jsonb;
 begin
-  if t.cursor_id >= t.first_change then
+  -- The plan not written yet goes first (it is only a plan), then what the steps wrote, each with its plan rows.
+  if t.last_change > t.cursor_id then
+    hi := coalesce((select c.id from public.release_changes c
+                     where c.release_id = t.release_id and c.id > t.cursor_id
+                     order by c.id offset public.release_batch_size() * 4 - 1 limit 1), t.last_change);
+    delete from public.release_changes c where c.release_id = t.release_id and c.id > t.cursor_id and c.id <= hi;
+    t.last_change := case when hi >= t.last_change then t.cursor_id else t.last_change end;
+    update public.release_tasks x set undoing = true, review = null, last_change = t.last_change
+     where x.release_id = t.release_id;
+  elsif t.cursor_id >= t.first_change then
     lo := coalesce((select c.id from public.release_changes c
                      where c.release_id = t.release_id and c.id <= t.cursor_id
                      order by c.id desc offset public.release_batch_size() - 1 limit 1), t.first_change);
     t.digests := public.release_batch(t.release_id, lo, t.cursor_id, 'discard', t.digests);
+    perform public.release_task_moved(t.release_id, lo, t.cursor_id, -1);
+    delete from public.release_changes c where c.release_id = t.release_id and c.id between lo and t.cursor_id;
     t.cursor_id := lo - 1;
-  end if;
-  if t.cursor_id >= t.first_change then
-    update public.release_tasks x set undoing = true, digests = t.digests, cursor_id = t.cursor_id
+    t.last_change := t.cursor_id;
+    update public.release_tasks x
+       set undoing = true, review = null, digests = t.digests, cursor_id = t.cursor_id, last_change = t.last_change
      where x.release_id = t.release_id;
+  end if;
+  if t.last_change >= t.first_change then
     return public.release_task_json(t.release_id);
   end if;
   -- Everything back: public is what it was, and the publication goes (the one before is the last again).

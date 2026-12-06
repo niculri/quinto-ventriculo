@@ -24,14 +24,10 @@ begin
           || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from public.release_tables() x)
           || ', public.unpublished_note_versions in share row exclusive mode';
   -- What the steps took back (the opposite of what the publication did).
-  select coalesce(jsonb_object_agg(x.tbl, jsonb_build_object('insert', x.d, 'update', x.u, 'delete', x.i)), '{}')
+  select coalesce(jsonb_object_agg(e.key, jsonb_build_object('insert', e.value -> 'delete', 'update',
+                                                             e.value -> 'update', 'delete', e.value -> 'insert')), '{}')
     into counts
-    from (select c.table_name as tbl, count(*) filter (where c.op = 'insert') as i,
-                 count(*) filter (where c.op = 'update') as u, count(*) filter (where c.op = 'delete') as d
-            from public.release_changes c
-           where c.release_id = t.release_id
-             and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
-           group by c.table_name) x;
+    from jsonb_each(t.tables) e;
   return public.release_revert_rest(t.release_id, t.digests, btrim(p ->> 'by'), counts);
 end;
 $function$;

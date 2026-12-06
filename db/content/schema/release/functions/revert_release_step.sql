@@ -21,6 +21,7 @@ begin
     update public.release_tasks x
        set digests = public.release_batch(t.release_id, lo, t.cursor_id - 1, 'revert', t.digests), cursor_id = lo
      where x.release_id = t.release_id;
+    perform public.release_task_moved(t.release_id, lo, t.cursor_id - 1, 1);
   end if;
   return public.release_task_json(t.release_id);
 end;

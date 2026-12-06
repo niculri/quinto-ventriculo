@@ -15,17 +15,16 @@ declare
   found text;
   t record;
   keys_p text;
-  keys_d text;
-  key_of text;
   cmp_p text;
   cmp_d text;
   dg_draft jsonb;
   dg_public jsonb;
   draft_schema jsonb;
   first_id bigint;
-  last_id bigint;
   total integer;
   writes boolean := false;
+  passes jsonb;
+  atlas jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object'
      or jsonb_typeof(p -> 'fingerprint') is distinct from 'string'
@@ -145,57 +144,31 @@ begin
           public.release_digests_fingerprint(dg_public), dg_public, public.release_shape(), p -> 'checks',
           btrim(p ->> 'by'));
 
-  -- The plan of the atlas, in the order the steps write it: what is new (parents first), what changed (parents
-  -- first), what left (children first), each with its «before».
-  first_id := (select coalesce(max(c.id), 0) from public.release_changes c) + 1;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, d.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key)
-       select $1, %1$L, ''insert'', %2$s from draft.%1$I d where not exists (select from public.%1$I p where %3$s)
-        order by %4$s',
-      t.tbl, key_of, keys_p, (select string_agg(format('d.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    continue when not exists (select from unnest(t.cols) c where not (c = any (t.pk)));
-    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c);
-    cmp_d := (select 'row(' || string_agg(format('d.%I', c), ', ') || ')' from unnest(t.cols) c);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key, before)
-       select $1, %1$L, ''update'', %2$s, to_jsonb(p)
-         from public.%1$I p join draft.%1$I d on %3$s where %4$s is distinct from %5$s
-        order by %6$s',
-      t.tbl, key_of, keys_p, cmp_p, cmp_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord desc loop
-    keys_d := (select string_agg(format('d.%1$I = p.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key, before)
-       select $1, %1$L, ''delete'', %2$s, to_jsonb(p)
-         from public.%1$I p where not exists (select from draft.%1$I d where %3$s)
-        order by %4$s',
-      t.tbl, key_of, keys_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  select count(*), coalesce(max(c.id), first_id - 1), coalesce(min(c.id), first_id) into total, last_id, first_id
-    from public.release_changes c where c.release_id = rid;
+  -- The plan of the atlas is written by the first steps (release_review()), in the order the steps write it: what is
+  -- new and what changed (parents first), what left (children first), each with its «before». Only the tables whose
+  -- digests differ are read: their counts say how many keys there are to read.
+  select coalesce(jsonb_agg(jsonb_build_array('draft', x.tbl) order by x.ord), '[]'::jsonb)
+           || coalesce(jsonb_agg(jsonb_build_array('public', x.tbl) order by x.ord desc), '[]'::jsonb),
+         coalesce(jsonb_object_agg(x.tbl, jsonb_build_object(
+           'ord', x.ord, 'review', (dg_draft -> x.tbl ->> 0)::bigint + (dg_public -> x.tbl ->> 0)::bigint,
+           'reviewed', 0, 'insert', 0, 'update', 0, 'delete', 0, 'done', 0)), '{}'::jsonb)
+    into passes, atlas
+    from pg_temp.release_t x
+   where x.batched and dg_draft -> x.tbl is distinct from dg_public -> x.tbl;
+  first_id := coalesce((select max(c.id) from public.release_changes c), 0) + 1;
+  total := 0;
+  writes := jsonb_array_length(passes) > 0;
 
   -- A draft equal to what is published (but how it was imported, content_meta, which alone is no change: as
   -- draft_pending_changes() and the panel count; and the columns publishing decides) is no publication. A digest
   -- that differs without reading a decided column says it at once; only if none does are the tables compared.
-  if total = 0 then
+  if not writes then
     writes := exists (select from pg_temp.release_t x
                        where not x.batched and x.tbl <> 'content_meta'
                          and not (public.release_digest_columns(x.tbl) && x.decided)
                          and dg_draft -> x.tbl is distinct from dg_public -> x.tbl);
   end if;
-  if total = 0 and not writes then
+  if not writes then
     for t in select * from pg_temp.release_t x where not x.batched and x.tbl <> 'content_meta' order by x.ord loop
       keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
       cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c
@@ -216,9 +189,11 @@ begin
   end if;
 
   insert into public.release_tasks (release_id, kind, started_by, draft_digests, digests, digest_key, first_change,
-                                    last_change, cursor_id, total)
-  values (rid, 'publish', btrim(p ->> 'by'), dg_draft, dg_public, public.release_digest_key(), first_id, last_id,
-          first_id - 1, total);
+                                    last_change, cursor_id, total, review, tables)
+  values (rid, 'publish', btrim(p ->> 'by'), dg_draft, dg_public, public.release_digest_key(), first_id,
+          first_id - 1, first_id - 1, total,
+          case when jsonb_array_length(passes) > 0 then jsonb_build_object('passes', passes, 'pass', 0, 'after', null) end,
+          atlas);
   return jsonb_build_object('id', rid, 'title', btrim(p ->> 'title'), 'task', public.release_task_json(rid));
 end;
 $function$;

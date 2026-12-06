@@ -182,6 +182,7 @@ describe('the content database', () => {
     };
     const first = await rpc('publish_release', { p });
     expect(await rpc('plates_status', undefined)).toEqual({ updating: true });
+    expect((await rpc('publish_release_step', { p: { id: first.id, by } })).stage).toBe('batches');
     await rpc('publish_release_step', { p: { id: first.id, by } });
     expect((await rpc('release_task', undefined))?.stage).toBe('finish');
     expect((await rpc('publish_release_discard', { p: { id: first.id, by } })).stage).toBe(
@@ -190,6 +191,8 @@ describe('the content database', () => {
     expect(await rpc('release_task', undefined)).toBeNull();
 
     const second = await rpc('publish_release', { p });
+    expect(second.task.stage).toBe('review');
+    await rpc('publish_release_step', { p: { id: second.id, by } });
     await rpc('publish_release_step', { p: { id: second.id, by } });
     await rpc('publish_release_finish', { p: { id: second.id, by } });
     const undo = await rpc('revert_release', { p: { id: second.id, by } });

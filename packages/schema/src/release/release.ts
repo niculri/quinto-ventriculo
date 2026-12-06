@@ -151,7 +151,8 @@ export const ReleaseTask = z.object({
   total: count,
   done: count,
   tables: z.array(z.object({ table: z.string(), total: count, done: count })),
-  stage: z.enum(['batches', 'finish', 'discarding', 'discarded']),
+  /** `review`: the first batches find what changes in the atlas (total and done count the rows they read). */
+  stage: z.enum(['review', 'batches', 'finish', 'discarding', 'discarded']),
 });
 export type ReleaseTask = z.infer<typeof ReleaseTask>;
 

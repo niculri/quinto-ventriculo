@@ -8,7 +8,8 @@ export async function releaseCall(run: Run, fn: string, p: unknown): Promise<Row
 
 async function batches(run: Run, fn: string, id: unknown, by: unknown, task: Row) {
   let now = task;
-  while (now.stage === 'batches') now = await releaseCall(run, fn, { id, by });
+  while (now.stage === 'review' || now.stage === 'batches')
+    now = await releaseCall(run, fn, { id, by });
   return now;
 }
 

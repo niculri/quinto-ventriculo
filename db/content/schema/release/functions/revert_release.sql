@@ -14,6 +14,7 @@ declare
   first_id bigint;
   last_id bigint;
   total integer;
+  atlas jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object' or jsonb_typeof(p -> 'id') is distinct from 'number'
      or jsonb_typeof(p -> 'by') is distinct from 'string' or length(btrim(p ->> 'by')) not between 1 and 320 then
@@ -49,16 +50,25 @@ begin
       detail = coalesce('taken off after it: ' || found, 'public changed after it');
   end if;
 
-  select count(*), min(c.id), max(c.id) into total, first_id, last_id
-    from public.release_changes c
-   where c.release_id = r.id and c.table_name in (select x.tbl from public.release_tables() x where x.batched);
+  -- (what the publication moved of each atlas table, from its own count: an index of the plan, read once)
+  select coalesce(sum(x.n), 0), min(x.lo), max(x.hi),
+         coalesce(jsonb_object_agg(x.tbl, jsonb_build_object('ord', x.ord, 'insert', x.i, 'update', x.u, 'delete', x.d,
+                                                             'done', 0)) filter (where x.tbl is not null), '{}'::jsonb)
+    into total, first_id, last_id, atlas
+    from (select c.table_name as tbl, b.ord, count(*) as n, min(c.id) as lo, max(c.id) as hi,
+                 count(*) filter (where c.op = 'insert') as i, count(*) filter (where c.op = 'update') as u,
+                 count(*) filter (where c.op = 'delete') as d
+            from public.release_changes c
+            join public.release_tables() b on b.tbl = c.table_name and b.batched
+           where c.release_id = r.id
+           group by c.table_name, b.ord) x;
   if total = 0 then
     return public.release_revert_rest(r.id, dg_now, btrim(p ->> 'by'), '{}'::jsonb);
   end if;
   insert into public.release_tasks (release_id, kind, started_by, digests, digest_key, first_change, last_change,
-                                    cursor_id, total)
+                                    cursor_id, total, tables)
   values (r.id, 'revert', btrim(p ->> 'by'), dg_now, public.release_digest_key(), first_id, last_id, last_id + 1,
-          total);
+          total, atlas);
   return jsonb_build_object('id', r.id, 'task', public.release_task_json(r.id));
 end;
 $function$;

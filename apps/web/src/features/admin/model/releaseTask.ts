@@ -5,6 +5,8 @@ import { releaseTaskStrings as s } from './strings/releaseTask.strings';
 
 type Call = (id: number) => Promise<ReleaseTask>;
 
+const moving = (task: ReleaseTask) => task.stage === 'review' || task.stage === 'batches';
+
 /** Asks for the next batch until only the finish is left; `show` gets every step. */
 export async function runBatches(
   task: ReleaseTask,
@@ -13,7 +15,7 @@ export async function runBatches(
 ): Promise<ReleaseTask> {
   let now = task;
   show(now);
-  while (now.stage === 'batches') {
+  while (moving(now)) {
     now = await step(now.releaseId);
     show(now);
   }
@@ -48,6 +50,7 @@ function current(task: ReleaseTask) {
 
 /** «Atlas: 34.000 de 71.364 términos». */
 export function progressLine(task: ReleaseTask): string {
+  if (task.stage === 'review') return s.review(count(task.done), count(task.total));
   const t = current(task);
   if (!t) return s.noRows;
   return s.line(count(t.done), count(t.total), s.tables[t.table] ?? t.table);

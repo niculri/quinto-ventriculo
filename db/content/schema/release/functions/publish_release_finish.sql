@@ -36,11 +36,9 @@ begin
     raise exception 'publish_release_finish: discarding' using errcode = 'P0422',
       detail = 'it is being discarded: only discarding goes on';
   end if;
-  if task.cursor_id < task.last_change then
+  if task.review is not null or task.cursor_id < task.last_change then
     raise exception 'publish_release_finish: pending' using errcode = 'P0422',
-      detail = format('%s rows of the atlas are not written yet',
-                      (select count(*) from public.release_changes c
-                        where c.release_id = rid and c.id > task.cursor_id));
+      detail = 'rows of the atlas are not written yet';
   end if;
   perform public.release_task_still('publish_release_finish', rid);
   drop table if exists pg_temp.release_t;
@@ -104,13 +102,12 @@ begin
   analyze pg_temp.release_v_notes;
   analyze pg_temp.release_v_quiz_questions;
 
-  -- What the steps wrote.
+  -- What the steps wrote (a table whose digests did not differ was not read: nothing of it changed).
   for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    counts := counts || jsonb_build_object(t.tbl, (
-      select jsonb_build_object('insert', count(*) filter (where c.op = 'insert'),
-                                'update', count(*) filter (where c.op = 'update'),
-                                'delete', count(*) filter (where c.op = 'delete'))
-        from public.release_changes c where c.release_id = rid and c.table_name = t.tbl));
+    counts := counts || jsonb_build_object(t.tbl, jsonb_build_object(
+      'insert', coalesce((task.tables -> t.tbl ->> 'insert')::bigint, 0),
+      'update', coalesce((task.tables -> t.tbl ->> 'update')::bigint, 0),
+      'delete', coalesce((task.tables -> t.tbl ->> 'delete')::bigint, 0)));
   end loop;
 
   -- The rest, as publish_release wrote everything before (Revisión de cero, 1.7, parte 3: in a block that says which

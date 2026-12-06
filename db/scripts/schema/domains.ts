@@ -93,9 +93,10 @@ const CONTENT: Record<string, Domain> = {
       release_card_changes release_change_rows release_check_inputs release_cloze_signature release_digest_columns
       release_digest_key release_digest_shift release_digests release_digests_fingerprint release_fingerprint
       release_items release_json_text release_log release_media release_neutral_fields release_note_changes
-      release_note_write release_question_changes release_question_class release_revert_rest release_rows_digest
-      release_schema_fingerprint release_shape release_summary release_tables release_task release_task_begin
-      release_task_for release_task_json release_task_still release_text release_texts release_watch
+      release_note_write release_question_changes release_question_class release_revert_rest release_review
+      release_rows_digest release_schema_fingerprint release_shape release_summary release_tables release_task
+      release_task_begin release_task_for release_task_json release_task_moved release_task_still release_text
+      release_texts release_watch
       release_watch_gaps revert_release revert_release_discard revert_release_finish revert_release_step
       set_release_mark`,
   },

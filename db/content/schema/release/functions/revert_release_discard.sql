@@ -18,6 +18,9 @@ begin
                        and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
                      order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
     t.digests := public.release_batch(t.release_id, t.cursor_id, hi, 'redo', t.digests);
+    perform public.release_task_moved(t.release_id, t.cursor_id, hi, -1);
+    update public.release_changes c set after = null
+     where c.release_id = t.release_id and c.id between t.cursor_id and hi and c.after is not null;
     t.cursor_id := hi + 1;
   end if;
   if t.cursor_id <= t.last_change then
@@ -31,7 +34,6 @@ begin
   end if;
   result := public.release_task_json(t.release_id) || jsonb_build_object('stage', 'discarded', 'undoing', true,
                                                                           'done', 0);
-  update public.release_changes c set after = null where c.release_id = t.release_id and c.after is not null;
   delete from public.release_tasks x where x.release_id = t.release_id;
   return result;
 end;

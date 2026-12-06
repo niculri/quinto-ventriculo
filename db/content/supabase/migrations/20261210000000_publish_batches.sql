@@ -3,11 +3,11 @@
 -- A publication is now a task of several calls:
 --
 --   * publish_release(p) (same arguments and checks as before) writes nothing the students read: it creates the
---     publication as `publishing` and writes its plan, every row of the atlas tables that changes (release_changes,
---     with its «before», in the order publishing writes them: new rows parents first, changed rows, rows that go
---     children first), and public.release_tasks, the one task in course.
---   * publish_release_step(p) writes the next release_batch_size() rows of the plan, checks them against the draft
---     and moves public's digests by them. As many calls as needed.
+--     publication as `publishing` and public.release_tasks, the one task in course.
+--   * publish_release_step(p) first writes the plan, a pass of keys at a time (release_review()): every row of the
+--     atlas tables that changes (release_changes, with its «before», in the order publishing writes them: new and
+--     changed rows parents first, rows that go children first). Then it writes the next release_batch_size() rows of
+--     the plan, checks them against the draft and moves public's digests by them. As many calls as needed.
 --   * publish_release_finish(p), when the plan is written, writes everything else in one transaction (as publish_release
 --     did) and checks that public's digests are the draft's: `published`.
 --   * publish_release_discard(p) takes back, a batch per call, what the steps wrote, and then deletes the publication
@@ -49,7 +49,10 @@ create index release_changes_release_id on public.release_changes (release_id, i
 
 -- The publication or undoing half done (one at most). The atlas changes of the task are the rows of release_changes
 -- of its publication, of the tables release_tables() marks `batched`, with ids from first_change to last_change; the
--- ones already written are, publishing, those up to cursor_id; undoing, those from cursor_id.
+-- ones already written are, publishing, those up to cursor_id; undoing, those from cursor_id. While `review` is not
+-- null a publication is still writing that plan, a pass at a time (release_review()). `tables` keeps, by table, what
+-- the review has to read and has read, the rows of each kind of change and how many are written, so that no call
+-- counts the plan.
 create table public.release_tasks (
   release_id integer primary key references public.releases (id) on delete cascade,
   kind text not null check (kind in ('publish', 'revert')),
@@ -63,13 +66,17 @@ create table public.release_tasks (
   last_change bigint not null,
   cursor_id bigint not null,
   total integer not null check (total >= 0),
-  check ((kind = 'publish') = (draft_digests is not null))
+  review jsonb,
+  tables jsonb not null default '{}'::jsonb,
+  check ((kind = 'publish') = (draft_digests is not null)),
+  check (review is null or kind = 'publish')
 );
 create unique index release_tasks_one on public.release_tasks ((true));
 alter table public.release_tasks enable row level security;
 
--- How many atlas rows a call writes. Measured over 71,000 terms: the worst batch of 2000 takes 0.3 s in PGlite, and
--- the cloud ran about 20 to 35 times slower than PGlite, so it stays well under 20 s of the 55 s a call has.
+-- How many atlas rows a call writes (the review reads four times as many keys a call). Measured over 71,000 terms: the
+-- worst batch of 2000 takes 0.3 s in PGlite, and the cloud ran about 20 to 35 times slower than PGlite, so it stays
+-- well under 20 s of the 55 s a call has.
 create function public.release_batch_size()
 returns integer
 language sql
@@ -337,7 +344,149 @@ begin
 end;
 $$;
 
--- The task as the panel shows it: how many atlas rows, how many written (undoing: how many taken back), by table.
+-- Writes the plan of a publication, a pass at a time: each pass reads the keys of one atlas table in order, those of
+-- the draft (what is new, parents first, and what changed, with its «before») or those of public (what left, children
+-- first), at most four batches of keys a call. Only the tables whose digests differ are read.
+create function public.release_review(rid integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  t public.release_tasks;
+  budget integer := public.release_batch_size() * 4;
+  pass jsonb;
+  x record;
+  sch text;
+  after_key jsonb;
+  key_row text;
+  key_json text;
+  order_by text;
+  from_where text;
+  n integer;
+  hi jsonb;
+  ins integer;
+  upd integer;
+  del integer;
+  ids record;
+begin
+  select * into t from public.release_tasks r where r.release_id = rid for update;
+  while budget > 0 and t.review is not null loop
+    pass := t.review -> 'passes' -> ((t.review ->> 'pass')::integer);
+    if pass is null then
+      t.review := null;
+      exit;
+    end if;
+    sch := pass ->> 0;
+    after_key := case when jsonb_typeof(t.review -> 'after') = 'object' then t.review -> 'after' end;
+    select * into x from public.release_tables() r where r.tbl = pass ->> 1;
+    key_row := format('row(%s)', (select string_agg(format('s.%I', k), ', ' order by i)
+                                    from unnest(x.pk) with ordinality as u (k, i)));
+    key_json := (select string_agg(format('%L, s.%I', k, k), ', ' order by i)
+                   from unnest(x.pk) with ordinality as u (k, i));
+    order_by := (select string_agg(format('s.%I', k), ', ' order by i) from unnest(x.pk) with ordinality as u (k, i));
+    -- The keys of this call: after the last one read ($2) and up to the one it reads to ($3), as typed values.
+    from_where := format('%I.%I s where %s', sch, x.tbl, concat_ws(' and ',
+      case when after_key is not null then format('%s > row(%s)', key_row,
+        (select string_agg(format('($2 ->> %L)::%s', k, pg_catalog.format_type(a.atttypid, a.atttypmod)), ', '
+                           order by i)
+           from unnest(x.pk) with ordinality as u (k, i)
+           join pg_catalog.pg_attribute a on a.attrelid = format('public.%I', x.tbl)::regclass and a.attname = k))
+      end, '%s'));
+    execute format('with k as (select %s from %s order by %s limit $1)
+                    select (select count(*) from k), (select jsonb_build_object(%s) from k s order by %s desc limit 1)',
+                   (select string_agg(format('s.%I', k), ', ') from unnest(x.pk) k), format(from_where, 'true'),
+                   order_by, key_json, replace(order_by, ',', ' desc,'))
+      into n, hi using budget, after_key;
+    from_where := format(from_where, format('%s <= row(%s)', key_row,
+      (select string_agg(format('($3 ->> %L)::%s', k, pg_catalog.format_type(a.atttypid, a.atttypmod)), ', '
+                         order by i)
+         from unnest(x.pk) with ordinality as u (k, i)
+         join pg_catalog.pg_attribute a on a.attrelid = format('public.%I', x.tbl)::regclass and a.attname = k)));
+    ins := 0;
+    upd := 0;
+    del := 0;
+    if n > 0 and sch = 'draft' then
+      execute format(
+        'with w as (insert into public.release_changes (release_id, table_name, op, key)
+                    select $1, %L, ''insert'', jsonb_build_object(%s) from %s
+                       and not exists (select from public.%I p where %s)
+                     order by %s returning id)
+         select count(*), min(id), max(id) from w',
+        x.tbl, key_json, from_where, x.tbl,
+        (select string_agg(format('p.%1$I = s.%1$I', k), ' and ') from unnest(x.pk) k), order_by)
+        into ids using rid, after_key, hi;
+      ins := ids.count;
+      t.last_change := greatest(t.last_change, ids.max);
+      if exists (select from unnest(x.cols) c where not (c = any (x.pk))) then
+        execute format(
+          'with w as (insert into public.release_changes (release_id, table_name, op, key, before)
+                      select $1, %L, ''update'', jsonb_build_object(%s), to_jsonb(p) from %s
+                         and row(%s) is distinct from row(%s)
+                       order by %s returning id)
+           select count(*), min(id), max(id) from w',
+          x.tbl, key_json,
+          replace(from_where, format('draft.%I s where', x.tbl),
+                  format('draft.%1$I s join public.%1$I p on %2$s where', x.tbl,
+                         (select string_agg(format('p.%1$I = s.%1$I', k), ' and ') from unnest(x.pk) k))),
+          (select string_agg(format('p.%I', c), ', ') from unnest(x.cols) c),
+          (select string_agg(format('s.%I', c), ', ') from unnest(x.cols) c), order_by)
+          into ids using rid, after_key, hi;
+        upd := ids.count;
+        t.last_change := greatest(t.last_change, ids.max);
+      end if;
+    elsif n > 0 then
+      execute format(
+        'with w as (insert into public.release_changes (release_id, table_name, op, key, before)
+                    select $1, %L, ''delete'', jsonb_build_object(%s), to_jsonb(s) from %s
+                       and not exists (select from draft.%I d where %s)
+                     order by %s returning id)
+         select count(*), min(id), max(id) from w',
+        x.tbl, key_json, from_where, x.tbl,
+        (select string_agg(format('d.%1$I = s.%1$I', k), ' and ') from unnest(x.pk) k), order_by)
+        into ids using rid, after_key, hi;
+      del := ids.count;
+      t.last_change := greatest(t.last_change, ids.max);
+    end if;
+    t.total := t.total + ins + upd + del;
+    t.tables := jsonb_set(t.tables, array[x.tbl], (t.tables -> x.tbl) || jsonb_build_object(
+                  'reviewed', (t.tables -> x.tbl ->> 'reviewed')::bigint + n,
+                  'insert', (t.tables -> x.tbl ->> 'insert')::bigint + ins,
+                  'update', (t.tables -> x.tbl ->> 'update')::bigint + upd,
+                  'delete', (t.tables -> x.tbl ->> 'delete')::bigint + del));
+    budget := budget - n;
+    t.review := case when budget = 0 then jsonb_set(t.review, '{after}', hi)
+                     else t.review || jsonb_build_object('pass', (t.review ->> 'pass')::integer + 1, 'after', null)
+                end;
+  end loop;
+  update public.release_tasks r
+     set review = t.review, tables = t.tables, total = t.total, last_change = t.last_change
+   where r.release_id = rid;
+end;
+$$;
+
+-- Moves the written rows of each table by the atlas rows of the task with ids between lo and hi (`by`: 1 or -1).
+create function public.release_task_moved(rid integer, lo bigint, hi bigint, by_n integer)
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  update public.release_tasks t
+     set tables = t.tables || coalesce((
+           select jsonb_object_agg(m.tbl, (t.tables -> m.tbl)
+                    || jsonb_build_object('done', (t.tables -> m.tbl ->> 'done')::bigint + by_n * m.n))
+             from (select c.table_name as tbl, count(*) as n from public.release_changes c
+                    where c.release_id = rid and c.id between lo and hi
+                      and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
+                    group by c.table_name) m), '{}'::jsonb)
+   where t.release_id = rid;
+$$;
+
+-- The task as the panel shows it: while a publication reviews the atlas, how many keys it read of how many; then how
+-- many atlas rows it moves and how many are written (undoing: taken back), by table. Nothing here counts the plan.
 create function public.release_task_json(rid integer)
 returns jsonb
 language sql
@@ -346,26 +495,25 @@ security definer
 set search_path = ''
 as $$
   with t as (select * from public.release_tasks x where x.release_id = rid),
-  b as (select x.tbl, x.ord from public.release_tables() x where x.batched),
   c as (
-    select b.tbl, b.ord, count(*) as total,
-           count(*) filter (where case t.kind when 'publish' then c.id <= t.cursor_id
-                                              else c.id >= t.cursor_id end) as done
-      from t
-      join public.release_changes c on c.release_id = t.release_id and c.id between t.first_change and t.last_change
-      join b on b.tbl = c.table_name
-     group by b.tbl, b.ord
-  )
+    select e.key as tbl, (e.value ->> 'ord')::integer as ord,
+           case when t.review is not null then (e.value ->> 'review')::bigint
+                else (e.value ->> 'insert')::bigint + (e.value ->> 'update')::bigint
+                     + (e.value ->> 'delete')::bigint end as total,
+           (e.value ->> case when t.review is not null then 'reviewed' else 'done' end)::bigint as done
+      from t cross join lateral jsonb_each(t.tables) e
+  ),
+  s as (select coalesce(sum(c.total), 0) as total, coalesce(sum(c.done), 0) as done from c)
   select jsonb_build_object(
            'releaseId', t.release_id, 'kind', t.kind, 'title', r.title, 'undoing', t.undoing,
-           'startedAt', t.started_at, 'startedBy', t.started_by,
-           'total', t.total, 'done', coalesce((select sum(c.done) from c), 0),
+           'startedAt', t.started_at, 'startedBy', t.started_by, 'total', s.total, 'done', s.done,
            'tables', coalesce((select jsonb_agg(jsonb_build_object('table', c.tbl, 'total', c.total, 'done', c.done)
                                                 order by c.ord) from c), '[]'::jsonb),
            'stage', case when t.undoing then 'discarding'
-                         when coalesce((select sum(c.done) from c), 0) >= t.total then 'finish'
+                         when t.review is not null then 'review'
+                         when s.done >= s.total then 'finish'
                          else 'batches' end)
-    from t join public.releases r on r.id = t.release_id;
+    from t cross join s join public.releases r on r.id = t.release_id;
 $$;
 
 create function public.release_task()
@@ -440,17 +588,16 @@ declare
   found text;
   t record;
   keys_p text;
-  keys_d text;
-  key_of text;
   cmp_p text;
   cmp_d text;
   dg_draft jsonb;
   dg_public jsonb;
   draft_schema jsonb;
   first_id bigint;
-  last_id bigint;
   total integer;
   writes boolean := false;
+  passes jsonb;
+  atlas jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object'
      or jsonb_typeof(p -> 'fingerprint') is distinct from 'string'
@@ -570,57 +717,31 @@ begin
           public.release_digests_fingerprint(dg_public), dg_public, public.release_shape(), p -> 'checks',
           btrim(p ->> 'by'));
 
-  -- The plan of the atlas, in the order the steps write it: what is new (parents first), what changed (parents
-  -- first), what left (children first), each with its «before».
-  first_id := (select coalesce(max(c.id), 0) from public.release_changes c) + 1;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, d.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key)
-       select $1, %1$L, ''insert'', %2$s from draft.%1$I d where not exists (select from public.%1$I p where %3$s)
-        order by %4$s',
-      t.tbl, key_of, keys_p, (select string_agg(format('d.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    continue when not exists (select from unnest(t.cols) c where not (c = any (t.pk)));
-    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c);
-    cmp_d := (select 'row(' || string_agg(format('d.%I', c), ', ') || ')' from unnest(t.cols) c);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key, before)
-       select $1, %1$L, ''update'', %2$s, to_jsonb(p)
-         from public.%1$I p join draft.%1$I d on %3$s where %4$s is distinct from %5$s
-        order by %6$s',
-      t.tbl, key_of, keys_p, cmp_p, cmp_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  for t in select * from pg_temp.release_t x where x.batched order by x.ord desc loop
-    keys_d := (select string_agg(format('d.%1$I = p.%1$I', k), ' and ') from unnest(t.pk) k);
-    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
-    execute format(
-      'insert into public.release_changes (release_id, table_name, op, key, before)
-       select $1, %1$L, ''delete'', %2$s, to_jsonb(p)
-         from public.%1$I p where not exists (select from draft.%1$I d where %3$s)
-        order by %4$s',
-      t.tbl, key_of, keys_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
-      using rid;
-  end loop;
-  select count(*), coalesce(max(c.id), first_id - 1), coalesce(min(c.id), first_id) into total, last_id, first_id
-    from public.release_changes c where c.release_id = rid;
+  -- The plan of the atlas is written by the first steps (release_review()), in the order the steps write it: what is
+  -- new and what changed (parents first), what left (children first), each with its «before». Only the tables whose
+  -- digests differ are read: their counts say how many keys there are to read.
+  select coalesce(jsonb_agg(jsonb_build_array('draft', x.tbl) order by x.ord), '[]'::jsonb)
+           || coalesce(jsonb_agg(jsonb_build_array('public', x.tbl) order by x.ord desc), '[]'::jsonb),
+         coalesce(jsonb_object_agg(x.tbl, jsonb_build_object(
+           'ord', x.ord, 'review', (dg_draft -> x.tbl ->> 0)::bigint + (dg_public -> x.tbl ->> 0)::bigint,
+           'reviewed', 0, 'insert', 0, 'update', 0, 'delete', 0, 'done', 0)), '{}'::jsonb)
+    into passes, atlas
+    from pg_temp.release_t x
+   where x.batched and dg_draft -> x.tbl is distinct from dg_public -> x.tbl;
+  first_id := coalesce((select max(c.id) from public.release_changes c), 0) + 1;
+  total := 0;
+  writes := jsonb_array_length(passes) > 0;
 
   -- A draft equal to what is published (but how it was imported, content_meta, which alone is no change: as
   -- draft_pending_changes() and the panel count; and the columns publishing decides) is no publication. A digest
   -- that differs without reading a decided column says it at once; only if none does are the tables compared.
-  if total = 0 then
+  if not writes then
     writes := exists (select from pg_temp.release_t x
                        where not x.batched and x.tbl <> 'content_meta'
                          and not (public.release_digest_columns(x.tbl) && x.decided)
                          and dg_draft -> x.tbl is distinct from dg_public -> x.tbl);
   end if;
-  if total = 0 and not writes then
+  if not writes then
     for t in select * from pg_temp.release_t x where not x.batched and x.tbl <> 'content_meta' order by x.ord loop
       keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
       cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c
@@ -641,9 +762,11 @@ begin
   end if;
 
   insert into public.release_tasks (release_id, kind, started_by, draft_digests, digests, digest_key, first_change,
-                                    last_change, cursor_id, total)
-  values (rid, 'publish', btrim(p ->> 'by'), dg_draft, dg_public, public.release_digest_key(), first_id, last_id,
-          first_id - 1, total);
+                                    last_change, cursor_id, total, review, tables)
+  values (rid, 'publish', btrim(p ->> 'by'), dg_draft, dg_public, public.release_digest_key(), first_id,
+          first_id - 1, first_id - 1, total,
+          case when jsonb_array_length(passes) > 0 then jsonb_build_object('passes', passes, 'pass', 0, 'after', null) end,
+          atlas);
   return jsonb_build_object('id', rid, 'title', btrim(p ->> 'title'), 'task', public.release_task_json(rid));
 end;
 $$;
@@ -667,7 +790,9 @@ begin
       detail = 'it is being discarded: only discarding goes on';
   end if;
   perform public.release_task_still('publish_release_step', t.release_id);
-  if t.cursor_id < t.last_change then
+  if t.review is not null then
+    perform public.release_review(t.release_id);
+  elsif t.cursor_id < t.last_change then
     hi := coalesce((select c.id from public.release_changes c
                      where c.release_id = t.release_id and c.id > t.cursor_id
                      order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
@@ -679,6 +804,7 @@ begin
         detail = format('%s (%s): %s', uq_table, uq_name, uq_detail);
     end;
     update public.release_tasks x set digests = t.digests, cursor_id = hi where x.release_id = t.release_id;
+    perform public.release_task_moved(t.release_id, t.cursor_id + 1, hi, 1);
   end if;
   return public.release_task_json(t.release_id);
 end;
@@ -720,11 +846,9 @@ begin
     raise exception 'publish_release_finish: discarding' using errcode = 'P0422',
       detail = 'it is being discarded: only discarding goes on';
   end if;
-  if task.cursor_id < task.last_change then
+  if task.review is not null or task.cursor_id < task.last_change then
     raise exception 'publish_release_finish: pending' using errcode = 'P0422',
-      detail = format('%s rows of the atlas are not written yet',
-                      (select count(*) from public.release_changes c
-                        where c.release_id = rid and c.id > task.cursor_id));
+      detail = 'rows of the atlas are not written yet';
   end if;
   perform public.release_task_still('publish_release_finish', rid);
   drop table if exists pg_temp.release_t;
@@ -788,13 +912,12 @@ begin
   analyze pg_temp.release_v_notes;
   analyze pg_temp.release_v_quiz_questions;
 
-  -- What the steps wrote.
+  -- What the steps wrote (a table whose digests did not differ was not read: nothing of it changed).
   for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
-    counts := counts || jsonb_build_object(t.tbl, (
-      select jsonb_build_object('insert', count(*) filter (where c.op = 'insert'),
-                                'update', count(*) filter (where c.op = 'update'),
-                                'delete', count(*) filter (where c.op = 'delete'))
-        from public.release_changes c where c.release_id = rid and c.table_name = t.tbl));
+    counts := counts || jsonb_build_object(t.tbl, jsonb_build_object(
+      'insert', coalesce((task.tables -> t.tbl ->> 'insert')::bigint, 0),
+      'update', coalesce((task.tables -> t.tbl ->> 'update')::bigint, 0),
+      'delete', coalesce((task.tables -> t.tbl ->> 'delete')::bigint, 0)));
   end loop;
 
   -- The rest, as publish_release wrote everything before (Revisión de cero, 1.7, parte 3: in a block that says which
@@ -1024,18 +1147,32 @@ as $$
 declare
   t public.release_tasks := public.release_task_for('publish_release_discard', p, 'publish');
   lo bigint;
+  hi bigint;
   result jsonb;
 begin
-  if t.cursor_id >= t.first_change then
+  -- The plan not written yet goes first (it is only a plan), then what the steps wrote, each with its plan rows.
+  if t.last_change > t.cursor_id then
+    hi := coalesce((select c.id from public.release_changes c
+                     where c.release_id = t.release_id and c.id > t.cursor_id
+                     order by c.id offset public.release_batch_size() * 4 - 1 limit 1), t.last_change);
+    delete from public.release_changes c where c.release_id = t.release_id and c.id > t.cursor_id and c.id <= hi;
+    t.last_change := case when hi >= t.last_change then t.cursor_id else t.last_change end;
+    update public.release_tasks x set undoing = true, review = null, last_change = t.last_change
+     where x.release_id = t.release_id;
+  elsif t.cursor_id >= t.first_change then
     lo := coalesce((select c.id from public.release_changes c
                      where c.release_id = t.release_id and c.id <= t.cursor_id
                      order by c.id desc offset public.release_batch_size() - 1 limit 1), t.first_change);
     t.digests := public.release_batch(t.release_id, lo, t.cursor_id, 'discard', t.digests);
+    perform public.release_task_moved(t.release_id, lo, t.cursor_id, -1);
+    delete from public.release_changes c where c.release_id = t.release_id and c.id between lo and t.cursor_id;
     t.cursor_id := lo - 1;
-  end if;
-  if t.cursor_id >= t.first_change then
-    update public.release_tasks x set undoing = true, digests = t.digests, cursor_id = t.cursor_id
+    t.last_change := t.cursor_id;
+    update public.release_tasks x
+       set undoing = true, review = null, digests = t.digests, cursor_id = t.cursor_id, last_change = t.last_change
      where x.release_id = t.release_id;
+  end if;
+  if t.last_change >= t.first_change then
     return public.release_task_json(t.release_id);
   end if;
   -- Everything back: public is what it was, and the publication goes (the one before is the last again).
@@ -1169,6 +1306,7 @@ declare
   first_id bigint;
   last_id bigint;
   total integer;
+  atlas jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object' or jsonb_typeof(p -> 'id') is distinct from 'number'
      or jsonb_typeof(p -> 'by') is distinct from 'string' or length(btrim(p ->> 'by')) not between 1 and 320 then
@@ -1204,16 +1342,25 @@ begin
       detail = coalesce('taken off after it: ' || found, 'public changed after it');
   end if;
 
-  select count(*), min(c.id), max(c.id) into total, first_id, last_id
-    from public.release_changes c
-   where c.release_id = r.id and c.table_name in (select x.tbl from public.release_tables() x where x.batched);
+  -- (what the publication moved of each atlas table, from its own count: an index of the plan, read once)
+  select coalesce(sum(x.n), 0), min(x.lo), max(x.hi),
+         coalesce(jsonb_object_agg(x.tbl, jsonb_build_object('ord', x.ord, 'insert', x.i, 'update', x.u, 'delete', x.d,
+                                                             'done', 0)) filter (where x.tbl is not null), '{}'::jsonb)
+    into total, first_id, last_id, atlas
+    from (select c.table_name as tbl, b.ord, count(*) as n, min(c.id) as lo, max(c.id) as hi,
+                 count(*) filter (where c.op = 'insert') as i, count(*) filter (where c.op = 'update') as u,
+                 count(*) filter (where c.op = 'delete') as d
+            from public.release_changes c
+            join public.release_tables() b on b.tbl = c.table_name and b.batched
+           where c.release_id = r.id
+           group by c.table_name, b.ord) x;
   if total = 0 then
     return public.release_revert_rest(r.id, dg_now, btrim(p ->> 'by'), '{}'::jsonb);
   end if;
   insert into public.release_tasks (release_id, kind, started_by, digests, digest_key, first_change, last_change,
-                                    cursor_id, total)
+                                    cursor_id, total, tables)
   values (r.id, 'revert', btrim(p ->> 'by'), dg_now, public.release_digest_key(), first_id, last_id, last_id + 1,
-          total);
+          total, atlas);
   return jsonb_build_object('id', r.id, 'task', public.release_task_json(r.id));
 end;
 $$;
@@ -1254,6 +1401,7 @@ begin
     update public.release_tasks x
        set digests = public.release_batch(t.release_id, lo, t.cursor_id - 1, 'revert', t.digests), cursor_id = lo
      where x.release_id = t.release_id;
+    perform public.release_task_moved(t.release_id, lo, t.cursor_id - 1, 1);
   end if;
   return public.release_task_json(t.release_id);
 end;
@@ -1283,14 +1431,10 @@ begin
           || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from public.release_tables() x)
           || ', public.unpublished_note_versions in share row exclusive mode';
   -- What the steps took back (the opposite of what the publication did).
-  select coalesce(jsonb_object_agg(x.tbl, jsonb_build_object('insert', x.d, 'update', x.u, 'delete', x.i)), '{}')
+  select coalesce(jsonb_object_agg(e.key, jsonb_build_object('insert', e.value -> 'delete', 'update',
+                                                             e.value -> 'update', 'delete', e.value -> 'insert')), '{}')
     into counts
-    from (select c.table_name as tbl, count(*) filter (where c.op = 'insert') as i,
-                 count(*) filter (where c.op = 'update') as u, count(*) filter (where c.op = 'delete') as d
-            from public.release_changes c
-           where c.release_id = t.release_id
-             and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
-           group by c.table_name) x;
+    from jsonb_each(t.tables) e;
   return public.release_revert_rest(t.release_id, t.digests, btrim(p ->> 'by'), counts);
 end;
 $$;
@@ -1313,6 +1457,9 @@ begin
                        and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
                      order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
     t.digests := public.release_batch(t.release_id, t.cursor_id, hi, 'redo', t.digests);
+    perform public.release_task_moved(t.release_id, t.cursor_id, hi, -1);
+    update public.release_changes c set after = null
+     where c.release_id = t.release_id and c.id between t.cursor_id and hi and c.after is not null;
     t.cursor_id := hi + 1;
   end if;
   if t.cursor_id <= t.last_change then
@@ -1326,7 +1473,6 @@ begin
   end if;
   result := public.release_task_json(t.release_id) || jsonb_build_object('stage', 'discarded', 'undoing', true,
                                                                           'done', 0);
-  update public.release_changes c set after = null where c.release_id = t.release_id and c.after is not null;
   delete from public.release_tasks x where x.release_id = t.release_id;
   return result;
 end;
@@ -1503,7 +1649,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$ select exists (select from public.release_tasks t where t.total > 0); $$;
+as $$ select exists (select from public.release_tasks t where t.total > 0 or t.review is not null); $$;
 
 -- For the Worker: why the atlas answers empty.
 create function public.plates_status()
@@ -1774,6 +1920,8 @@ insert into public.draft_exclusions (kind, name, reason) values
   ('function', 'release_change_rows', 'Publishing tool (publishing in batches).'),
   ('function', 'release_batch', 'Publishing tool (publishing in batches): writes from the draft.'),
   ('function', 'release_batch_below', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_review', 'Publishing tool (publishing in batches): reads the draft.'),
+  ('function', 'release_task_moved', 'Publishing tool (publishing in batches).'),
   ('function', 'release_task_json', 'Publishing tool (publishing in batches).'),
   ('function', 'release_task', 'Publishing tool (publishing in batches).'),
   ('function', 'release_task_for', 'Publishing tool (publishing in batches).'),
@@ -1794,6 +1942,7 @@ declare
     'public.release_tables()', 'public.release_batch_size()', 'public.release_busy(text)',
     'public.release_task_begin()', 'public.release_change_rows(text, text)',
     'public.release_batch(integer, bigint, bigint, text, jsonb)', 'public.release_batch_below(integer, bigint, bigint)',
+    'public.release_review(integer)', 'public.release_task_moved(integer, bigint, bigint, integer)',
     'public.release_task_json(integer)', 'public.release_task()', 'public.release_task_for(text, jsonb, text)',
     'public.release_task_still(text, integer)', 'public.release_revert_rest(integer, jsonb, text, jsonb)',
     'public.publish_release_step(jsonb)', 'public.publish_release_finish(jsonb)',

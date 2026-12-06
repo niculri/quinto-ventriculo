@@ -3,6 +3,7 @@
 export const releaseTaskStrings = {
   line: (done: string, total: string, table: string) => `Atlas: ${done} de ${total} ${table}`,
   noRows: 'Atlas: sin filas que mover',
+  review: (done: string, total: string) => `Atlas: buscando qué cambió, ${done} de ${total} filas`,
   tables: {
     plate_books: 'libros',
     plates: 'láminas',

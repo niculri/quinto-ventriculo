@@ -13,9 +13,12 @@ create table public.release_tasks (
   last_change bigint not null,
   cursor_id bigint not null,
   total integer not null,
+  review jsonb,
+  tables jsonb default '{}'::jsonb not null,
   constraint release_tasks_pkey PRIMARY KEY (release_id),
   constraint release_tasks_release_id_fkey FOREIGN KEY (release_id) REFERENCES public.releases(id) ON DELETE CASCADE,
   constraint release_tasks_check CHECK (((kind = 'publish'::text) = (draft_digests IS NOT NULL))),
+  constraint release_tasks_check1 CHECK (((review IS NULL) OR (kind = 'publish'::text))),
   constraint release_tasks_kind_check CHECK ((kind = ANY (ARRAY['publish'::text, 'revert'::text]))),
   constraint release_tasks_started_by_check CHECK (((length(btrim(started_by)) >= 1) AND (length(btrim(started_by)) <= 320))),
   constraint release_tasks_total_check CHECK ((total >= 0))

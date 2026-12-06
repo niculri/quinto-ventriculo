@@ -111,7 +111,7 @@ async function stepsHidden(fn: string, id: number, first: Task) {
   const rest = await withoutAtlas(await digests());
   let task = first;
   let steps = 0;
-  while (task.stage === 'batches') {
+  while (task.stage === 'review' || task.stage === 'batches') {
     task = await call(fn, id);
     steps += 1;
     expect(await atlasHidden()).toEqual(HIDDEN);
@@ -141,14 +141,15 @@ describe('publishing the atlas in batches', () => {
     expect(await found('nervio')).toEqual(['atlas:p-1']);
 
     const started = await start();
-    expect(started.task).toMatchObject({ releaseId: 2, stage: 'batches', done: 0 });
+    expect(started.task).toMatchObject({ releaseId: 2, stage: 'review', done: 0 });
     expect(started.task.total).toBeGreaterThan(4);
     expect(await atlasHidden()).toEqual(HIDDEN);
     expect(await log()).toEqual([{ id: 1, status: 'published', canRevert: false }]);
 
     const { task, steps } = await stepsHidden('publish_release_step', 2, started.task);
     expect(steps).toBeGreaterThan(2);
-    expect(task).toMatchObject({ stage: 'finish', done: started.task.total });
+    expect(task.stage).toBe('finish');
+    expect(task.done).toBe(task.total);
     expect(task.tables.every((t) => t.done === t.total)).toBe(true);
     expect(await withoutAtlas(await digests())).toEqual(await withoutAtlas(before));
 
@@ -208,7 +209,8 @@ describe('publishing the atlas in batches', () => {
       /publish_release_finish: pending/,
     );
     let now = task;
-    while (now.stage === 'batches') now = await call('publish_release_step', 2);
+    while (now.stage === 'review' || now.stage === 'batches')
+      now = await call('publish_release_step', 2);
     const after = await digests();
     expect(await call('publish_release_step', 2)).toEqual(now);
     expect(await digests()).toEqual(after);
@@ -236,10 +238,10 @@ describe('a task cut halfway', () => {
     await saveDraft([TWO_AGAIN, THREE, FOUR]);
     const marks = await request();
     const { task } = (await releaseCall(service, 'publish_release', marks)) as { task: Task };
-    const cut = await call('publish_release_step', 2);
-    expect(cut.done).toBeGreaterThan(0);
+    let cut = task;
+    while (cut.stage === 'review' || cut.done === 0) cut = await call('publish_release_step', 2);
+    expect(cut.stage).toBe('batches');
     expect(await one('select public.release_task() as r')).toEqual(cut);
-    expect(task.total).toBe(cut.total);
 
     await expect(releaseCall(service, 'publish_release', marks)).rejects.toThrow(
       /publish_release: busy/,
@@ -267,7 +269,8 @@ describe('a task cut halfway', () => {
     await expect(changeAnArticle('Otra cosa')).rejects.toThrow(/busy/);
 
     let now = cut;
-    while (now.stage === 'batches') now = await call('publish_release_step', 2);
+    while (now.stage === 'review' || now.stage === 'batches')
+      now = await call('publish_release_step', 2);
     await call('publish_release_finish', 2);
     expect(await found('nervio')).toEqual(['atlas:p-4']);
     expect(await digests()).toEqual(await digests('draft'));
@@ -277,9 +280,8 @@ describe('a task cut halfway', () => {
     const atStart = await digests();
     await saveDraft([TWO_AGAIN, THREE, FOUR]);
     await changeAnArticle('Transcripción, segunda parte');
-    await start();
-    await call('publish_release_step', 2);
-    await call('publish_release_step', 2);
+    let task = (await start()).task;
+    while (task.stage === 'review' || task.done === 0) task = await call('publish_release_step', 2);
 
     const discarding = await call('publish_release_discard', 2);
     expect(discarding).toMatchObject({ stage: 'discarding' });
@@ -335,7 +337,8 @@ describe('a task cut halfway', () => {
     await saveDraft([ONE, TWO, THREE]);
     const { task } = await start();
     let now = task;
-    while (now.stage === 'batches') now = await call('publish_release_step', 2);
+    while (now.stage === 'review' || now.stage === 'batches')
+      now = await call('publish_release_step', 2);
     await db.exec(`alter table public.notes disable trigger release_note_write;
              alter table public.notes enable always trigger release_note_write`);
     await expect(call('publish_release_finish', 2)).rejects.toThrow(
@@ -385,5 +388,74 @@ describe('the migration over a database with a publication of the atlas', () => 
     await call('revert_release_finish', 1);
     expect(await digests()).toEqual(before);
     expect(await found('mesonefros')).toEqual([]);
+  });
+});
+
+describe('the review of the atlas', () => {
+  it('writes the plan over several calls, nothing visible meanwhile, as publishing at once would', async () => {
+    await saveDraft([TWO_AGAIN, THREE, FOUR]);
+    const before = await digests();
+    const started = await start();
+    const expected = await q(
+      `select table_name, op, key, before from (
+         select 'plates' as table_name, 'insert' as op, jsonb_build_object('id', d.id) as key, null::jsonb as before
+           from draft.plates d where not exists (select from public.plates p where p.id = d.id)
+         union all
+         select 'plates', 'update', jsonb_build_object('id', p.id), to_jsonb(p)
+           from public.plates p join draft.plates d on d.id = p.id where to_jsonb(p) is distinct from to_jsonb(d)
+         union all
+         select 'plates', 'delete', jsonb_build_object('id', p.id), to_jsonb(p)
+           from public.plates p where not exists (select from draft.plates d where d.id = p.id)
+         union all
+         select 'plate_terms', 'insert', jsonb_build_object('plate_id', d.plate_id, 'ord', d.ord), null
+           from draft.plate_terms d
+          where not exists (select from public.plate_terms p where p.plate_id = d.plate_id and p.ord = d.ord)
+         union all
+         select 'plate_terms', 'update', jsonb_build_object('plate_id', p.plate_id, 'ord', p.ord), to_jsonb(p)
+           from public.plate_terms p join draft.plate_terms d on d.plate_id = p.plate_id and d.ord = p.ord
+          where to_jsonb(p) is distinct from to_jsonb(d)
+         union all
+         select 'plate_terms', 'delete', jsonb_build_object('plate_id', p.plate_id, 'ord', p.ord), to_jsonb(p)
+           from public.plate_terms p
+          where not exists (select from draft.plate_terms d where d.plate_id = p.plate_id and d.ord = p.ord)) x
+        order by table_name, op, key::text`,
+    );
+    let task = started.task;
+    let reviews = 0;
+    while (task.stage === 'review') {
+      task = await call('publish_release_step', 2);
+      reviews += 1;
+      expect(await digests()).toEqual(before);
+      expect(await atlasHidden()).toEqual(HIDDEN);
+    }
+    expect(reviews).toBeGreaterThan(1);
+    expect(task).toMatchObject({ stage: 'batches', done: 0 });
+    const plan = await q(
+      `select table_name, op, key, before from public.release_changes
+        where release_id = 2 and table_name in ('plates', 'plate_terms') order by table_name, op, key::text`,
+    );
+    expect(plan).toEqual(expected);
+    expect(task.total).toBe(
+      (
+        await q<{ n: number }>(
+          'select count(*)::int as n from public.release_changes where release_id = 2',
+        )
+      )[0]!.n,
+    );
+  });
+
+  it('a plan not written yet is discarded in batches too, and the publication before stays undoable', async () => {
+    await saveDraft([TWO_AGAIN, THREE, FOUR]);
+    let task = (await start()).task;
+    while (task.stage === 'review') task = await call('publish_release_step', 2);
+    expect(task.total).toBeGreaterThan(8);
+    const first = await call('publish_release_discard', 2);
+    expect(first).toMatchObject({ stage: 'discarding' });
+    expect(await discardTask(service)).toMatchObject({ stage: 'discarded' });
+    expect(
+      await q('select count(*)::int as n from public.release_changes where release_id = 2'),
+    ).toEqual([{ n: 0 }]);
+    expect(await log()).toEqual([{ id: 1, status: 'published', canRevert: true }]);
+    expect(await found('nervio')).toEqual(['atlas:p-1']);
   });
 });

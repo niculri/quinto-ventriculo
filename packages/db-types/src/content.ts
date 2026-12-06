@@ -2007,8 +2007,10 @@ export type Database = {
           kind: string
           last_change: number
           release_id: number
+          review: Json | null
           started_at: string
           started_by: string
+          tables: Json
           total: number
           undoing: boolean
         }
@@ -2021,8 +2023,10 @@ export type Database = {
           kind: string
           last_change: number
           release_id: number
+          review?: Json | null
           started_at?: string
           started_by: string
+          tables?: Json
           total: number
           undoing?: boolean
         }
@@ -2035,8 +2039,10 @@ export type Database = {
           kind?: string
           last_change?: number
           release_id?: number
+          review?: Json | null
           started_at?: string
           started_by?: string
+          tables?: Json
           total?: number
           undoing?: boolean
         }
@@ -2540,6 +2546,7 @@ export type Database = {
         Args: { by_whom: string; counts: Json; dg_now: Json; rid: number }
         Returns: Json
       }
+      release_review: { Args: { rid: number }; Returns: undefined }
       release_rows_digest: {
         Args: { ops: string[]; rid: number; side: string; tbl: string }
         Returns: Json
@@ -2571,8 +2578,10 @@ export type Database = {
           kind: string
           last_change: number
           release_id: number
+          review: Json | null
           started_at: string
           started_by: string
+          tables: Json
           total: number
           undoing: boolean
         }
@@ -2584,6 +2593,10 @@ export type Database = {
         }
       }
       release_task_json: { Args: { rid: number }; Returns: Json }
+      release_task_moved: {
+        Args: { by_n: number; hi: number; lo: number; rid: number }
+        Returns: undefined
+      }
       release_task_still: {
         Args: { fn: string; rid: number }
         Returns: undefined

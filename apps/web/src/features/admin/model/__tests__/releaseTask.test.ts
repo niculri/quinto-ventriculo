@@ -23,6 +23,17 @@ describe('the batches of a task', () => {
     expect(shown).toEqual([0, 5, 10]);
   });
 
+  it('goes through the review of the atlas before its batches', async () => {
+    const step = vi
+      .fn<(id: number) => Promise<ReleaseTask>>()
+      .mockResolvedValueOnce(atlasTask({ stage: 'review', total: 20, done: 16 }))
+      .mockResolvedValueOnce(atlasTask({ terms: 10 }))
+      .mockResolvedValueOnce(atlasTask({ terms: 10, doneTerms: 10 }));
+    const start = atlasTask({ stage: 'review', total: 20, done: 8 });
+    expect((await runBatches(start, step, () => undefined)).stage).toBe('finish');
+    expect(step).toHaveBeenCalledTimes(3);
+  });
+
   it('a task without rows asks for no batch', async () => {
     const step = vi.fn<(id: number) => Promise<ReleaseTask>>();
     expect((await runBatches(atlasTask(), step, () => undefined)).stage).toBe('finish');
@@ -45,6 +56,16 @@ describe('the progress line', () => {
     const task = atlasTask({ tables: tables(2, 1_900, 34_000), total: 73_266, done: 35_902 });
     expect(progressLine(task)).toBe('Atlas: 34.000 de 71.364 términos');
     expect(progressPercent(task)).toBe(49);
+  });
+
+  it('while it looks for what changed: the rows read of all it has to read', () => {
+    const task = atlasTask({
+      stage: 'review',
+      tables: tables(0, 0, 0),
+      total: 146_528,
+      done: 40_000,
+    });
+    expect(progressLine(task)).toBe('Atlas: buscando qué cambió, 40.000 de 146.528 filas');
   });
 
   it('going back: the last table with rows left', () => {

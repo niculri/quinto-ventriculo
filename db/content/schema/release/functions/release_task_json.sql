@@ -7,24 +7,23 @@ CREATE OR REPLACE FUNCTION public.release_task_json(rid integer)
  SET search_path TO ''
 AS $function$
   with t as (select * from public.release_tasks x where x.release_id = rid),
-  b as (select x.tbl, x.ord from public.release_tables() x where x.batched),
   c as (
-    select b.tbl, b.ord, count(*) as total,
-           count(*) filter (where case t.kind when 'publish' then c.id <= t.cursor_id
-                                              else c.id >= t.cursor_id end) as done
-      from t
-      join public.release_changes c on c.release_id = t.release_id and c.id between t.first_change and t.last_change
-      join b on b.tbl = c.table_name
-     group by b.tbl, b.ord
-  )
+    select e.key as tbl, (e.value ->> 'ord')::integer as ord,
+           case when t.review is not null then (e.value ->> 'review')::bigint
+                else (e.value ->> 'insert')::bigint + (e.value ->> 'update')::bigint
+                     + (e.value ->> 'delete')::bigint end as total,
+           (e.value ->> case when t.review is not null then 'reviewed' else 'done' end)::bigint as done
+      from t cross join lateral jsonb_each(t.tables) e
+  ),
+  s as (select coalesce(sum(c.total), 0) as total, coalesce(sum(c.done), 0) as done from c)
   select jsonb_build_object(
            'releaseId', t.release_id, 'kind', t.kind, 'title', r.title, 'undoing', t.undoing,
-           'startedAt', t.started_at, 'startedBy', t.started_by,
-           'total', t.total, 'done', coalesce((select sum(c.done) from c), 0),
+           'startedAt', t.started_at, 'startedBy', t.started_by, 'total', s.total, 'done', s.done,
            'tables', coalesce((select jsonb_agg(jsonb_build_object('table', c.tbl, 'total', c.total, 'done', c.done)
                                                 order by c.ord) from c), '[]'::jsonb),
            'stage', case when t.undoing then 'discarding'
-                         when coalesce((select sum(c.done) from c), 0) >= t.total then 'finish'
+                         when t.review is not null then 'review'
+                         when s.done >= s.total then 'finish'
                          else 'batches' end)
-    from t join public.releases r on r.id = t.release_id;
+    from t cross join s join public.releases r on r.id = t.release_id;
 $function$;

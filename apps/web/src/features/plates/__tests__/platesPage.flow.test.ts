@@ -1,5 +1,5 @@
 // The page «Atlas anatomía» with a made-up atlas: typing, the correction and «as typed», the synonyms, the books, the
-// similar plates, «Mostrar más», the viewer with its keys and switches, and a failed search.
+// similar plates, «Mostrar más», the viewer with its keys and switches, a failed search and the atlas being updated.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -453,6 +453,29 @@ describe('the page «Atlas anatomía»', () => {
     fail = false;
     await user.click(retry);
     await waitFor(() => expect(cards()).toHaveLength(1));
+  });
+
+  it('while the atlas is updated: «Atlas en actualización», with or without a search, and no plates', async () => {
+    const updating = () =>
+      new ApiRequestError(503, 'plates_updating', 'El atlas se está actualizando.');
+    const api = fakeApi({
+      plateBooks: async () => {
+        throw updating();
+      },
+      plateSearch: async () => {
+        throw updating();
+      },
+    });
+    renderApp('/plates', { api });
+    expect(await screen.findByText('Atlas en actualización')).toBeVisible();
+    expect(screen.queryByText(/todas las láminas que nombran/)).toBeNull();
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Buscar en las láminas' }),
+      'nervio',
+    );
+    await waitFor(() => expect(screen.getByText('Atlas en actualización')).toBeVisible());
+    expect(cards()).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 });
 

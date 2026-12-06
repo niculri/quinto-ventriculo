@@ -7,7 +7,7 @@ import { ApiRequestError } from '../../../shared/lib/api';
 import { fakeApi } from '../../../test/fakes/api';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../api/repository';
-import { RELEASE_SUMMARY, releaseApi } from '../../../test/releases';
+import { RELEASE_SUMMARY, atlasTask, releaseApi } from '../../../test/releases';
 import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
 afterEach(() => window.sessionStorage.clear());
@@ -71,6 +71,7 @@ describe('the release panel', () => {
           },
           browseIndexes: [],
           plates: NO_PLATE_CHANGES,
+          task: null,
         }),
       }),
     });
@@ -98,6 +99,7 @@ describe('the release panel', () => {
             { assessmentId: 'otro/certamen-9', op: 'changed' },
           ],
           plates: NO_PLATE_CHANGES,
+          task: null,
         }),
       }),
     });
@@ -125,6 +127,7 @@ describe('publishing and undoing', () => {
     },
     browseIndexes: [],
     plates: NO_PLATE_CHANGES,
+    task: null,
   };
   const record = (id: number, status: 'published' | 'reverted' = 'published') => ({
     id,
@@ -156,12 +159,17 @@ describe('publishing and undoing', () => {
     const catalog = vi.fn(fakeApi().catalog);
     let log = [] as ReturnType<typeof record>[];
     let overview = READY;
-    const publishRelease = vi.fn(async (body: { fingerprint: string; title: string }) => {
+    const publishRelease = vi.fn(async (body: { fingerprint: string; title: string }) => ({
+      id: 1,
+      title: body.title,
+      task: atlasTask(),
+    }));
+    const publishFinish = vi.fn(async ({ id }: { id: number }) => {
       log = [record(1)];
       overview = { ...READY, summary: { ...READY.summary, assessments: [], findings: [] } };
       return {
-        id: 1,
-        title: body.title,
+        id,
+        title: 'Anatomía I · Certamen 1 y Biología celular · Certamen 2',
         publishedAt: '2026-11-07T15:00:00Z',
         changes: {},
         announcement: 'none' as const,
@@ -173,6 +181,7 @@ describe('publishing and undoing', () => {
         releaseOverview: async () => overview,
         releaseLog: async () => ({ releases: log }),
         publishRelease,
+        publishFinish,
         catalog,
       }),
     });
@@ -190,6 +199,9 @@ describe('publishing and undoing', () => {
       fingerprint: READY.summary.fingerprint,
       title: 'Anatomía I · Certamen 1 y Biología celular · Certamen 2',
       checks: expect.objectContaining({ blocking: 0, pending: 0, ready: true }) as unknown,
+    });
+    expect(publishFinish).toHaveBeenCalledWith({
+      id: 1,
       announcement: {
         kind: 'new',
         title: 'Anatomía I · Certamen 1 y Biología celular · Certamen 2',

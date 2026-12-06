@@ -30,6 +30,8 @@ async function backToStart(request: APIRequestContext) {
     data: { id: last.id },
   });
   expect(undone.ok()).toBe(true);
+  const r = (await undone.json()) as { task?: { stage: string } };
+  if (r.task) await toTheEnd(request, 'revert', last.id, r.task.stage);
 }
 
 /** A mark that a reload would erase. */
@@ -52,7 +54,7 @@ async function publishFromAnotherSession(request: APIRequestContext) {
     });
     expect(marked.ok()).toBe(true);
   }
-  const published = await request.post('/api/admin/release/publish', {
+  const started = await request.post('/api/admin/release/publish', {
     headers: AUTH,
     data: {
       fingerprint,
@@ -60,7 +62,27 @@ async function publishFromAnotherSession(request: APIRequestContext) {
       checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
     },
   });
-  expect(published.ok()).toBe(true);
+  expect(started.ok()).toBe(true);
+  const { id, task } = (await started.json()) as { id: number; task: { stage: string } };
+  await toTheEnd(request, 'publish', id, task.stage);
+}
+
+/** The batches of the atlas, if there are any, and the finish. */
+async function toTheEnd(request: APIRequestContext, kind: string, id: number, from: string) {
+  let stage = from;
+  while (stage === 'batches') {
+    const step = await request.post(`/api/admin/release/${kind}/step`, {
+      headers: AUTH,
+      data: { id },
+    });
+    expect(step.ok()).toBe(true);
+    stage = ((await step.json()) as { stage: string }).stage;
+  }
+  const finished = await request.post(`/api/admin/release/${kind}/finish`, {
+    headers: AUTH,
+    data: { id },
+  });
+  expect(finished.ok()).toBe(true);
 }
 
 test('another session publishes: the next click shows it, and undoing in the panel too, never reloading', async ({

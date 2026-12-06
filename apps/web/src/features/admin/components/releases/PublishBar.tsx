@@ -13,6 +13,7 @@ import { usePublishRelease } from '../../hooks/useReleaseChanges';
 import { failure, releaseLines } from '../../model/releases';
 import { publishBarStrings as s } from './strings/PublishBar.strings';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TaskProgress } from './TaskProgress';
 
 /** It starts on only when it has something to tell (only format changed: no text) and somebody to tell it to. */
 const tellsSomething = (draft: AnnouncementDraft) => draft.items.length > 0 && draft.body !== '';
@@ -27,9 +28,7 @@ export function PublishBar({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => announcementDraft(overview.summary));
   const [announce, setAnnounce] = useState(() => tellsSomething(draft));
-  const indexLines = useIndexLines(overview);
   const publish = usePublishRelease();
-  const warnings = review.checks.filter((c) => c.severity === 'warn' && c.items.length).length;
   const close = (o: boolean) => {
     setOpen(o);
     if (o) {
@@ -39,19 +38,21 @@ export function PublishBar({
     } else publish.reset();
   };
   const valid = AnnouncementDraft.safeParse(draft);
+  // A task found half done goes first: it is continued or discarded above.
+  const halfDone = overview.task !== null && !publish.isPending;
   const announcement = announce && valid.success ? valid.data : null;
   return (
     <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
       <button
         type="button"
         className={`${button.base} ${button.primary}`}
-        disabled={!review.ready}
+        disabled={!review.ready || halfDone}
         onClick={() => close(true)}
       >
         {s.publish.button}
       </button>
       <Reserved longest={s.publish.notReady} className="min-w-0 flex-1 text-sm text-muted">
-        <p>{review.ready ? s.publish.ready : s.publish.notReady}</p>
+        <p>{halfDone ? s.publish.halfDone : review.ready ? s.publish.ready : s.publish.notReady}</p>
       </Reserved>
       <ConfirmDialog
         open={open}
@@ -62,6 +63,9 @@ export function PublishBar({
         busyLabel={s.publish.busy}
         error={publish.isError ? failure(publish.error, s.publish.failed) : null}
         confirmDisabled={announce && !valid.success}
+        progress={
+          publish.isPending && overview.task?.total ? <TaskProgress task={overview.task} /> : null
+        }
         onConfirm={() =>
           publish.mutate({ overview, review, announcement }, { onSuccess: () => close(false) })
         }
@@ -91,15 +95,29 @@ export function PublishBar({
           </div>
         }
       >
-        <p className="font-medium text-ink">{releaseTitle(overview.summary)}</p>
-        <ul className="list-disc space-y-1 pl-5">
-          {releaseLines(overview.summary, indexLines).map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        {warnings ? <p>{s.publish.warnings(warnings)}</p> : null}
-        <p>{s.publish.students}</p>
+        <PublishSummary review={review} overview={overview} />
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** What the popup says the draft brings, before the announcement. */
+function PublishSummary({ review, overview }: { review: ReviewList; overview: ReleaseOverview }) {
+  const indexLines = useIndexLines(overview);
+  const warnings = review.checks.filter((c) => c.severity === 'warn' && c.items.length).length;
+  const p = overview.plates;
+  const movesAtlas = p.added + p.changed + p.removed + p.books > 0;
+  return (
+    <>
+      <p className="font-medium text-ink">{releaseTitle(overview.summary)}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        {releaseLines(overview.summary, indexLines).map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      {warnings ? <p>{s.publish.warnings(warnings)}</p> : null}
+      {movesAtlas ? <p>{s.publish.atlas}</p> : null}
+      <p>{s.publish.students}</p>
+    </>
   );
 }

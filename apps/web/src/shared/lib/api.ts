@@ -16,6 +16,7 @@ import {
   QuizSectionDetail,
   NewsFeed,
   PublishResponse,
+  PublishStarted,
   ReleaseArticlePage,
   ReleaseCardPage,
   ReleaseCheckResult,
@@ -23,6 +24,8 @@ import {
   ReleaseMarks,
   ReleaseOverview,
   ReleaseQuestionPage,
+  ReleaseTask,
+  RevertOutcome,
   RevertResult,
   SearchResponse,
   SiteSettings,
@@ -38,6 +41,7 @@ import type { PlateSearch } from '@qv/schema/http';
 import { PlateBooks, PlateDetail, PlateSearchResponse } from '@qv/schema/plates';
 import type {
   ClientErrorPeriod,
+  PublishFinishRequest,
   PublishRequest,
   SaveAnnouncementRequest,
   ReleaseMarkId,
@@ -196,6 +200,28 @@ const plateMethods = (request: ReturnType<typeof requester>) => ({
 });
 
 /** The news a student reads, and the panel's announcements. */
+/**
+ * Publishing and undoing: the start, the batches of the atlas, the finish and discarding a task half done. Each one
+ * answers 409 when the draft, what is published or the task changed.
+ */
+const releaseTaskMethods = (request: ReturnType<typeof requester>) => {
+  const post = <T>(path: string, schema: z.ZodType<T>, body: unknown) =>
+    request(path, schema, undefined, { method: 'POST', body });
+  return {
+    /** Starts publishing the draft the panel showed: 409 if it changed, 422 if something stops it. */
+    publishRelease: (body: PublishRequest) => post(apiPaths.publishRelease(), PublishStarted, body),
+    publishStep: (id: number) => post(apiPaths.publishStep(), ReleaseTask, { id }),
+    publishDiscard: (id: number) => post(apiPaths.publishDiscard(), ReleaseTask, { id }),
+    publishFinish: (body: PublishFinishRequest) =>
+      post(apiPaths.publishFinish(), PublishResponse, body),
+    /** Undoes the last publication, or starts undoing it when it moved rows of the atlas. */
+    revertRelease: (id: number) => post(apiPaths.revertRelease(), RevertOutcome, { id }),
+    revertStep: (id: number) => post(apiPaths.revertStep(), ReleaseTask, { id }),
+    revertDiscard: (id: number) => post(apiPaths.revertDiscard(), ReleaseTask, { id }),
+    revertFinish: (id: number) => post(apiPaths.revertFinish(), RevertResult, { id }),
+  };
+};
+
 const announcementMethods = (request: ReturnType<typeof requester>) => ({
   /** The announcements the student may read, newest first. */
   news: (signal?: AbortSignal) => request(apiPaths.news(), NewsFeed, signal),
@@ -299,17 +325,9 @@ export function createApiClient(
         method: 'PUT',
         body: { fingerprint, mark, checked },
       }),
-    /** Publishes the draft the panel showed: 409 if it changed, 422 if something stops it. */
-    publishRelease: (body: PublishRequest) =>
-      request(apiPaths.publishRelease(), PublishResponse, undefined, { method: 'POST', body }),
-    /** Undoes the last publication (409 if it is not the last one any more, or what is published changed). */
-    revertRelease: (id: number) =>
-      request(apiPaths.revertRelease(), RevertResult, undefined, {
-        method: 'POST',
-        body: { id },
-      }),
     releaseLog: (signal?: AbortSignal) => request(apiPaths.releaseLog(), ReleaseLog, signal),
     ...announcementMethods(request),
+    ...releaseTaskMethods(request),
     search: (query: string, limit = 20, signal?: AbortSignal) =>
       request(apiPaths.search(query, limit), SearchResponse, signal),
   };

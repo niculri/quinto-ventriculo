@@ -1,5 +1,7 @@
-// The reads of «Atlas anatomía», with their keys: the books, each page of a search (by its cursor) and a plate.
+// The reads of «Atlas anatomía», with their keys: the books, each page of a search (by its cursor) and a plate; and
+// whether a read failed because the atlas is being updated.
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { ApiRequestError } from '../../../shared/lib/api';
 import type { ApiClient } from '../../../shared/lib/api';
 import { CONTENT_QUERY } from '../../../shared/lib/contentQuery';
 
@@ -44,3 +46,7 @@ export const plateQuery = (api: ApiClient, id: string) =>
     meta: CONTENT_QUERY,
     staleTime: 30 * 60_000,
   });
+
+/** The API hides the atlas while a publication or an undo moves it, a batch at a time. */
+export const atlasUpdating = (e: unknown) =>
+  e instanceof ApiRequestError && e.code === 'plates_updating';

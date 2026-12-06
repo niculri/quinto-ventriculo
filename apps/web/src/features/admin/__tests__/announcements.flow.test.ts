@@ -2,11 +2,11 @@
 // «Anuncios» with its list, writing one about the site, saving again a failed one and withdrawing one.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { AdminAnnouncement, PublishRequest, ReleaseOverview } from '@qv/schema';
+import type { AdminAnnouncement, PublishFinishRequest, ReleaseOverview } from '@qv/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { renderApp } from '../../../test/render';
-import { RELEASE_SUMMARY, releaseApi } from '../../../test/releases';
+import { RELEASE_SUMMARY, atlasTask, releaseApi } from '../../../test/releases';
 import { localAdminRepository } from '../api/repository';
 import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
@@ -24,6 +24,7 @@ const READY: ReleaseOverview = {
   },
   browseIndexes: [],
   plates: NO_PLATE_CHANGES,
+  task: null,
 };
 
 const row = (o: Partial<AdminAnnouncement>): AdminAnnouncement => ({
@@ -44,9 +45,9 @@ const row = (o: Partial<AdminAnnouncement>): AdminAnnouncement => ({
 });
 
 async function openPublish(answer: 'none' | 'saved' | 'failed' = 'saved', overview = READY) {
-  const publishRelease = vi.fn(async (body: PublishRequest) => ({
-    id: 4,
-    title: body.title,
+  const publishFinish = vi.fn(async (body: PublishFinishRequest) => ({
+    id: body.id,
+    title: 'Anatomía I · Certamen 1',
     publishedAt: '2026-11-07T15:00:00Z',
     changes: {},
     announcement: answer,
@@ -58,7 +59,12 @@ async function openPublish(answer: 'none' | 'saved' | 'failed' = 'saved', overvi
     admin: localAdminRepository({ admin: true }),
     api: releaseApi({
       releaseOverview: async () => overview,
-      publishRelease,
+      publishRelease: async (body) => ({
+        id: 4,
+        title: body.title,
+        task: atlasTask({ releaseId: 4 }),
+      }),
+      publishFinish,
       saveAnnouncement,
       announcements: async () => ({ announcements: [] }),
     }),
@@ -67,12 +73,12 @@ async function openPublish(answer: 'none' | 'saved' | 'failed' = 'saved', overvi
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
   const dialog = await screen.findByRole('alertdialog', { name: '¿Publicar el borrador?' });
-  return { dialog, publishRelease, saveAnnouncement };
+  return { dialog, publishFinish, saveAnnouncement };
 }
 
 describe('publishing with an announcement', () => {
   it('the proposal can be edited; it goes with the publication', async () => {
-    const { dialog, publishRelease } = await openPublish();
+    const { dialog, publishFinish } = await openPublish();
     const title = within(dialog).getByRole('textbox', { name: 'Título' });
     await userEvent.clear(title);
     await userEvent.type(title, 'Clases para el próximo certamen');
@@ -84,21 +90,21 @@ describe('publishing with an announcement', () => {
     expect(publish).toBeDisabled();
     await userEvent.type(title, 'Clases nuevas');
     await userEvent.click(publish);
-    await waitFor(() => expect(publishRelease).toHaveBeenCalledOnce());
-    expect(publishRelease.mock.calls[0]![0].announcement).toMatchObject({
+    await waitFor(() => expect(publishFinish).toHaveBeenCalledOnce());
+    expect(publishFinish.mock.calls[0]![0].announcement).toMatchObject({
       kind: 'update',
       title: 'Clases nuevas',
     });
   });
 
   it('with the switch off it goes without one, and the empty title does not stop it', async () => {
-    const { dialog, publishRelease } = await openPublish('none');
+    const { dialog, publishFinish } = await openPublish('none');
     await userEvent.clear(within(dialog).getByRole('textbox', { name: 'Título' }));
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Avisar a los alumnos' }));
     expect(within(dialog).getByRole('textbox', { name: 'Título' })).toBeDisabled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(publishRelease).toHaveBeenCalledOnce());
-    expect(publishRelease.mock.calls[0]![0].announcement).toBeNull();
+    await waitFor(() => expect(publishFinish).toHaveBeenCalledOnce());
+    expect(publishFinish.mock.calls[0]![0].announcement).toBeNull();
   });
 
   it('a draft about no course starts without one, and cannot have one', async () => {
@@ -131,14 +137,14 @@ describe('publishing with an announcement', () => {
         })),
       },
     };
-    const { dialog, publishRelease } = await openPublish('saved', formatOnly);
+    const { dialog, publishFinish } = await openPublish('saved', formatOnly);
     const toggle = within(dialog).getByRole('switch', { name: 'Avisar a los alumnos' });
     expect(toggle).not.toBeChecked();
     await userEvent.click(toggle);
     expect(toggle).toBeChecked();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(publishRelease).toHaveBeenCalledOnce());
-    expect(publishRelease.mock.calls[0]![0].announcement).toMatchObject({
+    await waitFor(() => expect(publishFinish).toHaveBeenCalledOnce());
+    expect(publishFinish.mock.calls[0]![0].announcement).toMatchObject({
       kind: 'update',
       body: '',
     });

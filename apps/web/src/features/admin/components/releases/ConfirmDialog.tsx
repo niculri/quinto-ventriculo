@@ -17,6 +17,7 @@ export function ConfirmDialog({
   onConfirm,
   confirmDisabled = false,
   form,
+  progress,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +31,8 @@ export function ConfirmDialog({
   confirmDisabled?: boolean;
   /** Fields under the description, not part of it. */
   form?: ReactNode;
+  /** While it works: how far it went. */
+  progress?: ReactNode;
 }) {
   return (
     // While busy, «Cancelar» is off and Escape and a click outside are stopped, so nothing asks to close.
@@ -47,6 +50,7 @@ export function ConfirmDialog({
             <div className="mt-2 space-y-2 text-sm text-muted">{children}</div>
           </Dialog.Description>
           {form}
+          {progress}
           <div className="mt-3 min-h-[2.5rem]">
             {error ? (
               <p role="alert" className="text-sm text-state-learn">

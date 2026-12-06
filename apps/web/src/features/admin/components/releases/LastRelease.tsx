@@ -3,15 +3,17 @@ import { useState } from 'react';
 import { Skeleton } from '../../../../shared/ui/Loading';
 import { Reserved } from '../../../../shared/ui/Reserved';
 import { button, card } from '../../../../shared/ui/styles';
-import { useReleaseLog } from '../../hooks/useReleases';
+import { useReleaseLog, useReleaseOverview } from '../../hooks/useReleases';
 import { useRevertRelease } from '../../hooks/useReleaseChanges';
 import { failure, releaseLine } from '../../model/releases';
 import { lastReleaseStrings as s } from './strings/LastRelease.strings';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TaskProgress } from './TaskProgress';
 
 export function LastRelease() {
   const log = useReleaseLog();
   const revert = useRevertRelease();
+  const task = useReleaseOverview(true).data?.task ?? null;
   const [open, setOpen] = useState(false);
   const last = log.data?.releases[0] ?? null;
   const close = (o: boolean) => {
@@ -45,7 +47,7 @@ export function LastRelease() {
       <button
         type="button"
         className={`${button.base} ${button.secondary} flex-none`}
-        disabled={!last?.canRevert}
+        disabled={!last?.canRevert || (task !== null && !revert.isPending)}
         onClick={() => close(true)}
       >
         {s.last.undo}
@@ -60,10 +62,12 @@ export function LastRelease() {
           busyLabel={s.last.busy}
           error={revert.isError ? failure(revert.error, s.last.failed) : null}
           onConfirm={() => revert.mutate(last.id, { onSuccess: () => close(false) })}
+          progress={revert.isPending && task?.total ? <TaskProgress task={task} /> : null}
         >
           <p className="font-medium text-ink">{last.title}</p>
           <p>{s.last.back}</p>
           <p>{s.last.progress}</p>
+          <p>{s.last.atlas}</p>
         </ConfirmDialog>
       ) : null}
     </section>

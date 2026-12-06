@@ -8,4 +8,8 @@ export const platesPageStrings = {
   intro:
     'Netter, Prometheus, Feneis, Atlas de imagenología y Rojas: todas las láminas que nombran lo que buscas.',
   results: 'Láminas',
+  updating: {
+    title: 'Atlas en actualización',
+    text: 'Vuelve en unos minutos: las láminas aparecen apenas termine.',
+  },
 } as const;

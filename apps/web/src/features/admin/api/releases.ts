@@ -15,6 +15,8 @@ import type { AdminRepository } from './repository';
 export const releaseKeys = {
   overview: ['release', 'overview'] as const,
   log: ['release', 'log'] as const,
+  /** The mutation key of publishing and undoing from their own popups. */
+  running: ['release', 'running'] as const,
   checks: (fp: string) => ['release', 'checks', fp] as const,
   impact: (fp: string) => ['release', 'impact', fp] as const,
   items: (fp: string, assessment: string, kind: string) =>

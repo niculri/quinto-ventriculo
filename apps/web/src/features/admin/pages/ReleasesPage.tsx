@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { paths } from '../../../shared/lib/paths';
 import { ActionToast } from '../../../shared/ui/Toast';
 import { AdminSectionTitle } from '../components/AdminSectionTitle';
+import { HalfDoneTask } from '../components/releases/HalfDoneTask';
 import { LastRelease } from '../components/releases/LastRelease';
 import { ReleaseBody } from '../components/releases/ReleaseBody';
 import { ReleaseLog } from '../components/releases/ReleaseLog';
@@ -17,6 +18,7 @@ export function ReleasesPage() {
   return (
     <>
       <AdminSectionTitle title={releasesPageStrings.title} />
+      <HalfDoneTask />
       <LastRelease />
       <ReleaseBody />
       <ReleaseLog />

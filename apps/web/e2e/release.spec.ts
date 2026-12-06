@@ -1,5 +1,6 @@
 // E2e tests of the release panel, publishing and undoing, and the admin mode (the draft), with the draft of
-// e2e/content/draft and what the database gives for it (e2e/content/release, written by db/tests/__tests__/release.flow.test.ts).
+// e2e/content/draft and what the database gives for it (e2e/content/release, written by db/tests/__tests__/release.flow.test.ts),
+// and a task of the atlas left half done.
 import { expect, test } from './test';
 import type { Locator, Page } from '@playwright/test';
 import { DECK_URL, adminModeIsOn, setAdminMode, signIn } from './helpers';
@@ -302,7 +303,29 @@ test('publishing and undoing, each from its own popup, without moving what is ab
       },
     }),
   );
+  const task = (done: number) => ({
+    releaseId: 1,
+    kind: 'publish',
+    title: record('published').title,
+    undoing: false,
+    startedAt: '2026-11-07T15:00:00Z',
+    startedBy: 'demo@ug.uchile.cl',
+    total: 40,
+    done,
+    tables: [{ table: 'plate_terms', total: 40, done }],
+    stage: done < 40 ? 'batches' : 'finish',
+  });
+  let steps = 0;
   await page.route('**/api/admin/release/publish', async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ json: { id: 1, title: record('published').title, task: task(0) } });
+  });
+  await page.route('**/api/admin/release/publish/step', async (route) => {
+    steps += 1;
+    await page.waitForTimeout(400);
+    await route.fulfill({ json: task(steps * 20) });
+  });
+  await page.route('**/api/admin/release/publish/finish', async (route) => {
     sent.push(route.request().postDataJSON());
     await page.waitForTimeout(400);
     state = 'published';
@@ -361,6 +384,7 @@ test('publishing and undoing, each from its own popup, without moving what is ab
     expect(offCenter).toBeLessThanOrEqual(1);
     await dialog.getByRole('button', { name: 'Publicar' }).click();
     await expect(dialog.getByRole('button', { name: 'Publicando…' })).toBeVisible();
+    await expect(dialog.getByText('Atlas: 20 de 40 términos')).toBeVisible();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(/N\.º 1 · Anatomía I/).first()).toBeVisible();
   });
@@ -368,6 +392,10 @@ test('publishing and undoing, each from its own popup, without moving what is ab
   expect(sent[0]).toMatchObject({
     title: 'Anatomía I · Certamen 1 y Biología celular · Certamen 2',
     checks: { blocking: 0, ready: true },
+  });
+  expect(steps).toBe(2);
+  expect(sent[1]).toMatchObject({
+    id: 1,
     announcement: { kind: 'new', title: 'Anatomía I · Certamen 1 y Biología celular · Certamen 2' },
   });
   await expect(page.getByText(/El borrador es igual a lo publicado/)).toBeVisible();
@@ -382,10 +410,66 @@ test('publishing and undoing, each from its own popup, without moving what is ab
     await expect(page.getByText(/Deshecha el/).first()).toBeVisible();
   });
   for (const s of ABOVE) expect(undoing[s], s).toHaveLength(1);
-  expect(sent[1]).toEqual({ id: 1 });
+  expect(sent[2]).toEqual({ id: 1 });
   await expect(undo).toBeDisabled();
   await expect(publish).toBeEnabled();
   expect(await box(publish)).toEqual(bar);
+  expect(browserDialogs).toEqual([]);
+  expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+});
+
+test('a task of the atlas left half done: «Publicar» waits, it is discarded from its popup, and meanwhile the atlas is being updated', async ({
+  page,
+}) => {
+  const browserDialogs: string[] = [];
+  page.on('dialog', (d) => {
+    browserDialogs.push(d.type());
+    void d.dismiss();
+  });
+  let left = 30;
+  const task = () => ({
+    releaseId: 3,
+    kind: 'publish',
+    title: 'Atlas de prueba',
+    undoing: left < 30,
+    startedAt: '2026-11-07T15:00:00Z',
+    startedBy: 'demo@ug.uchile.cl',
+    total: 60,
+    done: left,
+    tables: [{ table: 'plate_terms', total: 60, done: left }],
+    stage: left < 30 ? (left ? 'discarding' : 'discarded') : 'batches',
+  });
+  await page.route('**/api/admin/release', async (route) => {
+    const response = await route.fetch();
+    const o = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...o, task: left ? task() : null } });
+  });
+  await page.route('**/api/admin/release/publish/discard', async (route) => {
+    await page.waitForTimeout(300);
+    left = Math.max(0, left - 15);
+    await route.fulfill({ json: task() });
+  });
+  const updating = { error: 'plates_updating', message: 'El atlas se está actualizando.' };
+  await page.route('**/api/plates/**', (route) =>
+    route.fulfill({ status: left ? 503 : 200, json: left ? updating : { books: [] } }),
+  );
+
+  await signIn(page);
+  await page.goto('/plates');
+  await expect(page.getByRole('main').getByText('Atlas en actualización')).toBeVisible();
+
+  await page.goto(PANEL);
+  const halfDone = page.getByTestId('release-half-done');
+  await expect(halfDone).toContainText('Quedó una publicación a medias');
+  await expect(halfDone).toContainText('Atlas: 30 de 60 términos');
+  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeDisabled();
+  await halfDone.getByRole('button', { name: 'Descartar' }).click();
+  const dialog = page.getByRole('alertdialog', { name: '¿Descartar una publicación?' });
+  await dialog.getByRole('button', { name: 'Descartar' }).click();
+  await expect(dialog.getByRole('button', { name: 'Descartando…' })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(halfDone).toBeHidden();
+  expect(left).toBe(0);
   expect(browserDialogs).toEqual([]);
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
 });

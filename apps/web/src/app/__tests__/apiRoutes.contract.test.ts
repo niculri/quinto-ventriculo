@@ -21,7 +21,6 @@ const PUBLISH: PublishRequest = {
   fingerprint: FP,
   title: 'Título',
   checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
-  announcement: null,
 };
 
 /** One call of each method: the type makes a new method of the client fail here until it has its call. */
@@ -54,7 +53,13 @@ const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = 
   releaseChecks: (api) => api.releaseChecks(),
   setReleaseMark: (api) => api.setReleaseMark(FP, 'phone', true),
   publishRelease: (api) => api.publishRelease(PUBLISH),
+  publishStep: (api) => api.publishStep(3),
+  publishDiscard: (api) => api.publishDiscard(3),
+  publishFinish: (api) => api.publishFinish({ id: 3, announcement: null }),
   revertRelease: (api) => api.revertRelease(3),
+  revertStep: (api) => api.revertStep(3),
+  revertDiscard: (api) => api.revertDiscard(3),
+  revertFinish: (api) => api.revertFinish(3),
   releaseLog: (api) => api.releaseLog(),
   news: (api) => api.news(),
   announcements: (api) => api.announcements(),

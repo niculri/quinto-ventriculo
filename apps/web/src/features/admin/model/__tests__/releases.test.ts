@@ -179,6 +179,7 @@ describe('the lines of the card browser', () => {
           { assessmentId: 'biologia-celular/certamen-2', op: 'changed' },
         ],
         plates: NO_PLATE_CHANGES,
+        task: null,
       },
       names,
     );
@@ -195,6 +196,7 @@ describe('the lines of the card browser', () => {
       summary: summary(),
       browseIndexes: [],
       plates,
+      task: null,
     });
     expect(plateLines(overview(NO_PLATE_CHANGES))).toEqual([]);
     expect(

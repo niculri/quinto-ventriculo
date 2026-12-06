@@ -16,5 +16,7 @@ export const lastReleaseStrings = {
     back: 'Lo publicado vuelve a ser lo de antes, tal cual. El borrador conserva lo deshecho: lo puedes corregir y publicar de nuevo, o descartar.',
     progress:
       'Los alumnos que ya lo estudiaron conservan su avance; las tarjetas vuelven a su lugar cuando entran.',
+    atlas:
+      'Si trajo láminas del atlas, el atlas vuelve por partes y los alumnos lo ven «en actualización» unos minutos. Deja esta pestaña abierta hasta que termine.',
   },
 } as const;

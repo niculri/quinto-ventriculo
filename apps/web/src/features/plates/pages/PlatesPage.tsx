@@ -10,7 +10,8 @@ import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { page } from '../../../shared/ui/styles';
-import { plateBooksQuery } from '../api/queries';
+import { Notice } from '../../../shared/ui/Notice';
+import { atlasUpdating, plateBooksQuery } from '../api/queries';
 import { PlateResults } from '../components/PlateResults';
 import { usePlateSearch } from '../hooks/usePlateSearch';
 import { usePlateView } from '../hooks/usePlateView';
@@ -31,7 +32,9 @@ export function PlatesPage() {
   }
   const typed = useDebounced(text, TYPING_MS);
   const search = usePlateSearch(query);
-  const books = useQuery(plateBooksQuery(useApi())).data?.books ?? [];
+  const booksQuery = useQuery(plateBooksQuery(useApi()));
+  const books = booksQuery.data?.books ?? [];
+  const updating = atlasUpdating(booksQuery.error) || atlasUpdating(search.first.error);
   const view = usePlateView();
   useTitle(s.title);
 
@@ -61,7 +64,13 @@ export function PlatesPage() {
           className="h-12 w-full rounded-xl border border-border bg-surface pr-4 pl-11 text-base shadow-xs outline-none focus:border-brand focus-visible:outline-none"
         />
       </div>
-      {search.active ? (
+      {updating ? (
+        <div className="mt-5">
+          <Notice tone="info" title={s.updating.title}>
+            {s.updating.text}
+          </Notice>
+        </div>
+      ) : search.active ? (
         <section aria-label={s.results}>
           <PlateResults
             search={search}

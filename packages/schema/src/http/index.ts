@@ -53,6 +53,8 @@ export {
   ClientErrorBody,
 } from './requests';
 export { API_PREFIX, API_ROUTES, apiPaths } from './routes';
+export { PLATE_QUERY_LENGTH, PLATE_QUERY_WORDS, PlateSearchQuery } from './plateSearch';
+export type { PlateSearch } from './plateSearch';
 export {
   CLIENT_ERROR_KINDS,
   CLIENT_ERROR_PERIODS,

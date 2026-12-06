@@ -4,6 +4,7 @@ import type {
   ReleaseAssessment,
   ReleaseChecks,
   ReleaseMarkId,
+  ReleasePlates,
   ReleaseSummary,
 } from '@qv/schema/release';
 import { deckChecks } from './deckChecks';
@@ -37,6 +38,23 @@ function isEmptyRelease(s: ReleaseSummary): boolean {
   );
 }
 
+function platesChange(p: ReleasePlates | undefined): boolean {
+  return !!p && (p.added + p.changed + p.removed + p.books > 0 || p.vocabulary);
+}
+
+function platesPendingCheck(p: ReleasePlates | undefined, add: AddCheck): void {
+  if (!p || p.pendingTerms + p.pendingPlates + p.unusedWords === 0) return;
+  const text =
+    p.pendingTerms + p.pendingPlates > 0
+      ? `${p.pendingTerms} términos y ${p.pendingPlates} láminas del Atlas anatomía todavía no se pueden buscar`
+      : `${p.unusedWords} palabras de láminas que ya no están siguen en el Atlas anatomía`;
+  add('plates_pending', {
+    key: 'plates',
+    assessmentId: null,
+    text: `${text}: la importación de las láminas no terminó. Vuelve a importarlas.`,
+  });
+}
+
 function schemaVersionCheck(s: ReleaseSummary, supported: number, add: AddCheck): void {
   if (s.schemaVersion === supported) return;
   add('schema_version', {
@@ -62,11 +80,12 @@ export function buildReview(input: ReleaseReviewInput): ReviewList {
   const { summary: s } = input;
   const items = new Map<CheckRule, CheckItem[]>(CHECK_RULES.map((r) => [r.rule, []]));
   const add: AddCheck = (rule, item) => items.get(rule)!.push(item);
-  const empty = isEmptyRelease(s) && !input.browseIndexes?.length;
+  const empty = isEmptyRelease(s) && !input.browseIndexes?.length && !platesChange(input.plates);
 
   findingChecks(s, add);
   if (!empty) schemaVersionCheck(s, input.supportedSchemaVersion, add);
   deckChecks(s, input.today, add);
+  platesPendingCheck(input.plates, add);
   for (const key of input.missingImages ?? []) {
     add('missing_image', {
       key,

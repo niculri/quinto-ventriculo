@@ -8,13 +8,14 @@ import { memorySiteSettings } from '../adapters/memory/settings';
 import { createApp } from '../app';
 import type { AppOptions } from '../dependencies';
 import type { Access } from '../ports/access';
-import type { ContentRepository } from '../ports/content';
 import { MediaSigner } from '../services/mediaSigner';
+import { PLATE_ID, testPlates } from './plates';
 
 export const NOW = 1_793_448_000;
 export const SHOWN = 'anatomia-2';
 export const OFF = 'fisica';
 export const ADMIN = 'admin';
+export { PLATE_ID };
 const IMAGE = 'notes/0123456789abcdef0123456789abcdef.webp';
 /** Tokens the access checker refuses, each with its reason. */
 export const REFUSED: Record<string, Access> = {
@@ -160,9 +161,8 @@ const bundle = (text: string): ContentBundle => ({
   quizzes: [quiz(SHOWN, text), quiz(OFF, text)],
 });
 
-/** Counts every call to the repository, by method. */
-function counted(repository: ContentRepository) {
-  const reads: Record<string, number> = {};
+/** Counts every call to a repository, by method, in `reads`. */
+function counted<R extends object>(repository: R, reads: Record<string, number> = {}) {
   const wrapped = Object.fromEntries(
     Object.entries(repository).map(([name, fn]) => [
       name,
@@ -171,7 +171,7 @@ function counted(repository: ContentRepository) {
         return (fn as (...a: unknown[]) => unknown)(...args);
       },
     ]),
-  ) as unknown as ContentRepository;
+  ) as unknown as R;
   return { wrapped, reads };
 }
 
@@ -181,6 +181,8 @@ export function cacheApp(options: Partial<AppOptions> = {}) {
   const cache = memoryContentCache(() => clock.now);
   const published = counted(memoryRepository(bundle('publicado')));
   const draft = counted(memoryRepository(bundle('borrador')));
+  const plates = counted(testPlates('publicado'), published.reads);
+  const draftPlates = counted(testPlates('borrador'), draft.reads);
   const app = createApp({
     verifier: {
       verify: (t) =>
@@ -189,6 +191,8 @@ export function cacheApp(options: Partial<AppOptions> = {}) {
     access: { check: (t) => Promise.resolve(REFUSED[t] ?? 'allowed') },
     repository: published.wrapped,
     preview: draft.wrapped,
+    plates: plates.wrapped,
+    platesPreview: draftPlates.wrapped,
     admins: { isAdmin: (t) => Promise.resolve(t === ADMIN) },
     media: { get: () => Promise.resolve(null) },
     signer: new MediaSigner('secreto-de-prueba-0123456789-0123456789'),

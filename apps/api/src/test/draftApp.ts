@@ -63,6 +63,8 @@ export const state = {
 
 export const releases: ReleaseRepository = {
   browseIndexesJson: async () => JSON.stringify([{ assessmentId: 'a/b', op: 'added' }]),
+  platesJson: async () =>
+    JSON.stringify({ added: 2, changed: 1, removed: 0, books: 1, vocabulary: false }),
   summaryJson: async () =>
     JSON.stringify({
       fingerprint: FP,

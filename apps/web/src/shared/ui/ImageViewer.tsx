@@ -3,8 +3,16 @@
 
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState } from 'react';
-import type { RefObject } from 'react';
-import { Maximize2, MessageSquareWarning, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import type { ReactNode, RefObject } from 'react';
+import {
+  Contrast,
+  Maximize2,
+  MessageSquareWarning,
+  Minimize2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { useImageZoom } from '../hooks/useImageZoom';
 import type { Point, Size } from '../lib/zoom';
 import { imageViewerStrings } from './strings/ImageViewer.strings';
@@ -20,6 +28,16 @@ export interface OpenImage {
   focus?: Point | undefined;
   section?: string | undefined;
   sectionTitle?: string | undefined;
+  /** Drawn over the image, in its box, zoomed with it (a plate's highlight). */
+  overlay?: ReactNode;
+  /** A button of the bar that turns something on and off (a plate's highlight, without a keyboard on a phone). */
+  toggle?: ImageToggle | undefined;
+}
+
+interface ImageToggle {
+  label: string;
+  on: boolean;
+  onToggle: () => void;
 }
 
 export function ImageViewer({
@@ -48,9 +66,11 @@ const TOOL =
 function Toolbar({
   zoom,
   closeRef,
+  toggle,
 }: {
   zoom: ReturnType<typeof useImageZoom>;
   closeRef: RefObject<HTMLButtonElement | null>;
+  toggle: ImageToggle | undefined;
 }) {
   const percent = zoom.view ? Math.round(zoom.view.scale * 100) : null;
   return (
@@ -98,6 +118,17 @@ function Toolbar({
           <Minimize2 className="size-5" aria-hidden="true" />
         )}
       </button>
+      {toggle ? (
+        <button
+          type="button"
+          className={`${TOOL} aria-pressed:bg-white/15`}
+          onClick={toggle.onToggle}
+          aria-pressed={toggle.on}
+          aria-label={toggle.label}
+        >
+          <Contrast className="size-5" aria-hidden="true" />
+        </button>
+      ) : null}
       <Dialog.Close
         ref={closeRef}
         aria-label={sharedStrings.close}
@@ -154,6 +185,14 @@ function Viewer({
   const [opener] = useState(() => document.activeElement);
   const [natural, setNatural] = useState<Size | null>(null);
   const zoom = useImageZoom(stageRef, natural, onClose, image.shown, image.focus);
+  const placed =
+    zoom.view && natural
+      ? {
+          width: natural.width,
+          height: natural.height,
+          transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
+        }
+      : null;
 
   return (
     <Dialog.Content
@@ -171,7 +210,7 @@ function Viewer({
       className="fixed inset-0 z-50 flex touch-none flex-col bg-black pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-white outline-none"
     >
       <Dialog.Title className="sr-only">{image.alt || imageViewerStrings.title}</Dialog.Title>
-      <Toolbar zoom={zoom} closeRef={closeRef} />
+      <Toolbar zoom={zoom} closeRef={closeRef} toggle={image.toggle} />
 
       <div
         ref={stageRef}
@@ -191,17 +230,18 @@ function Viewer({
               height: e.currentTarget.naturalHeight || 1,
             })
           }
-          style={
-            zoom.view
-              ? {
-                  width: natural!.width,
-                  height: natural!.height,
-                  transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
-                }
-              : { visibility: 'hidden' }
-          }
+          style={placed ?? { visibility: 'hidden' }}
           className="absolute top-0 left-0 max-w-none origin-top-left bg-white"
         />
+        {image.overlay && placed ? (
+          <div
+            aria-hidden="true"
+            style={placed}
+            className="pointer-events-none absolute top-0 left-0 origin-top-left"
+          >
+            {image.overlay}
+          </div>
+        ) : null}
       </div>
 
       <Footer image={image} onReport={onReport} />

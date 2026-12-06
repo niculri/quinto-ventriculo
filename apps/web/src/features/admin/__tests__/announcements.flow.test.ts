@@ -8,6 +8,7 @@ import { ApiRequestError } from '../../../shared/lib/api';
 import { renderApp } from '../../../test/render';
 import { RELEASE_SUMMARY, releaseApi } from '../../../test/releases';
 import { localAdminRepository } from '../api/repository';
+import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
 afterEach(() => window.sessionStorage.clear());
 
@@ -22,6 +23,7 @@ const READY: ReleaseOverview = {
     ],
   },
   browseIndexes: [],
+  plates: NO_PLATE_CHANGES,
 };
 
 const row = (o: Partial<AdminAnnouncement>): AdminAnnouncement => ({

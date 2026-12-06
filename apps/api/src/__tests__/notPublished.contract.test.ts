@@ -243,6 +243,9 @@ const CHECKS = {
   quiz: () => notThere(`/api/quizzes/test-${NEW}`, '/api/quizzes/test-nunca'),
   quizSection: () =>
     notThere(`/api/quizzes/test-${NEW}/sections/unica`, '/api/quizzes/test-nunca/sections/unica'),
+  plateBooks: "the draft's plates only in the admin mode (see routes/__tests__/plates.test.ts)",
+  plateSearch: "the draft's plates only in the admin mode (see routes/__tests__/plates.test.ts)",
+  plate: "the draft's plates only in the admin mode (see routes/__tests__/plates.test.ts)",
   siteSettings: 'only for administrators',
   setSiteSettings: 'only for administrators',
   unpublished: 'only for administrators, who see the log of what was taken off the site',

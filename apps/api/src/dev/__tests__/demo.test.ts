@@ -6,7 +6,8 @@ import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PREVIEW_HEADER } from '@qv/schema/http';
 import { bundle } from '../../test/draftApp';
-import { DEMO_TOKEN, createDemoApp, folderMedia } from '../demo';
+import { MediaSigner } from '../../services/mediaSigner';
+import { DEMO_MEDIA_SECRET, DEMO_TOKEN, createDemoApp, folderMedia } from '../demo';
 
 const KEY = `tests/${'0123456789abcdef'.repeat(2)}.webp`;
 let folder: string;
@@ -19,6 +20,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   await rm(folder, { recursive: true, force: true });
 });
 
@@ -156,6 +158,78 @@ describe('createDemoApp', () => {
     expect((await app.request('/api/admin/site-settings', as(token))).status).toBe(404);
     expect((await app.request('/api/catalog', as(DEMO_TOKEN))).status).toBe(401);
   });
+});
+
+/** A made-up private export of «Atlas anatomía» in `root`: one book with one plate and its two images. */
+async function privateExport(root: string) {
+  await mkdir(join(root, 'content', 'plates'), { recursive: true });
+  await writeFile(join(root, 'content', 'catalog.json'), '{}');
+  const manifest = {
+    id: 'atlas-anatomia',
+    title: 'Atlas',
+    exportDir: 'exportado',
+    books: ['atlas'],
+    synonyms: 'synonyms.json',
+  };
+  await writeFile(join(root, 'content', 'plates', 'atlas-anatomia.json'), JSON.stringify(manifest));
+  const vocabulary = {
+    abbreviations: {},
+    synonyms: [],
+    optional: [],
+    exclusive: [],
+    dropQualifiers: [],
+  };
+  await writeFile(join(root, 'content', 'plates', 'synonyms.json'), JSON.stringify(vocabulary));
+  const plate = {
+    id: 'atlas:p-1',
+    slug: 'p-1',
+    book: 'atlas',
+    pdfPage: 11,
+    printedPage: 1,
+    plateCode: null,
+    title: 'Cuello',
+    section: null,
+    image: { full: 'atlas/p-1.webp', thumb: 'atlas/p-1.thumb.webp', width: 100, height: 140 },
+    marks: [{ id: 0, kind: 'label', text: 'Nervio frénico', box: [0.1, 0.1, 0.2, 0.05] }],
+    terms: [{ text: 'Nervio frénico', marks: [0], where: 'label' }],
+  };
+  const book = {
+    id: 'atlas',
+    title: 'Atlas de prueba',
+    short: 'Atlas',
+    edition: null,
+    language: 'es',
+    subject: 'anatomia',
+  };
+  await mkdir(join(root, 'exportado', 'atlas'), { recursive: true });
+  await writeFile(join(root, 'exportado', 'atlas.json'), JSON.stringify({ book, plates: [plate] }));
+  await writeFile(join(root, 'exportado', 'atlas', 'p-1.webp'), 'lámina');
+  await writeFile(join(root, 'exportado', 'atlas', 'p-1.thumb.webp'), 'miniatura');
+}
+
+describe('createDemoApp with the private export of «Atlas anatomía»', () => {
+  it('searches it and serves its images, and still those of the folder', async () => {
+    const root = join(folder, 'privado');
+    await privateExport(root);
+    vi.stubEnv('QV_DEMO_PLATES', 'private');
+    vi.stubEnv('QV_PRIVATE_DIR', root);
+    vi.stubEnv('QV_MATERIAL_DIR', root);
+    // (the kept database goes to this test's folder)
+    vi.stubEnv('TMPDIR', folder);
+    const app = await createDemoApp(folder);
+    const found = await (await app.request('/api/plates/search?q=frenico', as(DEMO_TOKEN))).json<{
+      plates: { id: string; thumb: { src: string } }[];
+    }>();
+    expect(found.plates.map((p) => p.id)).toEqual(['atlas:p-1']);
+    const plate = await (await app.request('/api/plates/atlas:p-1', as(DEMO_TOKEN))).json<{
+      image: { src: string };
+    }>();
+    expect(await (await app.request(plate.image.src)).text()).toBe('lámina');
+    expect(await (await app.request(found.plates[0]!.thumb.src)).text()).toBe('miniatura');
+    const signer = new MediaSigner(DEMO_MEDIA_SECRET);
+    const ofTheFolder = await app.request(await signer.url(KEY, Math.floor(Date.now() / 1000)));
+    expect([...new Uint8Array(await ofTheFolder.arrayBuffer())]).toEqual([1, 2, 3]);
+  }, 120_000);
 });
 
 describe('folderMedia', () => {

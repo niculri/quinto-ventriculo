@@ -336,6 +336,9 @@ const CHECKS = {
       await call(app, '/api/quizzes/test-nunca/sections/unica'),
     );
   },
+  plateBooks: 'the plates are of no course: turning one off does not touch them',
+  plateSearch: 'the plates are of no course: turning one off does not touch them',
+  plate: 'the plates are of no course: turning one off does not touch them',
   siteSettings:
     'the panel lists every course, also the ones turned off (see the tests of the panel)',
   setSiteSettings: 'the panel',

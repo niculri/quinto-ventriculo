@@ -71,6 +71,14 @@ const CONTENT: Record<string, Domain> = {
       anki_deck_summaries anki_deck_tree anki_plain_text prune_anki save_anki_browse_indexes save_anki_catalog
       save_anki_note save_anki_notes`,
   },
+  plates: {
+    table: 'plate_books plate_spellings plate_terms plate_vocabulary plate_words plates',
+    function: `index_plate_terms normalize_plate_terms plate_books plate_candidates plate_clip plate_correct
+      plate_deletions plate_detail plate_dots plate_edit_distance plate_grams plate_import_state plate_normalize
+      plate_query_finds plate_rebuild plate_root plate_roots plate_search_part plate_sound plate_spelled plate_synonyms
+      plate_tokens plate_unused_words plate_variants plate_word_heads plate_word_state plate_words_match prune_plates
+      refresh_plate_words release_plate_changes save_plate_catalog save_plates search_plates`,
+  },
   draft: {
     table: 'draft_exclusions',
     function: `discard_draft_assessment discard_draft_assessment_content draft_drift draft_mirror draft_pattern

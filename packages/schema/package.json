@@ -15,7 +15,8 @@
     "./http": "./src/http/index.ts",
     "./release": "./src/release/index.ts",
     "./importer": "./src/importer/index.ts",
-    "./constants": "./src/constants/index.ts"
+    "./constants": "./src/constants/index.ts",
+    "./plates": "./src/plates/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

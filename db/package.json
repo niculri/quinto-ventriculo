@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./testing": "./tests/pglite.ts",
-    "./postgrest": "./tests/postgrest.ts"
+    "./postgrest": "./tests/postgrest.ts",
+    "./migrated": "./tests/migrated.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

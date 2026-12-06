@@ -769,6 +769,250 @@ exports[`content database: the calls of each adapter > content version 1`] = `
 ]
 `;
 
+exports[`content database: the calls of each adapter > plates (draft) 1`] = `
+[
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_books",
+      },
+    ],
+    "result": [
+      {
+        "edition": null,
+        "id": "atlas",
+        "language": "es",
+        "plateCount": 2,
+        "shortTitle": "Atlas",
+        "subject": "anatomia",
+        "title": "Atlas",
+      },
+    ],
+    "step": "books",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "after": 0,
+          "books": null,
+          "literal": false,
+          "max_results": 24,
+          "query": "nervio",
+          "subject": null,
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/search_plates",
+      },
+    ],
+    "result": "stream: {"query":"x","total":0,"books":[],"plates":[],"next":null}",
+    "step": "searchJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "after": 24,
+          "books": [
+            "atlas",
+          ],
+          "literal": true,
+          "max_results": 24,
+          "query": "nervio",
+          "subject": "anatomia",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/search_plates",
+      },
+    ],
+    "result": "stream: {"query":"x","total":0,"books":[],"plates":[],"next":null}",
+    "step": "searchJson, filtered",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "plate_id": "atlas:p-1",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_detail",
+      },
+    ],
+    "result": "stream: {"id":"atlas:p-1"}",
+    "step": "plateJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "plate_id": "atlas:p-9",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_detail",
+      },
+    ],
+    "result": null,
+    "step": "plateJson, none",
+  },
+]
+`;
+
+exports[`content database: the calls of each adapter > plates (public) 1`] = `
+[
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_books",
+      },
+    ],
+    "result": [
+      {
+        "edition": null,
+        "id": "atlas",
+        "language": "es",
+        "plateCount": 2,
+        "shortTitle": "Atlas",
+        "subject": "anatomia",
+        "title": "Atlas",
+      },
+    ],
+    "step": "books",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "after": 0,
+          "books": null,
+          "literal": false,
+          "max_results": 24,
+          "query": "nervio",
+          "subject": null,
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/search_plates",
+      },
+    ],
+    "result": "stream: {"query":"x","total":0,"books":[],"plates":[],"next":null}",
+    "step": "searchJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "after": 24,
+          "books": [
+            "atlas",
+          ],
+          "literal": true,
+          "max_results": 24,
+          "query": "nervio",
+          "subject": "anatomia",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/search_plates",
+      },
+    ],
+    "result": "stream: {"query":"x","total":0,"books":[],"plates":[],"next":null}",
+    "step": "searchJson, filtered",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "plate_id": "atlas:p-1",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_detail",
+      },
+    ],
+    "result": "stream: {"id":"atlas:p-1"}",
+    "step": "plateJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {
+          "plate_id": "atlas:p-9",
+        },
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plate_detail",
+      },
+    ],
+    "result": null,
+    "step": "plateJson, none",
+  },
+]
+`;
+
 exports[`content database: the calls of each adapter > release 1`] = `
 [
   {
@@ -804,6 +1048,23 @@ exports[`content database: the calls of each adapter > release 1`] = `
     ],
     "result": "stream: {"ok":true}",
     "step": "browseIndexesJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/release_plate_changes",
+      },
+    ],
+    "result": "stream: {"ok":true}",
+    "step": "platesJson",
   },
   {
     "calls": [

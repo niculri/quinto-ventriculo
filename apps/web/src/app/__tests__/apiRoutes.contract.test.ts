@@ -36,6 +36,10 @@ const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = 
   quizzes: (api) => api.quizzes({ course: 'curso', assessment: 'curso/certamen-1' }),
   quiz: (api) => api.quiz('practica'),
   quizSection: (api) => api.quizSection('practica', 'pautas'),
+  plateBooks: (api) => api.plateBooks(),
+  plateSearch: (api) =>
+    api.plateSearch({ q: 'nervio', books: ['atlas'], subject: 'anatomia', cursor: 24 }),
+  plate: (api) => api.plate('atlas:p-12'),
   siteSettings: (api) => api.siteSettings(),
   setSiteSettings: (api) => api.setSiteSettings({ hideEmptySemesters: true }),
   unpublishedLog: (api) => api.unpublishedLog(),

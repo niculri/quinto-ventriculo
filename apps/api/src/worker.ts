@@ -17,6 +17,7 @@ import { supabaseAccessChecker } from './adapters/supabase/access';
 import { supabaseAdminChecker } from './adapters/supabase/admin';
 import { contentClient } from './adapters/supabase/client';
 import { supabaseRepository } from './adapters/supabase/content';
+import { supabasePlates } from './adapters/supabase/plates';
 import { supabaseContentVersion } from './adapters/supabase/contentVersion';
 import {
   authCheck,
@@ -100,6 +101,17 @@ function healthChecks(env: Env) {
   };
 }
 
+/** «Atlas anatomía», published and in the draft. */
+const platesOf = (env: Env, client: ReturnType<typeof contentClient>) => ({
+  plates: supabasePlates(env.CONTENT_SUPABASE_URL, env.CONTENT_SERVICE_ROLE_KEY, 'public', client),
+  platesPreview: supabasePlates(
+    env.CONTENT_SUPABASE_URL,
+    env.CONTENT_SERVICE_ROLE_KEY,
+    'draft',
+    client,
+  ),
+});
+
 function getApp(env: Env, origin: string) {
   let client: ReturnType<typeof contentClient> | undefined;
   // One client of the content database for every repository, made with the app.
@@ -125,6 +137,7 @@ function getApp(env: Env, origin: string) {
       'draft',
       content(),
     ),
+    ...platesOf(env, content()),
     releases: supabaseReleaseRepository(
       env.CONTENT_SUPABASE_URL,
       env.CONTENT_SERVICE_ROLE_KEY,

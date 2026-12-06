@@ -35,6 +35,8 @@ import {
   ClientErrorsReport,
 } from '@qv/schema';
 import { PREVIEW_HEADER, PREVIEW_VALUE, apiPaths } from '@qv/schema/http';
+import type { PlateSearch } from '@qv/schema/http';
+import { PlateBooks, PlateDetail, PlateSearchResponse } from '@qv/schema/plates';
 import type {
   ClientErrorPeriod,
   PublishRequest,
@@ -186,6 +188,14 @@ function requester(
   };
 }
 
+/** «Atlas anatomía»: the books, a page of a search and a plate. */
+const plateMethods = (request: ReturnType<typeof requester>) => ({
+  plateBooks: (signal?: AbortSignal) => request(apiPaths.plateBooks(), PlateBooks, signal),
+  plateSearch: (search: PlateSearch, signal?: AbortSignal) =>
+    request(apiPaths.plateSearch(search), PlateSearchResponse, signal),
+  plate: (id: string, signal?: AbortSignal) => request(apiPaths.plate(id), PlateDetail, signal),
+});
+
 /** The news a student reads, and the panel's announcements. */
 const announcementMethods = (request: ReturnType<typeof requester>) => ({
   /** The announcements the student may read, newest first. */
@@ -252,6 +262,7 @@ export function createApiClient(
       signal?: AbortSignal,
       options: { published?: boolean } = {},
     ) => request(apiPaths.quizSection(id, sectionId, options.published), QuizSectionDetail, signal),
+    ...plateMethods(request),
     siteSettings: (signal?: AbortSignal) =>
       request(apiPaths.siteSettings(), SiteSettingsView, signal),
     setSiteSettings: (body: SiteSettingsUpdate) =>

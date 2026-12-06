@@ -1,7 +1,7 @@
 // The menu of the whole app, on the left: Inicio, the semester, the course, its assessments and their notes, tests and
 // decks. Only the path to the page open unfolds; in an assessment, its other parts are always there.
 
-import { CalendarDays, House } from 'lucide-react';
+import { CalendarDays, House, Images } from 'lucide-react';
 import { useLocation } from 'react-router';
 import type { Catalog } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
@@ -66,6 +66,16 @@ function NavTree({
           {...link}
         >
           {appNavStrings.home}
+        </NavLink>
+      </li>
+      <li className="mb-2 border-b border-border pb-2">
+        <NavLink
+          to={paths.plates}
+          active={pathname === paths.plates}
+          icon={<Images className={icon} aria-hidden="true" />}
+          {...link}
+        >
+          {appNavStrings.plates}
         </NavLink>
       </li>
       {where.settings ? (

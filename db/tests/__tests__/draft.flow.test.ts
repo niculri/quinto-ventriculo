@@ -165,7 +165,7 @@ describe('the drift test', () => {
 
   it('draft and public are the same after every migration (draft_drift gives nothing)', async () => {
     expect(await q('select * from public.draft_drift()')).toEqual([]);
-    // Everything of the content is there: 15 tables (12 of content, the card changes, content_meta and the browser's
+    // Everything of the content is there: 20 tables (12 of content, the card changes, content_meta, the browser's
     // indexes) and every function.
     const mirror = await q<{ kind: string; n: number }>(
       `select kind, count(*)::int as n from public.draft_mirror() group by kind order by kind`,
@@ -177,11 +177,11 @@ describe('the drift test', () => {
                 where c.relnamespace = 'draft'::regnamespace and not t.tgisinternal) as triggers`,
     );
     expect(Object.fromEntries(mirror.map((m) => [m.kind, m.n]))).toMatchObject({
-      table: 15,
+      table: 21,
       sequence: 1,
       function: inDraft[0]!.functions,
     });
-    expect(inDraft[0]).toMatchObject({ tables: 15, triggers: 3 });
+    expect(inDraft[0]).toMatchObject({ tables: 21, triggers: 3 });
     const missing = await q<{ name: string }>(
       `select c.relname as name from pg_class c where c.relnamespace = 'draft'::regnamespace
           and c.relname in ('unpublish_log', 'unpublished_note_versions', 'draft_exclusions')

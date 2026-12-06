@@ -92,6 +92,21 @@ export function indexLines(overview: ReleaseOverview, names: Map<string, string>
   });
 }
 
+/** The line of «Atlas anatomía», when the draft changes it. */
+export function plateLines({ plates: p }: ReleaseOverview): string[] {
+  const forms = releasesStrings.site.plateParts;
+  const parts = [
+    ...words([
+      [p.added, ...forms.added],
+      [p.changed, ...forms.changed],
+      [p.removed, ...forms.removed],
+      [p.books, ...forms.books],
+    ]),
+    ...(p.vocabulary ? [releasesStrings.site.plateVocabulary] : []),
+  ];
+  return parts.length ? [releasesStrings.site.plates(parts)] : [];
+}
+
 export const assessmentTitle = (a: ReleaseAssessment) =>
   releasesStrings.assessment.name(a.courseName ?? a.courseId ?? '', a.name ?? a.id);
 

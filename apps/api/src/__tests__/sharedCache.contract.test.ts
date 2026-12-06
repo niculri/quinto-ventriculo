@@ -7,7 +7,7 @@ import type { ApiRouteName } from '@qv/schema/http';
 import { memoryContentCache } from '../adapters/memory/contentCache';
 import { memoryRateLimiter } from '../adapters/memory/rateLimit';
 import { CACHE_HEADER } from '../middleware/sharedContent';
-import { ADMIN, NOW, OFF, REFUSED, SHOWN, cacheApp } from '../test/cacheApp';
+import { ADMIN, NOW, OFF, PLATE_ID, REFUSED, SHOWN, cacheApp } from '../test/cacheApp';
 
 const PREVIEW = { [PREVIEW_HEADER]: 'draft' };
 
@@ -21,6 +21,8 @@ const CACHED = {
   quiz: [`/api/quizzes/test-${SHOWN}`, 'quiz'],
   quizSection: [`/api/quizzes/test-${SHOWN}/sections/unica`, 'quizSectionJson'],
   cardChanges: ['/api/anki/card-changes?since=0', 'cardChanges'],
+  plateBooks: ['/api/plates/books', 'books'],
+  plate: [`/api/plates/${PLATE_ID}`, 'plateJson'],
 } as const satisfies Partial<Record<ApiRouteName, readonly [string, string]>>;
 
 /** Every other route of the contract, and why it is not in the shared cache. */
@@ -29,6 +31,7 @@ const NOT_CACHED = {
   deepHealth: 'no material',
   me: "the student's own",
   search: 'what is searched is what a student typed',
+  plateSearch: 'what is searched is what a student typed',
   cardIndex: 'read from the media store, not the content database',
   thumbs: 'one signature, no read of the content database',
   siteSettings: 'administration',

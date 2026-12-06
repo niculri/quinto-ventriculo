@@ -103,6 +103,62 @@ describe('the review list', () => {
     expect(r).toMatchObject({ empty: true, ready: false });
   });
 
+  it('a draft whose only change is the plates is not empty', () => {
+    const plates = {
+      added: 0,
+      changed: 0,
+      removed: 0,
+      books: 0,
+      vocabulary: false,
+      pendingTerms: 0,
+      pendingPlates: 0,
+      unusedWords: 0,
+    };
+    const empty = summary({ assessments: [] });
+    expect(review({ summary: empty, plates }).empty).toBe(true);
+    expect(review({ summary: empty, plates: { ...plates, changed: 1 } }).empty).toBe(false);
+    expect(review({ summary: empty, plates: { ...plates, vocabulary: true } }).empty).toBe(false);
+  });
+
+  it('plates that are not searchable yet stop it, with a line that says so', () => {
+    const plates = {
+      added: 3,
+      changed: 0,
+      removed: 0,
+      books: 0,
+      vocabulary: false,
+      pendingTerms: 12,
+      pendingPlates: 2,
+      unusedWords: 0,
+    };
+    const r = review({ plates });
+    expect(only(r, 'plates_pending')).toEqual([
+      '12 términos y 2 láminas del Atlas anatomía todavía no se pueden buscar: la importación de las láminas no terminó. Vuelve a importarlas.',
+    ]);
+    expect(r).toMatchObject({ blocking: 1, ready: false });
+    expect(
+      only(review({ plates: { ...plates, pendingTerms: 0, pendingPlates: 0 } }), 'plates_pending'),
+    ).toEqual([]);
+  });
+
+  it('words of plates that are gone, left by an import that stopped, stop it too', () => {
+    const plates = {
+      added: 0,
+      changed: 0,
+      removed: 4,
+      books: 0,
+      vocabulary: false,
+      pendingTerms: 0,
+      pendingPlates: 0,
+      unusedWords: 7,
+    };
+    const r = review({ plates });
+    expect(only(r, 'plates_pending')).toEqual([
+      '7 palabras de láminas que ya no están siguen en el Atlas anatomía: la importación de las láminas no terminó. Vuelve a importarlas.',
+    ]);
+    expect(r).toMatchObject({ blocking: 1, ready: false });
+  });
+
   it('while the images and the texts are being read, it is not ready', () => {
     const r = review({ missingImages: null, phrases: null });
     expect(r.pending).toBe(2);

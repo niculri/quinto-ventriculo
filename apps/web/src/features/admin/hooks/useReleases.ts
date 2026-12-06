@@ -50,6 +50,7 @@ export function useReleaseReview(overview: ReleaseOverview): {
   const review = buildReview({
     summary: overview.summary,
     browseIndexes: overview.browseIndexes,
+    plates: overview.plates,
     supportedSchemaVersion: overview.supportedSchemaVersion,
     missingImages: missing.data ?? null,
     phrases: phrases.data ?? null,

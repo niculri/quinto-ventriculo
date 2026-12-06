@@ -76,6 +76,10 @@ describe('the content database', () => {
     await rpc('anki_card_changes_since', { since: 0 });
   });
 
+  it("the plates' books", async () => {
+    expect(await rpc('plate_books', undefined)).toEqual([]);
+  });
+
   it('the jsonb columns', async () => {
     const docs = await service<{ d: unknown }>('select document as d from public.notes');
     expect(docs.length).toBeGreaterThan(0);

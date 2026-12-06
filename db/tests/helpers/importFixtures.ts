@@ -1,36 +1,9 @@
 // The small content of the importer tests: two assessments, each with articles, a test and a deck.
-import type { PGlite } from '@electric-sql/pglite';
 import { hash } from '@qv/importer';
-import type { ContentDatabase, ProcessedImage } from '@qv/importer';
+import type { ProcessedImage } from '@qv/importer';
 import { ContentBundle } from '@qv/schema';
 
-/** The content database as the importer and the commands call it (supabase-js `rpc`, as service_role), counting the calls. */
-export function serviceRpc(
-  getDb: () => PGlite,
-  calls: { fn: string; args: Record<string, unknown> }[],
-  schema: 'public' | 'draft' = 'public',
-): ContentDatabase {
-  return {
-    async rpc(fn, args) {
-      calls.push({ fn, args });
-      const names = Object.keys(args);
-      const isJson = (v: unknown) => v !== null && typeof v === 'object';
-      const values = names.map((n) => (isJson(args[n]) ? JSON.stringify(args[n]) : args[n]));
-      const list = names
-        .map((n, i) => `${n} => $${i + 1}${isJson(args[n]) ? '::jsonb' : ''}`)
-        .join(', ');
-      try {
-        const r = await getDb().transaction(async (tx) => {
-          await tx.exec('set local role service_role');
-          return tx.query<{ r: unknown }>(`select ${schema}.${fn}(${list}) as r`, values);
-        });
-        return { data: r.rows[0]!.r, error: null };
-      } catch (e) {
-        return { data: null, error: { message: (e as Error).message } };
-      }
-    },
-  };
-}
+export { serviceRpc } from '../migrated';
 
 export const BC = 'biologia-celular/certamen-2';
 export const AN = 'anatomia-1/certamen-1';

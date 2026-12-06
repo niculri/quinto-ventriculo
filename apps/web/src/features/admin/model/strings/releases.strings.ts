@@ -38,6 +38,14 @@ export const releasesStrings = {
     indexAdded: (name: string) => `Las tarjetas de «${name}» se pueden explorar.`,
     indexRemoved: (name: string) => `Las tarjetas de «${name}» dejan de poder explorarse.`,
     indexChanged: (name: string) => `El explorador de tarjetas de «${name}» se actualiza.`,
+    plates: (parts: string[]) => `Atlas anatomía: ${parts.join(', ')}.`,
+    plateParts: {
+      added: ['lámina nueva', 'láminas nuevas'],
+      changed: ['lámina cambiada', 'láminas cambiadas'],
+      removed: ['lámina que sale', 'láminas que salen'],
+      books: ['libro cambiado', 'libros cambiados'],
+    } satisfies Record<string, Forms>,
+    plateVocabulary: 'cambian los sinónimos y abreviaturas',
   },
   assessment: {
     name: (course: string, name: string) => `${course} · ${name}`,

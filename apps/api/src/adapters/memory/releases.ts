@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReleaseMark, ReleaseRecord } from '@qv/schema';
+import { NO_PLATE_CHANGES } from '@qv/schema/release';
 import type { PublishInput, ReleaseRepository } from '../../ports/releases';
 import { resolved } from './resolved';
 
@@ -13,6 +14,7 @@ interface ReleaseFiles {
   items: Record<string, { guid?: string; id?: string; key?: string }[]>;
   texts: { key: string }[];
   browseIndexes: unknown[];
+  plates: unknown;
   media: string[];
 }
 
@@ -46,6 +48,7 @@ async function readFiles(folder: string): Promise<ReleaseFiles> {
     items: await read<ReleaseFiles['items']>('items.json', {}),
     texts: await read<ReleaseFiles['texts']>('texts.json', []),
     browseIndexes: await read<unknown[]>('browse-indexes.json', []),
+    plates: await read<unknown>('plates.json', NO_PLATE_CHANGES),
     media: await read<string[]>('media.json', []),
   };
 }
@@ -134,7 +137,7 @@ function revert(state: ReleaseState, id: number, by: string) {
 }
 
 function releaseStore(files: ReleaseFiles) {
-  const { summary, items, texts, browseIndexes, media } = files;
+  const { summary, items, texts, browseIndexes, plates, media } = files;
   const empty = {
     ...summary,
     fingerprint: PUBLISHED_FINGERPRINT,
@@ -154,6 +157,7 @@ function releaseStore(files: ReleaseFiles) {
         JSON.stringify({ ...(state.published ? empty : summary), marks: state.marks }),
       ),
     browseIndexesJson: () => resolved(() => JSON.stringify(state.published ? [] : browseIndexes)),
+    platesJson: () => resolved(() => JSON.stringify(state.published ? NO_PLATE_CHANGES : plates)),
     itemsJson: (assessment, kind, after) =>
       resolved(() => {
         const list = state.published ? [] : (items[`${assessment}|${kind}`] ?? []);

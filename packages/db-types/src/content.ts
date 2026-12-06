@@ -473,6 +473,259 @@ export type Database = {
           },
         ]
       }
+      plate_books: {
+        Row: {
+          edition: string | null
+          hash: string
+          id: string
+          language: string
+          position: number
+          short_title: string
+          subject: string
+          title: string
+        }
+        Insert: {
+          edition?: string | null
+          hash: string
+          id: string
+          language: string
+          position: number
+          short_title: string
+          subject: string
+          title: string
+        }
+        Update: {
+          edition?: string | null
+          hash?: string
+          id?: string
+          language?: string
+          position?: number
+          short_title?: string
+          subject?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      plate_spellings: {
+        Row: {
+          display: string | null
+          grams: string[]
+          known: boolean
+          sound: string
+          uses: number
+          word: string
+        }
+        Insert: {
+          display?: string | null
+          grams: string[]
+          known?: boolean
+          sound: string
+          uses: number
+          word: string
+        }
+        Update: {
+          display?: string | null
+          grams?: string[]
+          known?: boolean
+          sound?: string
+          uses?: number
+          word?: string
+        }
+        Relationships: []
+      }
+      plate_terms: {
+        Row: {
+          abbr: string | null
+          display: string | null
+          heads: string[] | null
+          in_image: boolean
+          lang: string | null
+          marks: number[]
+          norm: string | null
+          number: string | null
+          ord: number
+          place: string
+          plate_id: string
+          shared: boolean
+          spelled: string[]
+          text: string
+          words: string[] | null
+        }
+        Insert: {
+          abbr?: string | null
+          display?: string | null
+          heads?: string[] | null
+          in_image: boolean
+          lang?: string | null
+          marks: number[]
+          norm?: string | null
+          number?: string | null
+          ord: number
+          place: string
+          plate_id: string
+          shared?: boolean
+          spelled: string[]
+          text: string
+          words?: string[] | null
+        }
+        Update: {
+          abbr?: string | null
+          display?: string | null
+          heads?: string[] | null
+          in_image?: boolean
+          lang?: string | null
+          marks?: number[]
+          norm?: string | null
+          number?: string | null
+          ord?: number
+          place?: string
+          plate_id?: string
+          shared?: boolean
+          spelled?: string[]
+          text?: string
+          words?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plate_terms_plate_id_fkey"
+            columns: ["plate_id"]
+            isOneToOne: false
+            referencedRelation: "plates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plate_vocabulary: {
+        Row: {
+          abbreviations: Json
+          acronyms: Json
+          distinctive: string[]
+          exclusive: Json
+          function_words: string[]
+          hash: string
+          id: string
+          known: string[]
+          optional: string[]
+          qualifiers: string[]
+          related: Json
+          synonym_current: string[]
+          synonym_former: string[]
+        }
+        Insert: {
+          abbreviations: Json
+          acronyms: Json
+          distinctive?: string[]
+          exclusive: Json
+          function_words?: string[]
+          hash: string
+          id: string
+          known: string[]
+          optional: string[]
+          qualifiers: string[]
+          related?: Json
+          synonym_current: string[]
+          synonym_former: string[]
+        }
+        Update: {
+          abbreviations?: Json
+          acronyms?: Json
+          distinctive?: string[]
+          exclusive?: Json
+          function_words?: string[]
+          hash?: string
+          id?: string
+          known?: string[]
+          optional?: string[]
+          qualifiers?: string[]
+          related?: Json
+          synonym_current?: string[]
+          synonym_former?: string[]
+        }
+        Relationships: []
+      }
+      plate_words: {
+        Row: {
+          root: string
+          word: string
+        }
+        Insert: {
+          root: string
+          word: string
+        }
+        Update: {
+          root?: string
+          word?: string
+        }
+        Relationships: []
+      }
+      plates: {
+        Row: {
+          book_id: string
+          context_words: string[] | null
+          hash: string
+          height: number
+          id: string
+          image_key: string
+          marks: Json
+          pdf_page: number
+          plate_code: string | null
+          printed_page: number | null
+          section: string | null
+          slug: string
+          thumb_key: string
+          title: string | null
+          title_heads: string[] | null
+          title_words: string[] | null
+          width: number
+        }
+        Insert: {
+          book_id: string
+          context_words?: string[] | null
+          hash: string
+          height: number
+          id: string
+          image_key: string
+          marks: Json
+          pdf_page: number
+          plate_code?: string | null
+          printed_page?: number | null
+          section?: string | null
+          slug: string
+          thumb_key: string
+          title?: string | null
+          title_heads?: string[] | null
+          title_words?: string[] | null
+          width: number
+        }
+        Update: {
+          book_id?: string
+          context_words?: string[] | null
+          hash?: string
+          height?: number
+          id?: string
+          image_key?: string
+          marks?: Json
+          pdf_page?: number
+          plate_code?: string | null
+          printed_page?: number | null
+          section?: string | null
+          slug?: string
+          thumb_key?: string
+          title?: string | null
+          title_heads?: string[] | null
+          title_words?: string[] | null
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plates_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "plate_books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quiz_questions: {
         Row: {
           answer_version: number
@@ -636,9 +889,74 @@ export type Database = {
         Args: { assessments?: Json; shared?: Json }
         Returns: Json
       }
+      index_plate_terms: {
+        Args: { book_id: string; max_terms?: number }
+        Returns: Json
+      }
+      normalize_plate_terms: {
+        Args: { book_id: string; max_terms?: number }
+        Returns: Json
+      }
+      plate_books: { Args: never; Returns: Json }
+      plate_candidates: { Args: { w: string }; Returns: string[] }
+      plate_clip: { Args: { query: string }; Returns: string }
+      plate_correct: { Args: { query: string }; Returns: string }
+      plate_deletions: { Args: { w: string }; Returns: string[] }
+      plate_detail: { Args: { plate_id: string }; Returns: Json }
+      plate_dots: { Args: { s: string }; Returns: string }
+      plate_edit_distance: { Args: { a: string; b: string }; Returns: number }
+      plate_grams: { Args: { w: string }; Returns: string[] }
+      plate_import_state: { Args: never; Returns: Json }
+      plate_normalize: {
+        Args: { last_letter?: boolean; synonyms?: boolean; t: string }
+        Returns: string
+      }
+      plate_query_finds: { Args: { query: string }; Returns: boolean }
+      plate_rebuild: {
+        Args: {
+          chosen: string[]
+          piece: number[]
+          pieces: string[]
+          words: string[]
+        }
+        Returns: string
+      }
+      plate_root: { Args: { w: string }; Returns: string }
+      plate_roots: { Args: { norm: string }; Returns: string[] }
+      plate_search_part: {
+        Args: { forced?: string[]; q_norm: string; whole?: boolean }
+        Returns: Json
+      }
+      plate_sound: { Args: { w: string }; Returns: string }
+      plate_spelled: { Args: { t: string }; Returns: string[] }
+      plate_synonyms: {
+        Args: { norms: string[]; typed: string }
+        Returns: Json
+      }
+      plate_tokens: { Args: { t: string }; Returns: string[] }
+      plate_unused_words: { Args: never; Returns: number }
+      plate_variants: {
+        Args: { query: string }
+        Returns: {
+          forced: string[]
+          layer: number
+          norm: string
+          whole: boolean
+        }[]
+      }
+      plate_word_heads: { Args: { words: string[] }; Returns: string[] }
+      plate_word_state: {
+        Args: { is_last: boolean; w: string }
+        Returns: string
+      }
+      plate_words_match: {
+        Args: { optional: string[]; q: string[]; t: string[]; whole?: boolean }
+        Returns: boolean
+      }
       prune_anki: { Args: { keep: Json }; Returns: number }
       prune_content: { Args: { keep: Json }; Returns: Json }
       prune_notes: { Args: { assessments?: Json; keep: Json }; Returns: number }
+      prune_plates: { Args: { keep: Json }; Returns: Json }
       prune_quizzes: { Args: { keep: Json }; Returns: number }
       query_to_tsquery: { Args: { query: string }; Returns: unknown }
       quiz_detail: { Args: { quiz_id: string }; Returns: Json }
@@ -646,6 +964,7 @@ export type Database = {
         Args: { quiz_id: string; section_id: string }
         Returns: Json
       }
+      refresh_plate_words: { Args: never; Returns: Json }
       save_anki_browse_indexes: { Args: { p: Json }; Returns: number }
       save_anki_catalog: { Args: { c: Json }; Returns: undefined }
       save_anki_note: { Args: { n: Json }; Returns: boolean }
@@ -653,6 +972,8 @@ export type Database = {
       save_catalog: { Args: { c: Json }; Returns: undefined }
       save_note: { Args: { n: Json }; Returns: boolean }
       save_notes: { Args: { items: Json }; Returns: Json }
+      save_plate_catalog: { Args: { c: Json }; Returns: boolean }
+      save_plates: { Args: { items: Json }; Returns: Json }
       save_quiz: { Args: { q: Json }; Returns: boolean }
       save_quizzes: { Args: { items: Json }; Returns: Json }
       search_notes: {
@@ -680,6 +1001,17 @@ export type Database = {
           section: string
           snippet: string
         }[]
+      }
+      search_plates: {
+        Args: {
+          after?: number
+          books?: string[]
+          literal?: boolean
+          max_results?: number
+          query: string
+          subject?: string
+        }
+        Returns: Json
       }
       sync_catalog: { Args: { c: Json }; Returns: undefined }
     }
@@ -1223,6 +1555,259 @@ export type Database = {
           },
         ]
       }
+      plate_books: {
+        Row: {
+          edition: string | null
+          hash: string
+          id: string
+          language: string
+          position: number
+          short_title: string
+          subject: string
+          title: string
+        }
+        Insert: {
+          edition?: string | null
+          hash: string
+          id: string
+          language: string
+          position: number
+          short_title: string
+          subject: string
+          title: string
+        }
+        Update: {
+          edition?: string | null
+          hash?: string
+          id?: string
+          language?: string
+          position?: number
+          short_title?: string
+          subject?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      plate_spellings: {
+        Row: {
+          display: string | null
+          grams: string[]
+          known: boolean
+          sound: string
+          uses: number
+          word: string
+        }
+        Insert: {
+          display?: string | null
+          grams: string[]
+          known?: boolean
+          sound: string
+          uses: number
+          word: string
+        }
+        Update: {
+          display?: string | null
+          grams?: string[]
+          known?: boolean
+          sound?: string
+          uses?: number
+          word?: string
+        }
+        Relationships: []
+      }
+      plate_terms: {
+        Row: {
+          abbr: string | null
+          display: string | null
+          heads: string[] | null
+          in_image: boolean
+          lang: string | null
+          marks: number[]
+          norm: string | null
+          number: string | null
+          ord: number
+          place: string
+          plate_id: string
+          shared: boolean
+          spelled: string[]
+          text: string
+          words: string[] | null
+        }
+        Insert: {
+          abbr?: string | null
+          display?: string | null
+          heads?: string[] | null
+          in_image: boolean
+          lang?: string | null
+          marks: number[]
+          norm?: string | null
+          number?: string | null
+          ord: number
+          place: string
+          plate_id: string
+          shared?: boolean
+          spelled: string[]
+          text: string
+          words?: string[] | null
+        }
+        Update: {
+          abbr?: string | null
+          display?: string | null
+          heads?: string[] | null
+          in_image?: boolean
+          lang?: string | null
+          marks?: number[]
+          norm?: string | null
+          number?: string | null
+          ord?: number
+          place?: string
+          plate_id?: string
+          shared?: boolean
+          spelled?: string[]
+          text?: string
+          words?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plate_terms_plate_id_fkey"
+            columns: ["plate_id"]
+            isOneToOne: false
+            referencedRelation: "plates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plate_vocabulary: {
+        Row: {
+          abbreviations: Json
+          acronyms: Json
+          distinctive: string[]
+          exclusive: Json
+          function_words: string[]
+          hash: string
+          id: string
+          known: string[]
+          optional: string[]
+          qualifiers: string[]
+          related: Json
+          synonym_current: string[]
+          synonym_former: string[]
+        }
+        Insert: {
+          abbreviations: Json
+          acronyms: Json
+          distinctive?: string[]
+          exclusive: Json
+          function_words?: string[]
+          hash: string
+          id: string
+          known: string[]
+          optional: string[]
+          qualifiers: string[]
+          related?: Json
+          synonym_current: string[]
+          synonym_former: string[]
+        }
+        Update: {
+          abbreviations?: Json
+          acronyms?: Json
+          distinctive?: string[]
+          exclusive?: Json
+          function_words?: string[]
+          hash?: string
+          id?: string
+          known?: string[]
+          optional?: string[]
+          qualifiers?: string[]
+          related?: Json
+          synonym_current?: string[]
+          synonym_former?: string[]
+        }
+        Relationships: []
+      }
+      plate_words: {
+        Row: {
+          root: string
+          word: string
+        }
+        Insert: {
+          root: string
+          word: string
+        }
+        Update: {
+          root?: string
+          word?: string
+        }
+        Relationships: []
+      }
+      plates: {
+        Row: {
+          book_id: string
+          context_words: string[] | null
+          hash: string
+          height: number
+          id: string
+          image_key: string
+          marks: Json
+          pdf_page: number
+          plate_code: string | null
+          printed_page: number | null
+          section: string | null
+          slug: string
+          thumb_key: string
+          title: string | null
+          title_heads: string[] | null
+          title_words: string[] | null
+          width: number
+        }
+        Insert: {
+          book_id: string
+          context_words?: string[] | null
+          hash: string
+          height: number
+          id: string
+          image_key: string
+          marks: Json
+          pdf_page: number
+          plate_code?: string | null
+          printed_page?: number | null
+          section?: string | null
+          slug: string
+          thumb_key: string
+          title?: string | null
+          title_heads?: string[] | null
+          title_words?: string[] | null
+          width: number
+        }
+        Update: {
+          book_id?: string
+          context_words?: string[] | null
+          hash?: string
+          height?: number
+          id?: string
+          image_key?: string
+          marks?: Json
+          pdf_page?: number
+          plate_code?: string | null
+          printed_page?: number | null
+          section?: string | null
+          slug?: string
+          thumb_key?: string
+          title?: string | null
+          title_heads?: string[] | null
+          title_words?: string[] | null
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plates_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "plate_books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quiz_questions: {
         Row: {
           answer_version: number
@@ -1642,9 +2227,74 @@ export type Database = {
         Args: { assessments?: Json; shared?: Json }
         Returns: Json
       }
+      index_plate_terms: {
+        Args: { book_id: string; max_terms?: number }
+        Returns: Json
+      }
+      normalize_plate_terms: {
+        Args: { book_id: string; max_terms?: number }
+        Returns: Json
+      }
+      plate_books: { Args: never; Returns: Json }
+      plate_candidates: { Args: { w: string }; Returns: string[] }
+      plate_clip: { Args: { query: string }; Returns: string }
+      plate_correct: { Args: { query: string }; Returns: string }
+      plate_deletions: { Args: { w: string }; Returns: string[] }
+      plate_detail: { Args: { plate_id: string }; Returns: Json }
+      plate_dots: { Args: { s: string }; Returns: string }
+      plate_edit_distance: { Args: { a: string; b: string }; Returns: number }
+      plate_grams: { Args: { w: string }; Returns: string[] }
+      plate_import_state: { Args: never; Returns: Json }
+      plate_normalize: {
+        Args: { last_letter?: boolean; synonyms?: boolean; t: string }
+        Returns: string
+      }
+      plate_query_finds: { Args: { query: string }; Returns: boolean }
+      plate_rebuild: {
+        Args: {
+          chosen: string[]
+          piece: number[]
+          pieces: string[]
+          words: string[]
+        }
+        Returns: string
+      }
+      plate_root: { Args: { w: string }; Returns: string }
+      plate_roots: { Args: { norm: string }; Returns: string[] }
+      plate_search_part: {
+        Args: { forced?: string[]; q_norm: string; whole?: boolean }
+        Returns: Json
+      }
+      plate_sound: { Args: { w: string }; Returns: string }
+      plate_spelled: { Args: { t: string }; Returns: string[] }
+      plate_synonyms: {
+        Args: { norms: string[]; typed: string }
+        Returns: Json
+      }
+      plate_tokens: { Args: { t: string }; Returns: string[] }
+      plate_unused_words: { Args: never; Returns: number }
+      plate_variants: {
+        Args: { query: string }
+        Returns: {
+          forced: string[]
+          layer: number
+          norm: string
+          whole: boolean
+        }[]
+      }
+      plate_word_heads: { Args: { words: string[] }; Returns: string[] }
+      plate_word_state: {
+        Args: { is_last: boolean; w: string }
+        Returns: string
+      }
+      plate_words_match: {
+        Args: { optional: string[]; q: string[]; t: string[]; whole?: boolean }
+        Returns: boolean
+      }
       prune_anki: { Args: { keep: Json }; Returns: number }
       prune_content: { Args: { keep: Json }; Returns: Json }
       prune_notes: { Args: { assessments?: Json; keep: Json }; Returns: number }
+      prune_plates: { Args: { keep: Json }; Returns: Json }
       prune_quizzes: { Args: { keep: Json }; Returns: number }
       publish_release: { Args: { p: Json }; Returns: Json }
       query_to_tsquery: { Args: { query: string }; Returns: unknown }
@@ -1654,6 +2304,7 @@ export type Database = {
         Returns: Json
       }
       rebuild_draft: { Args: never; Returns: Json }
+      refresh_plate_words: { Args: never; Returns: Json }
       release_article_changes: {
         Args: never
         Returns: {
@@ -1726,6 +2377,7 @@ export type Database = {
           version_before: number
         }[]
       }
+      release_plate_changes: { Args: never; Returns: Json }
       release_question_changes: {
         Args: never
         Returns: {
@@ -1778,6 +2430,8 @@ export type Database = {
       save_catalog: { Args: { c: Json }; Returns: undefined }
       save_note: { Args: { n: Json }; Returns: boolean }
       save_notes: { Args: { items: Json }; Returns: Json }
+      save_plate_catalog: { Args: { c: Json }; Returns: boolean }
+      save_plates: { Args: { items: Json }; Returns: Json }
       save_quiz: { Args: { q: Json }; Returns: boolean }
       save_quizzes: { Args: { items: Json }; Returns: Json }
       search_notes: {
@@ -1805,6 +2459,17 @@ export type Database = {
           section: string
           snippet: string
         }[]
+      }
+      search_plates: {
+        Args: {
+          after?: number
+          books?: string[]
+          literal?: boolean
+          max_results?: number
+          query: string
+          subject?: string
+        }
+        Returns: Json
       }
       set_release_mark: {
         Args: {

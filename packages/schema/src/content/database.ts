@@ -14,6 +14,7 @@ import {
   RevertResult,
 } from '../release/release';
 import { Announcement, AnnouncementRow } from '../release/announcements';
+import { PlateBook } from '../plates/plates';
 import { NoArgs, rpcContract } from '../database/contract';
 import type { RpcContract } from '../database/contract';
 
@@ -55,6 +56,7 @@ export const CONTENT_RPC = {
     z.object({ total: z.number(), entries: z.array(z.object({ doneAt: z.string() })) }),
   ),
   anki_browse_indexes: rpcContract(NoArgs, z.array(CardIndexRecord)),
+  plate_books: rpcContract(NoArgs, z.array(PlateBook)),
   quiz_detail: rpcContract(z.object({ quiz_id: z.string() }), QuizDetail.nullable()),
   anki_card: rpcContract(
     z.object({ note_guid: z.string(), card_ord: z.number() }),

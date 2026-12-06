@@ -8,6 +8,7 @@ import { fakeApi } from '../../../test/fakes/api';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../api/repository';
 import { RELEASE_SUMMARY, releaseApi } from '../../../test/releases';
+import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
 afterEach(() => window.sessionStorage.clear());
 
@@ -69,6 +70,7 @@ describe('the release panel', () => {
             findings: [],
           },
           browseIndexes: [],
+          plates: NO_PLATE_CHANGES,
         }),
       }),
     });
@@ -95,6 +97,7 @@ describe('the release panel', () => {
             { assessmentId: 'anatomia-1/certamen-1', op: 'added' },
             { assessmentId: 'otro/certamen-9', op: 'changed' },
           ],
+          plates: NO_PLATE_CHANGES,
         }),
       }),
     });
@@ -121,6 +124,7 @@ describe('publishing and undoing', () => {
       ],
     },
     browseIndexes: [],
+    plates: NO_PLATE_CHANGES,
   };
   const record = (id: number, status: 'published' | 'reverted' = 'published') => ({
     id,

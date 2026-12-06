@@ -14,6 +14,7 @@ import type { Target } from '../targets/target';
 import { HELP, parseImportArgs } from './importArgs';
 import type { ImportArgs } from './importArgs';
 import { noticesOf, summaryOf } from './importReport';
+import { runPlatesImport } from './runPlatesImport';
 
 /** Where the material, the dry-run folder and the image cache are unless the options say another place. */
 export function pathsOf(args: Pick<ImportArgs, 'root' | 'output' | 'cache'>, repo: string) {
@@ -31,6 +32,13 @@ function targetOf(args: ImportArgs, output: string): Target {
   return new FolderTarget(output, args.only.length > 0);
 }
 
+async function resetDraftIfAsked(args: ImportArgs): Promise<void> {
+  if (!args.resetDraft) return;
+  const r = await contentDatabase(cloudConfigFromEnv(process.env)).rpc('reset_draft', {});
+  if (r.error) throw new ImportError('cloud', `reset_draft: ${r.error.message}`);
+  console.log('· borrador igual a lo publicado (reset_draft)');
+}
+
 export async function runImport(argv?: string[]): Promise<void> {
   const args = parseImportArgs(argv);
   if (args.help) {
@@ -41,6 +49,11 @@ export async function runImport(argv?: string[]): Promise<void> {
   const { root, output, cache: cacheFolder } = pathsOf(args, repo);
   // After the options, so a wrong one says so even without the private repository.
   const content = requireContentFolder(contentFolder(args.content));
+  if (args.onlyPlates) {
+    await resetDraftIfAsked(args);
+    await runPlatesImport(args.target, { content, root, output });
+    return;
+  }
   const manifest = await readManifest(content);
   const { unpublished } = manifest;
   const started = Date.now();
@@ -78,11 +91,7 @@ export async function runImport(argv?: string[]): Promise<void> {
       'content/unpublished.json cambió mientras se armaba la importación (¿un npm run unpublish?): no se escribió nada. Vuelve a importar.',
     );
   }
-  if (args.resetDraft) {
-    const r = await contentDatabase(cloudConfigFromEnv(process.env)).rpc('reset_draft', {});
-    if (r.error) throw new ImportError('cloud', `reset_draft: ${r.error.message}`);
-    console.log('· borrador igual a lo publicado (reset_draft)');
-  }
+  await resetDraftIfAsked(args);
 
   const report = await target.save(built.bundle, built.media, {
     notes: built.notesIncluded,

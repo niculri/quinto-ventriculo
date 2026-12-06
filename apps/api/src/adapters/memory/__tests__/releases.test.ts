@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { JsonBody } from '../../../ports/content';
 import type { PublishInput } from '../../../ports/releases';
 import { folderReleaseRepository } from '../releases';
+import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
 const FP = 'a'.repeat(32);
 
@@ -66,6 +67,7 @@ describe('the files of the draft', () => {
     });
     expect(await asPage(repo.textsJson(null))).toEqual({ items: [], next: null });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
+    expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
     expect(await repo.media(null, 10)).toEqual({ keys: [], next: null });
   });
 
@@ -204,6 +206,7 @@ describe('publishing', () => {
     expect((await asPage(repo.itemsJson('c', 'card', null))).items).toEqual([]);
     expect(await repo.media(null, 10)).toEqual({ keys: [], next: null });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
+    expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
     expect((await asPage(repo.textsJson(null))).items).toEqual([]);
   });
 

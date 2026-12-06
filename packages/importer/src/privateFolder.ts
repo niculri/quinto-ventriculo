@@ -76,6 +76,34 @@ export interface RealMaterialConfig {
     /** Relative to the private repository, not to `root`. */
     labels: string;
   };
+  /**
+   * «Atlas anatomía»: the real export searched in PGlite. `pairs` and `reference` are Python scripts of the material
+   * folder (the labels of the decks' occlusions with their plate, and the search the SQL reproduces); `queries`, what
+   * students type; `expect`, the shares of labels whose plate is found, by book, and the p95 in milliseconds.
+   */
+  plates?: {
+    pairs: string;
+    reference: string;
+    queries: string[];
+    /**
+     * What some of the students' searches have to give: what they are corrected to, how many plates at least and at
+     * most, how many of them found as they are (the rest are similar results), the plates that come first, and a
+     * pattern no line of the plates found as they are may have («ACI» never finds «ácigos»).
+     */
+    outcomes?: Record<
+      string,
+      {
+        corrected?: string | null;
+        min?: number;
+        max?: number;
+        exact?: number;
+        first?: string[];
+        notFound?: string;
+      }
+    >;
+    /** `foundExact`: the same shares without the similar results (a plate found only by relaxing the query). */
+    expect: { found: Record<string, number>; foundExact?: Record<string, number>; p95Ms: number };
+  };
   /** Digests of what the HTML code gives for this material (`html-real.test.ts`); `material` names the material. */
   html?: { material: string; digests: Record<string, string> };
 }

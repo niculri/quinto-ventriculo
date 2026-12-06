@@ -11,6 +11,7 @@ import {
   classTone,
   failure,
   indexLines,
+  plateLines,
   letter,
   releaseLine,
   releaseLines,
@@ -19,6 +20,7 @@ import {
   siteLines,
   textOf,
 } from '../releases';
+import { NO_PLATE_CHANGES } from '@qv/schema/release';
 
 type Summary = ReleaseOverview['summary'];
 
@@ -175,6 +177,7 @@ describe('the lines of the card browser', () => {
           { assessmentId: 'otro/c9', op: 'removed' },
           { assessmentId: 'biologia-celular/certamen-2', op: 'changed' },
         ],
+        plates: NO_PLATE_CHANGES,
       },
       names,
     );
@@ -182,6 +185,26 @@ describe('the lines of the card browser', () => {
       'Las tarjetas de «Anatomía I · Certamen 1» se pueden explorar.',
       'Las tarjetas de «otro/c9» dejan de poder explorarse.',
       'El explorador de tarjetas de «Biología celular · Certamen 2» se actualiza.',
+    ]);
+  });
+
+  it('the plates: what changes of them, in one line, and nothing when they do not change', () => {
+    const overview = (plates: ReleaseOverview['plates']): ReleaseOverview => ({
+      supportedSchemaVersion: 1,
+      summary: summary(),
+      browseIndexes: [],
+      plates,
+    });
+    expect(plateLines(overview(NO_PLATE_CHANGES))).toEqual([]);
+    expect(
+      plateLines(
+        overview({ ...NO_PLATE_CHANGES, added: 2, changed: 1, books: 1, vocabulary: true }),
+      ),
+    ).toEqual([
+      'Atlas anatomía: 2 láminas nuevas, 1 lámina cambiada, 1 libro cambiado, cambian los sinónimos y abreviaturas.',
+    ]);
+    expect(plateLines(overview({ ...NO_PLATE_CHANGES, removed: 3 }))).toEqual([
+      'Atlas anatomía: 3 láminas que salen.',
     ]);
   });
 

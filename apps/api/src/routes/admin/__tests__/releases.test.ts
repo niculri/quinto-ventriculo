@@ -205,6 +205,7 @@ describe('publishing and undoing', () => {
       ['schema_version', 422, 'release_schema_version'],
       ['unpublished', 422, 'release_unpublished'],
       ['imaios', 422, 'release_imaios'],
+      ['plates', 422, 'release_plates'],
       ['empty', 409, 'release_empty'],
       ['drift', 422, 'release_drift'],
       ['unique', 422, 'release_unique'],

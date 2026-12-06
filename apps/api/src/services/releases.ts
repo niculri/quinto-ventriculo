@@ -51,6 +51,13 @@ const PUBLISH_REFUSALS: Record<string, Refusal | undefined> = {
     message: 'El borrador trae imágenes de IMAIOS, que no se publican.',
     named: true,
   },
+  plates: {
+    status: 422,
+    code: 'release_plates',
+    message:
+      'El Atlas anatomía del borrador tiene términos o láminas que todavía no se pueden buscar: vuelve a importar las láminas.',
+    named: true,
+  },
   unique: {
     status: 422,
     code: 'release_unique',

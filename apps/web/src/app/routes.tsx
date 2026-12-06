@@ -312,6 +312,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'plates',
+            lazy: page(
+              () => import('../features/plates/pages/PlatesPage'),
+              (m) => m.PlatesPage,
+            ),
+          },
+          {
             path: 'help',
             lazy: page(
               () => import('../features/help/pages/HelpPage'),

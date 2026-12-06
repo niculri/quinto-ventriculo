@@ -1,11 +1,12 @@
 // In-memory test databases (PGlite) with the fake Supabase and the migrations of db/users or db/content.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect } from 'vitest';
-import { PGlite } from '@electric-sql/pglite';
-import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
+import type { PGlite } from '@electric-sql/pglite';
+import { databaseFrom, migratedDatabase } from './migrated';
 
 export type { PGlite };
+export { OWNER_EMAIL } from './migrated';
 
 const HERE = import.meta.dirname;
 
@@ -66,7 +67,7 @@ export async function createDatabase(
       });
     built.set(key, dump);
   }
-  return track(await PGlite.create({ loadDataDir: await dump, extensions: { unaccent } }));
+  return track(await databaseFrom(await dump));
 }
 
 /**
@@ -78,37 +79,8 @@ export async function createFreshDatabase(
   order: string[] = [],
   until?: string,
 ): Promise<PGlite> {
-  const db = track(await PGlite.create({ extensions: { unaccent } }));
-  await db.exec(readFileSync(join(HERE, 'fakeSupabase.sql'), 'utf8'));
-  const folder = join(HERE, '..', name, 'supabase', 'migrations');
-  const byName = readdirSync(folder)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
-  for (const file of order) {
-    if (!byName.includes(file)) throw new Error(`No existe la migración ${file}`);
-  }
-  for (const file of [...order, ...byName.filter((f) => !order.includes(f))]) {
-    if (file === until) break;
-    await db.exec(readFileSync(join(folder, file), 'utf8'));
-    if (name === 'users' && SEEDS[file]) await db.exec(SEEDS[file]);
-  }
-  return db;
+  return track(await migratedDatabase(name, order, until));
 }
-
-export const OWNER_EMAIL = 'dueno@ug.uchile.cl';
-const FRIEND_EMAIL = 'invitado@ug.uchile.cl';
-
-/**
- * The rows the first migrations inserted in production (the real ones are not in the public code), with test
- * emails and at the same point, so that every later migration finds them as in production.
- */
-const SEEDS: Record<string, string> = {
-  '20261101000100_invites.sql': `insert into public.invited_emails (email, note) values
-    ('${OWNER_EMAIL}', 'Autor'), ('${FRIEND_EMAIL}', 'Invitado de prueba');`,
-  '20261101000500_admin.sql': `insert into public.admin_emails (email, note) values ('${OWNER_EMAIL}', 'Autor');`,
-  // In production the site owner's row is marked after this migration, outside the public code.
-  '20261116000000_admin_owner.sql': `update public.admin_emails set owner = true where email = '${OWNER_EMAIL}';`,
-};
 
 export async function applyMigration(db: PGlite, name: 'users' | 'content', file: string) {
   await db.exec(readFileSync(join(HERE, '..', name, 'supabase', 'migrations', file), 'utf8'));

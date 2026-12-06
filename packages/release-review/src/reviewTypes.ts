@@ -1,5 +1,5 @@
 // The vocabulary of the review list: its rules, what a check holds and what the review is made from.
-import type { ReleaseMarkId, ReleaseSummary } from '@qv/schema/release';
+import type { ReleaseMarkId, ReleasePlates, ReleaseSummary } from '@qv/schema/release';
 import type { PhraseHit } from './processPhrases';
 
 export type CheckSeverity = 'block' | 'warn';
@@ -15,6 +15,7 @@ export type CheckRule =
   | 'class_without_year'
   | 'unpublished_in_draft'
   | 'imaios'
+  | 'plates_pending'
   | 'process_phrase'
   | 'deck_drop'
   | 'near_test_date'
@@ -34,6 +35,7 @@ export const CHECK_RULES: readonly { rule: CheckRule; severity: CheckSeverity; t
   { rule: 'class_without_year', severity: 'block', title: 'Clases sin año' },
   { rule: 'unpublished_in_draft', severity: 'block', title: 'Material sacado del sitio' },
   { rule: 'imaios', severity: 'block', title: 'Imágenes de IMAIOS' },
+  { rule: 'plates_pending', severity: 'block', title: 'Atlas anatomía sin indexar' },
   { rule: 'process_phrase', severity: 'warn', title: 'Frases de proceso o del calendario' },
   { rule: 'deck_drop', severity: 'warn', title: 'Mazos que pierden más del 10 % de sus tarjetas' },
   { rule: 'near_test_date', severity: 'warn', title: 'Cambios a menos de 7 días de la prueba' },
@@ -79,6 +81,7 @@ export interface ReviewList {
 export interface ReleaseReviewInput {
   summary: ReleaseSummary;
   browseIndexes?: readonly unknown[];
+  plates?: ReleasePlates;
   supportedSchemaVersion: number;
   /** null while the image store is being checked. */
   missingImages: readonly string[] | null;

@@ -5,10 +5,12 @@ import {
   cardMoves,
   partitionByHash,
   planIndexes,
+  planPlates,
   pruneKeep,
   sharedConflictError,
   sharedConflicts,
 } from '../plan';
+import type { PlatesBundle } from '../../plates/types';
 
 describe('cardMoves', () => {
   it('counts the cards in another deck and those that are gone; the same deck is nothing', () => {
@@ -227,5 +229,31 @@ describe('sharedConflictError', () => {
     expect(e.message).toContain(
       'el tipo de nota «Básica» (lo usa a/1, b/2); el preset «P» (lo usa a/1)',
     );
+  });
+});
+
+describe('planPlates', () => {
+  const plate = (id: string, hash: string) => ({ id, hash }) as PlatesBundle['plates'][number];
+  const bundle = (plates: PlatesBundle['plates']): PlatesBundle => ({
+    books: [{ id: 'a', hash: 'b1' } as PlatesBundle['books'][number]],
+    vocabulary: { hash: 'v1' } as PlatesBundle['vocabulary'],
+    plates,
+  });
+
+  it('what changed, what stayed, what goes and whether the books or the vocabulary change', () => {
+    const plan = planPlates(bundle([plate('a:1', 'h1'), plate('a:2', 'h2')]), {
+      books: { a: 'b1' },
+      vocabulary: 'v1',
+      plates: { 'a:1': 'h1', 'a:2': 'x', 'a:3': 'h3' },
+    });
+    expect(plan.changed.map((p) => p.id)).toEqual(['a:2']);
+    expect(plan).toMatchObject({ unchanged: 1, removed: ['a:3'], catalog: false });
+    expect(plan.keep).toEqual({ plates: ['a:1', 'a:2'], books: ['a'] });
+    expect(
+      planPlates(bundle([]), { books: { a: 'b0' }, vocabulary: 'v1', plates: {} }).catalog,
+    ).toBe(true);
+    expect(
+      planPlates(bundle([]), { books: { a: 'b1' }, vocabulary: null, plates: {} }).catalog,
+    ).toBe(true);
   });
 });

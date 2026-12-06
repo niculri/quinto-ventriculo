@@ -51,6 +51,7 @@ export const paths = {
   help: '/help',
   news: '/news',
   search: (query?: string) => withQuery('/search', { q: query?.trim() }),
+  plates: '/plates',
   semester: (number: number) => `/semesters/${number}`,
   course: (course: CourseRef) => `/semesters/${course.semester}/courses/${seg(course.id)}`,
   assessment: (course: CourseRef, assessmentId: string) =>

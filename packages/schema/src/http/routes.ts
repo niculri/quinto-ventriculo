@@ -2,6 +2,8 @@
 // asks for. A contract test in the web checks that both sides use exactly these.
 import type { ReleaseItemKind } from '../release/release';
 import { PUBLISHED_SOURCE } from './requests';
+import { plateSearchParams } from './plateSearch';
+import type { PlateSearch } from './plateSearch';
 
 export const API_PREFIX = '/api';
 
@@ -23,6 +25,9 @@ export const API_ROUTES = {
   quizzes: route('GET', '/quizzes'),
   quiz: route('GET', '/quizzes/:id'),
   quizSection: route('GET', '/quizzes/:id/sections/:sectionId'),
+  plateBooks: route('GET', '/plates/books'),
+  plateSearch: route('GET', '/plates/search'),
+  plate: route('GET', '/plates/:id{[a-z0-9]+:[a-z0-9-]+}'),
   siteSettings: route('GET', '/admin/site-settings'),
   setSiteSettings: route('PUT', '/admin/site-settings'),
   unpublished: route('GET', '/admin/unpublished'),
@@ -92,6 +97,11 @@ export const apiPaths = {
       }),
       published,
     ),
+  plateBooks: () => fill(R.plateBooks.pattern),
+  plateSearch: (query: PlateSearch) =>
+    `${fill(R.plateSearch.pattern)}?${new URLSearchParams(plateSearchParams(query)).toString()}`,
+  /** A plate's id is only lowercase letters, digits, «-» and one «:»: it travels as it is. */
+  plate: (id: string) => fill(R.plate.pattern, { id }),
   siteSettings: () => fill(R.siteSettings.pattern),
   unpublished: () => fill(R.unpublished.pattern),
   usageOpen: () => fill(R.usageOpen.pattern),

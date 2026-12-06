@@ -72,6 +72,20 @@ export function fakeApi(changes: Partial<ApiClient> = {}): ApiClient {
       if (s) return s;
       throw new ApiRequestError(404, 'not_found', 'Esa sección del test no existe.');
     },
+    plateBooks: async () => ({ books: [] }),
+    plateSearch: async ({ q }) => ({
+      query: q,
+      corrected: null,
+      total: 0,
+      similar: 0,
+      books: [],
+      synonyms: null,
+      plates: [],
+      next: null,
+    }),
+    plate: async () => {
+      throw new ApiRequestError(404, 'not_found', 'Esa lámina no existe.');
+    },
     card: async (guid, ord) => {
       const c = CARDS[`${guid}/${ord}`];
       if (c) return c;

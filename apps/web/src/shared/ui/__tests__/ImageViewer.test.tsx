@@ -105,6 +105,28 @@ describe('the image viewer', () => {
     expect(img).toHaveStyle({ width: '1px', height: '1px' });
   });
 
+  it('draws a layer over the image once it has loaded, placed and zoomed as the image, with its switch', async () => {
+    const onToggle = vi.fn();
+    const image: OpenImage = {
+      ...PHOTO,
+      overlay: <svg data-testid="capa" />,
+      toggle: { label: 'Mostrar destacados', on: true, onToggle },
+    };
+    const { dialog, img } = await openAndLoad(<Page image={image} />);
+    expect(within(dialog).queryByTestId('capa')).toBeNull();
+    load(img);
+    const layer = within(dialog).getByTestId('capa').parentElement!;
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(layer.style.transform).toBe('translate(0px, 0px) scale(0.2)');
+    await userEvent.click(tool('Ver a tamaño real'));
+    expect(layer.style.transform).toBe(img.style.transform);
+    expect(layer.style.transform).not.toBe('translate(0px, 0px) scale(0.2)');
+    const toggle = tool('Mostrar destacados');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
   it('the keys zoom while it is open', async () => {
     const { dialog, img } = await openAndLoad();
     load(img);

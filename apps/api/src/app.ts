@@ -25,6 +25,7 @@ import { mediaRoutes } from './routes/media';
 import { meRoutes } from './routes/me';
 import { newsRoutes } from './routes/news';
 import { notesRoutes } from './routes/notes';
+import { platesRoutes } from './routes/plates';
 import { quizzesRoutes } from './routes/quizzes';
 import { usageOpenRoutes } from './routes/usageOpen';
 
@@ -48,6 +49,7 @@ export function createApp(options: AppOptions) {
     ankiRoutes,
     cardIndexRoutes,
     quizzesRoutes,
+    platesRoutes,
     siteSettingsRoutes,
     unpublishedRoutes,
     clientErrorRoutes,

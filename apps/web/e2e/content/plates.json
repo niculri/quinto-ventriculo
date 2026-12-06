@@ -1,0 +1,267 @@
+{
+  "books": [
+    {
+      "id": "atlas",
+      "title": "Atlas de prueba",
+      "shortTitle": "Atlas de prueba",
+      "edition": null,
+      "language": "es",
+      "subject": "anatomia",
+      "position": 0,
+      "hash": "eddd1756758f946d0281860da294df8ed0dca3e7de50a4e777f86c03a6cd01fa"
+    },
+    {
+      "id": "esquemas",
+      "title": "Esquemas de prueba",
+      "shortTitle": "Esquemas",
+      "edition": null,
+      "language": "es",
+      "subject": "anatomia",
+      "position": 1,
+      "hash": "979aae146c489791abd1410194c41d5c66d20e4683fb46decd222b1fa2f3a8fc"
+    }
+  ],
+  "vocabulary": {
+    "id": "atlas-de-prueba",
+    "abbreviations": { "n": "nervio", "a": "arteria", "m": "musculo", "v": "vena" },
+    "synonyms": [["redondo", "teres"], ["mayor", "major"], ["dorsal ancho", "latissimus dorsi"]],
+    "optional": ["musculo", "musculos"],
+    "exclusive": [["musculo", "musculos"]],
+    "qualifiers": ["cortado"],
+    "acronyms": { "vc": ["vena cava", "vertebra cervical"] },
+    "known": [],
+    "functionWords": ["de", "del", "la", "el", "y"],
+    "distinctive": ["arteria", "vena", "nervio", "musculo"],
+    "related": {},
+    "hash": "e0b69aecfd55788b8c48702e3d1c4834a856410ffd5f0e246c7e3065b81e0a80"
+  },
+  "plates": [
+    {
+      "id": "atlas:p-1",
+      "bookId": "atlas",
+      "slug": "p-1",
+      "plateCode": "P-1",
+      "printedPage": null,
+      "pdfPage": 11,
+      "title": "Cuello, vista anterior",
+      "section": null,
+      "imageKey": "plates/282dec2f9ebe9cf3276c7f9739a66274.webp",
+      "thumbKey": "plates/86a1a975d0e5c7b18eb0ad1955c6971c.webp",
+      "width": 1000,
+      "height": 1300,
+      "marks": [
+        {
+          "id": 0,
+          "kind": "label",
+          "text": "Arteria carótida común",
+          "box": [0.036, 0.3, 0.3512, 0.0308]
+        },
+        {
+          "id": 1,
+          "kind": "label",
+          "text": "Vena yugular interna",
+          "box": [0.636, 0.3462, 0.32, 0.0308]
+        },
+        {
+          "id": 2,
+          "kind": "label",
+          "text": "Nervio frénico",
+          "box": [0.636, 0.5615, 0.2264, 0.0308]
+        },
+        {
+          "id": 3,
+          "kind": "title",
+          "text": "Cuello, vista anterior",
+          "box": [0.06, 0.0231, 0.3432, 0.0338]
+        }
+      ],
+      "terms": [
+        { "text": "Arteria carótida común", "place": "label", "marks": [0] },
+        { "text": "Vena yugular interna", "place": "label", "marks": [1] },
+        { "text": "Nervio frénico", "place": "label", "marks": [2] },
+        { "text": "Cuello, vista anterior", "place": "title", "marks": [3] }
+      ],
+      "hash": "26038367a888f05865bc45ca69d692804f5068890fedabd20afa01f088e0a579"
+    },
+    {
+      "id": "atlas:p-2",
+      "bookId": "atlas",
+      "slug": "p-2",
+      "plateCode": "P-2",
+      "printedPage": null,
+      "pdfPage": 12,
+      "title": "Hombro, vista posterior",
+      "section": null,
+      "imageKey": "plates/6881de00c6bf42234e79c984a9b03380.webp",
+      "thumbKey": "plates/efdb3fcb865fae37188f17b5b69ed8ab.webp",
+      "width": 1000,
+      "height": 1300,
+      "marks": [
+        {
+          "id": 0,
+          "kind": "label",
+          "text": "Músculo deltoides",
+          "box": [0.536, 0.2077, 0.2732, 0.0308]
+        },
+        {
+          "id": 1,
+          "kind": "label",
+          "text": "Músculo redondo mayor",
+          "box": [0.076, 0.7462, 0.3356, 0.0308],
+          "drawn": false
+        },
+        { "id": 2, "kind": "number", "text": "1", "box": [0.376, 0.3769, 0.0236, 0.0292] },
+        {
+          "id": 3,
+          "kind": "legend",
+          "text": "1 Nervio axilar",
+          "box": [0.056, 0.8785, 0.242, 0.0308]
+        },
+        { "id": 4, "kind": "number", "text": "2", "box": [0.606, 0.3769, 0.0236, 0.0292] },
+        {
+          "id": 5,
+          "kind": "legend",
+          "text": "2 Arteria circunfleja humeral posterior",
+          "box": [0.056, 0.9123, 0.6164, 0.0308]
+        },
+        {
+          "id": 6,
+          "kind": "title",
+          "text": "Hombro, vista posterior",
+          "box": [0.06, 0.0231, 0.3588, 0.0338]
+        }
+      ],
+      "terms": [
+        { "text": "Músculo deltoides", "place": "label", "marks": [0] },
+        { "text": "Músculo redondo mayor", "place": "label", "marks": [1] },
+        { "text": "Nervio axilar", "place": "legend", "marks": [2, 3], "number": "1" },
+        {
+          "text": "Arteria circunfleja humeral posterior",
+          "place": "legend",
+          "marks": [4, 5],
+          "number": "2"
+        },
+        { "text": "Hombro, vista posterior", "place": "title", "marks": [6] }
+      ],
+      "hash": "843c49305180a0e13439929dccfba752221494b59125d0b9336f4d4fdd27e3d4"
+    },
+    {
+      "id": "atlas:p-3",
+      "bookId": "atlas",
+      "slug": "p-3",
+      "plateCode": "P-3",
+      "printedPage": null,
+      "pdfPage": 13,
+      "title": "Dorso, músculos superficiales",
+      "section": null,
+      "imageKey": "plates/0cda7fbcbb8e19ea12b3f338a032a701.webp",
+      "thumbKey": "plates/5c6cdb4cdcbfe64fb96d90eb136a30e8.webp",
+      "width": 1000,
+      "height": 1300,
+      "marks": [
+        { "id": 0, "kind": "label", "text": "Teres major", "box": [0.056, 0.2538, 0.1796, 0.0308] },
+        {
+          "id": 1,
+          "kind": "label",
+          "text": "Latissimus dorsi",
+          "box": [0.616, 0.8077, 0.2576, 0.0308]
+        },
+        {
+          "id": 2,
+          "kind": "title",
+          "text": "Dorso, músculos superficiales",
+          "box": [0.06, 0.0231, 0.4524, 0.0338]
+        }
+      ],
+      "terms": [
+        { "text": "Teres major", "place": "label", "marks": [0], "lang": "la" },
+        { "text": "Latissimus dorsi", "place": "label", "marks": [1], "lang": "la" },
+        { "text": "Dorso, músculos superficiales", "place": "title", "marks": [2] }
+      ],
+      "hash": "be88a67c9564d831e1fb8142f73e06216904b663076d86d125493afe1459f7d5"
+    },
+    {
+      "id": "esquemas:p-4",
+      "bookId": "esquemas",
+      "slug": "p-4",
+      "plateCode": null,
+      "printedPage": 4,
+      "pdfPage": 14,
+      "title": "Tórax, mediastino superior",
+      "section": null,
+      "imageKey": "plates/3bd074e4d57eb5fdfe57bf8d4601695f.webp",
+      "thumbKey": "plates/6c76492704d49542bd65bf64b8f9c8cd.webp",
+      "width": 1000,
+      "height": 1300,
+      "marks": [
+        {
+          "id": 0,
+          "kind": "label",
+          "text": "Nervio frénico derecho",
+          "box": [0.616, 0.3, 0.3512, 0.0308]
+        },
+        { "id": 1, "kind": "label", "text": "Nervio vago", "box": [0.616, 0.5615, 0.1796, 0.0308] },
+        { "id": 2, "kind": "abbr", "text": "VCS", "box": [0.296, 0.4385, 0.0548, 0.0292] },
+        {
+          "id": 3,
+          "kind": "legend",
+          "text": "VCS Vena cava superior",
+          "box": [0.056, 0.9123, 0.3512, 0.0308]
+        },
+        {
+          "id": 4,
+          "kind": "title",
+          "text": "Tórax, mediastino superior",
+          "box": [0.06, 0.0231, 0.4056, 0.0338]
+        }
+      ],
+      "terms": [
+        { "text": "Nervio frénico derecho", "place": "label", "marks": [0] },
+        { "text": "Nervio vago", "place": "label", "marks": [1] },
+        { "text": "Vena cava superior", "place": "abbr", "marks": [2, 3], "abbr": "VCS" },
+        { "text": "Tórax, mediastino superior", "place": "title", "marks": [4] }
+      ],
+      "hash": "8e72108b95b031196c197b2f59fa88083f5fd2cbfe68e023a0fedb35cf2dff74"
+    },
+    {
+      "id": "esquemas:p-5",
+      "bookId": "esquemas",
+      "slug": "p-5",
+      "plateCode": null,
+      "printedPage": 5,
+      "pdfPage": 15,
+      "title": "Diafragma, vista superior",
+      "section": null,
+      "imageKey": "plates/7b121c18e3749b16ddf177012c98dacd.webp",
+      "thumbKey": "plates/fe7186d9327f8762e9eae17afc3bb97d.webp",
+      "width": 1000,
+      "height": 1300,
+      "marks": [
+        {
+          "id": 0,
+          "kind": "label",
+          "text": "Ramo del nervio frénico",
+          "box": [0.556, 0.2692, 0.3668, 0.0308]
+        },
+        {
+          "id": 1,
+          "kind": "label",
+          "text": "Centro tendinoso",
+          "box": [0.056, 0.7462, 0.2576, 0.0308]
+        },
+        {
+          "id": 2,
+          "kind": "title",
+          "text": "Diafragma, vista superior",
+          "box": [0.06, 0.0231, 0.39, 0.0338]
+        }
+      ],
+      "terms": [
+        { "text": "Ramo del nervio frénico", "place": "label", "marks": [0] },
+        { "text": "Centro tendinoso", "place": "label", "marks": [1] },
+        { "text": "Diafragma, vista superior", "place": "title", "marks": [2] }
+      ],
+      "hash": "e4c738567cc4ba7608004f098b8c26e7e00e3c424af20dde5a27866dfa1c5421"
+    }
+  ]
+}

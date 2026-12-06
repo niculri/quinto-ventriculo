@@ -91,6 +91,7 @@ const refused = { ok: false as const, reason: 'invalid', detail: null };
 const releases: ReleaseRepository = {
   summaryJson: async () => '{}',
   browseIndexesJson: async () => '[]',
+  platesJson: async () => '{}',
   itemsJson: async (assessment, kind, after) =>
     seen(EMPTY_PAGE, 'itemsJson', assessment, kind, after),
   textsJson: async (after) => seen(EMPTY_PAGE, 'textsJson', after),

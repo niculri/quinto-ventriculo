@@ -27,6 +27,7 @@ Uso: npm run import -- [opciones]
   --only <código>          solo ese apunte (se puede repetir); no toca los mazos
   --only-decks             solo los mazos de Anki (content/decks/); no toca los apuntes
   --only-tests             solo los tests de práctica (content/tests/); no toca apuntes ni mazos
+  --only-plates            solo las láminas de «Atlas anatomía» (content/plates/); no toca nada más
   --reset-draft            con --target draft: antes, deja el borrador igual a lo publicado
                            (reset_draft; lo que tenía sin publicar se pierde)
   --allow-warnings         subir al borrador aunque haya avisos (p. ej., una imagen que falta)
@@ -45,6 +46,7 @@ export interface ImportArgs {
   assessments: string[];
   onlyDecks: boolean;
   onlyTests: boolean;
+  onlyPlates: boolean;
   allowWarnings: boolean;
   resetDraft: boolean;
 }
@@ -62,6 +64,7 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
       cache: { type: 'string' },
       'only-decks': { type: 'boolean' },
       'only-tests': { type: 'boolean' },
+      'only-plates': { type: 'boolean' },
       'allow-warnings': { type: 'boolean' },
       'reset-draft': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -77,6 +80,7 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
     assessments: values.assessment ?? [],
     onlyDecks: values['only-decks'] ?? false,
     onlyTests: values['only-tests'] ?? false,
+    onlyPlates: values['only-plates'] ?? false,
     allowWarnings: values['allow-warnings'] ?? false,
     resetDraft: values['reset-draft'] ?? false,
   };
@@ -86,10 +90,24 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
 
 function targetOf(
   target: string | undefined,
-  args: Pick<ImportArgs, 'only' | 'onlyDecks' | 'onlyTests' | 'resetDraft'>,
+  args: Pick<
+    ImportArgs,
+    'only' | 'onlyDecks' | 'onlyTests' | 'onlyPlates' | 'resetDraft' | 'assessments'
+  >,
 ): 'folder' | 'draft' {
-  if ([args.only.length, args.onlyDecks, args.onlyTests].filter(Boolean).length > 1) {
-    throw new ImportError('usage', '--only, --only-decks y --only-tests no se pueden usar juntos.');
+  if (
+    [args.only.length, args.onlyDecks, args.onlyTests, args.onlyPlates].filter(Boolean).length > 1
+  ) {
+    throw new ImportError(
+      'usage',
+      '--only, --only-decks, --only-tests y --only-plates no se pueden usar juntos.',
+    );
+  }
+  if (args.onlyPlates && args.assessments.length) {
+    throw new ImportError(
+      'usage',
+      '--only-plates no va con --assessment: las láminas no son de una evaluación.',
+    );
   }
   if (target === 'cloud') throw new ImportError('usage', TARGET_CLOUD_GONE);
   if (target !== 'folder' && target !== 'draft') {

@@ -2,6 +2,7 @@
 // what a scoped import must not change, which cards moved and which browser indexes to write or remove.
 import type { ContentBundle } from '@qv/schema';
 import { ImportError } from '../ImportError';
+import type { PlatesBundle } from '../plates/types';
 import { inScope } from './scope';
 import type { SaveScope } from './scope';
 
@@ -163,4 +164,27 @@ export function pruneKeep(bundle: ContentBundle, scope: SaveScope): Record<strin
     };
   }
   return keep;
+}
+
+/** What the content database (or the dry-run folder) already has of the plates. */
+export interface PlatesState {
+  books: Record<string, string>;
+  vocabulary: string | null;
+  plates: Record<string, string>;
+}
+
+/** The plates to send, whether the books or the vocabulary change, and what to keep (the rest goes). */
+export function planPlates(bundle: PlatesBundle, state: PlatesState) {
+  const { changed, unchanged } = partitionByHash(bundle.plates, (p) => state.plates[p.id]);
+  const keep = { plates: bundle.plates.map((p) => p.id), books: bundle.books.map((b) => b.id) };
+  const kept = new Set(keep.plates);
+  return {
+    changed,
+    unchanged: unchanged.length,
+    removed: Object.keys(state.plates).filter((id) => !kept.has(id)),
+    catalog:
+      state.vocabulary !== bundle.vocabulary.hash ||
+      bundle.books.some((b) => state.books[b.id] !== b.hash),
+    keep,
+  };
 }

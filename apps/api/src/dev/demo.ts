@@ -20,8 +20,11 @@ import type { SessionVerifier } from '../ports/session';
 import { deepHealth } from '../services/health';
 import { MediaSigner, isValidKey } from '../services/mediaSigner';
 import { demoClientErrors } from './demoErrors';
+import { demoPlates } from './demoPlates';
 
 export const DEMO_TOKEN = 'demo-local';
+/** What signs the demo's images. */
+export const DEMO_MEDIA_SECRET = 'secreto-solo-para-desarrollo-local-0123456789';
 export const DEMO_USER = {
   id: '00000000-0000-4000-8000-0000000000de',
   email: 'demo@ug.uchile.cl',
@@ -56,6 +59,15 @@ export function folderMedia(outputFolder: string): MediaStore {
   };
 }
 
+/**
+ * The images of the folder and, first, those of the private export of «Atlas anatomía». Without `has`, whether an image
+ * is there is a `get` of both.
+ */
+function withPlates(folder: MediaStore, plates: MediaStore | null): MediaStore {
+  if (!plates) return folder;
+  return { get: async (key) => (await plates.get(key)) ?? folder.get(key) };
+}
+
 /** `<folder>/announcements.json`, the demo's announcements already out (none if there is no file). */
 async function demoAnnouncements(outputFolder: string): Promise<AnnouncementRow[]> {
   const text = await readFile(join(outputFolder, 'announcements.json'), 'utf8').catch(() => '[]');
@@ -70,7 +82,8 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
   const verifier: SessionVerifier = options.supabaseUrl
     ? supabaseVerifier({ supabaseUrl: options.supabaseUrl })
     : { verify: (token) => Promise.resolve(token === DEMO_TOKEN ? DEMO_USER : null) };
-  const media = folderMedia(outputFolder);
+  const plates = await demoPlates(outputFolder);
+  const media = withPlates(folderMedia(outputFolder), plates?.media ?? null);
   const usageEvents = demoUsageEvents(bundle);
   const clientErrors = memoryClientErrors({ start: demoClientErrors(Date.now()) });
   const preview = memoryRepository(draft);
@@ -89,10 +102,11 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
     repository,
     announcements,
     media,
-    signer: new MediaSigner('secreto-solo-para-desarrollo-local-0123456789'),
+    signer: new MediaSigner(DEMO_MEDIA_SECRET),
     preview,
     releases,
     contentVersion,
+    ...(plates ? { plates: plates.repository } : {}),
     // As in the Worker, so that the e2e tests go through the shared cache too.
     contentCache: memoryContentCache(() => Math.floor(Date.now() / 1000)),
     settings: memorySiteSettings(),

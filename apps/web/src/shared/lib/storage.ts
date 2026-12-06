@@ -12,6 +12,7 @@ export const storageKeys = {
   collapsedDecks: 'qv-anki-collapsed',
   homeHeight: 'qv-home-height',
   privacyAccepted: 'qv-privacy-accepted',
+  plateView: 'qv-plate-view',
   examDateHint: (nodeId: string) => `qv-exam-date:${nodeId}`,
   quizTab: (quizId: string) => `qv-quiz-tab:${quizId}`,
   demo: {

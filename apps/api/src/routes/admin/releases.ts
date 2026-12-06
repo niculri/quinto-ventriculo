@@ -77,14 +77,16 @@ export function releasesRoutes({ deps, mw, services }: AppContext) {
   const releases = forgettingReleases(deps.releases, services.contentVersion);
 
   routes.get(R.release.pattern, ...panel, async (c) => {
-    const [summary, indexes] = await Promise.all([
+    const [summary, indexes, plates] = await Promise.all([
       deps.releases.summaryJson(),
       deps.releases.browseIndexesJson(),
+      deps.releases.platesJson(),
     ]);
     const summaryText = await text(summary);
     const indexText = await text(indexes);
+    const platesText = await text(plates);
     return c.body(
-      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText}}`,
+      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText},"plates":${platesText}}`,
       200,
       JSON_TYPE,
     );

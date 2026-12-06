@@ -8,6 +8,7 @@ import { supabaseUsageStats } from '../usageStats';
 import { contentClient } from '../client';
 import { supabaseReleaseRepository } from '../release';
 import { supabaseRepository } from '../content';
+import { supabasePlates } from '../plates';
 import { supabaseContentVersion } from '../contentVersion';
 import { supabaseSiteSettingsRepository } from '../settings';
 import { supabaseUnpublishedRepository } from '../unpublished';
@@ -149,6 +150,70 @@ describe('content database: the calls of each adapter', () => {
     });
   }
 
+  for (const schema of ['public', 'draft'] as const) {
+    it(`plates (${schema})`, async () => {
+      const { calls } = recorder((c) => {
+        const fn = rpcName(c);
+        if (fn === 'plate_books')
+          return {
+            body: [
+              {
+                id: 'atlas',
+                title: 'Atlas',
+                shortTitle: 'Atlas',
+                edition: null,
+                language: 'es',
+                subject: 'anatomia',
+                plateCount: 2,
+              },
+            ],
+          };
+        if (fn === 'plate_detail')
+          return {
+            body:
+              (c.body as { plate_id: string }).plate_id === 'atlas:p-1'
+                ? { id: 'atlas:p-1' }
+                : null,
+          };
+        return { body: { query: 'x', total: 0, books: [], plates: [], next: null } };
+      });
+      const repo = supabasePlates(URL_, KEY, schema);
+      const out = await run(
+        [
+          ['books', () => repo.books()],
+          [
+            'searchJson',
+            () =>
+              repo.searchJson({
+                query: 'nervio',
+                books: [],
+                subject: null,
+                after: 0,
+                limit: 24,
+                literal: false,
+              }),
+          ],
+          [
+            'searchJson, filtered',
+            () =>
+              repo.searchJson({
+                query: 'nervio',
+                books: ['atlas'],
+                subject: 'anatomia',
+                after: 24,
+                limit: 24,
+                literal: true,
+              }),
+          ],
+          ['plateJson', () => repo.plateJson('atlas:p-1')],
+          ['plateJson, none', () => repo.plateJson('atlas:p-9')],
+        ],
+        calls,
+      );
+      expect(out).toMatchSnapshot();
+    });
+  }
+
   it('release', async () => {
     const { calls } = recorder((c) => {
       const fn = rpcName(c);
@@ -176,6 +241,7 @@ describe('content database: the calls of each adapter', () => {
       [
         ['summaryJson', () => repo.summaryJson()],
         ['browseIndexesJson', () => repo.browseIndexesJson()],
+        ['platesJson', () => repo.platesJson()],
         ['itemsJson', () => repo.itemsJson('a1', 'card', null)],
         ['textsJson', () => repo.textsJson('k')],
         ['media', () => repo.media(null, 50)],

@@ -21,6 +21,7 @@ describe('parseImportArgs', () => {
       assessments: [],
       onlyDecks: false,
       onlyTests: false,
+      onlyPlates: false,
       allowWarnings: false,
       resetDraft: false,
     });
@@ -58,7 +59,7 @@ describe('parseImportArgs', () => {
   it('refuses what cannot go together, as an error of usage', () => {
     expect(usageError('--only', 'AP-1', '--only-decks')).toEqual({
       kind: 'usage',
-      message: '--only, --only-decks y --only-tests no se pueden usar juntos.',
+      message: '--only, --only-decks, --only-tests y --only-plates no se pueden usar juntos.',
     });
     expect(usageError('--reset-draft')).toEqual({
       kind: 'usage',
@@ -68,6 +69,19 @@ describe('parseImportArgs', () => {
       kind: 'usage',
       message: 'Destino desconocido: public (folder o draft).',
     });
+  });
+
+  it('--only-plates goes alone and not by assessment', () => {
+    expect(parseImportArgs(['--only-plates', '--target', 'draft'])).toMatchObject({
+      onlyPlates: true,
+      target: 'draft',
+    });
+    expect(usageError('--only-plates', '--only-tests')).toMatchObject({ kind: 'usage' });
+    expect(usageError('--only-plates', '--assessment', 'a/b')).toEqual({
+      kind: 'usage',
+      message: '--only-plates no va con --assessment: las láminas no son de una evaluación.',
+    });
+    expect(HELP).toContain('--only-plates');
   });
 
   it('the target that went away says where publishing is now, not just that it is unknown', () => {

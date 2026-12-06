@@ -111,6 +111,34 @@ export const ReleaseSummary = z.object({
 });
 export type ReleaseSummary = z.infer<typeof ReleaseSummary>;
 
+/** What the draft changes of «Atlas anatomía». */
+export const ReleasePlates = z.object({
+  added: z.number().int().nonnegative(),
+  changed: z.number().int().nonnegative(),
+  removed: z.number().int().nonnegative(),
+  books: z.number().int().nonnegative(),
+  vocabulary: z.boolean(),
+  /**
+   * Terms and plates of the draft that are not searchable yet, and words of plates that are gone still in its
+   * dictionary: publishing waits for them.
+   */
+  pendingTerms: z.number().int().nonnegative().default(0),
+  pendingPlates: z.number().int().nonnegative().default(0),
+  unusedWords: z.number().int().nonnegative().default(0),
+});
+export type ReleasePlates = z.infer<typeof ReleasePlates>;
+
+export const NO_PLATE_CHANGES: ReleasePlates = {
+  added: 0,
+  changed: 0,
+  removed: 0,
+  books: 0,
+  vocabulary: false,
+  pendingTerms: 0,
+  pendingPlates: 0,
+  unusedWords: 0,
+};
+
 export const ReleaseOverview = z.object({
   supportedSchemaVersion: z.number().int(),
   summary: ReleaseSummary,
@@ -118,6 +146,8 @@ export const ReleaseOverview = z.object({
   browseIndexes: z
     .array(z.object({ assessmentId: z.string(), op: z.enum(['added', 'removed', 'changed']) }))
     .default([]),
+  /** A draft whose only change is the plates is not empty either. */
+  plates: ReleasePlates.default(NO_PLATE_CHANGES),
 });
 export type ReleaseOverview = z.infer<typeof ReleaseOverview>;
 

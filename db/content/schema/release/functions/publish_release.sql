@@ -137,6 +137,15 @@ begin
   if found is not null then
     raise exception 'publish_release: imaios' using errcode = 'P0422', detail = found;
   end if;
+  -- «Atlas anatomía»: a term or a plate that is not searchable yet, or words of plates that are gone (an import that
+  -- stopped before the end), would go to the students as they are.
+  found := nullif(concat_ws(', ',
+             (select nullif(count(*), 0) || ' terms' from draft.plate_terms x where x.words is null),
+             (select nullif(count(*), 0) || ' plates' from draft.plates x where x.title_words is null),
+             nullif(draft.plate_unused_words(), 0) || ' unused words'), '');
+  if found is not null then
+    raise exception 'publish_release: plates' using errcode = 'P0422', detail = found;
+  end if;
   -- (a draft equal to what is published, `empty`, is known by what the writing below does: it changes nothing, and
   -- the whole publication goes back)
 

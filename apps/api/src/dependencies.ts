@@ -18,6 +18,8 @@ import type { ContentVersionSource } from './ports/contentVersion';
 import { NO_DEEP_HEALTH } from './ports/health';
 import type { DeepHealth } from './ports/health';
 import type { MediaStore } from './ports/media';
+import { NO_PLATES } from './ports/plates';
+import type { PlateRepository } from './ports/plates';
 import { NO_RATE_LIMIT } from './ports/rateLimit';
 import type { RateLimiter } from './ports/rateLimit';
 import { NO_RELEASES } from './ports/releases';
@@ -44,6 +46,9 @@ export interface AppOptions {
   now?: () => number;
   /** The draft the administrators see in the admin mode. */
   preview?: ContentRepository;
+  /** «Atlas anatomía», published and in the draft. */
+  plates?: PlateRepository;
+  platesPreview?: PlateRepository;
   access?: AccessChecker;
   admins?: AdminChecker;
   releases?: ReleaseRepository;
@@ -104,6 +109,8 @@ export interface Dependencies {
   signer: MediaSigner;
   now: () => number;
   preview: ContentRepository | null;
+  plates: PlateRepository;
+  platesPreview: PlateRepository;
   access: AccessChecker;
   admins: AdminChecker;
   releases: ReleaseRepository;
@@ -140,6 +147,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     signer: options.signer,
     now: options.now ?? (() => Math.floor(Date.now() / 1000)),
     preview: options.preview ?? null,
+    plates: options.plates ?? NO_PLATES,
+    platesPreview: options.platesPreview ?? options.plates ?? NO_PLATES,
     access: options.access ?? ANYONE_ALLOWED,
     admins: options.admins ?? NO_ADMINS,
     releases: options.releases ?? NO_RELEASES,

@@ -11,6 +11,8 @@ import type { JsonBody } from './content';
 export interface ReleaseRepository {
   summaryJson(): Promise<JsonBody>;
   browseIndexesJson(): Promise<JsonBody>;
+  /** What the draft changes of «Atlas anatomía»: `ReleasePlates`. */
+  platesJson(): Promise<JsonBody>;
   itemsJson(
     assessment: string,
     kind: 'card' | 'article' | 'question',
@@ -47,6 +49,7 @@ const notConfigured = () => Promise.reject(new Error('The release repository is 
 export const NO_RELEASES: ReleaseRepository = {
   summaryJson: notConfigured,
   browseIndexesJson: notConfigured,
+  platesJson: notConfigured,
   itemsJson: notConfigured,
   textsJson: notConfigured,
   media: notConfigured,

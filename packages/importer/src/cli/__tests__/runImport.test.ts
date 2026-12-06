@@ -281,6 +281,36 @@ describe('runImport to the draft', () => {
   });
 });
 
+describe('runImport --only-plates', () => {
+  it('imports only the plates, to the folder, and resets the draft first when asked', async () => {
+    const { platesRoot } = await import('../../test/platesFixtures');
+    const plates = await platesRoot();
+    const output = join(plates, '.out');
+    await runImport([
+      '--only-plates',
+      '--content',
+      join(plates, 'content'),
+      '--root',
+      plates,
+      '--output',
+      output,
+    ]);
+    expect(out.at(-1)).toMatch(/^3 láminas: 3 con cambios/);
+    expect(await readFile(join(output, 'plates.json'), 'utf8')).toContain('netter:p-1');
+    await expect(
+      runImport([
+        '--only-plates',
+        '--content',
+        join(plates, 'content'),
+        '--target',
+        'draft',
+        '--reset-draft',
+      ]),
+    ).rejects.toThrow(/Faltan variables de entorno|reset_draft/);
+    await rm(plates, { recursive: true, force: true });
+  });
+});
+
 describe('pathsOf', () => {
   it('the material is in the folder that holds the repository, the dry run in .output and the cache in .cache/images', () => {
     expect(pathsOf({ root: undefined, output: undefined, cache: undefined }, '/a/b/repo')).toEqual({

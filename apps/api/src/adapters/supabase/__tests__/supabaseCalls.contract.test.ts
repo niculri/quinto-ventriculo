@@ -168,6 +168,7 @@ describe('content database: the calls of each adapter', () => {
               },
             ],
           };
+        if (fn === 'plates_status') return { body: { updating: true } };
         if (fn === 'plate_detail')
           return {
             body:
@@ -207,6 +208,7 @@ describe('content database: the calls of each adapter', () => {
           ],
           ['plateJson', () => repo.plateJson('atlas:p-1')],
           ['plateJson, none', () => repo.plateJson('atlas:p-9')],
+          ['updating', () => repo.updating()],
         ],
         calls,
       );

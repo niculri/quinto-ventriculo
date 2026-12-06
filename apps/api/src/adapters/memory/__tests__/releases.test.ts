@@ -334,6 +334,30 @@ describe('a release with atlas rows', () => {
     expect(await publishAll(repo, publishInput())).toMatchObject({ ok: true, result: { id: 1 } });
   });
 
+  it('what is not half done, or is being discarded, refuses with its reason', async () => {
+    const repo = await withAtlas();
+    expect(await repo.discard('publish', 1, 'a')).toMatchObject({ ok: false, reason: 'no_task' });
+    expect(await repo.publishFinish(1, 'a')).toMatchObject({ ok: false, reason: 'no_task' });
+    await publishAll(repo, publishInput());
+    await repo.revert(1, 'a');
+    expect(await repo.revert(1, 'a')).toMatchObject({ ok: false, reason: 'busy' });
+    await repo.step('revert', 1, 'a');
+    await repo.step('revert', 1, 'a');
+    await repo.discard('revert', 1, 'a');
+    expect(await repo.revertFinish(1, 'a')).toMatchObject({ ok: false, reason: 'discarding' });
+  });
+
+  it('a plates.json it cannot read moves no rows of the atlas', async () => {
+    await draft();
+    await write('plates.json', { added: 'muchas' });
+    const repo = await folderReleaseRepository(folder);
+    await markAll(repo);
+    expect(await repo.publish(publishInput())).toMatchObject({
+      ok: true,
+      result: { task: { total: 0, stage: 'finish' } },
+    });
+  });
+
   it('undoing it goes in batches too, and discarding the undo leaves it published and undoable', async () => {
     const repo = await withAtlas();
     await publishAll(repo, publishInput());

@@ -1,8 +1,11 @@
-// Tests for the content version as the routes read it: kept for its time, read by each request, forgotten at once.
+// Tests for the content version as the routes read it: kept for its time, read by each request, forgotten at once,
+// and forgotten only when publishing or undoing changed what students read.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveDependencies } from '../../dependencies';
 import type { AppOptions } from '../../dependencies';
-import { contentVersionReader } from '../contentVersion';
+import { contentVersionReader, forgettingReleases } from '../contentVersion';
+import { NO_RELEASES } from '../../ports/releases';
+import type { ReleaseRepository } from '../../ports/releases';
 import { MediaSigner } from '../mediaSigner';
 
 const base = {
@@ -88,5 +91,46 @@ describe('contentVersionReader', () => {
     expect(await r.read()).toBe('a');
     expect(error).toHaveBeenCalledOnce();
     error.mockRestore();
+  });
+});
+
+describe('forgettingReleases', () => {
+  const RESULT = { id: 3, revertedAt: '2026-12-01T15:10:00Z', changes: {} };
+  const TASK = {
+    releaseId: 3,
+    kind: 'revert' as const,
+    title: 'Atlas',
+    undoing: false,
+    startedAt: '2026-12-01T15:00:00Z',
+    startedBy: 'ana@ug.uchile.cl',
+    total: 2,
+    done: 0,
+    tables: [],
+    stage: 'batches' as const,
+  };
+
+  it('an undo that only starts its batches forgets nothing; one done, or its finish, does', async () => {
+    const forget = vi.fn();
+    const revert = vi
+      .fn<ReleaseRepository['revert']>()
+      .mockResolvedValueOnce({ ok: true, result: { id: 3, task: TASK } })
+      .mockResolvedValueOnce({ ok: true, result: RESULT })
+      .mockResolvedValueOnce({ ok: false, reason: 'not_last', detail: null });
+    const releases = forgettingReleases(
+      {
+        ...NO_RELEASES,
+        revert,
+        revertFinish: async () => ({ ok: true, result: RESULT }),
+      },
+      { read: async () => null, forget },
+    );
+    await releases.revert(3, 'ana@ug.uchile.cl');
+    expect(forget).not.toHaveBeenCalled();
+    await releases.revert(3, 'ana@ug.uchile.cl');
+    expect(forget).toHaveBeenCalledOnce();
+    await releases.revert(3, 'ana@ug.uchile.cl');
+    expect(forget).toHaveBeenCalledOnce();
+    await releases.revertFinish(3, 'ana@ug.uchile.cl');
+    expect(forget).toHaveBeenCalledTimes(2);
   });
 });

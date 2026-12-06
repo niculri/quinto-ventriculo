@@ -130,6 +130,30 @@ describe('publishing the atlas in batches', () => {
   });
 });
 
+describe('a draft that only brings the atlas', () => {
+  it('can be published, and its popup says the atlas goes in parts', async () => {
+    const atlasOnly: ReleaseOverview = {
+      ...READY,
+      summary: {
+        ...READY.summary,
+        assessments: [],
+        catalog: [],
+        noteTypes: [],
+        presets: [],
+        decks: [],
+        findings: [],
+      },
+    };
+    open(releaseApi({ releaseOverview: async () => atlasOnly }));
+    const button = await screen.findByRole('button', { name: 'Publicar' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Publicar el borrador?' });
+    expect(dialog).toHaveTextContent('El atlas se publica por partes');
+    expect(dialog).not.toHaveTextContent('La lista de revisión tiene');
+  });
+});
+
 describe('a task found half done', () => {
   const halfDone = (task: ReleaseTask) => ({ ...READY, task });
 
@@ -189,6 +213,50 @@ describe('a task found half done', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Publicar' })).toBeEnabled());
   });
 
+  it('while it goes on its popup shows the progress, and a refusal stays in it', async () => {
+    const held = gate();
+    open(
+      releaseApi({
+        releaseOverview: async () =>
+          halfDone(atlasTask({ releaseId: 5, terms: 100, doneTerms: 40 })),
+        publishStep: async () => {
+          await held.held;
+          throw new ApiRequestError(
+            409,
+            'release_task_changed',
+            'Las tablas cambiaron mientras tanto: solo queda descartar.',
+          );
+        },
+      }),
+    );
+    const box = await screen.findByTestId('release-half-done');
+    await userEvent.click(within(box).getByRole('button', { name: 'Continuar' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Continuar una publicación?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continuar' }));
+    expect(await within(dialog).findByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+    expect(within(dialog).getByRole('button', { name: 'Continuando…' })).toBeDisabled();
+    held.release();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('solo queda descartar');
+  });
+
+  it('an undo half done is discarded with the batches of undoing', async () => {
+    let overview: ReleaseOverview = halfDone(
+      atlasTask({ releaseId: 3, kind: 'revert', terms: 50, doneTerms: 10 }),
+    );
+    const revertDiscard = vi.fn(async (id: number) => {
+      overview = { ...READY, task: null };
+      return atlasTask({ releaseId: id, kind: 'revert', terms: 50, undoing: true });
+    });
+    open(releaseApi({ releaseOverview: async () => overview, revertDiscard }));
+    const box = await screen.findByTestId('release-half-done');
+    await userEvent.click(within(box).getByRole('button', { name: 'Descartar' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Descartar un deshacer?' });
+    expect(dialog).toHaveTextContent('la publicación queda como estaba');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(screen.queryByTestId('release-half-done')).toBeNull());
+    expect(revertDiscard).toHaveBeenCalledWith(3);
+  });
+
   it('a discard half done can only be taken to the end', async () => {
     open(
       releaseApi({
@@ -246,9 +314,11 @@ describe('undoing a publication of the atlas', () => {
       id,
       task: atlasTask({ releaseId: id, kind: 'revert', terms: 20 }),
     }));
-    const revertStep = vi.fn(async (id: number) =>
-      atlasTask({ releaseId: id, kind: 'revert', terms: 20, doneTerms: 20 }),
-    );
+    const held = gate();
+    const revertStep = vi.fn(async (id: number) => {
+      await held.held;
+      return atlasTask({ releaseId: id, kind: 'revert', terms: 20, doneTerms: 20 });
+    });
     const revertFinish = vi.fn(async (id: number) => {
       log = [{ ...log[0]!, canRevert: false }];
       return { id, revertedAt: '2026-12-01T15:10:00Z', changes: {} };
@@ -268,6 +338,9 @@ describe('undoing a publication of the atlas', () => {
       name: '¿Deshacer la publicación n.º 6?',
     });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deshacer' }));
+    expect(await within(dialog).findByText('Atlas: 0 de 20 términos')).toBeInTheDocument();
+    expect(screen.queryByTestId('release-half-done')).toBeNull();
+    held.release();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(revertStep).toHaveBeenCalledWith(6);
     expect(revertFinish).toHaveBeenCalledWith(6);

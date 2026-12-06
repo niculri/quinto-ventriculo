@@ -57,6 +57,8 @@ describe('the progress line', () => {
       'Atlas: 71.364 de 71.364 términos',
     );
     expect(progressLine(atlasTask())).toBe('Atlas: sin filas que mover');
+    const other = { table: 'plate_new', total: 5, done: 1 };
+    expect(progressLine(atlasTask({ tables: [other] }))).toBe('Atlas: 1 de 5 plate_new');
     expect(progressPercent(atlasTask())).toBe(100);
   });
 });

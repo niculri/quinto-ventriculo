@@ -192,7 +192,8 @@ function revert(state: ReleaseState, id: number, by: string) {
   const last = state.log[0];
   if (last?.id !== id) return refused('not_last');
   if (last.status !== 'published') return refused('reverted');
-  const rows = state.atlas.get(id) ?? [];
+  // (every publication in the record went through publish(), which noted its rows)
+  const rows = state.atlas.get(id)!;
   if (rows.length === 0) return reverted(state, id, by);
   state.task = startTask('revert', last, rows, by);
   return { ok: true as const, result: { id, task: state.task } };

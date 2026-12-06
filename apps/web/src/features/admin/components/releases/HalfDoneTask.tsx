@@ -25,12 +25,11 @@ function Task({ task }: { task: ReleaseTask }) {
   const what = s.kind[task.kind];
   // An undo of the task already under way can only be taken to the end.
   const discarding = task.stage === 'discarding';
-  const close = (o: boolean) => {
-    if (!o) {
-      setOpen(null);
-      proceed.reset();
-      discard.reset();
-    }
+  // (the popup only asks to close: it opens from the buttons)
+  const close = () => {
+    setOpen(null);
+    proceed.reset();
+    discard.reset();
   };
   return (
     <section
@@ -73,7 +72,7 @@ function Task({ task }: { task: ReleaseTask }) {
         busy={action.isPending}
         busyLabel={open === 'discard' ? s.discard.busy : s.proceed.busy}
         error={action.isError ? failure(action.error, s.failed) : null}
-        onConfirm={() => action.mutate(task, { onSuccess: () => close(false) })}
+        onConfirm={() => action.mutate(task, { onSuccess: close })}
         progress={action.isPending ? <TaskProgress task={task} /> : null}
       >
         <p className="font-medium text-ink">{s.head(task.releaseId, task.title)}</p>

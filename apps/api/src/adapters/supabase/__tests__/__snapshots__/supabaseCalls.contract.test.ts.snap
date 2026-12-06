@@ -890,6 +890,23 @@ exports[`content database: the calls of each adapter > plates (draft) 1`] = `
     "result": null,
     "step": "plateJson, none",
   },
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plates_status",
+      },
+    ],
+    "result": true,
+    "step": "updating",
+  },
 ]
 `;
 
@@ -1009,6 +1026,23 @@ exports[`content database: the calls of each adapter > plates (public) 1`] = `
     ],
     "result": null,
     "step": "plateJson, none",
+  },
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/plates_status",
+      },
+    ],
+    "result": true,
+    "step": "updating",
   },
 ]
 `;

@@ -68,6 +68,7 @@ describe('demoPlates', () => {
         id: 'atlas:p-2',
       });
       expect(await repository.plateJson('atlas:p-999')).toBeNull();
+      expect(await repository.updating()).toBe(false);
     }
   }, 120_000);
 

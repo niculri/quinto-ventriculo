@@ -103,6 +103,8 @@ describe('the task of a release, with a client that answers what the test says',
       'rpc:publish_release_step': failed('release_batch: changed', 'P0422', 'plate_terms: 2 rows'),
       'rpc:revert_release': failed('revert_release: busy', 'P0422'),
       'rpc:publish_release_finish': failed('something else: changed', 'P0422'),
+      'rpc:publish_release_discard': failed('publish_release_discard: no_task', 'P0422'),
+      'rpc:revert_release_finish': failed('revert_release_finish: pending', 'P0422'),
     });
     const repo = supabaseReleaseRepository('https://c.example.co', 'k', client);
     expect(await repo.step('publish', 4, 'x')).toEqual({
@@ -112,6 +114,8 @@ describe('the task of a release, with a client that answers what the test says',
     });
     expect(await repo.revert(4, 'x')).toMatchObject({ ok: false, reason: 'busy' });
     await expect(repo.publishFinish(4, 'x')).rejects.toThrow(/publish_release_finish/);
+    expect(await repo.discard('publish', 4, 'x')).toMatchObject({ ok: false, reason: 'no_task' });
+    expect(await repo.revertFinish(4, 'x')).toMatchObject({ ok: false, reason: 'pending' });
   });
 });
 

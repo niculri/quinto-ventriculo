@@ -87,9 +87,13 @@ describe('createDemoApp', () => {
       fingerprint,
       title: 'Publicación de prueba',
       checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
+    });
+    expect(await published.json()).toMatchObject({ id: 1, task: { stage: 'finish' } });
+    const finished = await send('/api/admin/release/publish/finish', 'POST', {
+      id: 1,
       announcement: { kind: 'new', title: 'Material nuevo', body: '', items: [] },
     });
-    expect(await published.json()).toMatchObject({ id: 1, announcement: 'saved' });
+    expect(await finished.json()).toMatchObject({ id: 1, announcement: 'saved' });
   });
 
   it('only the demo token is a session', async () => {

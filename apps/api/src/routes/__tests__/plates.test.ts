@@ -13,6 +13,25 @@ import { PLATE_IMAGE, PLATE_THUMB, testPlates } from '../../test/plates';
 const PREVIEW = { [PREVIEW_HEADER]: 'draft' };
 
 describe('the plates', () => {
+  it('while a publication writes the atlas, each route says it is updating', async () => {
+    const { get } = cacheApp({ plates: testPlates('publicado', true) });
+    for (const path of [
+      '/api/plates/books',
+      '/api/plates/search?q=nervio',
+      `/api/plates/${PLATE_ID}`,
+    ]) {
+      const r = await get(path);
+      expect(r.status, path).toBe(503);
+      expect(await r.json(), path).toMatchObject({ error: 'plates_updating' });
+    }
+    expect((await get('/api/plates/atlas:p-9')).status).toBe(503);
+  });
+
+  it('a plate that is not there, with the atlas not updating, does not exist', async () => {
+    const { get } = cacheApp();
+    expect((await get('/api/plates/atlas:p-9')).status).toBe(404);
+  });
+
   it('the books', async () => {
     const { get } = cacheApp();
     const r = await get('/api/plates/books');

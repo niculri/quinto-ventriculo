@@ -32,5 +32,10 @@ export function supabasePlates(
         literal: p.literal,
       }),
     plateJson: async (id) => nonNull(await rawRpc('plate_detail', { plate_id: id })),
+    // (in public also for the draft: the task that hides the atlas is one)
+    async updating() {
+      const status = unwrap(await client.schema('public').rpc('plates_status'), 'plates status');
+      return fromDatabase('plates_status', CONTENT_RPC.plates_status.returns, status).updating;
+    },
   };
 }

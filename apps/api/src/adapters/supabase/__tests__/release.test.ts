@@ -25,7 +25,10 @@ describe('publishing and undoing through PostgREST', () => {
   it('sends what publishing needs as its argument p, and reads what it did', async () => {
     fake.seen.length = 0;
     const r = await supabaseReleaseRepository(fake.base, KEY).publish(input);
-    expect(r).toMatchObject({ ok: true, result: { id: 3, title: input.title } });
+    expect(r).toMatchObject({
+      ok: true,
+      result: { id: 3, title: input.title, task: { total: 0 } },
+    });
     expect(JSON.parse(fake.seen.at(-1)!.body)).toEqual({ p: input });
   });
 
@@ -44,6 +47,71 @@ describe('publishing and undoing through PostgREST', () => {
     await expect(repo.publish({ ...input, title: 'roto' })).rejects.toThrow(/publish_release/);
     await expect(repo.revert(99, 'x')).rejects.toThrow(/revert_release/);
     expect(await repo.revert(1, 'x')).toMatchObject({ ok: true, result: { id: 1 } });
+  });
+});
+
+describe('the task of a release, with a client that answers what the test says', () => {
+  const TASK = {
+    releaseId: 4,
+    kind: 'publish',
+    title: 'Atlas',
+    undoing: false,
+    startedAt: '2026-12-06T12:00:00+00:00',
+    startedBy: 'dueno@ug.uchile.cl',
+    total: 9000,
+    done: 4000,
+    tables: [{ table: 'plate_terms', total: 9000, done: 4000 }],
+    stage: 'batches',
+  };
+  const RESULT = { id: 4, publishedAt: '2026-12-06T12:01:00+00:00', changes: {} };
+
+  it('each batch, finish and discard calls its function with p, and reads its answer', async () => {
+    const { client, calls } = fakeContentClient({
+      'rpc:release_task': ok(TASK),
+      'rpc:publish_release_step': ok(TASK),
+      'rpc:publish_release_discard': ok({ ...TASK, stage: 'discarding', undoing: true }),
+      'rpc:revert_release_step': ok({ ...TASK, kind: 'revert' }),
+      'rpc:revert_release_discard': ok({ ...TASK, kind: 'revert', stage: 'discarded' }),
+      'rpc:publish_release_finish': ok({ ...RESULT, title: 'Atlas' }),
+      'rpc:revert_release_finish': ok({ ...RESULT, revertedAt: RESULT.publishedAt }),
+      'rpc:revert_release': ok({ id: 4, task: { ...TASK, kind: 'revert' } }),
+    });
+    const repo = supabaseReleaseRepository('https://c.example.co', 'k', client);
+    const by = 'dueno@ug.uchile.cl';
+    expect(await repo.step('publish', 4, by)).toEqual({ ok: true, result: TASK });
+    expect(await repo.discard('publish', 4, by)).toMatchObject({ result: { stage: 'discarding' } });
+    expect(await repo.step('revert', 4, by)).toMatchObject({ result: { kind: 'revert' } });
+    expect(await repo.discard('revert', 4, by)).toMatchObject({ result: { stage: 'discarded' } });
+    expect(await repo.publishFinish(4, by)).toMatchObject({ ok: true, result: { id: 4 } });
+    expect(await repo.revertFinish(4, by)).toMatchObject({ ok: true, result: { id: 4 } });
+    expect(await repo.revert(4, by)).toMatchObject({ ok: true, result: { task: { total: 9000 } } });
+    expect(calls.map((c) => [c.key, c.args])).toEqual(
+      [
+        'publish_release_step',
+        'publish_release_discard',
+        'revert_release_step',
+        'revert_release_discard',
+        'publish_release_finish',
+        'revert_release_finish',
+        'revert_release',
+      ].map((fn) => [`rpc:${fn}`, { p: { id: 4, by } }]),
+    );
+  });
+
+  it('a batch that finds the rows moved is the refusal «changed»; a busy one, «busy»', async () => {
+    const { client } = fakeContentClient({
+      'rpc:publish_release_step': failed('release_batch: changed', 'P0422', 'plate_terms: 2 rows'),
+      'rpc:revert_release': failed('revert_release: busy', 'P0422'),
+      'rpc:publish_release_finish': failed('something else: changed', 'P0422'),
+    });
+    const repo = supabaseReleaseRepository('https://c.example.co', 'k', client);
+    expect(await repo.step('publish', 4, 'x')).toEqual({
+      ok: false,
+      reason: 'changed',
+      detail: 'plate_terms: 2 rows',
+    });
+    expect(await repo.revert(4, 'x')).toMatchObject({ ok: false, reason: 'busy' });
+    await expect(repo.publishFinish(4, 'x')).rejects.toThrow(/publish_release_finish/);
   });
 });
 

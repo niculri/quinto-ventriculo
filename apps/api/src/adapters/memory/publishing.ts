@@ -1,5 +1,5 @@
-// The demo's published site follows its release panel: publishing puts the draft where the students read, undoing takes
-// it back, and the content version changes each time.
+// The demo's published site follows its release panel: finishing a publication puts the draft where the students read,
+// finishing an undo takes it back, and the content version changes each time.
 import type { ContentRepository } from '../../ports/content';
 import type { ContentVersionSource } from '../../ports/contentVersion';
 import type { ReleaseRepository } from '../../ports/releases';
@@ -32,13 +32,18 @@ export function publishingSite(parts: {
 
   const releases: ReleaseRepository = {
     ...parts.releases,
-    async publish(input) {
-      const r = await parts.releases.publish(input);
+    async publishFinish(id, by) {
+      const r = await parts.releases.publishFinish(id, by);
       if (r.ok) switchTo(parts.draft);
       return r;
     },
     async revert(id, by) {
       const r = await parts.releases.revert(id, by);
+      if (r.ok && !('task' in r.result)) switchTo(parts.published);
+      return r;
+    },
+    async revertFinish(id, by) {
+      const r = await parts.releases.revertFinish(id, by);
       if (r.ok) switchTo(parts.published);
       return r;
     },

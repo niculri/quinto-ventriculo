@@ -19,6 +19,8 @@ export interface PlateRepository {
   searchJson(params: PlateSearchParams): Promise<JsonBody>;
   /** Null if there is no such plate. */
   plateJson(id: string): Promise<JsonBody | null>;
+  /** Whether a publication or an undo is writing the atlas: meanwhile it answers as with no plates. */
+  updating(): Promise<boolean>;
 }
 
 /** Without the plates the atlas is empty: no books, nothing found. */
@@ -38,4 +40,5 @@ export const NO_PLATES: PlateRepository = {
       }),
     ),
   plateJson: () => Promise.resolve(null),
+  updating: () => Promise.resolve(false),
 };

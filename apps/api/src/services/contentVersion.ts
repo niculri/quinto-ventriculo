@@ -43,7 +43,7 @@ export function contentVersionReader(deps: Dependencies): ContentVersionReader {
   };
 }
 
-/** The releases as the panel uses them: publishing or undoing in this isolate forgets the version kept. */
+/** The releases as the panel uses them: finishing a publication or an undo in this isolate forgets the version kept. */
 export function forgettingReleases(
   releases: ReleaseRepository,
   versions: ContentVersionReader,
@@ -54,7 +54,12 @@ export function forgettingReleases(
   };
   return {
     ...releases,
-    publish: async (input) => forgets(await releases.publish(input)),
-    revert: async (id, by) => forgets(await releases.revert(id, by)),
+    publishFinish: async (id, by) => forgets(await releases.publishFinish(id, by)),
+    revert: async (id, by) => {
+      const r = await releases.revert(id, by);
+      // (one with atlas rows only starts: nothing published changed yet)
+      return r.ok && 'task' in r.result ? r : forgets(r);
+    },
+    revertFinish: async (id, by) => forgets(await releases.revertFinish(id, by)),
   };
 }

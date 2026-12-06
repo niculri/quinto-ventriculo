@@ -4,10 +4,21 @@ import type { PlateDetail, PlateResult } from '@qv/schema/plates';
 import type { PlateRepository } from '../ports/plates';
 
 export const PLATE_ID = 'atlas:p-1';
+
+const EMPTY_SEARCH = {
+  corrected: null,
+  total: 0,
+  similar: 0,
+  books: [],
+  synonyms: null,
+  plates: [],
+  next: null,
+};
 export const PLATE_IMAGE = 'plates/0123456789abcdef0123456789abcdef.webp';
 export const PLATE_THUMB = 'plates/fedcba9876543210fedcba9876543210.webp';
 
-export function testPlates(text: string): PlateRepository {
+/** `updating`: a publication is writing the atlas, which answers as with no plates. */
+export function testPlates(text: string, updating = false): PlateRepository {
   const mark = {
     id: 0,
     kind: 'label' as const,
@@ -43,7 +54,7 @@ export function testPlates(text: string): PlateRepository {
     marks: [mark],
     hits: [{ text: mark.text, place: 'label', marks: [0] }],
   };
-  return {
+  const shown: PlateRepository = {
     books: () =>
       Promise.resolve([
         {
@@ -72,5 +83,14 @@ export function testPlates(text: string): PlateRepository {
       );
     },
     plateJson: (id) => Promise.resolve(id === PLATE_ID ? JSON.stringify(plate) : null),
+    updating: () => Promise.resolve(false),
+  };
+  if (!updating) return shown;
+  return {
+    books: () => Promise.resolve([]),
+    searchJson: ({ query }) =>
+      Promise.resolve(JSON.stringify({ ...EMPTY_SEARCH, query, updating: true })),
+    plateJson: () => Promise.resolve(null),
+    updating: () => Promise.resolve(true),
   };
 }

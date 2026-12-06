@@ -1,7 +1,7 @@
-// Tests for the demo's published site: publishing puts the draft where the students read, undoing takes it back, and
-// a refusal changes nothing.
+// Tests for the demo's published site: finishing a publication puts the draft where the students read, undoing takes
+// it back, and a refusal changes nothing.
 import { describe, expect, it } from 'vitest';
-import { bundle, releases, state } from '../../../test/draftApp';
+import { TASK, bundle, releases, state } from '../../../test/draftApp';
 import { memoryRepository } from '../content';
 import { publishingSite } from '../publishing';
 
@@ -27,6 +27,9 @@ describe('publishingSite', () => {
     const start = await site.contentVersion.current();
     expect(await titleOf(site)).toBe('Traducción');
     expect((await site.releases.publish(input)).ok).toBe(true);
+    expect(await titleOf(site)).toBe('Traducción');
+    expect(await site.contentVersion.current()).toBe(start);
+    expect((await site.releases.publishFinish(7, input.by)).ok).toBe(true);
     expect(await titleOf(site)).toBe('Traducción (borrador)');
     const published = await site.contentVersion.current();
     expect(published).not.toBe(start);
@@ -45,12 +48,30 @@ describe('publishingSite', () => {
     state.refusal = 'blocked';
     try {
       expect((await site.releases.publish(input)).ok).toBe(false);
+      expect((await site.releases.publishFinish(7, input.by)).ok).toBe(false);
       expect((await site.releases.revert(7, input.by)).ok).toBe(false);
+      expect((await site.releases.revertFinish(7, input.by)).ok).toBe(false);
     } finally {
       state.refusal = null;
     }
     expect(await titleOf(site)).toBe('Traducción');
     expect(await site.contentVersion.current()).toBe(start);
+  });
+
+  it('an undo with atlas rows takes it back only at its finish', async () => {
+    const site = publishingSite({
+      published: memoryRepository(bundle('Traducción')),
+      draft: memoryRepository(bundle('Traducción (borrador)')),
+      releases: {
+        ...releases,
+        revert: async (id) => ({ ok: true, result: { id, task: { ...TASK, kind: 'revert' } } }),
+      },
+    });
+    await site.releases.publishFinish(7, input.by);
+    await site.releases.revert(7, input.by);
+    expect(await titleOf(site)).toBe('Traducción (borrador)');
+    await site.releases.revertFinish(7, input.by);
+    expect(await titleOf(site)).toBe('Traducción');
   });
 
   it('every read goes to the side in use', async () => {

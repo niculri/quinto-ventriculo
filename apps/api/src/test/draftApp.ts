@@ -2,7 +2,7 @@
 // administrators asked to a fake users' database with the token's own email.
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
 import { Catalog } from '@qv/schema';
-import type { ContentBundle } from '@qv/schema';
+import type { ContentBundle, ReleaseTask } from '@qv/schema';
 import { memoryRepository } from '../adapters/memory/content';
 import { supabaseAdminChecker } from '../adapters/supabase/admin';
 import { supabaseVerifier } from '../adapters/supabase/session';
@@ -57,9 +57,32 @@ export const state = {
   marks: [] as { mark: string; checked: boolean; by: string }[],
   published: [] as PublishInput[],
   reverted: [] as { id: number; by: string }[],
+  tasks: [] as string[],
   refusal: null as string | null,
   refusalDetail: null as string | null,
 };
+
+/** A publication without atlas rows, ready for its finish. */
+export const TASK: ReleaseTask = {
+  releaseId: 7,
+  kind: 'publish',
+  title: 'Biología celular · Certamen 2',
+  undoing: false,
+  startedAt: '2026-11-07T12:00:00.000+00:00',
+  startedBy: ADMIN,
+  total: 0,
+  done: 0,
+  tables: [],
+  stage: 'finish',
+};
+
+async function taskCall(call: string) {
+  state.tasks.push(call);
+  if (state.refusal) {
+    return { ok: false as const, reason: state.refusal, detail: state.refusalDetail };
+  }
+  return { ok: true as const, result: TASK };
+}
 
 export const releases: ReleaseRepository = {
   browseIndexesJson: async () => JSON.stringify([{ assessmentId: 'a/b', op: 'added' }]),
@@ -97,14 +120,22 @@ export const releases: ReleaseRepository = {
     state.marks.push({ mark, checked, by });
     return checked ? [{ mark, checkedBy: by, checkedAt: '2026-11-07T12:00:00.000Z' }] : [];
   },
+  taskJson: async () => 'null',
   publish: async (input) => {
     state.published.push(input);
+    if (state.refusal) return { ok: false, reason: state.refusal, detail: state.refusalDetail };
+    return { ok: true, result: { id: 7, title: input.title, task: TASK } };
+  },
+  step: async (kind, id, by) => taskCall(`step ${kind} ${String(id)} ${by}`),
+  discard: async (kind, id, by) => taskCall(`discard ${kind} ${String(id)} ${by}`),
+  publishFinish: async (id, by) => {
+    state.tasks.push(`finish publish ${String(id)} ${by}`);
     if (state.refusal) return { ok: false, reason: state.refusal, detail: state.refusalDetail };
     return {
       ok: true,
       result: {
-        id: 7,
-        title: input.title,
+        id,
+        title: TASK.title,
         publishedAt: '2026-11-07T12:00:00.000+00:00',
         changes: { notes: { insert: 1, update: 0, delete: 0 } },
       },
@@ -112,6 +143,11 @@ export const releases: ReleaseRepository = {
   },
   revert: async (id, by) => {
     state.reverted.push({ id, by });
+    if (state.refusal) return { ok: false, reason: state.refusal, detail: state.refusalDetail };
+    return { ok: true, result: { id, revertedAt: '2026-11-07T12:05:00.000+00:00', changes: {} } };
+  },
+  revertFinish: async (id, by) => {
+    state.tasks.push(`finish revert ${String(id)} ${by}`);
     if (state.refusal) return { ok: false, reason: state.refusal, detail: state.refusalDetail };
     return { ok: true, result: { id, revertedAt: '2026-11-07T12:05:00.000+00:00', changes: {} } };
   },

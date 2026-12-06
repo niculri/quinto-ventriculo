@@ -2,7 +2,7 @@
 // and withdrawing, the refusals and who can.
 import { describe, expect, it } from 'vitest';
 import { AdminAnnouncement, AdminAnnouncements, NewsFeed, PublishResponse } from '@qv/schema';
-import { NEWS_ADMIN, NEWS_STUDENT, newsApp } from '../../../test/newsApp';
+import { NEWS_ADMIN, NEWS_STUDENT, newsApp, publishThrough } from '../../../test/newsApp';
 
 const CHECKS = { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] };
 const PUBLISH = { fingerprint: 'f'.repeat(32), title: 'Anatomía II · Certamen 3', checks: CHECKS };
@@ -15,7 +15,7 @@ const list = async (call: ReturnType<typeof newsApp>['call']) =>
 describe('publishing with an announcement', () => {
   it('saves it tied to the release, and it waits 30 minutes', async () => {
     const { call, clock } = newsApp();
-    const r = await call('/api/admin/release/publish', NEWS_ADMIN, {
+    const r = await publishThrough(call, {
       ...PUBLISH,
       announcement: DRAFT,
     });
@@ -37,9 +37,9 @@ describe('publishing with an announcement', () => {
 
   it('without one it publishes as before; one about the site is refused', async () => {
     const { call } = newsApp();
-    const r = await call('/api/admin/release/publish', NEWS_ADMIN, PUBLISH);
+    const r = await publishThrough(call, PUBLISH);
     expect(PublishResponse.parse(await r.json())).toMatchObject({ announcement: 'none' });
-    const site = await call('/api/admin/release/publish', NEWS_ADMIN, {
+    const site = await publishThrough(call, {
       ...PUBLISH,
       announcement: { ...DRAFT, kind: 'site' },
     });
@@ -50,7 +50,7 @@ describe('publishing with an announcement', () => {
   it('a release undone before its announcement was saved says it failed too', async () => {
     const site = newsApp();
     site.announcements.save = () => Promise.resolve('release');
-    const r = await site.call('/api/admin/release/publish', NEWS_ADMIN, {
+    const r = await publishThrough(site.call, {
       ...PUBLISH,
       announcement: DRAFT,
     });
@@ -60,7 +60,7 @@ describe('publishing with an announcement', () => {
   it('a release that went out without its announcement says so, and saving it again makes one', async () => {
     const site = newsApp();
     site.announcements.save = () => Promise.reject(new Error('the database is down'));
-    const r = await site.call('/api/admin/release/publish', NEWS_ADMIN, {
+    const r = await publishThrough(site.call, {
       ...PUBLISH,
       announcement: DRAFT,
     });
@@ -93,7 +93,7 @@ describe('the panel’s announcements', () => {
 
   it('saving again the one of a release keeps a single one; of an undone release is refused', async () => {
     const { call } = newsApp();
-    await call('/api/admin/release/publish', NEWS_ADMIN, PUBLISH);
+    await publishThrough(call, PUBLISH);
     const again = { ...DRAFT, releaseId: 1 };
     expect((await call('/api/admin/announcements', NEWS_ADMIN, again)).status).toBe(200);
     expect(
@@ -101,7 +101,7 @@ describe('the panel’s announcements', () => {
     ).toBe(200);
     expect((await list(call)).map((a) => a.title)).toEqual(['Otro']);
     await call('/api/admin/release/revert', NEWS_ADMIN, { id: 1 });
-    await call('/api/admin/release/publish', NEWS_ADMIN, PUBLISH);
+    await publishThrough(call, PUBLISH);
     const refused = await call('/api/admin/announcements', NEWS_ADMIN, again);
     expect(refused.status).toBe(409);
     expect((await refused.json<{ error: string }>()).error).toBe('announcement_release');

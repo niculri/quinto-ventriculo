@@ -91,6 +91,8 @@ function repositoryOn(ready: Promise<Database>): PlateRepository {
         ]),
       ),
     plateJson: async (id) => call(await ready, 'select public.plate_detail($1)::text as r', [id]),
+    updating: async () =>
+      (await call(await ready, `select public.plates_status() ->> 'updating' as r`, [])) === 'true',
   };
 }
 

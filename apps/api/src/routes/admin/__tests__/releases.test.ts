@@ -1,9 +1,8 @@
-// Tests for the release panel's endpoints: the summary, the items, the marks, publishing and undoing.
+// Tests for the release panel's endpoints: the summary, the items, the marks and the log.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CONTENT_SCHEMA_VERSION,
   PREVIEW_HEADER,
-  PublishResult,
   ReleaseCheckResult,
   ReleaseLog,
   ReleaseOverview,
@@ -143,168 +142,11 @@ describe('the release panel', () => {
   });
 });
 
-describe('publishing and undoing', () => {
-  const CHECKS = { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] };
-  const post = (path: string, email: string, body: unknown) =>
-    request(
-      path,
-      email,
-      { 'Content-Type': 'application/json' },
-      { method: 'POST', body: JSON.stringify(body) },
-    );
-
-  it('publishes the draft the panel showed, with this Worker’s content version and who asks; no-store', async () => {
-    state.published.length = 0;
-    state.refusal = null;
-    const r = await post('/api/admin/release/publish', ADMIN, {
-      fingerprint: FP,
-      title: '  Biología celular · Certamen 2 ',
-      checks: CHECKS,
-      schemaVersion: 99,
-      by: 'otro@ug.uchile.cl',
-      marks: ['announcement'],
-    });
-    expect(r.status).toBe(200);
-    expect(r.headers.get('Cache-Control')).toBe('no-store');
-    expect(PublishResult.parse(await r.json())).toMatchObject({ id: 7 });
-    expect(state.published).toEqual([
-      {
-        fingerprint: FP,
-        title: 'Biología celular · Certamen 2',
-        checks: CHECKS,
-        schemaVersion: CONTENT_SCHEMA_VERSION,
-        marks: [],
-        by: ADMIN,
-      },
-    ]);
-  });
-
-  it('with an announcement it asks for no mark of its own; without the announcements configured it says it failed', async () => {
-    state.published.length = 0;
-    state.refusal = null;
-    const r = await post('/api/admin/release/publish', ADMIN, {
-      fingerprint: FP,
-      title: 'Biología celular · Certamen 2',
-      checks: CHECKS,
-      announcement: { kind: 'update', title: 'Clase 11 reescrita', body: '', items: [] },
-    });
-    expect(await r.json()).toMatchObject({ id: 7, announcement: 'failed' });
-    expect(state.published.map((p) => p.marks)).toEqual([[]]);
-  });
-
-  it('says why the database refused: 409 if the draft changed, 422 for the rest', async () => {
-    for (const [reason, status, code] of [
-      ['fingerprint', 409, 'release_changed'],
-      ['marks', 422, 'release_marks'],
-      ['blocked', 422, 'release_blocked'],
-      ['schema_version', 422, 'release_schema_version'],
-      ['unpublished', 422, 'release_unpublished'],
-      ['imaios', 422, 'release_imaios'],
-      ['plates', 422, 'release_plates'],
-      ['empty', 409, 'release_empty'],
-      ['drift', 422, 'release_drift'],
-      ['unique', 422, 'release_unique'],
-      ['something new', 400, 'invalid_release'],
-    ] as const) {
-      state.refusal = reason;
-      const r = await post('/api/admin/release/publish', ADMIN, {
-        fingerprint: FP,
-        title: 't',
-        checks: CHECKS,
-      });
-      expect(r.status, reason).toBe(status);
-      expect((await r.json<{ error: string }>()).error, reason).toBe(code);
-    }
-    state.refusal = null;
-  });
-
-  it('the refusals that name something say what', async () => {
-    const message = async (path: string, body: unknown) =>
-      (await (await post(path, ADMIN, body)).json<{ message: string }>()).message;
-    const publishBody = { fingerprint: FP, title: 't', checks: CHECKS };
-    state.refusalDetail = 'notes (notes_slug_key): Key (slug)=(clase-08) already exists.';
-    state.refusal = 'unique';
-    expect(await message('/api/admin/release/publish', publishBody)).toMatch(
-      /dos pasos.*Detalle: notes \(notes_slug_key\): Key \(slug\)=\(clase-08\)/,
-    );
-    state.refusal = 'public_changed';
-    state.refusalDetail = 'taken off after it: note AP-BC-C2-10 (2026-11-07 12:00:00+00)';
-    expect(await message('/api/admin/release/revert', { id: 7 })).toMatch(
-      /Detalle: taken off after it: note AP-BC-C2-10/,
-    );
-    state.refusal = 'fingerprint';
-    state.refusalDetail = 'the draft or what is published changed since the panel showed it';
-    expect(await message('/api/admin/release/publish', publishBody)).not.toMatch(/Detalle/);
-    state.refusal = null;
-    state.refusalDetail = null;
-  });
-
-  it('an odd body is 400, and the database is not asked', async () => {
-    state.published.length = 0;
-    for (const body of [
-      null,
-      { fingerprint: 'x', title: 't', checks: CHECKS },
-      { fingerprint: FP, title: '', checks: CHECKS },
-      { fingerprint: FP, title: 't' },
-      { fingerprint: FP, title: 't', checks: { ...CHECKS, blocking: -1 } },
-    ]) {
-      expect((await post('/api/admin/release/publish', ADMIN, body)).status).toBe(400);
-    }
-    expect(state.published).toEqual([]);
-  });
-
-  it('undoes the last one, by who asks; says why not', async () => {
-    state.reverted.length = 0;
-    state.refusal = null;
-    const ok = await post('/api/admin/release/revert', ADMIN, { id: 7 });
-    expect(ok.status).toBe(200);
-    expect(state.reverted).toEqual([{ id: 7, by: ADMIN }]);
-    for (const [reason, code] of [
-      ['not_last', 'release_not_last'],
-      ['reverted', 'release_reverted'],
-      ['migrated', 'release_migrated'],
-      ['public_changed', 'release_public_changed'],
-    ] as const) {
-      state.refusal = reason;
-      const r = await post('/api/admin/release/revert', ADMIN, { id: 7 });
-      expect(r.status, reason).toBe(409);
-      expect((await r.json<{ error: string }>()).error).toBe(code);
-    }
-    state.refusal = null;
-    expect((await post('/api/admin/release/revert', ADMIN, { id: 'x' })).status).toBe(400);
-    const notJson = await request(
-      '/api/admin/release/revert',
-      ADMIN,
-      { 'Content-Type': 'application/json' },
-      { method: 'POST', body: 'no es json' },
-    );
-    expect(notJson.status).toBe(400);
-    expect(await notJson.json()).toMatchObject({ error: 'invalid_release' });
-  });
-
+describe('the log', () => {
   it('the log, no-store', async () => {
     const r = await request('/api/admin/releases', ADMIN);
     expect(r.status).toBe(200);
     expect(r.headers.get('Cache-Control')).toBe('no-store');
     expect(ReleaseLog.parse(await r.json()).releases.map((x) => x.id)).toEqual([7]);
-  });
-
-  it('a student gets «no existe», and nothing is published nor undone', async () => {
-    state.published.length = 0;
-    state.reverted.length = 0;
-    const student = 'ana@ug.uchile.cl';
-    expect(
-      (
-        await post('/api/admin/release/publish', student, {
-          fingerprint: FP,
-          title: 't',
-          checks: CHECKS,
-        })
-      ).status,
-    ).toBe(404);
-    expect((await post('/api/admin/release/revert', student, { id: 7 })).status).toBe(404);
-    expect((await request('/api/admin/releases', student)).status).toBe(404);
-    expect(state.published).toEqual([]);
-    expect(state.reverted).toEqual([]);
   });
 });

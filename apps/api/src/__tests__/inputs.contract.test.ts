@@ -97,8 +97,13 @@ const releases: ReleaseRepository = {
   checkInputs: async () => seen({ texts: [], media: [] }, 'checkInputs'),
   setMark: async (fingerprint, mark, checked, by) =>
     seen(fingerprint === FP ? [] : 'stale', 'setMark', fingerprint, mark, checked, by),
+  taskJson: async () => 'null',
   publish: async (input) => seen(refused, 'publish', input.fingerprint, input.title),
   revert: async (id, by) => seen(refused, 'revert', id, by),
+  step: async (kind, id, by) => seen(refused, 'step', kind, id, by),
+  discard: async (kind, id, by) => seen(refused, 'discard', kind, id, by),
+  publishFinish: async (id, by) => seen(refused, 'publishFinish', id, by),
+  revertFinish: async (id, by) => seen(refused, 'revertFinish', id, by),
   log: async () => ({ releases: [] }),
 };
 
@@ -453,6 +458,13 @@ describe('the answer to each input stays the same', () => {
         markBroken: admin('/api/admin/release/marks', 'PUT', '{"fingerprint":'),
         publishEmpty: admin('/api/admin/release/publish', 'POST', '{}'),
         publishBroken: admin('/api/admin/release/publish', 'POST', 'x'),
+        stepEmpty: admin('/api/admin/release/publish/step', 'POST', '{}'),
+        stepText: admin('/api/admin/release/publish/step', 'POST', '{"id":"3"}'),
+        step: admin('/api/admin/release/publish/step', 'POST', '{"id":3}'),
+        revertStep: admin('/api/admin/release/revert/step', 'POST', '{"id":3}'),
+        revertFinish: admin('/api/admin/release/revert/finish', 'POST', '{"id":3}'),
+        revertDiscard: admin('/api/admin/release/revert/discard', 'POST', '{"id":3.5}'),
+        publishDiscard: admin('/api/admin/release/publish/discard', 'POST', '{"id":3}'),
         revert: admin('/api/admin/release/revert', 'POST', '{"id":3}'),
         revertZero: admin('/api/admin/release/revert', 'POST', '{"id":0}'),
         revertText: admin('/api/admin/release/revert', 'POST', '{"id":"3"}'),
@@ -490,12 +502,7 @@ describe('the answer to each input stays the same', () => {
       post('/api/admin/announcements', { ...site, ...o });
     const item = { courseId: 'curso', assessmentId: 'curso/certamen-2' };
     const publish = (announcement: unknown) =>
-      post('/api/admin/release/publish', {
-        fingerprint: FP,
-        title: 'Curso · Certamen 2',
-        checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
-        announcement,
-      });
+      post('/api/admin/release/publish/finish', { id: 3, announcement });
     expect(
       await run({
         news: { path: '/api/news' },

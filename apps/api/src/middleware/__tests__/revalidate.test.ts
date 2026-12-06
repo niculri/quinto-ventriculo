@@ -228,6 +228,9 @@ describe('the routes of the material, revalidated', () => {
       checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
     });
     expect(published.status).toBe(200);
+    // (the start changes nothing published: the version kept stays)
+    expect((await get('/api/catalog', { 'If-None-Match': tag })).status).toBe(304);
+    expect((await post('/api/admin/release/publish/finish', { id: 7 })).status).toBe(200);
     const fresh = await get('/api/catalog', { 'If-None-Match': tag });
     expect(fresh.status).toBe(200);
     const newTag = fresh.headers.get('ETag')!;

@@ -17,7 +17,37 @@ const REVERT_INVALID: Refusal = {
   message: 'Esa publicación no existe.',
 };
 
+/** What a publication or an undo half done refuses, in its steps, finish and discard, and what else refuses meanwhile. */
+const TASK_REFUSALS: Record<string, Refusal | undefined> = {
+  busy: {
+    status: 409,
+    code: 'release_busy',
+    message: 'Hay una publicación o un deshacer a medias: continúalo o descártalo primero.',
+  },
+  changed: {
+    status: 409,
+    code: 'release_task_changed',
+    message: 'Las tablas cambiaron mientras tanto: solo queda descartar.',
+  },
+  no_task: {
+    status: 409,
+    code: 'release_no_task',
+    message: 'Eso ya no está a medias: recarga la página.',
+  },
+  pending: {
+    status: 409,
+    code: 'release_pending',
+    message: 'Faltan tandas del atlas: continúa antes de cerrar.',
+  },
+  discarding: {
+    status: 409,
+    code: 'release_discarding',
+    message: 'Se está descartando: solo se puede seguir descartando.',
+  },
+};
+
 const PUBLISH_REFUSALS: Record<string, Refusal | undefined> = {
+  ...TASK_REFUSALS,
   fingerprint: {
     status: 409,
     code: 'release_changed',
@@ -76,6 +106,7 @@ const PUBLISH_REFUSALS: Record<string, Refusal | undefined> = {
 };
 
 const REVERT_REFUSALS: Record<string, Refusal | undefined> = {
+  ...TASK_REFUSALS,
   not_last: {
     status: 409,
     code: 'release_not_last',

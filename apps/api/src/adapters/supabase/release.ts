@@ -1,6 +1,14 @@
 // The release of the draft (summary, items, marks, publish and revert) in the content database, with the service key.
 import type { Database } from '@qv/db-types/content';
-import { PublishResult, ReleaseLog, ReleaseMark, RevertResult } from '@qv/schema';
+import {
+  PublishResult,
+  PublishStarted,
+  ReleaseLog,
+  ReleaseMark,
+  ReleaseTask,
+  RevertOutcome,
+  RevertResult,
+} from '@qv/schema';
 import { CONTENT_RPC } from '@qv/schema/content';
 import { databaseError } from '@qv/schema/database';
 import type { DbErrorLike } from '@qv/schema/database';
@@ -50,14 +58,37 @@ export function supabaseReleaseRepository(
         (m) => ReleaseMark.parse(m),
       );
     },
+    taskJson: () => rawRpc('release_task', {}),
     async publish(input) {
       const r = await db.rpc('publish_release', { p: input });
       if (r.error) return refusedOr('publish_release', r.error);
-      return { ok: true, result: PublishResult.parse(r.data) };
+      return { ok: true, result: PublishStarted.parse(r.data) };
     },
     async revert(id, by) {
       const r = await db.rpc('revert_release', { p: { id, by } });
       if (r.error) return refusedOr('revert_release', r.error);
+      return { ok: true, result: RevertOutcome.parse(r.data) };
+    },
+    async step(kind, id, by) {
+      const fn = kind === 'publish' ? 'publish_release_step' : 'revert_release_step';
+      const r = await db.rpc(fn, { p: { id, by } });
+      if (r.error) return refusedOr(fn, r.error);
+      return { ok: true, result: ReleaseTask.parse(r.data) };
+    },
+    async discard(kind, id, by) {
+      const fn = kind === 'publish' ? 'publish_release_discard' : 'revert_release_discard';
+      const r = await db.rpc(fn, { p: { id, by } });
+      if (r.error) return refusedOr(fn, r.error);
+      return { ok: true, result: ReleaseTask.parse(r.data) };
+    },
+    async publishFinish(id, by) {
+      const r = await db.rpc('publish_release_finish', { p: { id, by } });
+      if (r.error) return refusedOr('publish_release_finish', r.error);
+      return { ok: true, result: PublishResult.parse(r.data) };
+    },
+    async revertFinish(id, by) {
+      const r = await db.rpc('revert_release_finish', { p: { id, by } });
+      if (r.error) return refusedOr('revert_release_finish', r.error);
       return { ok: true, result: RevertResult.parse(r.data) };
     },
     async log() {
@@ -107,7 +138,8 @@ async function pagedCheckInputs(db: ContentClient) {
 /** «publish_release: marks» with SQLSTATE P0409 or P0422 is a refusal; anything else is a database error. */
 function refusedOr(fn: string, raw: DbErrorLike): Refused {
   const error = databaseError(raw);
-  const reason = error.refusal(fn);
+  // (a batch that finds the rows not where the plan left them says so as release_batch)
+  const reason = error.refusal(fn) ?? error.refusal('release_batch');
   if (!reason || !error.hasCode('P0409', 'P0422')) {
     throw new Error(`Content database (${fn}): ${error.message}`);
   }

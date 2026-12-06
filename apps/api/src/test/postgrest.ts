@@ -143,15 +143,19 @@ export async function startFakePostgrest() {
             JSON.stringify({ code: 'P0422', message: `${fn}: public_changed`, details: 'note X' }),
           );
         } else if (fn === 'publish_release') {
-          send(
-            200,
-            JSON.stringify({
-              id: 3,
-              title: p.title,
-              publishedAt: '2026-11-07T12:00:00+00:00',
-              changes: {},
-            }),
-          );
+          const task = {
+            releaseId: 3,
+            kind: 'publish',
+            title: p.title,
+            undoing: false,
+            startedAt: '2026-11-07T12:00:00+00:00',
+            startedBy: 'dueno@ug.uchile.cl',
+            total: 0,
+            done: 0,
+            tables: [],
+            stage: 'finish',
+          };
+          send(200, JSON.stringify({ id: 3, title: p.title, task }));
         } else {
           send(
             200,

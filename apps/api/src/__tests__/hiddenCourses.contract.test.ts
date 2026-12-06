@@ -373,6 +373,12 @@ const CHECKS = {
   releaseMarks: 'only for administrators',
   publishRelease: 'only for administrators',
   revertRelease: 'only for administrators',
+  publishStep: 'only for administrators',
+  publishFinish: 'only for administrators',
+  publishDiscard: 'only for administrators',
+  revertStep: 'only for administrators',
+  revertFinish: 'only for administrators',
+  revertDiscard: 'only for administrators',
   releaseLog: 'only for administrators',
   news: async () => {
     const news = async (hidden: string[]) =>

@@ -1,10 +1,13 @@
 // How the API reads the draft's release summary and publishes or reverts it.
 import type {
   PublishResult,
+  PublishStarted,
   ReleaseCheckInputs,
   ReleaseChecks,
   ReleaseLog,
   ReleaseMark,
+  ReleaseTask,
+  RevertOutcome,
   RevertResult,
 } from '@qv/schema';
 import type { JsonBody } from './content';
@@ -27,10 +30,22 @@ export interface ReleaseRepository {
     checked: boolean,
     by: string,
   ): Promise<ReleaseMark[] | 'stale'>;
-  publish(input: PublishInput): Promise<{ ok: true; result: PublishResult } | Refused>;
-  revert(id: number, by: string): Promise<{ ok: true; result: RevertResult } | Refused>;
+  /** The publication or undo half done (`ReleaseTask`), or `null`. */
+  taskJson(): Promise<JsonBody>;
+  /** Starts a publication: the atlas rows go in batches with `step`, the rest with `publishFinish`. */
+  publish(input: PublishInput): Promise<Done<PublishStarted>>;
+  /** Undoes at once a publication without atlas rows; one with them starts a task. */
+  revert(id: number, by: string): Promise<Done<RevertOutcome>>;
+  /** A batch of the task of release `id`. */
+  step(kind: TaskKind, id: number, by: string): Promise<Done<ReleaseTask>>;
+  /** A batch back of the task of release `id`, until it is `discarded`. */
+  discard(kind: TaskKind, id: number, by: string): Promise<Done<ReleaseTask>>;
+  publishFinish(id: number, by: string): Promise<Done<PublishResult>>;
+  revertFinish(id: number, by: string): Promise<Done<RevertResult>>;
   log(): Promise<ReleaseLog>;
 }
+
+export type TaskKind = ReleaseTask['kind'];
 
 /** A type, not an interface: it goes as the `jsonb` argument of publish_release(). */
 export type PublishInput = {
@@ -43,6 +58,7 @@ export type PublishInput = {
 };
 
 export type Refused = { ok: false; reason: string; detail: string | null };
+type Done<T> = { ok: true; result: T } | Refused;
 
 const notConfigured = () => Promise.reject(new Error('The release repository is not configured'));
 
@@ -54,7 +70,12 @@ export const NO_RELEASES: ReleaseRepository = {
   itemsJson: notConfigured,
   checkInputs: notConfigured,
   setMark: notConfigured,
+  taskJson: notConfigured,
   publish: notConfigured,
   revert: notConfigured,
+  step: notConfigured,
+  discard: notConfigured,
+  publishFinish: notConfigured,
+  revertFinish: notConfigured,
   log: notConfigured,
 };

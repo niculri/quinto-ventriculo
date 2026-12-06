@@ -51,6 +51,20 @@ const publishInput = (over: Partial<PublishInput> = {}): PublishInput => ({
   ...over,
 });
 
+type Repo = Awaited<ReturnType<typeof folderReleaseRepository>>;
+
+/** The start, every batch and the finish, as the panel does. */
+async function publishAll(repo: Repo, input: PublishInput) {
+  const started = await repo.publish(input);
+  if (!started.ok) return started;
+  for (let t = started.result.task; t.stage === 'batches'; ) {
+    const r = await repo.step('publish', t.releaseId, input.by);
+    if (!r.ok) return r;
+    t = r.result;
+  }
+  return repo.publishFinish(started.result.id, input.by);
+}
+
 async function markAll(repo: Awaited<ReturnType<typeof folderReleaseRepository>>, fp = FP) {
   await repo.setMark(fp, 'phone', true, 'a');
   await repo.setMark(fp, 'answers', true, 'a');
@@ -202,7 +216,7 @@ describe('publishing', () => {
     await draft();
     const repo = await folderReleaseRepository(folder);
     await markAll(repo);
-    const done = await repo.publish(publishInput());
+    const done = await publishAll(repo, publishInput());
     expect(done).toMatchObject({ ok: true, result: { id: 1, title: 'Primera' } });
     const summary = await asSummary(repo.summaryJson());
     expect(summary).toMatchObject({ fingerprint: PUBLISHED_FP, marks: [], decks: [] });
@@ -216,7 +230,7 @@ describe('publishing', () => {
     await draft();
     const repo = await folderReleaseRepository(folder);
     await markAll(repo);
-    await repo.publish(publishInput());
+    await publishAll(repo, publishInput());
     expect(await repo.publish(publishInput({ fingerprint: PUBLISHED_FP }))).toMatchObject({
       ok: false,
       reason: 'empty',
@@ -231,7 +245,7 @@ describe('undoing', () => {
     await draft();
     const repo = await folderReleaseRepository(folder);
     await markAll(repo);
-    await repo.publish(publishInput());
+    await publishAll(repo, publishInput());
     expect(await repo.revert(9, 'admin')).toMatchObject({ ok: false, reason: 'not_last' });
     expect(await repo.revert(1, 'admin')).toMatchObject({ ok: true, result: { id: 1 } });
     expect(await repo.revert(1, 'admin')).toMatchObject({ ok: false, reason: 'reverted' });
@@ -246,7 +260,7 @@ describe('undoing', () => {
     await draft();
     const repo = await folderReleaseRepository(folder);
     await markAll(repo);
-    await repo.publish(publishInput());
+    await publishAll(repo, publishInput());
     await repo.revert(1, 'beto');
     expect(await asSummary(repo.summaryJson())).toMatchObject({
       fingerprint: FP,
@@ -254,7 +268,7 @@ describe('undoing', () => {
       marks: [],
     });
     await markAll(repo);
-    await repo.publish(publishInput({ title: 'Segunda' }));
+    await publishAll(repo, publishInput({ title: 'Segunda' }));
     const { releases } = await repo.log();
     expect(releases.map((r) => [r.id, r.status, r.canRevert, r.revertedBy])).toEqual([
       [2, 'published', true, null],
@@ -266,8 +280,76 @@ describe('undoing', () => {
     await draft();
     const repo = await folderReleaseRepository(folder);
     await markAll(repo);
-    await repo.publish(publishInput());
+    await publishAll(repo, publishInput());
     (await repo.log()).releases[0]!.canRevert = false;
     expect((await repo.log()).releases[0]!.canRevert).toBe(true);
+  });
+});
+
+describe('a release with atlas rows', () => {
+  const withAtlas = async () => {
+    await draft();
+    await write('plates.json', { ...NO_PLATE_CHANGES, added: 2 });
+    const repo = await folderReleaseRepository(folder);
+    await markAll(repo);
+    return repo;
+  };
+  const task = async (repo: Repo) => JSON.parse(await read(repo.taskJson())) as unknown;
+
+  it('goes in batches; meanwhile the draft is the same and nothing else goes', async () => {
+    const repo = await withAtlas();
+    const started = await repo.publish(publishInput());
+    if (!started.ok) throw new Error(started.reason);
+    expect(started.result.task).toMatchObject({ total: 42, done: 0, stage: 'batches' });
+    expect(await task(repo)).toEqual(started.result.task);
+    expect(await repo.publishFinish(1, 'a')).toMatchObject({ ok: false, reason: 'pending' });
+    expect(await repo.publish(publishInput())).toMatchObject({ ok: false, reason: 'busy' });
+    expect(await repo.step('revert', 1, 'a')).toMatchObject({ ok: false, reason: 'no_task' });
+    const done = [];
+    for (let r = await repo.step('publish', 1, 'a'); r.ok; r = await repo.step('publish', 1, 'a')) {
+      done.push(r.result.done);
+      if (r.result.stage === 'finish') break;
+    }
+    expect(done).toEqual([20, 40, 42]);
+    expect((await asSummary(repo.summaryJson())).fingerprint).toBe(FP);
+    expect((await repo.log()).releases).toEqual([]);
+    expect(await repo.publishFinish(1, 'a')).toMatchObject({ ok: true, result: { id: 1 } });
+    expect(await task(repo)).toBeNull();
+  });
+
+  it('discarding takes back a batch at a time and publishes nothing', async () => {
+    const repo = await withAtlas();
+    await repo.publish(publishInput());
+    await repo.step('publish', 1, 'a');
+    await repo.step('publish', 1, 'a');
+    const back = await repo.discard('publish', 1, 'a');
+    expect(back).toMatchObject({ ok: true, result: { done: 20, stage: 'discarding' } });
+    expect(await repo.step('publish', 1, 'a')).toMatchObject({ ok: false, reason: 'discarding' });
+    expect(await repo.discard('publish', 1, 'a')).toMatchObject({
+      ok: true,
+      result: { done: 0, stage: 'discarded' },
+    });
+    expect(await task(repo)).toBeNull();
+    expect((await repo.log()).releases).toEqual([]);
+    expect(await publishAll(repo, publishInput())).toMatchObject({ ok: true, result: { id: 1 } });
+  });
+
+  it('undoing it goes in batches too, and discarding the undo leaves it published and undoable', async () => {
+    const repo = await withAtlas();
+    await publishAll(repo, publishInput());
+    const undo = await repo.revert(1, 'beto');
+    expect(undo).toMatchObject({ ok: true, result: { id: 1, task: { kind: 'revert' } } });
+    expect((await repo.log()).releases[0]!.canRevert).toBe(false);
+    await repo.step('revert', 1, 'beto');
+    expect(await repo.revertFinish(1, 'beto')).toMatchObject({ ok: false, reason: 'pending' });
+    while ((await repo.discard('revert', 1, 'beto')).ok && (await task(repo)) !== null);
+    expect((await repo.log()).releases[0]).toMatchObject({ status: 'published', canRevert: true });
+    await repo.revert(1, 'beto');
+    for (let i = 0; i < 3; i++) await repo.step('revert', 1, 'beto');
+    expect(await repo.revertFinish(1, 'beto')).toMatchObject({ ok: true, result: { id: 1 } });
+    expect((await repo.log()).releases[0]).toMatchObject({
+      status: 'reverted',
+      revertedBy: 'beto',
+    });
   });
 });

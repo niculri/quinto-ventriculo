@@ -1739,9 +1739,9 @@ exports[`the answer to each input stays the same > the announcements 1`] = `
     },
     "calls": [
       [
-        "publish",
-        "ffffffffffffffffffffffffffffffff",
-        "Curso · Certamen 2",
+        "publishFinish",
+        3,
+        "admin-token@ug.uchile.cl",
       ],
     ],
     "headers": {
@@ -1769,9 +1769,9 @@ exports[`the answer to each input stays the same > the announcements 1`] = `
     },
     "calls": [
       [
-        "publish",
-        "ffffffffffffffffffffffffffffffff",
-        "Curso · Certamen 2",
+        "publishFinish",
+        3,
+        "admin-token@ug.uchile.cl",
       ],
     ],
     "headers": {
@@ -3135,6 +3135,25 @@ exports[`the answer to each input stays the same > the release panel 1`] = `
     },
     "status": 400,
   },
+  "publishDiscard": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no es válida.",
+    },
+    "calls": [
+      [
+        "discard",
+        "publish",
+        3,
+        "admin-token@ug.uchile.cl",
+      ],
+    ],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
   "publishEmpty": {
     "body": {
       "error": "invalid_release",
@@ -3154,6 +3173,55 @@ exports[`the answer to each input stays the same > the release panel 1`] = `
     },
     "calls": [
       [
+        "revert",
+        3,
+        "admin-token@ug.uchile.cl",
+      ],
+    ],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "revertDiscard": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no existe.",
+    },
+    "calls": [],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "revertFinish": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no existe.",
+    },
+    "calls": [
+      [
+        "revertFinish",
+        3,
+        "admin-token@ug.uchile.cl",
+      ],
+    ],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "revertStep": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no existe.",
+    },
+    "calls": [
+      [
+        "step",
         "revert",
         3,
         "admin-token@ug.uchile.cl",
@@ -3293,6 +3361,49 @@ exports[`the answer to each input stays the same > the release panel 1`] = `
     "body": {
       "error": "invalid_settings",
       "message": "Esos ajustes no son válidos.",
+    },
+    "calls": [],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "step": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no es válida.",
+    },
+    "calls": [
+      [
+        "step",
+        "publish",
+        3,
+        "admin-token@ug.uchile.cl",
+      ],
+    ],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "stepEmpty": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no es válida.",
+    },
+    "calls": [],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 400,
+  },
+  "stepText": {
+    "body": {
+      "error": "invalid_release",
+      "message": "Esa publicación no es válida.",
     },
     "calls": [],
     "headers": {

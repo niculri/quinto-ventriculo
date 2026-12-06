@@ -20,6 +20,15 @@ const platesOf = (deps: Dependencies, c: Context<AppEnv>): PlateRepository =>
 const text = async (body: JsonBody) =>
   typeof body === 'string' ? body : await new Response(body).text();
 
+const UPDATING = apiError(
+  'plates_updating',
+  'El atlas se está actualizando. Vuelve en unos minutos.',
+);
+
+/** A search of the atlas while it is hidden answers empty and says so (short: no result in it). */
+const hiddenSearch = (body: string) =>
+  body.length < 1000 && (JSON.parse(body) as { updating?: unknown }).updating === true;
+
 export function platesRoutes({ deps, mw }: AppContext) {
   const routes = new Hono<AppEnv>();
   const signed = async (body: JsonBody) => deps.signer.signJsonMedia(await text(body), deps.now());
@@ -30,7 +39,12 @@ export function platesRoutes({ deps, mw }: AppContext) {
     mw.visibleContent,
     mw.revalidate,
     mw.shared,
-    async (c) => c.json({ books: await platesOf(deps, c).books() } satisfies PlateBooks),
+    async (c) => {
+      const plates = platesOf(deps, c);
+      const books = await plates.books();
+      if (books.length === 0 && (await plates.updating())) return c.json(UPDATING, 503);
+      return c.json({ books } satisfies PlateBooks);
+    },
   );
 
   routes.get(R.plateSearch.pattern, mw.session, mw.visibleContent, mw.revalidate, async (c) => {
@@ -62,7 +76,9 @@ export function platesRoutes({ deps, mw }: AppContext) {
       limit: PLATE_PAGE_SIZE,
       literal,
     });
-    return c.body(await signed(body), 200, JSON_TYPE);
+    const found = await text(body);
+    if (hiddenSearch(found)) return c.json(UPDATING, 503);
+    return c.body(await deps.signer.signJsonMedia(found, deps.now()), 200, JSON_TYPE);
   });
 
   routes.get(
@@ -74,8 +90,12 @@ export function platesRoutes({ deps, mw }: AppContext) {
     async (c) => {
       const id = PlateId.safeParse(c.req.param('id'));
       if (!id.success) return c.json(apiError('invalid_plate', 'Esa lámina no existe.'), 400);
-      const body = await platesOf(deps, c).plateJson(id.data);
-      if (body === null) return c.json(apiError('not_found', 'Esa lámina no existe.'), 404);
+      const plates = platesOf(deps, c);
+      const body = await plates.plateJson(id.data);
+      if (body === null) {
+        if (await plates.updating()) return c.json(UPDATING, 503);
+        return c.json(apiError('not_found', 'Esa lámina no existe.'), 404);
+      }
       return c.body(await signed(body), 200, JSON_TYPE);
     },
   );

@@ -2,7 +2,7 @@
 // what the API answers without the announcements configured.
 import { describe, expect, it } from 'vitest';
 import { NewsFeed, PREVIEW_HEADER, PREVIEW_VALUE } from '@qv/schema';
-import { NEWS_ADMIN, newsApp } from '../../test/newsApp';
+import { NEWS_ADMIN, newsApp, publishThrough } from '../../test/newsApp';
 
 const CHECKS = { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] };
 const DRAFT = {
@@ -23,7 +23,7 @@ const titles = async (r: Response) =>
 
 async function published(options: Parameters<typeof newsApp>[0] = {}) {
   const site = newsApp(options);
-  const r = await site.call('/api/admin/release/publish', NEWS_ADMIN, {
+  const r = await publishThrough(site.call, {
     fingerprint: 'f'.repeat(32),
     title: 'Anatomía II · Certamen 3',
     checks: CHECKS,

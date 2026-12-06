@@ -7,7 +7,7 @@ import { memorySiteSettings } from '../adapters/memory/settings';
 import { createApp } from '../app';
 import type { ReleaseRepository } from '../ports/releases';
 import { MediaSigner } from '../services/mediaSigner';
-import { releases as panelDouble } from './draftApp';
+import { TASK, releases as panelDouble } from './draftApp';
 
 export const NEWS_ADMIN = 'dueno@ug.uchile.cl';
 export const NEWS_STUDENT = 'ana@ug.uchile.cl';
@@ -58,20 +58,21 @@ export function newsApp(
   const clock = { now: START };
   const reads = { catalog: 0, feed: 0 };
   const log = new Map<number, 'published' | 'reverted'>();
+  let started = 0;
   let last = 0;
   const releases: ReleaseRepository = {
     ...panelDouble,
     publish: async (input) => {
-      last += 1;
-      log.set(last, 'published');
+      started += 1;
+      const task = { ...TASK, releaseId: started };
+      return { ok: true, result: { id: started, title: input.title, task } };
+    },
+    publishFinish: async (id) => {
+      last = id;
+      log.set(id, 'published');
       return {
         ok: true,
-        result: {
-          id: last,
-          title: input.title,
-          publishedAt: '2026-11-25T12:00:00.000Z',
-          changes: {},
-        },
+        result: { id, title: 'T', publishedAt: '2026-11-25T12:00:00.000Z', changes: {} },
       };
     },
     revert: async (id) => {
@@ -124,4 +125,18 @@ export function newsApp(
       headers: { Authorization: `Bearer ${who}`, 'Content-Type': 'application/json' },
     });
   return { app, call, clock, announcements, reads };
+}
+
+type Call = ReturnType<typeof newsApp>['call'];
+
+/** Publishes as the panel does: the start (no atlas rows here) and the finish, which brings the announcement. */
+export async function publishThrough(
+  call: Call,
+  body: { fingerprint: string; title: string; checks: unknown; announcement?: unknown },
+) {
+  const { announcement, ...start } = body;
+  const r = await call('/api/admin/release/publish', NEWS_ADMIN, start);
+  if (r.status !== 200) return r;
+  const { id } = await r.json<{ id: number }>();
+  return call('/api/admin/release/publish/finish', NEWS_ADMIN, { id, announcement });
 }

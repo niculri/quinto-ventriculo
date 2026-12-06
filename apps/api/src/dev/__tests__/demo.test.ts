@@ -214,6 +214,8 @@ describe('createDemoApp with the private export of «Atlas anatomía»', () => {
     vi.stubEnv('QV_DEMO_PLATES', 'private');
     vi.stubEnv('QV_PRIVATE_DIR', root);
     vi.stubEnv('QV_MATERIAL_DIR', root);
+    // (the made-up folder has no real-material tests, so the pre-push hook's demand does not apply)
+    vi.stubEnv('QV_REQUIRE_PRIVATE', '');
     // (the kept database goes to this test's folder)
     vi.stubEnv('TMPDIR', folder);
     const app = await createDemoApp(folder);

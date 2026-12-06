@@ -557,6 +557,14 @@ describe('the migration over a draft with changes that are not published', () =>
         `update public.semesters set name = name where number = 1`,
         /\(this transaction wrote content, and the draft would take it back\)/,
       ],
+      [
+        `alter table public.semesters rename to semesters_old;
+         create table public.semesters (like public.semesters_old including all);
+         insert into public.semesters select * from public.semesters_old;
+         update public.semesters set name = name || ' (nuevo)';
+         drop table public.semesters_old cascade;`,
+        /\(the writes to public\.semesters are not seen/,
+      ],
     ] as const) {
       await db.exec('begin');
       await db.exec(before);

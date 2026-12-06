@@ -1668,7 +1668,8 @@ $function$;
 
 -- Why the draft cannot be kept over this migration, or null: the draft's rows go whole into the new draft only if
 -- every table has the columns of public's (same names, order, types, collations and generated expressions) and this
--- transaction wrote no content (a migration that fills public would be taken back by the next publication). A column
+-- transaction wrote no content that every table records (a migration that fills public would be taken back by the
+-- next publication). A column
 -- that is new would get a value nobody imported, one that leaves would lose the draft's.
 create function public.draft_cannot_keep()
 returns text
@@ -1684,6 +1685,13 @@ declare
 begin
   if exists (select from public.release_writes w where w.xid = pg_catalog.pg_current_xact_id_if_assigned()) then
     return 'this transaction wrote content, and the draft would take it back';
+  end if;
+  -- A table remade by the migration (created like the old one, filled and renamed) has no trigger yet: what it wrote
+  -- there is not in release_writes.
+  select string_agg(format('%s.%s', g.sch, g.tbl), ', ' order by g.sch, g.tbl) into changed
+    from public.release_watch_gaps() g;
+  if changed is not null then
+    return 'the writes to ' || changed || ' are not seen (no release_note_write that fires always)';
   end if;
   with tables as (
     select 'public' as sch, m.name, m.oid from public.draft_mirror() m where m.kind = 'table'

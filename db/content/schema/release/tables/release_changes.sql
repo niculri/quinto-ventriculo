@@ -7,6 +7,7 @@ create table public.release_changes (
   op text not null,
   key jsonb not null,
   before jsonb,
+  after jsonb,
   constraint release_changes_pkey PRIMARY KEY (id),
   constraint release_changes_release_id_fkey FOREIGN KEY (release_id) REFERENCES public.releases(id) ON DELETE CASCADE,
   constraint release_changes_check CHECK (((op = 'insert'::text) = (before IS NULL))),

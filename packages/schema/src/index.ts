@@ -168,6 +168,8 @@ export {
   PublishRequest,
   PublishResponse,
   PublishResult,
+  PublishStarted,
+  PublishFinishRequest,
   ReleaseArticleItem,
   ReleaseArticlePage,
   ReleaseAssessment,
@@ -188,10 +190,14 @@ export {
   ReleaseQuestionPage,
   ReleaseRecord,
   ReleaseSummary,
+  ReleaseTask,
+  ReleaseTaskRequest,
   ReleaseText,
   ReleaseTextPage,
   RevertRequest,
+  RevertOutcome,
   RevertResult,
+  RevertStarted,
 } from './release';
 export {
   AdminAnnouncement,

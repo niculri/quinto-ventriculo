@@ -10,9 +10,11 @@ AS $function$
       'id', r.id, 'status', r.status, 'title', r.title, 'schemaVersion', r.schema_version,
       'publishedAt', r.published_at, 'publishedBy', r.published_by,
       'revertedAt', r.reverted_at, 'revertedBy', r.reverted_by, 'changes', r.changes,
-      'canRevert', r.status = 'published' and r.id = (select max(x.id) from public.releases x))
+      'canRevert', r.status = 'published'
+                   and r.id = (select max(x.id) from public.releases x where x.status <> 'publishing')
+                   and not exists (select from public.release_tasks))
     order by r.id desc), '[]'::jsonb))
-    from (select * from public.releases x order by x.id desc
+    from (select * from public.releases x where x.status <> 'publishing' order by x.id desc
            limit least(greatest(coalesce(max_rows, 50), 1), 500)) r;
 $function$;
 

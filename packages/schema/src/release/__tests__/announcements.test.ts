@@ -7,7 +7,7 @@ import {
   SaveAnnouncementRequest,
 } from '../announcements';
 import type { AnnouncementRow } from '../announcements';
-import { PublishRequest } from '../release';
+import { PublishFinishRequest } from '../release';
 
 const row: AnnouncementRow = {
   id: 1,
@@ -67,14 +67,13 @@ describe('what the author writes', () => {
     ).toBe(false);
   });
 
-  it('publishing without an announcement is the request of before', () => {
-    const body = {
-      fingerprint: '0'.repeat(32),
-      title: 'T',
-      checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
-    };
-    expect(PublishRequest.parse(body).announcement).toBeNull();
+  it('the finish of a publication brings its announcement, never one about the site', () => {
+    expect(PublishFinishRequest.parse({ id: 3 }).announcement).toBeNull();
     const site = { kind: 'site', title: 'x', body: '', items: [] };
-    expect(PublishRequest.safeParse({ ...body, announcement: site }).success).toBe(false);
+    expect(PublishFinishRequest.safeParse({ id: 3, announcement: site }).success).toBe(false);
+    const fresh = { kind: 'new', title: 'x', body: '', items: [] };
+    expect(PublishFinishRequest.parse({ id: 3, announcement: fresh }).announcement).toMatchObject({
+      kind: 'new',
+    });
   });
 });

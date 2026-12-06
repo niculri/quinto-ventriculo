@@ -21,7 +21,7 @@ AS $function$
                from public.plate_terms t where t.plate_id = p.id), '[]'::jsonb))
     from public.plates p
     join public.plate_books b on b.id = p.book_id
-   where p.id = plate_detail.plate_id;
+   where p.id = plate_detail.plate_id and not public.plates_hidden();
 $function$;
 
 grant execute on function public.plate_detail(plate_id text) to service_role;

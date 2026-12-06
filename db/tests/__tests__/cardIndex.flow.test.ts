@@ -24,6 +24,7 @@ import {
 import type { Parts } from '../helpers/importFixtures';
 import { createDatabase, closeAfterEachTest } from '../pglite';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 
 closeAfterEachTest();
 
@@ -145,20 +146,15 @@ async function publish() {
   for (const mark of ['phone', 'answers']) {
     await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
   }
-  return (
-    await service<{ r: { id: number } }>('select public.publish_release($1::jsonb) as r', [
-      {
-        fingerprint: fp,
-        title: 'Prueba',
-        schemaVersion: 1,
-        checks: { blocking: 0, ready: true, warnings: [] },
-        by: 'dueno@ug.uchile.cl',
-      },
-    ])
-  )[0]!.r;
+  return (await publishToTheEnd(service, {
+    fingerprint: fp,
+    title: 'Prueba',
+    schemaVersion: 1,
+    checks: { blocking: 0, ready: true, warnings: [] },
+    by: 'dueno@ug.uchile.cl',
+  })) as { id: number };
 }
-const revert = (id: number) =>
-  service('select public.revert_release($1::jsonb)', [{ id, by: 'dueno@ug.uchile.cl' }]);
+const revert = (id: number) => revertToTheEnd(service, id, 'dueno@ug.uchile.cl');
 
 let folder: string;
 let listFile: string;

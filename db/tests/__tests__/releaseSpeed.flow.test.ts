@@ -19,6 +19,7 @@ import type { Parts } from '../helpers/importFixtures';
 import { applyMigration, createDatabase, closeAfterEachTest } from '../pglite';
 import { saveParts } from '../helpers/content';
 import { queriesOn } from '../helpers/queries';
+import { discardTask, publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 
 closeAfterEachTest();
 
@@ -45,11 +46,16 @@ async function markAll() {
   }
   return fp;
 }
-const publishCall = (fp: string) =>
-  `select public.publish_release(jsonb_build_object('fingerprint', '${fp}', 'title', 'Prueba', 'schemaVersion', 1,
-     'checks', '{"blocking": 0, "ready": true}'::jsonb, 'by', 'dueño')) as r`;
-const revertCall = (id: number) =>
-  `select public.revert_release(jsonb_build_object('id', ${id}, 'by', 'dueño')) as r`;
+type Run = Parameters<typeof publishToTheEnd>[0];
+const publishOn = (run: Run, fp: string) =>
+  publishToTheEnd(run, {
+    fingerprint: fp,
+    title: 'Prueba',
+    schemaVersion: 1,
+    checks: { blocking: 0, ready: true },
+    by: 'dueño',
+  }) as Promise<Record<string, unknown> & { id: number }>;
+const revertOn = (run: Run, id: number) => revertToTheEnd(run, id, 'dueño');
 
 async function publicContent() {
   const out: Record<string, string> = {};
@@ -66,11 +72,11 @@ async function publicContent() {
 }
 
 /**
- * How many times `sql` reads each big table whole (sequential scans), in its own transaction, as service_role. PGlite
+ * How many times `call` (a publication or an undoing to the end) reads each big table whole (sequential scans), in its own transaction, as service_role. PGlite
  * cannot reproduce Supabase's times (another machine, another disk, 2 MB of work_mem there), so the tests count what
  * the speed comes from: each whole read of a big table grows with all the content of the site, not with what changes.
  */
-async function scansOf(sql: string) {
+async function scansOf(call: (run: Run) => Promise<Record<string, unknown>>) {
   const counts = `select n.nspname || '.' || c.relname as t, pg_stat_get_xact_numscans(c.oid) as n
                     from pg_class c join pg_namespace n on n.oid = c.relnamespace
                    where n.nspname in ('public', 'draft') and c.relname = any ($1) order by 1`;
@@ -78,7 +84,7 @@ async function scansOf(sql: string) {
     await tx.exec('set local role service_role');
     // (the counters of the transaction start where the last one left them: what counts is the difference)
     const before = (await tx.query<{ t: string; n: string }>(counts, [BIG])).rows;
-    const r = (await tx.query<{ r: Record<string, unknown> }>(sql)).rows[0]!.r;
+    const r = await call(async (sql, params) => (await tx.query<never>(sql, params)).rows);
     const after = (await tx.query<{ t: string; n: string }>(counts, [BIG])).rows;
     const scans = Object.fromEntries(
       after.map((a, i) => [a.t, Number(a.n) - Number(before[i]!.n)]),
@@ -110,7 +116,7 @@ describe('how many times publishing and undoing read the big tables whole', () =
   it('a small publication reads each big table of each schema at most 4 times, and undoing it, once', async () => {
     await saveParts(draft, small());
     const fp = await markAll();
-    const pub = await scansOf(publishCall(fp));
+    const pub = await scansOf((run) => publishOn(run, fp));
     expect(
       (pub.r as { changes: Record<string, { update: number }> }).changes.anki_notes!.update,
     ).toBe(1);
@@ -119,7 +125,7 @@ describe('how many times publishing and undoing read the big tables whole', () =
       expect(pub.scans[`public.${t}`], `public.${t}`).toBeLessThanOrEqual(4);
       expect(pub.scans[`draft.${t}`], `draft.${t}`).toBeLessThanOrEqual(5);
     }
-    const rev = await scansOf(revertCall((pub.r as { id: number }).id));
+    const rev = await scansOf((run) => revertOn(run, (pub.r as { id: number }).id));
     for (const t of BIG) {
       expect(rev.scans[`public.${t}`], `public.${t}`).toBeLessThanOrEqual(1);
       expect(rev.scans[`draft.${t}`], `draft.${t}`).toBe(0);
@@ -128,7 +134,10 @@ describe('how many times publishing and undoing read the big tables whole', () =
 
   it('the panel’s summary reads each big table of each schema at most 3 times', async () => {
     await saveParts(draft, small());
-    const s = await scansOf('select public.release_summary() as r');
+    const s = await scansOf(
+      async (run) =>
+        (await run<{ r: Record<string, unknown> }>('select public.release_summary() as r'))[0]!.r,
+    );
     expect(s.r).toHaveProperty('fingerprint');
     for (const t of BIG) {
       expect(s.scans[`public.${t}`], `public.${t}`).toBeLessThanOrEqual(3);
@@ -170,7 +179,7 @@ describe('the digests', () => {
   it('release_fingerprint() is the one publishing checks (a mark made for it lets publish)', async () => {
     await saveParts(draft, small());
     const fp = await markAll();
-    const r = (await service<{ r: { id: number } }>(publishCall(fp)))[0]!.r;
+    const r = await publishOn(service, fp);
     expect(r.id).toBe(1);
     const [row] = await q<{ fingerprint: string; ok: boolean }>(
       `select r.fingerprint, r.public_fingerprint = public.release_schema_fingerprint('public')
@@ -191,7 +200,7 @@ describe('a publication made before this migration', () => {
 
   async function publishBefore() {
     const fp = await markAll();
-    return (await service<{ r: { id: number } }>(publishCall(fp)))[0]!.r.id;
+    return (await publishOn(service, fp)).id;
   }
 
   it('can still be undone, byte for byte, if public is as it left it', async () => {
@@ -204,7 +213,7 @@ describe('a publication made before this migration', () => {
       [id],
     );
     expect(r!.digests).toBe(true);
-    await service(revertCall(id));
+    await revertOn(service, id);
     expect(await publicContent()).toEqual(before);
   });
 
@@ -220,7 +229,7 @@ describe('a publication made before this migration', () => {
       [id],
     );
     expect(r!.digests).toBe(false);
-    await expect(service(revertCall(id))).rejects.toThrow(/revert_release: public_changed/);
+    await expect(revertOn(service, id)).rejects.toThrow(/revert_release: public_changed/);
   });
 });
 
@@ -244,7 +253,7 @@ const changed = (): Parts => {
 };
 const publishNow = async () => {
   const fp = await markAll();
-  return (await service<{ r: { id: number } }>(publishCall(fp)))[0]!.r;
+  return await publishOn(service, fp);
 };
 /** A trigger of public whose function is outside public (the draft does not copy it, and the shape stays the same). */
 const trigger = (sql: string) =>
@@ -269,18 +278,21 @@ describe('what the row checks of publishing and undoing catch', () => {
     await expect(publishNow()).rejects.toThrow(
       /after publishing, the draft is not what is published: anki_cards/,
     );
+    await discardTask(service);
     await db.exec('drop trigger probe_in on public.anki_cards');
     await trigger(`create trigger probe_out before delete on public.quiz_questions for each row
                      execute function probe.skip();`);
     await expect(publishNow()).rejects.toThrow(
       /after publishing, the draft is not what is published: quiz_questions/,
     );
+    await discardTask(service);
     await db.exec('drop trigger probe_out on public.quiz_questions');
     await trigger(`create trigger probe_back after delete on public.quiz_questions for each row
                      execute function probe.again();`);
     await expect(publishNow()).rejects.toThrow(
       /after publishing, the draft is not what is published: quiz_questions/,
     );
+    await discardTask(service);
     await db.exec('drop trigger probe_back on public.quiz_questions');
     expect(await publicContent()).toEqual(before);
     expect(await q('select * from public.releases')).toEqual([]);
@@ -293,12 +305,12 @@ describe('what the row checks of publishing and undoing catch', () => {
     const after = await publicContent();
     await trigger(`create trigger probe_stay before delete on public.notes for each row
                      when (old.id = 'AP-BC-C2-10') execute function probe.skip();`);
-    await expect(service(revertCall(id))).rejects.toThrow(
+    await expect(revertOn(service, id)).rejects.toThrow(
       /after undoing, public is not what it was before the publication/,
     );
     await db.exec('drop trigger probe_stay on public.notes');
     expect(await publicContent()).toEqual(after);
-    await service(revertCall(id));
+    await revertOn(service, id);
   });
 
   // The row checks of publishing and undoing see only the rows they write, so a trigger or a foreign key action that
@@ -385,7 +397,7 @@ describe('the migration on a database like production', () => {
     const original = await everythingOf('public');
     await saveParts(draft, small());
     const first = await publishNow();
-    await service(revertCall(first.id));
+    await revertOn(service, first.id);
     const second = await publishNow();
     expect(second.id).toBe(2);
     const before = {
@@ -415,7 +427,7 @@ describe('the migration on a database like production', () => {
                  from public.releases where id = 2`),
     ).toEqual([{ now: true, digests: true, before: true }]);
 
-    await service(revertCall(2));
+    await revertOn(service, 2);
     const {
       release_changes: _rc,
       anki_card_changes: _ac,
@@ -435,7 +447,7 @@ describe('the migration on a database like production', () => {
     expect(await q(`select version from public.notes where id = 'AP-BC-C2-08'`)).toEqual([
       { version: 4 },
     ]);
-    await service(revertCall(3));
+    await revertOn(service, 3);
     const {
       release_changes: _x,
       anki_card_changes: _y,

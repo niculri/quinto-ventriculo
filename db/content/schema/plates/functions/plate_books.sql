@@ -10,7 +10,8 @@ AS $function$
            'id', b.id, 'title', b.title, 'shortTitle', b.short_title, 'edition', b.edition, 'language', b.language,
            'subject', b.subject, 'plateCount', (select count(*) from public.plates p where p.book_id = b.id))
          order by b.position, b.id collate "C"), '[]'::jsonb)
-    from public.plate_books b;
+    from public.plate_books b
+   where not public.plates_hidden();
 $function$;
 
 grant execute on function public.plate_books() to service_role;

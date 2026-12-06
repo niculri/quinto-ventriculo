@@ -20,6 +20,7 @@ import type { Parts } from '../helpers/importFixtures';
 import { asUser, createDatabase, closeAfterEachTest } from '../pglite';
 import { saveParts } from '../helpers/content';
 import { queriesOn } from '../helpers/queries';
+import { discardTask, publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 
 closeAfterEachTest();
 
@@ -69,12 +70,7 @@ async function markAll() {
   return fp;
 }
 const REVIEW = { blocking: 0, ready: true, warnings: [] };
-const publishWith = async (p: Record<string, unknown>) =>
-  (
-    await service<{ r: Record<string, unknown> }>('select public.publish_release($1::jsonb) as r', [
-      p,
-    ])
-  )[0]!.r;
+const publishWith = (p: Record<string, unknown>) => publishToTheEnd(service, p);
 async function publish(extra: Record<string, unknown> = {}) {
   const fp = await markAll();
   return publishWith({
@@ -86,12 +82,7 @@ async function publish(extra: Record<string, unknown> = {}) {
     ...extra,
   });
 }
-const revert = async (id: number) =>
-  (
-    await service<{ r: Record<string, unknown> }>('select public.revert_release($1::jsonb) as r', [
-      { id, by: 'dueno@ug.uchile.cl' },
-    ])
-  )[0]!.r;
+const revert = (id: number) => revertToTheEnd(service, id, 'dueno@ug.uchile.cl');
 const pending = () => q('select * from public.draft_pending_changes()');
 
 const inDeck = (n: ReturnType<typeof ankiNote>, deckId: string) => {
@@ -475,6 +466,9 @@ describe('one transaction', () => {
     await db.exec('drop trigger fail_now on public.quiz_questions; drop schema failing cascade');
     expect(await dump('public')).toEqual(before.public);
     expect(await dump('draft')).toEqual(before.draft);
+    // (the finish failed: the publication waits, half done, to be continued or discarded)
+    expect(await q('select status from public.releases')).toEqual([{ status: 'publishing' }]);
+    await discardTask(service);
     expect(await q('select * from public.releases')).toEqual([]);
     expect(await q('select * from public.release_changes')).toEqual([]);
   });
@@ -772,11 +766,12 @@ describe('migrations, keys and tables that publishing has to handle', () => {
       () => null,
       (e: unknown) => e as { message: string; detail?: string; code?: string },
     );
-    expect(error?.message).toMatch(/^publish_release: unique$/);
+    expect(error?.message).toMatch(/^publish_release_finish: unique$/);
     expect(error?.code).toBe('P0422');
     expect(error?.detail).toMatch(/notes \(notes_slug_key\): Key \(slug\)=\(clase-ap-bc-c2-08\)/);
     expect(await publicContent()).toEqual(before.public);
     expect(await dump('draft')).toEqual(before.draft);
+    await discardTask(service);
     expect(await q('select * from public.releases')).toEqual([]);
     await service(`select public.discard_draft_assessment($1)`, [BC]);
     const first = everything();
@@ -881,9 +876,10 @@ describe('migrations, keys and tables that publishing has to handle', () => {
       () => null,
       (e: unknown) => e as { message: string; detail?: string },
     );
-    expect(error?.message).toBe('publish_release: unique');
+    expect(error?.message).toBe('publish_release_finish: unique');
     expect(error?.detail).toMatch(/notes \(notes_code\)/);
     expect(await publicContent()).toEqual(before);
+    await discardTask(service);
   });
 
   it('what publishing writes: the content tables, and nothing else', async () => {

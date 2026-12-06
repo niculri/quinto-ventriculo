@@ -2,9 +2,11 @@
 export {
   CONTENT_SCHEMA_VERSION,
   DeckImpact,
+  PublishFinishRequest,
   PublishRequest,
   PublishResponse,
   PublishResult,
+  PublishStarted,
   ReleaseArticleItem,
   ReleaseArticlePage,
   ReleaseAssessment,
@@ -28,10 +30,14 @@ export {
   ReleaseQuestionPage,
   ReleaseRecord,
   ReleaseSummary,
+  ReleaseTask,
+  ReleaseTaskRequest,
   ReleaseText,
   ReleaseTextPage,
   RevertRequest,
+  RevertOutcome,
   RevertResult,
+  RevertStarted,
 } from './release';
 export {
   AdminAnnouncement,

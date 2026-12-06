@@ -8,6 +8,7 @@ import type { MediaStore } from '@qv/importer';
 import { AN, BC, article, catalog, image, serviceRpc, withHash } from '../helpers/importFixtures';
 import { applyMigration, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd } from '../helpers/releases';
 
 const MIGRATION = '20261114000000_groups_and_site_settings.sql';
 const BC3 = 'biologia-celular/certamen-3';
@@ -114,15 +115,13 @@ describe('the groups and site settings migration on a database like production',
     for (const mark of ['phone', 'answers']) {
       await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
     }
-    await service('select public.publish_release($1::jsonb)', [
-      {
-        fingerprint: fp,
-        title: 'Biología celular · Certamen 3',
-        schemaVersion: 1,
-        checks: { blocking: 0, ready: true, warnings: [] },
-        by: 'dueno@ug.uchile.cl',
-      },
-    ]);
+    await publishToTheEnd(service, {
+      fingerprint: fp,
+      title: 'Biología celular · Certamen 3',
+      schemaVersion: 1,
+      checks: { blocking: 0, ready: true, warnings: [] },
+      by: 'dueno@ug.uchile.cl',
+    });
     const after = await rows('public');
     expect(after.map((r) => r.id)).toEqual(publishedBefore.map((r) => r.id));
     const old = publishedBefore.find((r) => r.id === 'AP-BC-C2-SEM8')!;

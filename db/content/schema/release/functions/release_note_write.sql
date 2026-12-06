@@ -7,6 +7,10 @@ CREATE OR REPLACE FUNCTION public.release_note_write()
  SET search_path TO ''
 AS $function$
 begin
+  if current_setting('qv.release_batch', true) is distinct from 'on' and exists (select from public.release_tasks) then
+    raise exception 'release_note_write: busy' using errcode = 'P0422',
+      detail = 'a publication or its undoing is half done: continue it or discard it in the panel';
+  end if;
   insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
   return null;
 end;

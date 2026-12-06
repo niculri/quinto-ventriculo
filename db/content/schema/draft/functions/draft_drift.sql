@@ -126,13 +126,14 @@ begin
   select 'guard', i.name, 'mentions draft.* but is not in draft_exclusions'
     from pub i where i.object = 'function' and i.value ~* '\mdraft\M"?\s*\.'
   union all
-  -- A copy that still reads or writes public (the text search configuration public.es is the only object shared).
+  -- A copy that still reads or writes public (the objects shared: the text search configuration public.es, and
+  -- public.plates_hidden(), whether the atlas is hidden while publishing).
   -- Any word «public» counts, in capitals, quoted, with spaces before the dot or in a string (format('%I.%I',
   -- 'public', …)): rebuild_draft() only rewrites `public.<object>` as pg_get_*def writes it.
   select 'guard', i.object || ' ' || i.name,
-         'points to public: ' || substring(regexp_replace(i.value, '\mpublic\.es\M', '', 'g')
+         'points to public: ' || substring(regexp_replace(i.value, '\mpublic\.(es|plates_hidden)\M', '', 'g')
                                            from '(?i)("?\mpublic\M"?(?:\s*\.\s*"?[a-z0-9_]+)?)')
-    from dra i where regexp_replace(i.value, '\mpublic\.es\M', '', 'g') ~* '\mpublic\M'
+    from dra i where regexp_replace(i.value, '\mpublic\.(es|plates_hidden)\M', '', 'g') ~* '\mpublic\M'
   union all
   -- A copy without `set search_path = ''` would find by its search path (public, or the caller's) the names it does
   -- not qualify.

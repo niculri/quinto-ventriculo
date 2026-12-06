@@ -923,6 +923,17 @@ export type Database = {
       }
       plate_root: { Args: { w: string }; Returns: string }
       plate_roots: { Args: { norm: string }; Returns: string[] }
+      plate_search_all: {
+        Args: {
+          after?: number
+          books?: string[]
+          literal?: boolean
+          max_results?: number
+          query: string
+          subject?: string
+        }
+        Returns: Json
+      }
       plate_search_part: {
         Args: { forced?: string[]; q_norm: string; whole?: boolean }
         Returns: Json
@@ -1908,6 +1919,7 @@ export type Database = {
       }
       release_changes: {
         Row: {
+          after: Json | null
           before: Json | null
           id: number
           key: Json
@@ -1916,6 +1928,7 @@ export type Database = {
           table_name: string
         }
         Insert: {
+          after?: Json | null
           before?: Json | null
           id?: never
           key: Json
@@ -1924,6 +1937,7 @@ export type Database = {
           table_name: string
         }
         Update: {
+          after?: Json | null
           before?: Json | null
           id?: never
           key?: Json
@@ -1982,6 +1996,59 @@ export type Database = {
           mark?: string
         }
         Relationships: []
+      }
+      release_tasks: {
+        Row: {
+          cursor_id: number
+          digest_key: string
+          digests: Json
+          draft_digests: Json | null
+          first_change: number
+          kind: string
+          last_change: number
+          release_id: number
+          started_at: string
+          started_by: string
+          total: number
+          undoing: boolean
+        }
+        Insert: {
+          cursor_id: number
+          digest_key: string
+          digests: Json
+          draft_digests?: Json | null
+          first_change: number
+          kind: string
+          last_change: number
+          release_id: number
+          started_at?: string
+          started_by: string
+          total: number
+          undoing?: boolean
+        }
+        Update: {
+          cursor_id?: number
+          digest_key?: string
+          digests?: Json
+          draft_digests?: Json | null
+          first_change?: number
+          kind?: string
+          last_change?: number
+          release_id?: number
+          started_at?: string
+          started_by?: string
+          total?: number
+          undoing?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "release_tasks_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: true
+            referencedRelation: "releases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       release_versions: {
         Row: {
@@ -2294,6 +2361,17 @@ export type Database = {
       }
       plate_root: { Args: { w: string }; Returns: string }
       plate_roots: { Args: { norm: string }; Returns: string[] }
+      plate_search_all: {
+        Args: {
+          after?: number
+          books?: string[]
+          literal?: boolean
+          max_results?: number
+          query: string
+          subject?: string
+        }
+        Returns: Json
+      }
       plate_search_part: {
         Args: { forced?: string[]; q_norm: string; whole?: boolean }
         Returns: Json
@@ -2324,12 +2402,17 @@ export type Database = {
         Args: { optional: string[]; q: string[]; t: string[]; whole?: boolean }
         Returns: boolean
       }
+      plates_hidden: { Args: never; Returns: boolean }
+      plates_status: { Args: never; Returns: Json }
       prune_anki: { Args: { keep: Json }; Returns: number }
       prune_content: { Args: { keep: Json }; Returns: Json }
       prune_notes: { Args: { assessments?: Json; keep: Json }; Returns: number }
       prune_plates: { Args: { keep: Json }; Returns: Json }
       prune_quizzes: { Args: { keep: Json }; Returns: number }
       publish_release: { Args: { p: Json }; Returns: Json }
+      publish_release_discard: { Args: { p: Json }; Returns: Json }
+      publish_release_finish: { Args: { p: Json }; Returns: Json }
+      publish_release_step: { Args: { p: Json }; Returns: Json }
       query_to_tsquery: { Args: { query: string }; Returns: unknown }
       quiz_detail: { Args: { quiz_id: string }; Returns: Json }
       quiz_section: {
@@ -2350,7 +2433,23 @@ export type Database = {
           version_before: number
         }[]
       }
+      release_batch: {
+        Args: {
+          digests: Json
+          hi: number
+          how: string
+          lo: number
+          rid: number
+        }
+        Returns: Json
+      }
+      release_batch_below: {
+        Args: { below: number; floor_id: number; rid: number }
+        Returns: number
+      }
+      release_batch_size: { Args: never; Returns: number }
       release_browse_index_changes: { Args: never; Returns: Json }
+      release_busy: { Args: { fn: string }; Returns: undefined }
       release_card_changes: {
         Args: never
         Returns: {
@@ -2361,6 +2460,10 @@ export type Database = {
           op: string
           ord: number
         }[]
+      }
+      release_change_rows: {
+        Args: { side: string; tbl: string }
+        Returns: string
       }
       release_check_inputs: { Args: never; Returns: Json }
       release_cloze_signature: {
@@ -2433,6 +2536,10 @@ export type Database = {
         Args: { new_doc: Json; old_doc: Json }
         Returns: string
       }
+      release_revert_rest: {
+        Args: { by_whom: string; counts: Json; dg_now: Json; rid: number }
+        Returns: Json
+      }
       release_rows_digest: {
         Args: { ops: string[]; rid: number; side: string; tbl: string }
         Returns: Json
@@ -2443,12 +2550,43 @@ export type Database = {
       release_tables: {
         Args: never
         Returns: {
+          batched: boolean
           cols: string[]
           decided: string[]
           ord: number
           pk: string[]
           tbl: string
         }[]
+      }
+      release_task: { Args: never; Returns: Json }
+      release_task_begin: { Args: never; Returns: undefined }
+      release_task_for: {
+        Args: { fn: string; p: Json; task_kind: string }
+        Returns: {
+          cursor_id: number
+          digest_key: string
+          digests: Json
+          draft_digests: Json | null
+          first_change: number
+          kind: string
+          last_change: number
+          release_id: number
+          started_at: string
+          started_by: string
+          total: number
+          undoing: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "release_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      release_task_json: { Args: { rid: number }; Returns: Json }
+      release_task_still: {
+        Args: { fn: string; rid: number }
+        Returns: undefined
       }
       release_text: { Args: { html: string }; Returns: string }
       release_texts: {
@@ -2465,6 +2603,9 @@ export type Database = {
       }
       reset_draft: { Args: never; Returns: Json }
       revert_release: { Args: { p: Json }; Returns: Json }
+      revert_release_discard: { Args: { p: Json }; Returns: Json }
+      revert_release_finish: { Args: { p: Json }; Returns: Json }
+      revert_release_step: { Args: { p: Json }; Returns: Json }
       save_anki_browse_indexes: { Args: { p: Json }; Returns: number }
       save_anki_catalog: { Args: { c: Json }; Returns: undefined }
       save_anki_note: { Args: { n: Json }; Returns: boolean }

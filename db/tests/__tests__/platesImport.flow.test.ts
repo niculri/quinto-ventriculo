@@ -14,6 +14,7 @@ import {
   platesTarget,
 } from '../helpers/plates';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 import { asUser, closeAfterEachTest, createDatabase } from '../pglite';
 
 closeAfterEachTest();
@@ -212,17 +213,13 @@ describe('the draft and publishing', () => {
     for (const mark of ['phone', 'answers']) {
       await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
     }
-    return (
-      await service<{ r: { id: number } }>('select public.publish_release($1::jsonb) as r', [
-        {
-          fingerprint: fp,
-          title: 'Cambios del sitio',
-          schemaVersion: 1,
-          checks: { blocking: 0, ready: true, warnings: [] },
-          by: 'dueno@ug.uchile.cl',
-        },
-      ])
-    )[0]!.r;
+    return (await publishToTheEnd(service, {
+      fingerprint: fp,
+      title: 'Cambios del sitio',
+      schemaVersion: 1,
+      checks: { blocking: 0, ready: true, warnings: [] },
+      by: 'dueno@ug.uchile.cl',
+    })) as { id: number };
   };
 
   beforeEach(async () => {
@@ -255,9 +252,7 @@ describe('the draft and publishing', () => {
       (await service<{ r: { added: number } }>('select public.release_plate_changes() as r'))[0]!.r
         .added,
     ).toBe(0);
-    await service('select public.revert_release($1::jsonb)', [
-      { id: release.id, by: 'dueno@ug.uchile.cl' },
-    ]);
+    await revertToTheEnd(service, release.id, 'dueno@ug.uchile.cl');
     expect(await found('nervio frénico')).toEqual([]);
     expect(await q('select count(*)::int as n from public.plate_words')).toEqual([{ n: 0 }]);
     expect(await q('select * from public.draft_drift()')).toEqual([]);

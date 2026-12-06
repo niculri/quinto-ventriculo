@@ -9,6 +9,7 @@ import type { Parts } from '../helpers/importFixtures';
 import { applyMigration, createDatabase } from '../pglite';
 import { saveParts } from '../helpers/content';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 
 const MIGRATION = '20261117000000_card_browser_index.sql';
 
@@ -42,24 +43,15 @@ async function publish() {
   for (const mark of ['phone', 'answers']) {
     await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
   }
-  return (
-    await service<{ r: { id: number } }>('select public.publish_release($1::jsonb) as r', [
-      {
-        fingerprint: fp,
-        title: 'Biología celular · Certamen 2',
-        schemaVersion: 1,
-        checks: { blocking: 0, ready: true, warnings: [] },
-        by: 'dueno@ug.uchile.cl',
-      },
-    ])
-  )[0]!.r;
+  return (await publishToTheEnd(service, {
+    fingerprint: fp,
+    title: 'Biología celular · Certamen 2',
+    schemaVersion: 1,
+    checks: { blocking: 0, ready: true, warnings: [] },
+    by: 'dueno@ug.uchile.cl',
+  })) as { id: number };
 }
-const revert = async (id: number) =>
-  (
-    await service<{ r: Record<string, unknown> }>('select public.revert_release($1::jsonb) as r', [
-      { id, by: 'dueno@ug.uchile.cl' },
-    ])
-  )[0]!.r;
+const revert = (id: number) => revertToTheEnd(service, id, 'dueno@ug.uchile.cl');
 
 const changed = (): Parts => {
   const p = everything();

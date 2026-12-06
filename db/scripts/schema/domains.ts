@@ -75,9 +75,10 @@ const CONTENT: Record<string, Domain> = {
     table: 'plate_books plate_spellings plate_terms plate_vocabulary plate_words plates',
     function: `index_plate_terms normalize_plate_terms plate_books plate_candidates plate_clip plate_correct
       plate_deletions plate_detail plate_dots plate_edit_distance plate_grams plate_import_state plate_normalize
-      plate_query_finds plate_rebuild plate_root plate_roots plate_search_part plate_sound plate_spelled plate_synonyms
-      plate_tokens plate_unused_words plate_variants plate_word_heads plate_word_state plate_words_match prune_plates
-      refresh_plate_words release_plate_changes save_plate_catalog save_plates search_plates`,
+      plate_query_finds plate_rebuild plate_root plate_roots plate_search_all plate_search_part plate_sound
+      plate_spelled plate_synonyms plate_tokens plate_unused_words plate_variants plate_word_heads plate_word_state
+      plate_words_match plates_hidden plates_status prune_plates refresh_plate_words release_plate_changes
+      save_plate_catalog save_plates search_plates`,
   },
   draft: {
     table: 'draft_exclusions',
@@ -86,13 +87,17 @@ const CONTENT: Record<string, Domain> = {
   },
   release: {
     table:
-      'release_changes release_fingerprint_cache release_marks release_versions release_writes releases',
-    function: `publish_release release_article_changes release_browse_index_changes release_card_changes release_check_inputs
-      release_cloze_signature release_digest_columns release_digest_shift release_digests
-      release_digest_key release_digests_fingerprint release_fingerprint release_items release_json_text release_log
-      release_media release_neutral_fields release_note_changes release_note_write release_question_changes
-      release_question_class release_rows_digest release_schema_fingerprint release_shape release_summary
-      release_tables release_text release_texts release_watch release_watch_gaps revert_release set_release_mark`,
+      'release_changes release_fingerprint_cache release_marks release_tasks release_versions release_writes releases',
+    function: `publish_release publish_release_discard publish_release_finish publish_release_step release_article_changes
+      release_batch release_batch_below release_batch_size release_browse_index_changes release_busy
+      release_card_changes release_change_rows release_check_inputs release_cloze_signature release_digest_columns
+      release_digest_key release_digest_shift release_digests release_digests_fingerprint release_fingerprint
+      release_items release_json_text release_log release_media release_neutral_fields release_note_changes
+      release_note_write release_question_changes release_question_class release_revert_rest release_rows_digest
+      release_schema_fingerprint release_shape release_summary release_tables release_task release_task_begin
+      release_task_for release_task_json release_task_still release_text release_texts release_watch
+      release_watch_gaps revert_release revert_release_discard revert_release_finish revert_release_step
+      set_release_mark`,
   },
   news: {
     table: 'announcements',

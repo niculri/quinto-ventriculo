@@ -18,6 +18,7 @@ declare
   n bigint;
   r record;
 begin
+  perform public.release_busy('reset_draft');
   if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
     raise exception 'reset_draft: there is no draft schema (run public.rebuild_draft())';
   end if;

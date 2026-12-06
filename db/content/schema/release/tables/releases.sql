@@ -22,7 +22,7 @@ create table public.releases (
   constraint releases_checks_check CHECK ((jsonb_typeof(checks) = 'object'::text)),
   constraint releases_id_check CHECK ((id >= 1)),
   constraint releases_published_by_check CHECK (((length(btrim(published_by)) >= 1) AND (length(btrim(published_by)) <= 320))),
-  constraint releases_status_check CHECK ((status = ANY (ARRAY['published'::text, 'reverted'::text]))),
+  constraint releases_status_check CHECK ((status = ANY (ARRAY['publishing'::text, 'published'::text, 'reverted'::text]))),
   constraint releases_title_check CHECK (((length(btrim(title)) >= 1) AND (length(btrim(title)) <= 300)))
 );
 

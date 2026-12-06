@@ -7,6 +7,7 @@ import { CONTENT_RPC, NoteDocument, NoteTypeTemplates, PresetRows } from '@qv/sc
 import type { RpcArgs, RpcResult } from '@qv/schema/database';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BC, article, bundleOf, everything, serviceRpc } from '../helpers/importFixtures';
+import { labeled, mediaOf, platesBundle, platesTarget } from '../helpers/plates';
 import { createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -120,7 +121,7 @@ describe('the content database', () => {
       checked: true,
       checked_by: 'x',
     });
-    const done = await rpc('publish_release', {
+    const started = await rpc('publish_release', {
       p: {
         fingerprint: fp,
         title: 'Biología celular · Certamen 2',
@@ -139,6 +140,10 @@ describe('the content database', () => {
         by: 'dueno@ug.uchile.cl',
       },
     });
+    expect(started.task).toMatchObject({ total: 0, stage: 'finish' });
+    const done = await rpc('publish_release_finish', {
+      p: { id: started.id, by: 'dueno@ug.uchile.cl' },
+    });
     const log = await rpc('release_log', { max_rows: 50 });
     expect(log.releases).toHaveLength(1);
     const items = [{ courseId: 'biologia-celular', assessmentId: BC }];
@@ -155,8 +160,48 @@ describe('the content database', () => {
     await rpc('withdraw_announcement', { p: { id: saved.id, by } });
     expect(await rpc('admin_announcements', { max_rows: 10 })).toHaveLength(2);
     await rpc('admin_announcements', {});
-    await rpc('revert_release', { p: { id: done.id, by: 'dueno@ug.uchile.cl' } });
+    expect(await rpc('revert_release', { p: { id: done.id, by } })).not.toHaveProperty('task');
     await rpc('release_log', {});
+  });
+
+  it('a release of the atlas: its batches, discarding them, and undoing it in batches', async () => {
+    const bundle = platesBundle([labeled('atlas:p-1', 'Lámina', ['Nervio frénico'])]);
+    await platesTarget(() => db, 'draft', store).save(bundle, mediaOf(bundle));
+    const fp = (await service<{ r: string }>('select public.release_fingerprint() as r'))[0]!.r;
+    for (const mark of ['phone', 'answers'] as const) {
+      await rpc('set_release_mark', { fingerprint: fp, mark, checked: true, checked_by: 'x' });
+    }
+    const by = 'dueno@ug.uchile.cl';
+    const p = {
+      fingerprint: fp,
+      title: 'Atlas',
+      schemaVersion: 1,
+      checks: { blocking: 0, pending: 0, ready: true, warnings: [], marks: [] },
+      marks: ['phone', 'answers'] as ('phone' | 'answers')[],
+      by,
+    };
+    const first = await rpc('publish_release', { p });
+    expect(await rpc('plates_status', undefined)).toEqual({ updating: true });
+    await rpc('publish_release_step', { p: { id: first.id, by } });
+    expect((await rpc('release_task', undefined))?.stage).toBe('finish');
+    expect((await rpc('publish_release_discard', { p: { id: first.id, by } })).stage).toBe(
+      'discarded',
+    );
+    expect(await rpc('release_task', undefined)).toBeNull();
+
+    const second = await rpc('publish_release', { p });
+    await rpc('publish_release_step', { p: { id: second.id, by } });
+    await rpc('publish_release_finish', { p: { id: second.id, by } });
+    const undo = await rpc('revert_release', { p: { id: second.id, by } });
+    expect(undo).toHaveProperty('task');
+    await rpc('revert_release_step', { p: { id: second.id, by } });
+    expect((await rpc('revert_release_discard', { p: { id: second.id, by } })).stage).toBe(
+      'discarded',
+    );
+    await rpc('revert_release', { p: { id: second.id, by } });
+    await rpc('revert_release_step', { p: { id: second.id, by } });
+    await rpc('revert_release_finish', { p: { id: second.id, by } });
+    expect(await rpc('plates_status', undefined)).toEqual({ updating: false });
   });
 
   it('what was taken off the site', async () => {

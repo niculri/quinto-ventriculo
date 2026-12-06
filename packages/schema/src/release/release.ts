@@ -139,6 +139,22 @@ export const NO_PLATE_CHANGES: ReleasePlates = {
   unusedWords: 0,
 };
 
+/** A publication or an undo half done: how many atlas rows it moves and how many it moved, by table. */
+export const ReleaseTask = z.object({
+  releaseId: z.number().int().positive(),
+  kind: z.enum(['publish', 'revert']),
+  title: z.string(),
+  /** Being discarded: only discarding goes on. */
+  undoing: z.boolean(),
+  startedAt: z.string(),
+  startedBy: z.string(),
+  total: count,
+  done: count,
+  tables: z.array(z.object({ table: z.string(), total: count, done: count })),
+  stage: z.enum(['batches', 'finish', 'discarding', 'discarded']),
+});
+export type ReleaseTask = z.infer<typeof ReleaseTask>;
+
 export const ReleaseOverview = z.object({
   supportedSchemaVersion: z.number().int(),
   summary: ReleaseSummary,
@@ -148,6 +164,8 @@ export const ReleaseOverview = z.object({
     .default([]),
   /** A draft whose only change is the plates is not empty either. */
   plates: ReleasePlates.default(NO_PLATE_CHANGES),
+  /** A publication or an undo half done, which has to go on or be discarded before anything else. */
+  task: ReleaseTask.nullable().default(null),
 });
 export type ReleaseOverview = z.infer<typeof ReleaseOverview>;
 
@@ -297,16 +315,32 @@ export const ReleaseChecks = z.object({
 });
 export type ReleaseChecks = z.infer<typeof ReleaseChecks>;
 
+/** Starts a publication: the atlas goes in batches (`ReleaseTask`), the rest in the finish. */
 export const PublishRequest = z.object({
   fingerprint: z.string().regex(/^[0-9a-f]{32}$/),
   title: z.string().trim().min(1).max(300),
   checks: ReleaseChecks,
-  /** Saved after publishing, tied to the release; a page from before sends none. */
+});
+export type PublishRequest = z.infer<typeof PublishRequest>;
+
+export const PublishStarted = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  task: ReleaseTask,
+});
+export type PublishStarted = z.infer<typeof PublishStarted>;
+
+/** A batch, the finish or a discard of the task of release `id`. */
+export const ReleaseTaskRequest = z.object({ id: z.number().int().positive() });
+export type ReleaseTaskRequest = z.infer<typeof ReleaseTaskRequest>;
+
+export const PublishFinishRequest = ReleaseTaskRequest.extend({
+  /** Saved after publishing, tied to the release. */
   announcement: AnnouncementDraft.refine((a) => a.kind !== 'site')
     .nullable()
     .default(null),
 });
-export type PublishRequest = z.infer<typeof PublishRequest>;
+export type PublishFinishRequest = z.infer<typeof PublishFinishRequest>;
 
 export const PublishResult = z.object({
   id: z.number().int().positive(),
@@ -331,6 +365,11 @@ export const RevertResult = z.object({
   changes: ReleaseTableChanges,
 });
 export type RevertResult = z.infer<typeof RevertResult>;
+
+/** An undo with atlas rows starts a task; one without them is done at once. */
+export const RevertStarted = z.object({ id: z.number().int().positive(), task: ReleaseTask });
+export const RevertOutcome = z.union([RevertResult, RevertStarted]);
+export type RevertOutcome = z.infer<typeof RevertOutcome>;
 
 export const ReleaseRecord = z.object({
   id: z.number().int().positive(),

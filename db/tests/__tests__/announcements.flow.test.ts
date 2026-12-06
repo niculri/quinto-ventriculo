@@ -7,6 +7,7 @@ import type { MediaStore } from '@qv/importer';
 import { BC, everything, only, serviceRpc } from '../helpers/importFixtures';
 import { saveParts } from '../helpers/content';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd, revertToTheEnd } from '../helpers/releases';
 import { asUser, closeAfterEachTest, createDatabase } from '../pglite';
 
 closeAfterEachTest();
@@ -25,18 +26,16 @@ async function publish(parts = only(everything(), BC)) {
   for (const mark of ['phone', 'answers']) {
     await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
   }
-  const r = await service<{ r: { id: number } }>('select public.publish_release($1::jsonb) as r', [
-    {
-      fingerprint: fp,
-      title: 'Biología celular · Certamen 2',
-      schemaVersion: 1,
-      checks: { blocking: 0, ready: true, warnings: [] },
-      by: BY,
-    },
-  ]);
-  return r[0]!.r.id;
+  const r = await publishToTheEnd(service, {
+    fingerprint: fp,
+    title: 'Biología celular · Certamen 2',
+    schemaVersion: 1,
+    checks: { blocking: 0, ready: true, warnings: [] },
+    by: BY,
+  });
+  return r.id as number;
 }
-const revert = (id: number) => service('select public.revert_release($1::jsonb)', [{ id, by: BY }]);
+const revert = (id: number) => revertToTheEnd(service, id, BY);
 
 type Saved = Record<string, unknown> & { id: number; publishAt: string; createdAt: string };
 const save = async (p: Record<string, unknown>) =>

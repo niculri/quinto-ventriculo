@@ -1,0 +1,1825 @@
+-- Publishing (and undoing) in batches: «Atlas anatomía» is too big to write in one call of 55 s.
+--
+-- A publication is now a task of several calls:
+--
+--   * publish_release(p) (same arguments and checks as before) writes nothing the students read: it creates the
+--     publication as `publishing` and writes its plan, every row of the atlas tables that changes (release_changes,
+--     with its «before», in the order publishing writes them: new rows parents first, changed rows, rows that go
+--     children first), and public.release_tasks, the one task in course.
+--   * publish_release_step(p) writes the next release_batch_size() rows of the plan, checks them against the draft
+--     and moves public's digests by them. As many calls as needed.
+--   * publish_release_finish(p), when the plan is written, writes everything else in one transaction (as publish_release
+--     did) and checks that public's digests are the draft's: `published`.
+--   * publish_release_discard(p) takes back, a batch per call, what the steps wrote, and then deletes the publication
+--     (the one before is the last again, and stays undoable: its «before» is only deleted by publish_release_finish).
+--   * revert_release(p) undoes in one call a publication without atlas rows, as before. With them it starts a task:
+--     revert_release_step(p) takes the atlas back a batch at a time (keeping each row it replaces in
+--     release_changes.after), revert_release_finish(p) takes back the rest and checks `before_digests`, and
+--     revert_release_discard(p) puts back, in batches, what the steps took.
+--
+-- While there is a task:
+--
+--   * nobody else writes a table of public or of the draft that publishing compares: release_note_write(), the
+--     trigger every one of them has, refuses (`busy`) unless the transaction is one of the task's (qv.release_batch).
+--     That stops imports to the draft, `npm run unpublish`, reset_draft() and a migration's rebuild_draft();
+--     publish_release(), revert_release(), reset_draft() and set_release_mark() also say it themselves;
+--   * the atlas is hidden: plate_books() gives no books, plate_detail() no plate and search_plates() nothing, and
+--     plates_status() says why. No student sees half an atlas. (The content version, release_log(), does not change
+--     until the end: what the students had cached stays good.)
+--   * every call checks that nothing could have written behind its back: release_digest_key() (the triggers, the
+--     columns, the settings rows are read with) and release_shape() as when the task started (`changed`: only
+--     discarding is left). The finish checks, as publish_release did, that public's digests end as the draft's.
+--
+-- Additive: the publications already made do not change, and the last one stays undoable (its shape and digests do
+-- not change: release_changes, releases and release_tasks are not content).
+
+-- ───────────────────────────────────────────────── the task ─────────────────────────────────────────────────
+
+alter table public.releases drop constraint releases_status_check;
+alter table public.releases
+  add constraint releases_status_check check (status in ('publishing', 'published', 'reverted'));
+
+-- What an undoing step took out of public, to put it back if the undoing is discarded.
+alter table public.release_changes add column after jsonb;
+
+-- The publication or undoing half done (one at most). The atlas changes of the task are the rows of release_changes
+-- of its publication, of the tables release_tables() marks `batched`, with ids from first_change to last_change; the
+-- ones already written are, publishing, those up to cursor_id; undoing, those from cursor_id.
+create table public.release_tasks (
+  release_id integer primary key references public.releases (id) on delete cascade,
+  kind text not null check (kind in ('publish', 'revert')),
+  undoing boolean not null default false,
+  started_by text not null check (length(btrim(started_by)) between 1 and 320),
+  started_at timestamptz not null default now(),
+  draft_digests jsonb,
+  digests jsonb not null,
+  digest_key text not null,
+  first_change bigint not null,
+  last_change bigint not null,
+  cursor_id bigint not null,
+  total integer not null check (total >= 0),
+  check ((kind = 'publish') = (draft_digests is not null))
+);
+create unique index release_tasks_one on public.release_tasks ((true));
+alter table public.release_tasks enable row level security;
+
+-- How many atlas rows a call writes (measured: docs of the task, «publicacion-en-tandas-informe.md»).
+create function public.release_batch_size()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$ select 4000 $$;
+
+-- ───────────────────────────────────────────── the tables it publishes ─────────────────────────────────────────
+
+-- As before, and whether a table goes in batches (the atlas).
+drop function public.release_tables();
+create function public.release_tables()
+returns table (tbl text, ord integer, pk text[], cols text[], decided text[], batched boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  tables text[];
+  done text[] := '{}';
+  next_one text;
+  i integer := 0;
+begin
+  select array_agg(m.name order by m.name) into tables
+    from public.draft_mirror() m where m.kind = 'table' and m.name <> 'anki_card_changes';
+  if tables is null then
+    return;
+  end if;
+  while cardinality(done) < cardinality(tables) loop
+    select x into next_one
+      from unnest(tables) x
+     where not (x = any (done))
+       and not exists (
+         select from pg_catalog.pg_constraint c
+           join pg_catalog.pg_class f on f.oid = c.confrelid
+          where c.contype = 'f' and c.conrelid = format('public.%I', x)::regclass
+            and f.relnamespace = 'public'::regnamespace and f.relname <> x
+            and f.relname::text = any (tables) and not (f.relname::text = any (done)))
+     order by x
+     limit 1;
+    if next_one is null then
+      raise exception 'release_tables: the foreign keys of public go in a circle';
+    end if;
+    i := i + 1;
+    tbl := next_one;
+    ord := i;
+    select array_agg(a.attname::text order by k.n) into pk
+      from pg_catalog.pg_index x
+      cross join lateral unnest(x.indkey) with ordinality as k (attnum, n)
+      join pg_catalog.pg_attribute a on a.attrelid = x.indrelid and a.attnum = k.attnum
+     where x.indrelid = format('public.%I', next_one)::regclass and x.indisprimary;
+    if pk is null then
+      raise exception 'release_tables: public.% has no primary key, and publishing goes by it', next_one;
+    end if;
+    select array_agg(a.attname::text order by a.attnum) into cols
+      from pg_catalog.pg_attribute a
+     where a.attrelid = format('public.%I', next_one)::regclass and a.attnum > 0 and not a.attisdropped
+       and a.attgenerated = '';
+    -- Revisión de cero (1.7, parte 3): the columns are compared as publishing compares them (`row(…) is distinct
+    -- from row(…)`); a type without equality (json, xml, point) stops here, at the migration that brings it.
+    execute format('select from public.%1$I p where row(%2$s) is distinct from row(%2$s) limit 0', next_one,
+                   (select string_agg(format('p.%I', c), ', ') from unnest(cols) c));
+    decided := case next_one
+                 when 'notes' then array['version', 'published_at', 'version_at']
+                 when 'quiz_questions' then array['version', 'answer_version']
+                 else '{}'::text[] end;
+    batched := next_one in ('plate_books', 'plates', 'plate_terms', 'plate_vocabulary', 'plate_words',
+                            'plate_spellings');
+    if batched and cardinality(decided) > 0 then
+      raise exception 'release_tables: public.% decides columns, and a table in batches cannot', next_one;
+    end if;
+    return next;
+    done := done || next_one;
+  end loop;
+  -- (the atlas is written before the rest, in other calls: no key may go between the two groups)
+  select string_agg(format('%s → %s', c.conrelid::regclass, c.confrelid::regclass), ', ') into next_one
+    from pg_catalog.pg_constraint c
+    join pg_catalog.pg_class a on a.oid = c.conrelid and a.relnamespace = 'public'::regnamespace
+    join pg_catalog.pg_class b on b.oid = c.confrelid and b.relnamespace = 'public'::regnamespace
+   where c.contype = 'f' and a.relname::text = any (tables) and b.relname::text = any (tables)
+     and (a.relname::text in ('plate_books', 'plates', 'plate_terms', 'plate_vocabulary', 'plate_words',
+                              'plate_spellings'))
+         <> (b.relname::text in ('plate_books', 'plates', 'plate_terms', 'plate_vocabulary', 'plate_words',
+                                 'plate_spellings'));
+  if next_one is not null then
+    raise exception 'release_tables: a foreign key goes between the atlas and the rest: %', next_one;
+  end if;
+end;
+$$;
+
+-- ───────────────────────────────────────────── nobody else writes ───────────────────────────────────────────
+
+create or replace function public.release_note_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if current_setting('qv.release_batch', true) is distinct from 'on' and exists (select from public.release_tasks) then
+    raise exception 'release_note_write: busy' using errcode = 'P0422',
+      detail = 'a publication or its undoing is half done: continue it or discard it in the panel';
+  end if;
+  insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
+  return null;
+end;
+$$;
+
+-- The task's own writes.
+create function public.release_task_begin()
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$ select pg_catalog.set_config('qv.release_batch', 'on', true); $$;
+
+create function public.release_busy(fn text)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select from public.release_tasks) then
+    raise exception '%: busy', fn using errcode = 'P0422',
+      detail = 'a publication or its undoing is half done: continue it or discard it in the panel';
+  end if;
+end;
+$$;
+
+-- ─────────────────────────────────────────────── a batch of rows ─────────────────────────────────────────────
+
+-- The rows of release_changes of a publication, of one table and one kind of change, with ids between lo and hi, as
+-- rows of the table: their key (`key`), what they were (`before`) or what undoing took (`after`). $1 rid, $2 lo, $3 hi,
+-- $4 op.
+create function public.release_change_rows(tbl text, side text)
+returns text
+language sql
+immutable
+security definer
+set search_path = ''
+as $$
+  select format('select r.* from public.release_changes c
+                  cross join lateral jsonb_populate_record(null::public.%1$I, c.%2$I) r
+                 where c.release_id = $1 and c.id between $2 and $3 and c.table_name = %1$L and c.op = $4',
+                tbl, side);
+$$;
+
+-- Writes the atlas changes of a publication with ids between lo and hi (a segment per table and kind of change, in
+-- the order of the ids, or the opposite when going back), checks the rows it wrote and gives back public's digests
+-- moved by them. `how`: publish (each row as the draft has it), revert (each row as before the publication, keeping in
+-- `after` what it replaces), discard (the same without keeping it) or redo (back to `after`).
+create function public.release_batch(rid integer, lo bigint, hi bigint, how text, digests jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  seg record;
+  t record;
+  keys text;
+  src text;
+  on_k text;
+  on_s text;
+  cols text;
+  dcols text;
+  n bigint;
+  bad bigint;
+  dg_before jsonb;
+  dg_after jsonb;
+  gone boolean;
+begin
+  if how is null or how not in ('publish', 'revert', 'discard', 'redo') then
+    raise exception 'release_batch: how has to be publish, revert, discard or redo';
+  end if;
+  for seg in
+    select c.table_name as tbl, c.op, count(*) as n
+      from public.release_changes c
+     where c.release_id = rid and c.id between lo and hi
+       and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
+     group by c.table_name, c.op
+     order by case when how in ('publish', 'redo') then min(c.id) else -max(c.id) end
+  loop
+    select * into t from public.release_tables() x where x.tbl = seg.tbl;
+    keys := public.release_change_rows(t.tbl, 'key');
+    on_k := (select string_agg(format('p.%1$I = k.%1$I', k), ' and ') from unnest(t.pk) k);
+    on_s := (select string_agg(format('p.%1$I = s.%1$I', k), ' and ') from unnest(t.pk) k);
+    cols := (select string_agg(format('%I', c), ', ' order by i) from unnest(t.cols) with ordinality as u (c, i));
+    dcols := (select string_agg(format('p.%I', c), ', ' order by i)
+                from unnest(public.release_digest_columns(t.tbl)) with ordinality as u (c, i));
+    -- What each key ends as: a row (src) or nothing.
+    gone := (how = 'publish' and seg.op = 'delete') or (how in ('revert', 'discard') and seg.op = 'insert')
+            or (how = 'redo' and seg.op = 'delete');
+    src := case how
+             when 'publish' then format('select d.* from (%s) k join draft.%I d on %s', keys, t.tbl,
+                                        (select string_agg(format('d.%1$I = k.%1$I', k), ' and ')
+                                           from unnest(t.pk) k))
+             when 'redo' then public.release_change_rows(t.tbl, 'after')
+             else public.release_change_rows(t.tbl, 'before') end;
+
+    execute format('select jsonb_build_array(count(*), coalesce(sum(pg_catalog.hashtextextended(x::text, 0)), 0))
+                      from (select %s from (%s) k join public.%I p on %s) x', dcols, keys, t.tbl, on_k)
+      into dg_before using rid, lo, hi, seg.op;
+    if how = 'revert' and seg.op in ('insert', 'update') then
+      execute format('update public.release_changes c set after = x.img
+                        from (select c.id, to_jsonb(p) as img from public.release_changes c
+                               cross join lateral jsonb_populate_record(null::public.%1$I, c.key) k
+                               join public.%1$I p on %2$s
+                              where c.release_id = $1 and c.id between $2 and $3 and c.table_name = %1$L
+                                and c.op = $4) x
+                       where c.id = x.id', t.tbl, on_k)
+        using rid, lo, hi, seg.op;
+    end if;
+
+    if gone then
+      execute format('delete from public.%I p using (%s) k where %s', t.tbl, keys, on_k)
+        using rid, lo, hi, seg.op;
+    elsif seg.op = 'update' then
+      execute format('update public.%1$I p set (%2$s) = row(%3$s) from (%4$s) s where %5$s', t.tbl,
+                     (select string_agg(format('%I', c), ', ' order by i)
+                        from unnest(t.cols) with ordinality as u (c, i) where not (c = any (t.pk))),
+                     (select string_agg(format('s.%I', c), ', ' order by i)
+                        from unnest(t.cols) with ordinality as u (c, i) where not (c = any (t.pk))),
+                     src, on_s)
+        using rid, lo, hi, seg.op;
+    else
+      execute format('insert into public.%1$I (%2$s) overriding system value select %2$s from (%3$s) s',
+                     t.tbl, cols, src)
+        using rid, lo, hi, seg.op;
+    end if;
+    get diagnostics n = row_count;
+    -- (a row of the draft that is not there, or a key that is not where the plan left it: something wrote meanwhile)
+    if n <> seg.n then
+      raise exception 'release_batch: changed' using errcode = 'P0422',
+        detail = format('%s: %s rows to %s, %s written', t.tbl, seg.n, seg.op, n);
+    end if;
+
+    if gone then
+      execute format('select count(*) from (%s) k join public.%I p on %s', keys, t.tbl, on_k)
+        into bad using rid, lo, hi, seg.op;
+    else
+      execute format('select count(*) from (%s) s left join public.%I p on %s
+                       where p.%I is null or row(%s) is distinct from row(%s)',
+                     src, t.tbl, on_s, t.pk[1],
+                     (select string_agg(format('p.%I', c), ', ' order by i)
+                        from unnest(t.cols) with ordinality as u (c, i)),
+                     (select string_agg(format('s.%I', c), ', ' order by i)
+                        from unnest(t.cols) with ordinality as u (c, i)))
+        into bad using rid, lo, hi, seg.op;
+    end if;
+    if bad > 0 then
+      -- (it never should: a trigger of public that changes what it is given would do it)
+      raise exception 'release_batch: % rows of % are not what they should be after writing them', bad, t.tbl;
+    end if;
+    execute format('select jsonb_build_array(count(*), coalesce(sum(pg_catalog.hashtextextended(x::text, 0)), 0))
+                      from (select %s from (%s) k join public.%I p on %s) x', dcols, keys, t.tbl, on_k)
+      into dg_after using rid, lo, hi, seg.op;
+    digests := public.release_digest_shift(digests, t.tbl, dg_after, dg_before);
+  end loop;
+  return digests;
+end;
+$$;
+
+-- The task as the panel shows it: how many atlas rows, how many written (undoing: how many taken back), by table.
+create function public.release_task_json(rid integer)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with t as (select * from public.release_tasks x where x.release_id = rid),
+  b as (select x.tbl, x.ord from public.release_tables() x where x.batched),
+  c as (
+    select b.tbl, b.ord, count(*) as total,
+           count(*) filter (where case t.kind when 'publish' then c.id <= t.cursor_id
+                                              else c.id >= t.cursor_id end) as done
+      from t
+      join public.release_changes c on c.release_id = t.release_id and c.id between t.first_change and t.last_change
+      join b on b.tbl = c.table_name
+     group by b.tbl, b.ord
+  )
+  select jsonb_build_object(
+           'releaseId', t.release_id, 'kind', t.kind, 'title', r.title, 'undoing', t.undoing,
+           'startedAt', t.started_at, 'startedBy', t.started_by,
+           'total', t.total, 'done', coalesce((select sum(c.done) from c), 0),
+           'tables', coalesce((select jsonb_agg(jsonb_build_object('table', c.tbl, 'total', c.total, 'done', c.done)
+                                                order by c.ord) from c), '[]'::jsonb),
+           'stage', case when t.undoing then 'discarding'
+                         when coalesce((select sum(c.done) from c), 0) >= t.total then 'finish'
+                         else 'batches' end)
+    from t join public.releases r on r.id = t.release_id;
+$$;
+
+create function public.release_task()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select public.release_task_json(t.release_id) from public.release_tasks t; $$;
+
+-- The task a step, finish or discard is for, locked: the one in course, of that publication and kind.
+create function public.release_task_for(fn text, p jsonb, task_kind text)
+returns public.release_tasks
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  t public.release_tasks;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' or jsonb_typeof(p -> 'id') is distinct from 'number'
+     or jsonb_typeof(p -> 'by') is distinct from 'string' or length(btrim(p ->> 'by')) not between 1 and 320 then
+    raise exception '%: invalid', fn using errcode = 'P0422', detail = 'p needs id and by';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('public.publish_release', 0));
+  perform public.release_task_begin();
+  select * into t from public.release_tasks x
+   where x.release_id = (p ->> 'id')::integer and x.kind = task_kind for update;
+  if t.release_id is null then
+    raise exception '%: no_task', fn using errcode = 'P0422',
+      detail = format('there is no %s of %s half done', task_kind, p ->> 'id');
+  end if;
+  return t;
+end;
+$$;
+
+-- What could write behind the task's back changed since it started (a trigger taken off or put again, a migration,
+-- other settings to read the rows as text): what the task knows may not hold. Nothing else writes while there is a
+-- task (release_note_write()), so this is all there is to check between calls.
+create function public.release_task_still(fn text, rid integer)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if public.release_digest_key() is distinct from (select t.digest_key from public.release_tasks t
+                                                   where t.release_id = rid)
+     or public.release_shape() is distinct from (select r.shape from public.releases r where r.id = rid) then
+    raise exception '%: changed', fn using errcode = 'P0422',
+      detail = 'the tables changed since it started: only discarding is left';
+  end if;
+end;
+$$;
+
+-- ───────────────────────────────────────────────── publishing ─────────────────────────────────────────────────
+
+create or replace function public.publish_release(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  fp text;
+  rid integer;
+  wanted text[];
+  missing text;
+  found text;
+  t record;
+  keys_p text;
+  keys_d text;
+  key_of text;
+  cmp_p text;
+  cmp_d text;
+  dg_draft jsonb;
+  dg_public jsonb;
+  draft_schema jsonb;
+  first_id bigint;
+  last_id bigint;
+  total integer;
+  writes boolean := false;
+begin
+  if p is null or jsonb_typeof(p) <> 'object'
+     or jsonb_typeof(p -> 'fingerprint') is distinct from 'string'
+     or jsonb_typeof(p -> 'title') is distinct from 'string'
+     or length(btrim(p ->> 'title')) not between 1 and 300
+     or jsonb_typeof(p -> 'schemaVersion') is distinct from 'number'
+     or jsonb_typeof(p -> 'checks') is distinct from 'object'
+     or length((p -> 'checks')::text) > 200000
+     or jsonb_typeof(p -> 'by') is distinct from 'string'
+     or length(btrim(p ->> 'by')) not between 1 and 320
+     or (p ? 'marks' and jsonb_typeof(p -> 'marks') is distinct from 'array') then
+    raise exception 'publish_release: invalid' using errcode = 'P0422',
+      detail = 'p needs fingerprint, title, schemaVersion, checks and by';
+  end if;
+  if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
+    raise exception 'publish_release: drift' using errcode = 'P0422', detail = 'there is no draft schema';
+  end if;
+
+  -- One publication (or undoing) at a time.
+  perform pg_advisory_xact_lock(hashtextextended('public.publish_release', 0));
+  perform public.release_busy('publish_release');
+  drop table if exists pg_temp.release_t;
+  create temporary table release_t on commit drop as select * from public.release_tables();
+  execute 'lock table '
+          || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from pg_temp.release_t x)
+          || ', public.unpublished_note_versions in share row exclusive mode';
+  execute 'lock table '
+          || (select string_agg(format('draft.%I', x.tbl), ', ' order by x.ord) from pg_temp.release_t x)
+          || ' in share row exclusive mode';
+
+  -- One pass over each schema: the fingerprint the panel showed, and public's digests before publishing.
+  dg_draft := public.release_digests('draft');
+  dg_public := public.release_digests('public');
+  fp := public.release_digests_fingerprint(dg_public, dg_draft);
+  if p ->> 'fingerprint' is distinct from fp then
+    raise exception 'publish_release: fingerprint' using errcode = 'P0409',
+      detail = 'the draft or what is published changed since the panel showed it';
+  end if;
+  select string_agg(d.name || ' ' || d.problem, '; ') into found from public.draft_drift() d;
+  if found is not null then
+    raise exception 'publish_release: drift' using errcode = 'P0422', detail = found;
+  end if;
+  draft_schema := (select m.value from draft.content_meta m where m.key = 'schema_version');
+  if draft_schema is distinct from p -> 'schemaVersion' then
+    raise exception 'publish_release: schema_version' using errcode = 'P0422',
+      detail = format('the draft is of version %s and the Worker understands %s',
+                      coalesce(draft_schema::text, 'none'), p ->> 'schemaVersion');
+  end if;
+  wanted := array['phone', 'answers']
+            || coalesce((select array_agg(x) from jsonb_array_elements_text(coalesce(p -> 'marks', '[]')) as x),
+                        '{}');
+  select string_agg(w, ', ' order by w) into missing
+    from (select distinct w from unnest(wanted) w) w
+   where not exists (select from public.release_marks m where m.fingerprint = fp and m.mark = w.w);
+  if missing is not null then
+    raise exception 'publish_release: marks' using errcode = 'P0422', detail = missing;
+  end if;
+  if (p -> 'checks' -> 'blocking') is distinct from '0'::jsonb
+     or (p -> 'checks' -> 'ready') is distinct from 'true'::jsonb then
+    raise exception 'publish_release: blocked' using errcode = 'P0422',
+      detail = 'the review list has rules that stop it, or it is not done';
+  end if;
+
+  -- What the database checks again by itself: nothing of content/unpublished.json (the list the draft was imported
+  -- with) goes back to the site, and IMAIOS is never published.
+  with u as (
+    select x ->> 'kind' as kind, x ->> 'id' as id
+      from jsonb_array_elements(coalesce((select m.value from draft.content_meta m where m.key = 'unpublished'),
+                                         '[]'::jsonb)) as x
+  )
+  select string_agg(u.kind || ' ' || u.id, ', ' order by u.kind, u.id) into found from u
+   where (u.kind = 'note' and exists (select from draft.notes n where n.id = u.id or n.code = u.id or n.slug = u.id))
+      or (u.kind = 'quiz' and exists (select from draft.quizzes z where z.id = u.id))
+      or (u.kind = 'deck' and exists (select from draft.anki_decks k where k.id = u.id or k.name = u.id))
+      or (u.kind = 'image'
+          and (exists (select from draft.notes n where strpos(n.document ->> 'html', u.id) > 0)
+               or exists (select from draft.anki_cards c
+                           where strpos(c.front_html, u.id) > 0 or strpos(c.back_html, u.id) > 0)
+               or exists (select from draft.quiz_questions q where strpos(q.document::text, u.id) > 0)));
+  if found is not null then
+    raise exception 'publish_release: unpublished' using errcode = 'P0422', detail = found;
+  end if;
+  select string_agg(x, ', ' order by x) into found from (
+    select 'card ' || coalesce(d.code, d.guid) as x
+      from draft.anki_notes d left join public.anki_notes o on o.guid = d.guid
+     where o.hash is distinct from d.hash
+       and (d.fields::text ~* 'imaios' or array_to_string(d.tags, ' ') ~* 'imaios')
+    union all
+    select 'article ' || d.id from draft.notes d left join public.notes o on o.id = d.id
+     where o.hash is distinct from d.hash and d.document::text ~* 'imaios'
+    union all
+    select 'test ' || d.id from draft.quizzes d left join public.quizzes o on o.id = d.id
+     where o.hash is distinct from d.hash
+       and (d.title ~* 'imaios' or d.document::text ~* 'imaios'
+            or exists (select from draft.quiz_questions q where q.quiz_id = d.id and q.document::text ~* 'imaios'))
+    union all
+    select 'deck ' || d.id from draft.anki_decks d left join public.anki_decks o on o.id = d.id
+     where o.name is distinct from d.name and d.name ~* 'imaios'
+    limit 20) z;
+  if found is not null then
+    raise exception 'publish_release: imaios' using errcode = 'P0422', detail = found;
+  end if;
+  -- «Atlas anatomía»: a term or a plate that is not searchable yet, or words of plates that are gone (an import that
+  -- stopped before the end), would go to the students as they are.
+  found := nullif(concat_ws(', ',
+             (select nullif(count(*), 0) || ' terms' from draft.plate_terms x where x.words is null),
+             (select nullif(count(*), 0) || ' plates' from draft.plates x where x.title_words is null),
+             nullif(draft.plate_unused_words(), 0) || ' unused words'), '');
+  if found is not null then
+    raise exception 'publish_release: plates' using errcode = 'P0422', detail = found;
+  end if;
+
+  rid := coalesce((select max(r.id) from public.releases r), 0) + 1;
+  insert into public.releases (id, status, title, schema_version, fingerprint, before_fingerprint, before_digests,
+                               shape, checks, published_by)
+  values (rid, 'publishing', btrim(p ->> 'title'), (p ->> 'schemaVersion')::integer, fp,
+          public.release_digests_fingerprint(dg_public), dg_public, public.release_shape(), p -> 'checks',
+          btrim(p ->> 'by'));
+
+  -- The plan of the atlas, in the order the steps write it: what is new (parents first), what changed (parents
+  -- first), what left (children first), each with its «before».
+  first_id := (select coalesce(max(c.id), 0) from public.release_changes c) + 1;
+  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
+    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, d.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    execute format(
+      'insert into public.release_changes (release_id, table_name, op, key)
+       select $1, %1$L, ''insert'', %2$s from draft.%1$I d where not exists (select from public.%1$I p where %3$s)
+        order by %4$s',
+      t.tbl, key_of, keys_p, (select string_agg(format('d.%I', k), ', ') from unnest(t.pk) k))
+      using rid;
+  end loop;
+  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
+    continue when not exists (select from unnest(t.cols) c where not (c = any (t.pk)));
+    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c);
+    cmp_d := (select 'row(' || string_agg(format('d.%I', c), ', ') || ')' from unnest(t.cols) c);
+    execute format(
+      'insert into public.release_changes (release_id, table_name, op, key, before)
+       select $1, %1$L, ''update'', %2$s, to_jsonb(p)
+         from public.%1$I p join draft.%1$I d on %3$s where %4$s is distinct from %5$s
+        order by %6$s',
+      t.tbl, key_of, keys_p, cmp_p, cmp_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
+      using rid;
+  end loop;
+  for t in select * from pg_temp.release_t x where x.batched order by x.ord desc loop
+    keys_d := (select string_agg(format('d.%1$I = p.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    execute format(
+      'insert into public.release_changes (release_id, table_name, op, key, before)
+       select $1, %1$L, ''delete'', %2$s, to_jsonb(p)
+         from public.%1$I p where not exists (select from draft.%1$I d where %3$s)
+        order by %4$s',
+      t.tbl, key_of, keys_d, (select string_agg(format('p.%I', k), ', ') from unnest(t.pk) k))
+      using rid;
+  end loop;
+  select count(*), coalesce(max(c.id), first_id - 1), coalesce(min(c.id), first_id) into total, last_id, first_id
+    from public.release_changes c where c.release_id = rid;
+
+  -- A draft equal to what is published (but how it was imported, content_meta, which alone is no change: as
+  -- draft_pending_changes() and the panel count; and the columns publishing decides) is no publication. A digest
+  -- that differs without reading a decided column says it at once; only if none does are the tables compared.
+  if total = 0 then
+    writes := exists (select from pg_temp.release_t x
+                       where not x.batched and x.tbl <> 'content_meta'
+                         and not (public.release_digest_columns(x.tbl) && x.decided)
+                         and dg_draft -> x.tbl is distinct from dg_public -> x.tbl);
+  end if;
+  if total = 0 and not writes then
+    for t in select * from pg_temp.release_t x where not x.batched and x.tbl <> 'content_meta' order by x.ord loop
+      keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+      cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c
+                 where not (c = any (t.decided)));
+      cmp_d := (select 'row(' || string_agg(format('d.%I', c), ', ') || ')' from unnest(t.cols) c
+                 where not (c = any (t.decided)));
+      execute format(
+        'select exists (select from draft.%1$I d where not exists (select from public.%1$I p where %2$s))
+             or exists (select from public.%1$I p where not exists (select from draft.%1$I d where %2$s))
+             or exists (select from public.%1$I p join draft.%1$I d on %2$s where %3$s is distinct from %4$s)',
+        t.tbl, keys_p, cmp_p, cmp_d)
+        into writes;
+      exit when writes;
+    end loop;
+    if not writes then
+      raise exception 'publish_release: empty' using errcode = 'P0422', detail = 'the draft is what is published';
+    end if;
+  end if;
+
+  insert into public.release_tasks (release_id, kind, started_by, draft_digests, digests, digest_key, first_change,
+                                    last_change, cursor_id, total)
+  values (rid, 'publish', btrim(p ->> 'by'), dg_draft, dg_public, public.release_digest_key(), first_id, last_id,
+          first_id - 1, total);
+  return jsonb_build_object('id', rid, 'title', btrim(p ->> 'title'), 'task', public.release_task_json(rid));
+end;
+$$;
+
+create function public.publish_release_step(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  t public.release_tasks := public.release_task_for('publish_release_step', p, 'publish');
+  hi bigint;
+  uq_table text;
+  uq_name text;
+  uq_detail text;
+begin
+  if t.undoing then
+    raise exception 'publish_release_step: discarding' using errcode = 'P0422',
+      detail = 'it is being discarded: only discarding goes on';
+  end if;
+  perform public.release_task_still('publish_release_step', t.release_id);
+  if t.cursor_id < t.last_change then
+    hi := coalesce((select c.id from public.release_changes c
+                     where c.release_id = t.release_id and c.id > t.cursor_id
+                     order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
+    begin
+      t.digests := public.release_batch(t.release_id, t.cursor_id + 1, hi, 'publish', t.digests);
+    exception when unique_violation then
+      get stacked diagnostics uq_table = table_name, uq_name = constraint_name, uq_detail = pg_exception_detail;
+      raise exception 'publish_release_step: unique' using errcode = 'P0422',
+        detail = format('%s (%s): %s', uq_table, uq_name, uq_detail);
+    end;
+    update public.release_tasks x set digests = t.digests, cursor_id = hi where x.release_id = t.release_id;
+  end if;
+  return public.release_task_json(t.release_id);
+end;
+$$;
+
+create function public.publish_release_finish(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  task public.release_tasks := public.release_task_for('publish_release_finish', p, 'publish');
+  rid integer := task.release_id;
+  found text;
+  t record;
+  keys_p text;
+  keys_d text;
+  keys_k text;
+  key_of text;
+  cmp_p text;
+  cmp_d text;
+  vals text;
+  sets text;
+  vjoin text;
+  n bigint;
+  counts jsonb := '{}'::jsonb;
+  dg_draft jsonb;
+  dg_public jsonb;
+  dg_after jsonb;
+  result jsonb;
+  seq record;
+  uq_table text;
+  uq_name text;
+  uq_detail text;
+begin
+  if task.undoing then
+    raise exception 'publish_release_finish: discarding' using errcode = 'P0422',
+      detail = 'it is being discarded: only discarding goes on';
+  end if;
+  if task.cursor_id < task.last_change then
+    raise exception 'publish_release_finish: pending' using errcode = 'P0422',
+      detail = format('%s rows of the atlas are not written yet',
+                      (select count(*) from public.release_changes c
+                        where c.release_id = rid and c.id > task.cursor_id));
+  end if;
+  perform public.release_task_still('publish_release_finish', rid);
+  drop table if exists pg_temp.release_t;
+  create temporary table release_t on commit drop as select * from public.release_tables();
+  execute 'lock table '
+          || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from pg_temp.release_t x)
+          || ', public.unpublished_note_versions in share row exclusive mode';
+  execute 'lock table '
+          || (select string_agg(format('draft.%I', x.tbl), ', ' order by x.ord) from pg_temp.release_t x)
+          || ' in share row exclusive mode';
+
+  -- The draft is the one publish_release() read, and public is what the steps left (nobody else wrote meanwhile).
+  dg_draft := task.draft_digests;
+  dg_public := task.digests;
+
+  -- Only the last publication can be undone: the «before» of the older ones is not needed any more.
+  delete from public.release_changes c where c.release_id <> rid;
+
+  -- The versions (docs/plan/areas/publicacion-y-anuncios.md, section 3), decided here against what is published, not
+  -- copied from the draft (where each import gave its own). An article keeps its version if what the reader sees did
+  -- not change (its version_hash); if it did, the next one after the highest it ever had, also through a publication
+  -- that was undone, so that a number is never given twice. An article that comes back (taken off with npm run
+  -- unpublish) goes on from the version it had. A question goes up when its document changes; its answer version
+  -- (the version since which its answer is the same) moves with it only when what it asks or its answer changed.
+  drop table if exists pg_temp.release_v_notes, pg_temp.release_v_quiz_questions;
+  create temporary table release_v_notes on commit drop as
+  select d.id,
+         case when d.version_hash is null then null
+              when b.version is not null and b.version_hash is not distinct from d.version_hash then b.version
+              else greatest(coalesce(b.version, 0), coalesce(h.version, 0)) + 1 end as version,
+         case when d.version_hash is null then null
+              when b.version is not null and b.version_hash is not distinct from d.version_hash then b.published_at
+              else coalesce(b.published_at, h.published_at, now()) end as published_at,
+         case when d.version_hash is null then null
+              when b.version is not null and b.version_hash is not distinct from d.version_hash then b.version_at
+              else now() end as version_at
+    from draft.notes d
+    left join public.notes o on o.id = d.id
+    left join public.unpublished_note_versions k on o.id is null and k.note_id = d.id
+    left join public.release_versions h on h.kind = 'note' and h.key = d.id
+    cross join lateral (
+      select case when o.id is not null then o.version else k.version end as version,
+             case when o.id is not null then o.version_hash else k.version_hash end as version_hash,
+             case when o.id is not null then o.published_at else k.published_at end as published_at,
+             case when o.id is not null then o.version_at else k.version_at end as version_at
+    ) b;
+  create temporary table release_v_quiz_questions on commit drop as
+  select d.quiz_id, d.id,
+         case when o.id is not null and o.document = d.document then o.version
+              else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as version,
+         case when o.id is not null and o.document = d.document then o.answer_version
+              -- (a version above the published one was given by a publication that was undone, and its answers may
+              -- be to another key: from here on they do not count either)
+              when o.id is not null and coalesce(h.version, 0) <= o.version
+                   and public.release_question_class(o.document, d.document) <> 'answer'
+                then o.answer_version
+              else greatest(coalesce(o.version, 0), coalesce(h.version, 0)) + 1 end as answer_version
+    from draft.quiz_questions d
+    left join public.quiz_questions o on o.quiz_id = d.quiz_id and o.id = d.id
+    left join public.release_versions h on h.kind = 'question' and h.key = d.quiz_id || '/' || d.id;
+  analyze pg_temp.release_v_notes;
+  analyze pg_temp.release_v_quiz_questions;
+
+  -- What the steps wrote.
+  for t in select * from pg_temp.release_t x where x.batched order by x.ord loop
+    counts := counts || jsonb_build_object(t.tbl, (
+      select jsonb_build_object('insert', count(*) filter (where c.op = 'insert'),
+                                'update', count(*) filter (where c.op = 'update'),
+                                'delete', count(*) filter (where c.op = 'delete'))
+        from public.release_changes c where c.release_id = rid and c.table_name = t.tbl));
+  end loop;
+
+  -- The rest, as publish_release wrote everything before (Revisión de cero, 1.7, parte 3: in a block that says which
+  -- key collided if a value that has to be unique goes from a piece that leaves or changes to one that comes in).
+  begin
+  -- An article that comes back would take its version from unpublished_note_versions (its trigger, step 1.5): it was
+  -- decided above, so that row goes now (and comes back if the publication is undone).
+  with x as (
+    delete from public.unpublished_note_versions k
+     where exists (select from draft.notes d where d.id = k.note_id)
+       and not exists (select from public.notes o where o.id = k.note_id)
+    returning k.*
+  )
+  insert into public.release_changes (release_id, table_name, op, key, before)
+  select rid, 'unpublished_note_versions', 'delete', jsonb_build_object('note_id', x.note_id), to_jsonb(x) from x;
+
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord loop
+    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, x.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    vals := (select string_agg(case when c = any (t.decided) then format('v.%I', c) else format('d.%I', c) end,
+                               ', ' order by i)
+               from unnest(t.cols) with ordinality as u (c, i));
+    vjoin := case when cardinality(t.decided) > 0
+                  then format(' left join pg_temp.%I v on %s', 'release_v_' || t.tbl,
+                              (select string_agg(format('v.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k))
+                  else '' end;
+    execute format(
+      'with x as (insert into public.%1$I as x (%2$s) overriding system value select %3$s from draft.%1$I d%4$s
+                   where not exists (select from public.%1$I p where %5$s) returning x.*)
+       insert into public.release_changes (release_id, table_name, op, key)
+       select $1, %6$L, ''insert'', %7$s from x',
+      t.tbl, (select string_agg(format('%I', c), ', ') from unnest(t.cols) c), vals, vjoin, keys_p, t.tbl, key_of)
+      using rid;
+    get diagnostics n = row_count;
+    counts := jsonb_set(counts, array[t.tbl], jsonb_build_object('insert', n, 'update', 0, 'delete', 0));
+  end loop;
+
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord loop
+    keys_p := (select string_agg(format('p.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, p.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    cmp_p := (select 'row(' || string_agg(format('p.%I', c), ', ') || ')' from unnest(t.cols) c
+               where not (c = any (t.decided)));
+    cmp_d := (select 'row(' || string_agg(format('d.%I', c), ', ') || ')' from unnest(t.cols) c
+               where not (c = any (t.decided)));
+    sets := (select string_agg(format('%I', c), ', ' order by i)
+               from unnest(t.cols) with ordinality as u (c, i) where not (c = any (t.pk)));
+    if sets is null then
+      continue;
+    end if;
+    vals := (select string_agg(case when c = any (t.decided) then format('v.%I', c) else format('d.%I', c) end,
+                               ', ' order by i)
+               from unnest(t.cols) with ordinality as u (c, i) where not (c = any (t.pk)));
+    vjoin := case when cardinality(t.decided) > 0
+                  then format(' left join pg_temp.%I v on %s', 'release_v_' || t.tbl,
+                              (select string_agg(format('v.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k))
+                  else '' end;
+    execute format(
+      'insert into public.release_changes (release_id, table_name, op, key, before)
+       select $1, %1$L, ''update'', %2$s, to_jsonb(p)
+         from public.%1$I p join draft.%1$I d on %3$s where %4$s is distinct from %5$s',
+      t.tbl, key_of, keys_p, cmp_p, cmp_d)
+      using rid;
+    get diagnostics n = row_count;
+    if n > 0 then
+      keys_k := (select string_agg(format('k.%1$I = d.%1$I', k), ' and ') from unnest(t.pk) k);
+      execute format(
+        'update public.%1$I p set (%2$s) = row(%3$s)
+           from (select k.* from public.release_changes c
+                  cross join lateral jsonb_populate_record(null::public.%1$I, c.key) k
+                 where c.release_id = $1 and c.table_name = %1$L and c.op = ''update'') k
+           join draft.%1$I d on %4$s%5$s
+          where %6$s',
+        t.tbl, sets, vals, keys_k, vjoin,
+        (select string_agg(format('p.%1$I = k.%1$I', k), ' and ') from unnest(t.pk) k))
+        using rid;
+    end if;
+    counts := jsonb_set(counts, array[t.tbl, 'update'], to_jsonb(n));
+  end loop;
+
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord desc loop
+    keys_d := (select string_agg(format('d.%1$I = p.%1$I', k), ' and ') from unnest(t.pk) k);
+    key_of := (select 'jsonb_build_object(' || string_agg(format('%L, x.%I', k, k), ', ') || ')' from unnest(t.pk) k);
+    execute format(
+      'with x as (delete from public.%1$I p where not exists (select from draft.%1$I d where %2$s) returning p.*)
+       insert into public.release_changes (release_id, table_name, op, key, before)
+       select $1, %3$L, ''delete'', %4$s, to_jsonb(x) from x',
+      t.tbl, keys_d, t.tbl, key_of)
+      using rid;
+    get diagnostics n = row_count;
+    counts := jsonb_set(counts, array[t.tbl, 'delete'], to_jsonb(n));
+  end loop;
+  exception when unique_violation then
+    get stacked diagnostics uq_table = table_name, uq_name = constraint_name, uq_detail = pg_exception_detail;
+    raise exception 'publish_release_finish: unique' using errcode = 'P0422',
+      detail = format('%s (%s): %s', uq_table, uq_name, uq_detail);
+  end;
+
+  if not exists (select from jsonb_each(counts) e
+                  where e.key <> 'content_meta'
+                    and (e.value ->> 'insert')::bigint + (e.value ->> 'update')::bigint
+                        + (e.value ->> 'delete')::bigint > 0) then
+    raise exception 'publish_release_finish: empty' using errcode = 'P0422',
+      detail = 'the draft is what is published';
+  end if;
+
+  -- Revisión de cero (1.7, parte 3): the sequences of the published tables go on after what came from the draft, in
+  -- public as in the draft.
+  for seq in select pg_catalog.pg_get_serial_sequence(format('public.%I', x.tbl), a.attname) as pub,
+                    pg_catalog.pg_get_serial_sequence(format('draft.%I', x.tbl), a.attname) as drf
+               from pg_temp.release_t x
+               join pg_catalog.pg_attribute a on a.attrelid = format('public.%I', x.tbl)::regclass
+                and a.attnum > 0 and not a.attisdropped
+              where pg_catalog.pg_get_serial_sequence(format('public.%I', x.tbl), a.attname) is not null loop
+    if seq.drf is not null then
+      execute format('select pg_catalog.setval(%L, greatest(p.last_value, d.last_value), p.is_called or d.is_called)
+                        from %s p, %s d', seq.pub, seq.pub, seq.drf);
+    end if;
+  end loop;
+
+  -- The highest versions, for the next publications (also the ones of what left: if it comes back, it goes on).
+  insert into public.release_versions as h (kind, key, version, published_at)
+  select 'note', x.id, x.version, x.published_at from (
+    select o.id, o.version, o.published_at
+      from (select distinct c.key ->> 'id' as id from public.release_changes c
+             where c.release_id = rid and c.table_name = 'notes' and c.op in ('insert', 'update')) w
+      join public.notes o on o.id = w.id
+     where o.version is not null
+    union all
+    select c.before ->> 'id', (c.before ->> 'version')::integer, (c.before ->> 'published_at')::timestamptz
+      from public.release_changes c
+     where c.release_id = rid and c.table_name = 'notes' and c.op = 'delete' and c.before ->> 'version' is not null
+  ) x
+  on conflict (kind, key) do update
+    set version = greatest(h.version, excluded.version), published_at = coalesce(h.published_at, excluded.published_at)
+  where h.version < excluded.version or h.published_at is null;
+  insert into public.release_versions as h (kind, key, version)
+  select 'question', x.k, x.version from (
+    select o.quiz_id || '/' || o.id as k, o.version
+      from (select distinct c.key ->> 'quiz_id' as quiz_id, c.key ->> 'id' as id from public.release_changes c
+             where c.release_id = rid and c.table_name = 'quiz_questions' and c.op in ('insert', 'update')) w
+      join public.quiz_questions o on o.quiz_id = w.quiz_id and o.id = w.id
+    union all
+    select (c.before ->> 'quiz_id') || '/' || (c.before ->> 'id'), (c.before ->> 'version')::integer
+      from public.release_changes c
+     where c.release_id = rid and c.table_name = 'quiz_questions' and c.op = 'delete'
+  ) x
+  on conflict (kind, key) do update set version = greatest(h.version, excluded.version)
+  where h.version < excluded.version;
+
+  -- The draft ends equal to what is published: the versions decided here, and the record of cards moved and taken
+  -- out (which each schema writes by itself; reset_draft() copies it the same way).
+  update draft.notes d set version = o.version, published_at = o.published_at, version_at = o.version_at
+    from public.notes o
+   where o.id = d.id and row(d.version, d.published_at, d.version_at) is distinct from
+                         row(o.version, o.published_at, o.version_at);
+  update draft.quiz_questions d set version = o.version, answer_version = o.answer_version
+    from public.quiz_questions o
+   where o.quiz_id = d.quiz_id and o.id = d.id
+     and row(d.version, d.answer_version) is distinct from row(o.version, o.answer_version);
+  delete from draft.anki_card_changes where true;
+  insert into draft.anki_card_changes select * from public.anki_card_changes;
+  perform pg_catalog.setval('draft.anki_card_change_seq', s.last_value, s.is_called)
+     from public.anki_card_change_seq s;
+
+  -- What this call wrote is what the draft has, every column, and public's digests after it are the ones the steps
+  -- left moved by those rows (the steps checked theirs).
+  dg_after := dg_public;
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord loop
+    continue when (counts -> t.tbl ->> 'insert')::bigint + (counts -> t.tbl ->> 'update')::bigint
+                  + (counts -> t.tbl ->> 'delete')::bigint = 0;
+    if (counts -> t.tbl ->> 'insert')::bigint + (counts -> t.tbl ->> 'update')::bigint > 0 then
+      execute format(
+        'select string_agg(c.key::text, '', '' order by c.key::text)
+           from public.release_changes c
+          cross join lateral jsonb_populate_record(null::public.%1$I, c.key) k
+           left join public.%1$I p on %2$s
+           left join draft.%1$I d on %3$s
+          where c.release_id = $1 and c.table_name = %1$L and c.op in (''insert'', ''update'')
+            and (p.%4$I is null or d.%4$I is null or row(%5$s) is distinct from row(%6$s))',
+        t.tbl,
+        (select string_agg(format('p.%1$I = k.%1$I', k), ' and ') from unnest(t.pk) k),
+        (select string_agg(format('d.%1$I = k.%1$I', k), ' and ') from unnest(t.pk) k),
+        t.pk[1],
+        (select string_agg(format('p.%I', c), ', ' order by i) from unnest(t.cols) with ordinality as u (c, i)),
+        (select string_agg(format('d.%I', c), ', ' order by i) from unnest(t.cols) with ordinality as u (c, i)))
+        into found using rid;
+      if found is not null then
+        raise exception 'publish_release_finish: after publishing, the draft is not what is published: % %',
+          t.tbl, left(found, 500);
+      end if;
+    end if;
+    dg_after := public.release_digest_shift(dg_after, t.tbl,
+                  public.release_rows_digest(rid, t.tbl, array['insert', 'update', 'delete'], 'current'),
+                  public.release_rows_digest(rid, t.tbl, array['update', 'delete'], 'before'));
+  end loop;
+  -- Revisión de cero (1.7, parte 5): public's digests after it have to be the draft's; where a digest reads a decided
+  -- column (quiz_questions.version and answer_version), its number of rows.
+  select string_agg(x.tbl, ', ' order by x.ord) into found
+    from pg_temp.release_t x
+   where case when public.release_digest_columns(x.tbl) && x.decided
+              then dg_after -> x.tbl -> 0 is distinct from dg_draft -> x.tbl -> 0
+              else dg_after -> x.tbl is distinct from dg_draft -> x.tbl end;
+  if found is not null then
+    raise exception 'publish_release_finish: after publishing, the draft is not what is published: %', found;
+  end if;
+
+  -- The marks were for the draft that was just published.
+  delete from public.release_marks where true;
+  delete from public.release_tasks x where x.release_id = rid;
+  update public.releases r
+     set status = 'published', published_at = now(), changes = counts, public_digests = dg_after,
+         public_fingerprint = public.release_digests_fingerprint(dg_after)
+   where r.id = rid
+  returning jsonb_build_object('id', r.id, 'title', r.title, 'publishedAt', r.published_at, 'changes', r.changes)
+    into result;
+  return result;
+end;
+$$;
+
+create function public.publish_release_discard(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  t public.release_tasks := public.release_task_for('publish_release_discard', p, 'publish');
+  lo bigint;
+  result jsonb;
+begin
+  if t.cursor_id >= t.first_change then
+    lo := coalesce((select c.id from public.release_changes c
+                     where c.release_id = t.release_id and c.id <= t.cursor_id
+                     order by c.id desc offset public.release_batch_size() - 1 limit 1), t.first_change);
+    t.digests := public.release_batch(t.release_id, lo, t.cursor_id, 'discard', t.digests);
+    t.cursor_id := lo - 1;
+  end if;
+  if t.cursor_id >= t.first_change then
+    update public.release_tasks x set undoing = true, digests = t.digests, cursor_id = t.cursor_id
+     where x.release_id = t.release_id;
+    return public.release_task_json(t.release_id);
+  end if;
+  -- Everything back: public is what it was, and the publication goes (the one before is the last again).
+  if t.digests is distinct from (select r.before_digests from public.releases r where r.id = t.release_id) then
+    raise exception 'publish_release_discard: after discarding, public is not what it was before';
+  end if;
+  result := public.release_task_json(t.release_id) || jsonb_build_object('stage', 'discarded', 'undoing', true,
+                                                                          'done', 0);
+  delete from public.releases r where r.id = t.release_id;
+  return result;
+end;
+$$;
+
+-- ───────────────────────────────────────────────── undoing ─────────────────────────────────────────────────
+
+-- Takes back what publication r wrote in the tables not in batches (and puts back the versions of the articles taken
+-- off it brought back), checks that public's digests (dg_now, moved by this) are the ones before it, and marks it
+-- reverted. The counts of the atlas come in `counts`.
+create function public.release_revert_rest(rid integer, dg_now jsonb, by_whom text, counts jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.releases%rowtype;
+  t record;
+  keys text;
+  n bigint;
+  dg_after jsonb;
+  touched jsonb := '{}'::jsonb;
+  tbl text;
+  result jsonb;
+begin
+  select * into r from public.releases x where x.id = rid;
+  drop table if exists pg_temp.release_t;
+  create temporary table release_t on commit drop as select * from public.release_tables();
+
+  -- The rows the publication left, by table, before taking them back (to check what is put back, below).
+  for tbl in select distinct c.table_name from public.release_changes c
+              where c.release_id = r.id and c.table_name <> 'unpublished_note_versions'
+                and c.table_name not in (select x.tbl from pg_temp.release_t x where x.batched) loop
+    touched := touched || jsonb_build_object(tbl,
+                 public.release_rows_digest(r.id, tbl, array['insert', 'update'], 'current'));
+  end loop;
+
+  -- The opposite of publishing, in the opposite order: what it deleted comes back (parents first), what it updated
+  -- goes back to its «before» (parents first), what it inserted goes (children first).
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord loop
+    execute format(
+      'insert into public.%1$I (%2$s) overriding system value select %3$s from public.release_changes c
+         cross join lateral jsonb_populate_record(null::public.%1$I, c.before) r
+        where c.release_id = $1 and c.table_name = %4$L and c.op = ''delete''',
+      t.tbl, (select string_agg(format('%I', c), ', ') from unnest(t.cols) c),
+      (select string_agg(format('r.%I', c), ', ') from unnest(t.cols) c), t.tbl)
+      using r.id;
+    get diagnostics n = row_count;
+    counts := jsonb_set(counts, array[t.tbl], jsonb_build_object('insert', n, 'update', 0, 'delete', 0));
+  end loop;
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord loop
+    if not exists (select from unnest(t.cols) c where not (c = any (t.pk))) then
+      continue;
+    end if;
+    keys := (select string_agg(format('p.%1$I = r.%1$I', k), ' and ') from unnest(t.pk) k);
+    execute format(
+      'update public.%1$I p set (%2$s) = row(%3$s)
+         from (select r.* from public.release_changes c
+                 cross join lateral jsonb_populate_record(null::public.%1$I, c.before) r
+                where c.release_id = $1 and c.table_name = %4$L and c.op = ''update'') r
+        where %5$s',
+      t.tbl,
+      (select string_agg(format('%I', c), ', ' order by i) from unnest(t.cols) with ordinality as u (c, i)
+        where not (c = any (t.pk))),
+      (select string_agg(format('r.%I', c), ', ' order by i) from unnest(t.cols) with ordinality as u (c, i)
+        where not (c = any (t.pk))),
+      t.tbl, keys)
+      using r.id;
+    get diagnostics n = row_count;
+    counts := jsonb_set(counts, array[t.tbl, 'update'], to_jsonb(n));
+  end loop;
+  for t in select * from pg_temp.release_t x where not x.batched order by x.ord desc loop
+    keys := (select string_agg(format('p.%1$I = r.%1$I', k), ' and ') from unnest(t.pk) k);
+    execute format(
+      'delete from public.%1$I p
+        using (select r.* from public.release_changes c
+                 cross join lateral jsonb_populate_record(null::public.%1$I, c.key) r
+                where c.release_id = $1 and c.table_name = %2$L and c.op = ''insert'') r
+        where %3$s',
+      t.tbl, t.tbl, keys)
+      using r.id;
+    get diagnostics n = row_count;
+    counts := jsonb_set(counts, array[t.tbl, 'delete'], to_jsonb(n));
+  end loop;
+  insert into public.unpublished_note_versions
+  select x.* from public.release_changes c
+   cross join lateral jsonb_populate_record(null::public.unpublished_note_versions, c.before) x
+   where c.release_id = r.id and c.table_name = 'unpublished_note_versions' and c.op = 'delete';
+
+  -- Public's digests now: the ones it had, without the rows the publication left and with the ones put back. They
+  -- have to be the ones before the publication.
+  dg_after := dg_now;
+  for tbl in select e.key from jsonb_each(touched) e loop
+    dg_after := public.release_digest_shift(dg_after, tbl,
+                  public.release_rows_digest(r.id, tbl, array['insert', 'update', 'delete'], 'current'),
+                  touched -> tbl);
+  end loop;
+  if r.before_digests is null or dg_after is distinct from r.before_digests then
+    raise exception 'revert_release: after undoing, public is not what it was before the publication';
+  end if;
+  delete from public.release_changes c where c.release_id = r.id;
+  delete from public.release_marks where true;
+  delete from public.release_tasks x where x.release_id = r.id;
+  update public.releases x set status = 'reverted', reverted_at = now(), reverted_by = by_whom
+   where x.id = r.id
+  returning jsonb_build_object('id', x.id, 'revertedAt', x.reverted_at, 'changes', counts) into result;
+  return result;
+end;
+$$;
+
+create or replace function public.revert_release(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  r public.releases%rowtype;
+  found text;
+  dg_now jsonb;
+  first_id bigint;
+  last_id bigint;
+  total integer;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' or jsonb_typeof(p -> 'id') is distinct from 'number'
+     or jsonb_typeof(p -> 'by') is distinct from 'string' or length(btrim(p ->> 'by')) not between 1 and 320 then
+    raise exception 'revert_release: invalid' using errcode = 'P0422', detail = 'p needs id and by';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('public.publish_release', 0));
+  perform public.release_busy('revert_release');
+  perform public.release_task_begin();
+  execute 'lock table '
+          || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from public.release_tables() x)
+          || ', public.unpublished_note_versions in share row exclusive mode';
+
+  select * into r from public.releases x order by x.id desc limit 1;
+  if r.id is null or r.id <> (p ->> 'id')::integer then
+    raise exception 'revert_release: not_last' using errcode = 'P0422',
+      detail = format('the last publication is %s', coalesce(r.id::text, 'none'));
+  end if;
+  if r.status <> 'published' then
+    raise exception 'revert_release: reverted' using errcode = 'P0422', detail = 'it was undone already';
+  end if;
+  -- (before public_changed: a migration also changes the fingerprint, and this says why)
+  if public.release_shape() is distinct from r.shape then
+    raise exception 'revert_release: migrated' using errcode = 'P0422',
+      detail = 'a migration changed the published tables after it';
+  end if;
+  dg_now := public.release_digests('public');
+  -- (a publication without digests is one from before step 1.7, part 5, that the migration could not bring over:
+  -- public had changed after it)
+  if r.public_digests is null or dg_now is distinct from r.public_digests then
+    select string_agg(format('%s %s (%s)', u.kind, u.item_id, u.done_at), ', ' order by u.done_at) into found
+      from public.unpublish_log u where u.done_at >= r.published_at;
+    raise exception 'revert_release: public_changed' using errcode = 'P0422',
+      detail = coalesce('taken off after it: ' || found, 'public changed after it');
+  end if;
+
+  select count(*), min(c.id), max(c.id) into total, first_id, last_id
+    from public.release_changes c
+   where c.release_id = r.id and c.table_name in (select x.tbl from public.release_tables() x where x.batched);
+  if total = 0 then
+    return public.release_revert_rest(r.id, dg_now, btrim(p ->> 'by'), '{}'::jsonb);
+  end if;
+  insert into public.release_tasks (release_id, kind, started_by, digests, digest_key, first_change, last_change,
+                                    cursor_id, total)
+  values (r.id, 'revert', btrim(p ->> 'by'), dg_now, public.release_digest_key(), first_id, last_id, last_id + 1,
+          total);
+  return jsonb_build_object('id', r.id, 'task', public.release_task_json(r.id));
+end;
+$$;
+
+-- The next atlas rows below the cursor (an older publication has its atlas rows among the others: the batch counts
+-- only the atlas ones).
+create function public.release_batch_below(rid integer, below bigint, floor_id bigint)
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select c.id from public.release_changes c
+                    where c.release_id = rid and c.id < below and c.id >= floor_id
+                      and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
+                    order by c.id desc offset public.release_batch_size() - 1 limit 1), floor_id);
+$$;
+
+create function public.revert_release_step(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  t public.release_tasks := public.release_task_for('revert_release_step', p, 'revert');
+  lo bigint;
+begin
+  if t.undoing then
+    raise exception 'revert_release_step: discarding' using errcode = 'P0422',
+      detail = 'it is being discarded: only discarding goes on';
+  end if;
+  perform public.release_task_still('revert_release_step', t.release_id);
+  if t.cursor_id > t.first_change then
+    lo := public.release_batch_below(t.release_id, t.cursor_id, t.first_change);
+    update public.release_tasks x
+       set digests = public.release_batch(t.release_id, lo, t.cursor_id - 1, 'revert', t.digests), cursor_id = lo
+     where x.release_id = t.release_id;
+  end if;
+  return public.release_task_json(t.release_id);
+end;
+$$;
+
+create function public.revert_release_finish(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  t public.release_tasks := public.release_task_for('revert_release_finish', p, 'revert');
+  counts jsonb;
+begin
+  if t.undoing then
+    raise exception 'revert_release_finish: discarding' using errcode = 'P0422',
+      detail = 'it is being discarded: only discarding goes on';
+  end if;
+  if t.cursor_id > t.first_change then
+    raise exception 'revert_release_finish: pending' using errcode = 'P0422',
+      detail = 'rows of the atlas are not taken back yet';
+  end if;
+  perform public.release_task_still('revert_release_finish', t.release_id);
+  execute 'lock table '
+          || (select string_agg(format('public.%I', x.tbl), ', ' order by x.ord) from public.release_tables() x)
+          || ', public.unpublished_note_versions in share row exclusive mode';
+  -- What the steps took back (the opposite of what the publication did).
+  select coalesce(jsonb_object_agg(x.tbl, jsonb_build_object('insert', x.d, 'update', x.u, 'delete', x.i)), '{}')
+    into counts
+    from (select c.table_name as tbl, count(*) filter (where c.op = 'insert') as i,
+                 count(*) filter (where c.op = 'update') as u, count(*) filter (where c.op = 'delete') as d
+            from public.release_changes c
+           where c.release_id = t.release_id
+             and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
+           group by c.table_name) x;
+  return public.release_revert_rest(t.release_id, t.digests, btrim(p ->> 'by'), counts);
+end;
+$$;
+
+create function public.revert_release_discard(p jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+declare
+  t public.release_tasks := public.release_task_for('revert_release_discard', p, 'revert');
+  hi bigint;
+  result jsonb;
+begin
+  if t.cursor_id <= t.last_change then
+    hi := coalesce((select c.id from public.release_changes c
+                     where c.release_id = t.release_id and c.id >= t.cursor_id and c.id <= t.last_change
+                       and c.table_name in (select x.tbl from public.release_tables() x where x.batched)
+                     order by c.id offset public.release_batch_size() - 1 limit 1), t.last_change);
+    t.digests := public.release_batch(t.release_id, t.cursor_id, hi, 'redo', t.digests);
+    t.cursor_id := hi + 1;
+  end if;
+  if t.cursor_id <= t.last_change then
+    update public.release_tasks x set undoing = true, digests = t.digests, cursor_id = t.cursor_id
+     where x.release_id = t.release_id;
+    return public.release_task_json(t.release_id);
+  end if;
+  -- Everything back: public is what the publication left, and it can be undone again.
+  if t.digests is distinct from (select r.public_digests from public.releases r where r.id = t.release_id) then
+    raise exception 'revert_release_discard: after discarding, public is not what the publication left';
+  end if;
+  result := public.release_task_json(t.release_id) || jsonb_build_object('stage', 'discarded', 'undoing', true,
+                                                                          'done', 0);
+  update public.release_changes c set after = null where c.release_id = t.release_id and c.after is not null;
+  delete from public.release_tasks x where x.release_id = t.release_id;
+  return result;
+end;
+$$;
+
+-- ───────────────────────────────────────── the rest refuses while there is a task ─────────────────────────────────
+
+-- A publication half done is not in the log (and does not change the content version); one being undone is still
+-- published, but cannot be undone again meanwhile.
+create or replace function public.release_log(max_rows integer default 50)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('releases', coalesce(jsonb_agg(jsonb_build_object(
+      'id', r.id, 'status', r.status, 'title', r.title, 'schemaVersion', r.schema_version,
+      'publishedAt', r.published_at, 'publishedBy', r.published_by,
+      'revertedAt', r.reverted_at, 'revertedBy', r.reverted_by, 'changes', r.changes,
+      'canRevert', r.status = 'published'
+                   and r.id = (select max(x.id) from public.releases x where x.status <> 'publishing')
+                   and not exists (select from public.release_tasks))
+    order by r.id desc), '[]'::jsonb))
+    from (select * from public.releases x where x.status <> 'publishing' order by x.id desc
+           limit least(greatest(coalesce(max_rows, 50), 1), 500)) r;
+$$;
+
+create or replace function public.set_release_mark(fingerprint text, mark text, checked boolean, checked_by text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '55s'
+as $$
+begin
+  if exists (select from public.release_tasks)
+     and checked is distinct from exists (select from public.release_marks r
+                                           where r.fingerprint = set_release_mark.fingerprint
+                                             and r.mark = set_release_mark.mark) then
+    perform public.release_busy('set_release_mark');
+  end if;
+  if fingerprint is distinct from public.release_fingerprint() then
+    raise exception 'set_release_mark: the draft changed' using errcode = 'P0409';
+  end if;
+  if checked then
+    insert into public.release_marks as r (fingerprint, mark, checked_by)
+    values (set_release_mark.fingerprint, set_release_mark.mark, btrim(set_release_mark.checked_by))
+    on conflict on constraint release_marks_pkey do nothing;
+  else
+    delete from public.release_marks r
+     where r.fingerprint = set_release_mark.fingerprint and r.mark = set_release_mark.mark;
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('mark', r.mark, 'checkedBy', r.checked_by,
+                                                      'checkedAt', r.checked_at) order by r.mark)
+                     from public.release_marks r where r.fingerprint = set_release_mark.fingerprint), '[]'::jsonb);
+end;
+$$;
+
+-- reset_draft() as before, but not while there is a task.
+CREATE OR REPLACE FUNCTION public.reset_draft()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '55s'
+AS $function$
+declare
+  tables text[];
+  done text[] := '{}';
+  next_one text;
+  cols text;
+  keys text;
+  t text;
+  counts jsonb := '{}'::jsonb;
+  n bigint;
+  r record;
+begin
+  perform public.release_busy('reset_draft');
+  if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
+    raise exception 'reset_draft: there is no draft schema (run public.rebuild_draft())';
+  end if;
+  select array_agg(m.name order by m.name) into tables from public.draft_mirror() m where m.kind = 'table';
+  if tables is null then
+    return counts;
+  end if;
+
+  execute 'lock table ' || (select string_agg(format('public.%I', x), ', ') from unnest(tables) x)
+          || ' in share mode';
+  execute 'truncate table ' || (select string_agg(format('draft.%I', x), ', ') from unnest(tables) x);
+  -- (the copy below runs with the triggers off: release_fingerprint() learns of it here)
+  insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
+
+  -- Parents before children (a table that points to itself is filled in one statement: its keys are checked at
+  -- the end of it).
+  while cardinality(done) < cardinality(tables) loop
+    select x into next_one
+      from unnest(tables) x
+     where not (x = any (done))
+       and not exists (
+         select from pg_catalog.pg_constraint c
+           join pg_catalog.pg_class f on f.oid = c.confrelid
+          where c.contype = 'f' and c.conrelid = format('public.%I', x)::regclass
+            and f.relnamespace = 'public'::regnamespace and f.relname <> x
+            and not (f.relname::text = any (done)))
+     order by x
+     limit 1;
+    if next_one is null then
+      raise exception 'reset_draft: the foreign keys of public go in a circle';
+    end if;
+    t := next_one;
+    select string_agg(format('%I', a.attname), ', ' order by a.attnum) into cols
+      from pg_catalog.pg_attribute a
+     where a.attrelid = format('public.%I', t)::regclass and a.attnum > 0 and not a.attisdropped
+       and a.attgenerated = '';
+    select string_agg(format('%I', a.attname), ', ' order by k.i) into keys
+      from pg_catalog.pg_index i
+      cross join lateral unnest(i.indkey) with ordinality as k (attnum, i)
+      join pg_catalog.pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum
+     where i.indrelid = format('public.%I', t)::regclass and i.indisprimary;
+    execute format('alter table draft.%I disable trigger user', t);
+    execute format('insert into draft.%1$I (%2$s) %3$s select %2$s from public.%1$I %4$s',
+                   t, cols,
+                   case when exists (select from pg_catalog.pg_attribute a
+                                      where a.attrelid = format('public.%I', t)::regclass
+                                        and a.attidentity <> '' and not a.attisdropped)
+                        then 'overriding system value' else '' end,
+                   case when keys is null then '' else 'order by ' || keys end);
+    get diagnostics n = row_count;
+    execute format('alter table draft.%I enable trigger user', t);
+    counts := counts || jsonb_build_object(t, n);
+    done := done || t;
+  end loop;
+
+  -- The triggers that public has off stay off.
+  for r in select m.name as tbl, g.tgname
+             from public.draft_mirror() m
+             join pg_catalog.pg_trigger g on g.tgrelid = m.oid and not g.tgisinternal and g.tgenabled = 'D'
+            where m.kind = 'table' loop
+    if exists (select from pg_catalog.pg_trigger d where d.tgrelid = format('draft.%I', r.tbl)::regclass
+                  and d.tgname = r.tgname) then
+      execute format('alter table draft.%I disable trigger %I', r.tbl, r.tgname);
+    end if;
+  end loop;
+
+  -- «enable trigger user» left release_note_write firing only on origin: back to always.
+  perform public.release_watch();
+
+  for r in select m.name from public.draft_mirror() m where m.kind = 'sequence' loop
+    execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from public.%I s',
+                   format('draft.%I', r.name), r.name);
+  end loop;
+  -- And the identity sequences (each table has its own, made by LIKE … INCLUDING IDENTITY): the rows came with their
+  -- values, so the next one has to start after them, as in public.
+  for r in select m.name as tbl, a.attname
+             from public.draft_mirror() m
+             join pg_catalog.pg_attribute a on a.attrelid = m.oid and a.attnum > 0 and not a.attisdropped
+            where m.kind = 'table' and a.attidentity <> '' loop
+    execute format('select pg_catalog.setval(%L, s.last_value, s.is_called) from %s s',
+                   pg_catalog.pg_get_serial_sequence(format('draft.%I', r.tbl), r.attname),
+                   pg_catalog.pg_get_serial_sequence(format('public.%I', r.tbl), r.attname));
+  end loop;
+  return counts;
+end;
+$function$;
+
+-- ────────────────────────────────────────────── the hidden atlas ─────────────────────────────────────────────
+
+-- Whether the atlas is hidden: a publication or undoing that writes it is half done. The one object of public the
+-- draft's copies of the atlas functions read (draft_drift() allows it).
+create function public.plates_hidden()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select exists (select from public.release_tasks t where t.total > 0); $$;
+
+-- For the Worker: why the atlas answers empty.
+create function public.plates_status()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select jsonb_build_object('updating', public.plates_hidden()); $$;
+
+create or replace function public.plate_books()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', b.id, 'title', b.title, 'shortTitle', b.short_title, 'edition', b.edition, 'language', b.language,
+           'subject', b.subject, 'plateCount', (select count(*) from public.plates p where p.book_id = b.id))
+         order by b.position, b.id collate "C"), '[]'::jsonb)
+    from public.plate_books b
+   where not public.plates_hidden();
+$$;
+
+create or replace function public.plate_detail(plate_id text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+           'id', p.id, 'bookId', p.book_id, 'bookTitle', b.title, 'bookShortTitle', b.short_title,
+           'edition', b.edition, 'plateCode', p.plate_code, 'printedPage', p.printed_page, 'title', p.title,
+           'section', p.section,
+           'image', jsonb_build_object('media', p.image_key, 'width', p.width, 'height', p.height),
+           'thumb', jsonb_build_object('media', p.thumb_key),
+           'marks', p.marks,
+           'terms', coalesce((
+             select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                      'text', t.text, 'place', t.place, 'marks', to_jsonb(t.marks), 'number', t.number,
+                      'abbr', t.abbr, 'lang', t.lang, 'display', t.display))
+                    order by t.ord)
+               from public.plate_terms t where t.plate_id = p.id), '[]'::jsonb))
+    from public.plates p
+    join public.plate_books b on b.id = p.book_id
+   where p.id = plate_detail.plate_id and not public.plates_hidden();
+$$;
+
+-- The search itself goes on as plate_search_all(); search_plates() is it, or nothing (and why) while the atlas is
+-- hidden.
+alter function public.search_plates(text, text[], text, integer, integer, boolean) rename to plate_search_all;
+
+create function public.search_plates(query text, books text[] default null, subject text default null,
+                                     after integer default 0, max_results integer default 24,
+                                     literal boolean default false)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when public.plates_hidden()
+              then jsonb_build_object('query', btrim(public.plate_clip(query)), 'corrected', null, 'total', 0,
+                                      'similar', 0, 'books', '[]'::jsonb, 'synonyms', null, 'plates', '[]'::jsonb,
+                                      'next', null, 'updating', true)
+              else public.plate_search_all(query, books, subject, after, max_results, literal) end;
+$$;
+
+-- ──────────────────────────────────────────────── the draft ──────────────────────────────────────────────────
+
+-- draft_drift() as before, but a copy may read public.plates_hidden().
+CREATE OR REPLACE FUNCTION public.draft_drift()
+ RETURNS TABLE(object text, name text, problem text)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  p_public text := public.draft_pattern('public');
+  p_draft text := public.draft_pattern('draft');
+begin
+  if not exists (select from pg_catalog.pg_namespace where nspname = 'draft') then
+    return query select 'schema'::text, 'draft'::text, 'missing'::text;
+    return;
+  end if;
+  return query
+  with objects as (
+    -- schema, oid, kind, name of every object to compare: public's copied ones and everything in draft.
+    select 'public' as sch, m.oid, m.kind, m.name from public.draft_mirror() m
+    union all
+    select 'draft', c.oid, case when c.relkind = 'S' then 'sequence' else 'table' end, c.relname::text
+      from pg_catalog.pg_class c
+     where c.relnamespace = 'draft'::regnamespace and c.relkind in ('r', 'p', 'S')
+       and not exists (select from pg_catalog.pg_depend d where d.classid = 'pg_class'::regclass
+                          and d.objid = c.oid and d.deptype = 'i')
+    union all
+    select 'draft', p.oid, 'function', p.proname::text
+      from pg_catalog.pg_proc p where p.pronamespace = 'draft'::regnamespace
+  ),
+  items as (
+    -- (schema, object, name, value), the value already normalized.
+    select o.sch, 'table' as object, o.name,
+           format('rls=%s force=%s policies=%s', c.relrowsecurity, c.relforcerowsecurity,
+                  (select count(*) from pg_catalog.pg_policy p where p.polrelid = c.oid)) as value
+      from objects o join pg_catalog.pg_class c on c.oid = o.oid where o.kind = 'table'
+    union all
+    select o.sch, 'column', o.name || '.' || a.attname,
+           format('#%s %s notnull=%s collation=%s identity=%s generated=%s default=%s',
+                  row_number() over (partition by o.sch, o.name order by a.attnum),
+                  pg_catalog.format_type(a.atttypid, a.atttypmod), a.attnotnull,
+                  coalesce((select l.collname from pg_catalog.pg_collation l
+                             where l.oid = a.attcollation and a.attcollation <> 100), '-'),
+                  a.attidentity, a.attgenerated,
+                  coalesce(regexp_replace(pg_catalog.pg_get_expr(d.adbin, d.adrelid),
+                                          case o.sch when 'public' then p_public else p_draft end, '@.\1', 'g'),
+                           '-'))
+      from objects o
+      join pg_catalog.pg_attribute a on a.attrelid = o.oid and a.attnum > 0 and not a.attisdropped
+      left join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where o.kind = 'table'
+    union all
+    select o.sch, 'constraint', o.name || '.' || c.conname,
+           c.contype::text || ' ' || regexp_replace(pg_catalog.pg_get_constraintdef(c.oid),
+                                              case o.sch when 'public' then p_public else p_draft end, '@.\1', 'g')
+             || case when c.condeferrable then ' deferrable' else '' end
+             || case when c.condeferred then ' deferred' else '' end
+      from objects o join pg_catalog.pg_constraint c on c.conrelid = o.oid where o.kind = 'table'
+    union all
+    select o.sch, 'index', o.name || '.' || x.relname,
+           regexp_replace(pg_catalog.pg_get_indexdef(i.indexrelid),
+                          case o.sch when 'public' then p_public else p_draft end, '@.\1', 'g')
+      from objects o
+      join pg_catalog.pg_index i on i.indrelid = o.oid
+      join pg_catalog.pg_class x on x.oid = i.indexrelid
+     where o.kind = 'table'
+    union all
+    select o.sch, 'sequence', o.name,
+           format('%s increment=%s min=%s max=%s start=%s cache=%s cycle=%s owned=%s',
+                  pg_catalog.format_type(s.seqtypid, null), s.seqincrement, s.seqmin, s.seqmax, s.seqstart,
+                  s.seqcache, s.seqcycle,
+                  coalesce((select t.relname || '.' || a.attname
+                              from pg_catalog.pg_depend d
+                              join pg_catalog.pg_class t on t.oid = d.refobjid
+                              join pg_catalog.pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
+                             where d.classid = 'pg_class'::regclass and d.objid = o.oid and d.deptype = 'a'), '-'))
+      from objects o join pg_catalog.pg_sequence s on s.seqrelid = o.oid where o.kind = 'sequence'
+    union all
+    select o.sch, 'function', o.name || '(' || pg_catalog.pg_get_function_identity_arguments(o.oid) || ')',
+           regexp_replace(pg_catalog.pg_get_functiondef(o.oid),
+                          case o.sch when 'public' then p_public else p_draft end, '@.\1', 'g')
+      from objects o where o.kind = 'function'
+    union all
+    select o.sch, 'trigger', o.name || '.' || t.tgname,
+           regexp_replace(pg_catalog.pg_get_triggerdef(t.oid),
+                          case o.sch when 'public' then p_public else p_draft end, '@.\1', 'g')
+             || ' enabled=' || t.tgenabled::text
+      from objects o join pg_catalog.pg_trigger t on t.tgrelid = o.oid and not t.tgisinternal
+     where o.kind = 'table'
+       -- (release_watch() puts its own trigger on both sides, outside what rebuild_draft() copies)
+       and t.tgfoid <> 'public.release_note_write()'::pg_catalog.regprocedure
+       -- In public, only the triggers whose function the draft copies.
+       and (o.sch = 'draft'
+            or exists (select from public.draft_mirror() f where f.kind = 'function' and f.oid = t.tgfoid))
+    union all
+    select o.sch, 'privilege', 'service_role on table ' || o.name,
+           (select coalesce(string_agg(x, ',' order by x), '-')
+              from unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) x
+             where pg_catalog.has_table_privilege('service_role', c.oid, x))
+      from objects o join pg_catalog.pg_class c on c.oid = o.oid and c.relkind in ('r', 'p')
+     where o.kind = 'table' and exists (select from pg_catalog.pg_roles where rolname = 'service_role')
+    union all
+    select o.sch, 'privilege', 'service_role on sequence ' || o.name,
+           (select coalesce(string_agg(x, ',' order by x), '-')
+              from unnest(array['usage', 'select', 'update']) x
+             where pg_catalog.has_sequence_privilege('service_role', c.oid, x))
+      from objects o join pg_catalog.pg_class c on c.oid = o.oid and c.relkind = 'S'
+     where o.kind = 'sequence' and exists (select from pg_catalog.pg_roles where rolname = 'service_role')
+    union all
+    select o.sch, 'privilege',
+           'service_role on function ' || o.name || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
+           pg_catalog.has_function_privilege('service_role', p.oid, 'execute')::text
+      from objects o join pg_catalog.pg_proc p on p.oid = o.oid
+     where o.kind = 'function' and exists (select from pg_catalog.pg_roles where rolname = 'service_role')
+  ),
+  pub as (select * from items where sch = 'public'),
+  dra as (select * from items where sch = 'draft')
+  select coalesce(p.object, d.object), coalesce(p.name, d.name),
+         case when d.name is null then 'missing in draft'
+              when p.name is null then 'only in draft'
+              else 'differs: public «' || p.value || '» draft «' || d.value || '»' end
+    from pub p full join dra d on d.object = p.object and d.name = p.name
+   where p.value is distinct from d.value
+  union all
+  -- A tool of the draft (or a function that reads it) that rebuild_draft() would copy.
+  select 'guard', i.name, 'mentions draft.* but is not in draft_exclusions'
+    from pub i where i.object = 'function' and i.value ~* '\mdraft\M"?\s*\.'
+  union all
+  -- A copy that still reads or writes public (the objects shared: the text search configuration public.es, and
+  -- public.plates_hidden(), whether the atlas is hidden while publishing).
+  -- Any word «public» counts, in capitals, quoted, with spaces before the dot or in a string (format('%I.%I',
+  -- 'public', …)): rebuild_draft() only rewrites `public.<object>` as pg_get_*def writes it.
+  select 'guard', i.object || ' ' || i.name,
+         'points to public: ' || substring(regexp_replace(i.value, '\mpublic\.(es|plates_hidden)\M', '', 'g')
+                                           from '(?i)("?\mpublic\M"?(?:\s*\.\s*"?[a-z0-9_]+)?)')
+    from dra i where regexp_replace(i.value, '\mpublic\.(es|plates_hidden)\M', '', 'g') ~* '\mpublic\M'
+  union all
+  -- A copy without `set search_path = ''` would find by its search path (public, or the caller's) the names it does
+  -- not qualify.
+  select 'guard', 'function ' || o.name || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
+         'has no «set search_path = ''''»: its copy would find in public what it names without a schema'
+    from objects o join pg_catalog.pg_proc p on p.oid = o.oid
+   where o.sch = 'draft' and o.kind = 'function'
+     and not coalesce(p.proconfig, '{}') @> array['search_path=""']
+  union all
+  -- What of public the draft does not know how to copy (views, materialized views, foreign tables, aggregates): it
+  -- has to be copied by rebuild_draft() or named in draft_exclusions.
+  select 'guard', case c.relkind when 'v' then 'view ' when 'm' then 'materialized view ' else 'foreign table ' end
+                  || c.relname,
+         'the draft does not copy it: copy it in rebuild_draft() or add it to draft_exclusions'
+    from pg_catalog.pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('v', 'm', 'f')
+     and not exists (select from public.draft_exclusions e where e.kind = 'table' and e.name = c.relname)
+     and not exists (select from pg_catalog.pg_depend d
+                      where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
+  union all
+  select 'guard', 'aggregate ' || p.proname,
+         'the draft does not copy it: copy it in rebuild_draft() or add it to draft_exclusions'
+    from pg_catalog.pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prokind in ('a', 'w')
+     and not exists (select from public.draft_exclusions e where e.kind = 'function' and e.name = p.proname)
+     and not exists (select from pg_catalog.pg_depend d
+                      where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+  union all
+  select 'guard', r.rolname || ' on ' || x.what, 'anon and authenticated have no privilege on the draft'
+    from pg_catalog.pg_roles r
+    cross join lateral (
+      select 'schema draft' as what where pg_catalog.has_schema_privilege(r.oid, 'draft', 'usage, create')
+      union all
+      select 'table ' || c.relname from pg_catalog.pg_class c
+       where c.relnamespace = 'draft'::regnamespace and c.relkind in ('r', 'p')
+         and pg_catalog.has_table_privilege(r.oid, c.oid,
+               'select, insert, update, delete, truncate, references, trigger')
+      union all
+      select 'sequence ' || c.relname from pg_catalog.pg_class c
+       where c.relnamespace = 'draft'::regnamespace and c.relkind = 'S'
+         -- (in a CASE: the planner could check the privilege before the kind, on a relation that is no sequence)
+         and case when c.relkind = 'S' then pg_catalog.has_sequence_privilege(r.oid, c.oid, 'usage, select, update')
+                  else false end
+      union all
+      select 'function ' || p.proname from pg_catalog.pg_proc p
+       where p.pronamespace = 'draft'::regnamespace and pg_catalog.has_function_privilege(r.oid, p.oid, 'execute')
+    ) x
+   where r.rolname in ('anon', 'authenticated')
+  union all
+  select 'guard', g.sch || '.' || g.tbl, 'release_fingerprint() would not know when it is written: run public.release_watch()'
+    from public.release_watch_gaps() g
+   order by 1, 2;
+end;
+$function$;
+
+insert into public.draft_exclusions (kind, name, reason) values
+  ('table', 'release_tasks', 'The publication or undoing half done (publishing in batches), not content.'),
+  ('function', 'release_batch_size', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_busy', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_task_begin', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_change_rows', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_batch', 'Publishing tool (publishing in batches): writes from the draft.'),
+  ('function', 'release_batch_below', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_task_json', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_task', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_task_for', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_task_still', 'Publishing tool (publishing in batches).'),
+  ('function', 'release_revert_rest', 'Publishing tool (publishing in batches).'),
+  ('function', 'publish_release_step', 'Publishing (in batches): reads the draft.'),
+  ('function', 'publish_release_finish', 'Publishing (in batches): reads the draft.'),
+  ('function', 'publish_release_discard', 'Publishing (in batches).'),
+  ('function', 'revert_release_step', 'Undoing a publication (in batches).'),
+  ('function', 'revert_release_finish', 'Undoing a publication (in batches).'),
+  ('function', 'revert_release_discard', 'Undoing a publication (in batches).'),
+  ('function', 'plates_hidden', 'Shared with the draft: whether a publication is writing the atlas.'),
+  ('function', 'plates_status', 'Whether a publication is writing the atlas.');
+
+do $$
+declare
+  fns text[] := array[
+    'public.release_tables()', 'public.release_batch_size()', 'public.release_busy(text)',
+    'public.release_task_begin()', 'public.release_change_rows(text, text)',
+    'public.release_batch(integer, bigint, bigint, text, jsonb)', 'public.release_batch_below(integer, bigint, bigint)',
+    'public.release_task_json(integer)', 'public.release_task()', 'public.release_task_for(text, jsonb, text)',
+    'public.release_task_still(text, integer)', 'public.release_revert_rest(integer, jsonb, text, jsonb)',
+    'public.publish_release_step(jsonb)', 'public.publish_release_finish(jsonb)',
+    'public.publish_release_discard(jsonb)', 'public.revert_release_step(jsonb)',
+    'public.revert_release_finish(jsonb)', 'public.revert_release_discard(jsonb)', 'public.plates_hidden()',
+    'public.plates_status()', 'public.search_plates(text, text[], text, integer, integer, boolean)',
+    'public.plate_search_all(text, text[], text, integer, integer, boolean)'];
+  -- What the Worker calls.
+  served text[] := array[
+    'public.release_task()', 'public.publish_release_step(jsonb)', 'public.publish_release_finish(jsonb)',
+    'public.publish_release_discard(jsonb)', 'public.revert_release_step(jsonb)',
+    'public.revert_release_finish(jsonb)', 'public.revert_release_discard(jsonb)', 'public.plates_status()',
+    'public.search_plates(text, text[], text, integer, integer, boolean)'];
+  f text;
+begin
+  revoke all on public.release_tasks from public;
+  for f in select unnest(fns) loop
+    execute format('revoke all on function %s from public', f);
+  end loop;
+  if exists (select from pg_roles where rolname = 'anon') then
+    revoke all on public.release_tasks from anon, authenticated;
+    for f in select unnest(fns) loop
+      execute format('revoke all on function %s from anon, authenticated', f);
+    end loop;
+  end if;
+  if exists (select from pg_roles where rolname = 'service_role') then
+    revoke all on public.release_tasks from service_role;
+    for f in select unnest(fns) loop
+      execute format(case when f = any (served) then 'grant execute on function %s to service_role'
+                          else 'revoke all on function %s from service_role' end, f);
+    end loop;
+  end if;
+end $$;
+
+select public.rebuild_draft();

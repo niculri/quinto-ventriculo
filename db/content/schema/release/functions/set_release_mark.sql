@@ -8,6 +8,12 @@ CREATE OR REPLACE FUNCTION public.set_release_mark(fingerprint text, mark text, 
  SET statement_timeout TO '55s'
 AS $function$
 begin
+  if exists (select from public.release_tasks)
+     and checked is distinct from exists (select from public.release_marks r
+                                           where r.fingerprint = set_release_mark.fingerprint
+                                             and r.mark = set_release_mark.mark) then
+    perform public.release_busy('set_release_mark');
+  end if;
   if fingerprint is distinct from public.release_fingerprint() then
     raise exception 'set_release_mark: the draft changed' using errcode = 'P0409';
   end if;

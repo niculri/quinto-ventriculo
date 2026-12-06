@@ -7,12 +7,15 @@ import { CardIndexRecord } from '../anki/browseIndex';
 import { QuizDetail } from '../quiz/quizzes';
 import {
   PublishResult,
+  PublishStarted,
   ReleaseCheckInputs,
   ReleaseChecks,
   ReleaseLog,
   ReleaseMark,
   ReleaseMarkId,
+  ReleaseTask,
   ReleaseTextPage,
+  RevertOutcome,
   RevertResult,
 } from '../release/release';
 import { Announcement, AnnouncementRow } from '../release/announcements';
@@ -30,6 +33,8 @@ const SiteSettingsRow = z.object({
   updatedAt: z.string().nullable(),
   updatedBy: z.string().nullable(),
 });
+
+const TaskInput = z.object({ p: z.object({ id: z.number(), by: z.string() }) });
 
 const PublishInput = z.object({
   fingerprint: z.string(),
@@ -86,11 +91,16 @@ export const CONTENT_RPC = {
     }),
     z.array(ReleaseMark),
   ),
-  publish_release: rpcContract(z.object({ p: PublishInput }), PublishResult),
-  revert_release: rpcContract(
-    z.object({ p: z.object({ id: z.number(), by: z.string() }) }),
-    RevertResult,
-  ),
+  publish_release: rpcContract(z.object({ p: PublishInput }), PublishStarted),
+  publish_release_step: rpcContract(TaskInput, ReleaseTask),
+  publish_release_finish: rpcContract(TaskInput, PublishResult),
+  publish_release_discard: rpcContract(TaskInput, ReleaseTask),
+  revert_release: rpcContract(TaskInput, RevertOutcome),
+  revert_release_step: rpcContract(TaskInput, ReleaseTask),
+  revert_release_finish: rpcContract(TaskInput, RevertResult),
+  revert_release_discard: rpcContract(TaskInput, ReleaseTask),
+  release_task: rpcContract(NoArgs, ReleaseTask.nullable()),
+  plates_status: rpcContract(NoArgs, z.object({ updating: z.boolean() })),
   release_log: rpcContract(z.object({ max_rows: z.number().optional() }), ReleaseLog),
   save_announcement: rpcContract(
     z.object({

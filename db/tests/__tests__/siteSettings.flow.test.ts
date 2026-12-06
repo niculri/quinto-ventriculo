@@ -8,6 +8,7 @@ import type { MediaStore } from '@qv/importer';
 import { BC, article, catalog, image, serviceRpc, withHash } from '../helpers/importFixtures';
 import { asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
+import { publishToTheEnd } from '../helpers/releases';
 
 let db: PGlite;
 const store: MediaStore = { has: async () => true, put: async () => {} };
@@ -46,17 +47,13 @@ async function publish() {
   for (const mark of ['phone', 'answers']) {
     await service('select public.set_release_mark($1, $2, true, $3)', [fp, mark, 'dueño']);
   }
-  return (
-    await service<{ r: Record<string, unknown> }>('select public.publish_release($1::jsonb) as r', [
-      {
-        fingerprint: fp,
-        title: 'Biología celular · Certamen 3',
-        schemaVersion: 1,
-        checks: { blocking: 0, ready: true, warnings: [] },
-        by: 'dueno@ug.uchile.cl',
-      },
-    ])
-  )[0]!.r;
+  return publishToTheEnd(service, {
+    fingerprint: fp,
+    title: 'Biología celular · Certamen 3',
+    schemaVersion: 1,
+    checks: { blocking: 0, ready: true, warnings: [] },
+    by: 'dueno@ug.uchile.cl',
+  });
 }
 
 const noteRow = async (schema: 'public' | 'draft') =>

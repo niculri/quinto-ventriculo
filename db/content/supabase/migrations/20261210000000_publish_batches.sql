@@ -1740,6 +1740,16 @@ declare
   result jsonb;
 begin
   perform public.release_busy('rebuild_draft');
+  -- An import to the draft that has not committed yet would write into the tables set aside or dropped below, and its
+  -- rows would be lost without a word: wait for it (up to the session's lock_timeout) and keep the next ones out.
+  select string_agg(format('draft.%I', c.relname), ', ' order by c.relname) into def
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'draft' and c.relkind in ('r', 'p');
+  if def is not null then
+    execute 'lock table ' || def || ' in share mode';
+    def := null;
+  end if;
   if coalesce(current_setting('qv.discard_draft', true), '') <> 'on' then
     select string_agg(format('%s (%s)', x.tbl, x.rows), ', ' order by x.tbl) into def
       from public.draft_pending_changes() x;

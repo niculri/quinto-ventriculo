@@ -574,6 +574,34 @@ describe('the migration over a draft with changes that are not published', () =>
     expect(await q(`select to_regclass('public.release_tasks') as r`)).toEqual([{ r: null }]);
   });
 
+  it('locks every table of the draft before reading it, so that an import that has not committed is not lost', async () => {
+    await withAtlasNotPublished();
+    await applyMigration(db, 'content', MIGRATION);
+    const tables = (
+      await q<{ relname: string }>(
+        `select relname from pg_catalog.pg_class where relnamespace = 'draft'::regnamespace and relkind in ('r', 'p')
+          order by 1`,
+      )
+    ).map((r) => r.relname);
+    // (one connection: what the draft's tables hold when rebuild_draft() starts reading them)
+    await db.exec('begin');
+    await db.exec(`create or replace function public.draft_pending_changes()
+      returns table (tbl text, rows bigint) language plpgsql set search_path = '' as $$
+      begin
+        raise exception 'held: %', (
+          select string_agg(c.relname, ',' order by c.relname)
+            from pg_catalog.pg_locks l join pg_catalog.pg_class c on c.oid = l.relation
+           where l.pid = pg_catalog.pg_backend_pid() and l.mode = 'ShareLock'
+             and c.relnamespace = 'draft'::regnamespace);
+      end $$`);
+    const error = await q('select public.rebuild_draft()').then(
+      () => null,
+      (e: unknown) => (e as Error).message,
+    );
+    await db.exec('rollback');
+    expect(error).toBe(`held: ${tables.join(',')}`);
+  });
+
   it('with nothing to keep, the draft is public again, as always', async () => {
     db = await createDatabase('content', [], MIGRATION);
     const { bundle, media } = bundleOf(everything());

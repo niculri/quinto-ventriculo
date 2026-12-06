@@ -40,11 +40,20 @@ begin
   end if;
 
   if ans is not null then
+    if ans -> 'criteria' is not null and (
+         jsonb_typeof(ans -> 'criteria') <> 'array'
+         or exists (select 1 from jsonb_array_elements(ans -> 'criteria') as c where jsonb_typeof(c) <> 'string')) then
+      raise exception 'criteria must be a list of ids' using errcode = '22023';
+    end if;
     insert into public.quiz_answers
-      (user_id, round_id, quiz_id, section_id, question_id, position, chosen, correct, answered_at, question_version)
+      (user_id, round_id, quiz_id, section_id, question_id, position, chosen, correct, answered_at, question_version,
+       score, criteria)
     values (me, (ans ->> 'roundId')::uuid, quiz, section, ans ->> 'questionId', (ans ->> 'position')::integer,
             (ans ->> 'chosen')::smallint, (ans ->> 'correct')::boolean,
-            coalesce((ans ->> 'answeredAt')::timestamptz, now()), (ans ->> 'questionVersion')::smallint)
+            coalesce((ans ->> 'answeredAt')::timestamptz, now()), (ans ->> 'questionVersion')::smallint,
+            (ans ->> 'score')::numeric(6,2),
+            case when ans -> 'criteria' is not null
+                 then array(select jsonb_array_elements_text(ans -> 'criteria')) end)
     on conflict (user_id, round_id, position) do nothing;
     update public.quiz_rounds r set
       answered = c.answered, correct = c.correct, updated_at = now()

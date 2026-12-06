@@ -52,6 +52,9 @@ export const releasesStrings = {
   },
   items: {
     noLetter: '—',
+    worth: (points: string) => `Vale ${points}`,
+    criterion: (part: string | null, text: string, points: string) =>
+      `${part ? `${part}) ` : ''}${text}: ${points}`,
   },
   publish: {
     line: (assessment: string, what: readonly string[]) =>

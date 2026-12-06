@@ -75,7 +75,7 @@ async function answer(input: RequestInfo | URL, init?: RequestInit) {
       });
     }
     if (fn === 'unpublish_log_entries') return json({ total: 0, entries: [] });
-    if (fn === 'release_media') return json({ keys: [], next: null });
+    if (fn === 'release_check_inputs') return json({ texts: [], media: [] });
     if (fn === 'release_log') return json({ releases: [] });
     return json(pathname.startsWith('/rest/v1/rpc/') && !fn.startsWith('anki_') ? null : []);
   }
@@ -185,7 +185,7 @@ describe('worker composition', () => {
   it('with every binding, every route of the panel exists for an administrator and for nobody else', async () => {
     const { call } = await workerWith();
     const panel = Object.values(API_ROUTES).filter((r) => r.pattern.startsWith('/admin/'));
-    expect(panel).toHaveLength(17);
+    expect(panel).toHaveLength(16);
     for (const { method, pattern } of panel) {
       const path = `/api${pattern}`;
       expect((await call(path, ADMIN, method, '{}')).status, `${method} ${path}`).not.toBe(404);

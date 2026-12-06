@@ -19,4 +19,7 @@ create table public.plate_books (
   constraint plate_books_title_check CHECK (((length(btrim(title)) >= 1) AND (length(btrim(title)) <= 200)))
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plate_books FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plate_books enable always trigger release_note_write;
+
 alter table public.plate_books enable row level security;

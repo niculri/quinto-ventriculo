@@ -17,6 +17,9 @@ create table public.anki_notes (
 
 CREATE INDEX anki_notes_code ON public.anki_notes USING btree (code);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_notes FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_notes enable always trigger release_note_write;
+
 alter table public.anki_notes enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.anki_notes to service_role;

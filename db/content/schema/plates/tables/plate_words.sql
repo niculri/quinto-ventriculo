@@ -8,4 +8,7 @@ create table public.plate_words (
 
 CREATE INDEX plate_words_root ON public.plate_words USING btree (root);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plate_words FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plate_words enable always trigger release_note_write;
+
 alter table public.plate_words enable row level security;

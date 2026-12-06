@@ -64,6 +64,59 @@ describe('a short question', () => {
   });
 });
 
+const essay = (over: Record<string, unknown> = {}) => ({
+  kind: 'essay',
+  id: 'q3',
+  prompt: 'Clasifica la medida y fundamenta.',
+  points: 1.5,
+  answer: 'Es una medida poblacional…',
+  criteria: [
+    { id: 'a-tipo', part: 'a', text: 'Dice que es poblacional', points: 0.1 },
+    { id: 'a-fund', part: 'a', text: 'Lo fundamenta', points: 0.3 },
+    { id: 'b-accion', part: 'b', text: 'Propone una acción', points: 1.1 },
+  ],
+  ...over,
+});
+const crit = (n: number, points = 1) =>
+  Array.from({ length: n }, (_, i) => ({ id: `c${i}`, text: 'x', points }));
+
+describe('an essay question', () => {
+  it('has a model answer, its worth and criteria that add up to it, within a thousandth', () => {
+    expect(QuizQuestion.safeParse(essay()).success).toBe(true);
+    expect(QuizQuestion.safeParse(essay({ points: 1.6 })).success).toBe(false);
+    expect(QuizQuestion.safeParse(essay({ points: 1.5009 })).success).toBe(false);
+    expect(QuizQuestion.safeParse(essay({ answer: undefined })).success).toBe(false);
+    expect(QuizQuestion.safeParse(essay({ points: 0, criteria: [] })).success).toBe(false);
+  });
+
+  it('refuses two criteria with the same id, more than twenty, and ids out of the pattern', () => {
+    const [a, b] = essay().criteria;
+    expect(
+      QuizQuestion.safeParse(essay({ points: 0.4, criteria: [a, { ...b, id: a!.id }] })).success,
+    ).toBe(false);
+    expect(QuizQuestion.safeParse(essay({ points: 20, criteria: crit(20) })).success).toBe(true);
+    expect(QuizQuestion.safeParse(essay({ points: 21, criteria: crit(21) })).success).toBe(false);
+    for (const id of ['A', 'a_b', 'a b', 'x'.repeat(33), '']) {
+      expect(
+        QuizQuestion.safeParse(essay({ points: 1, criteria: [{ id, text: 'x', points: 1 }] }))
+          .success,
+      ).toBe(false);
+    }
+  });
+
+  it('points are positive with two decimals at most, and a part is short', () => {
+    expect(QuizQuestion.safeParse(essay({ points: 0.35, criteria: crit(1, 0.35) })).success).toBe(
+      true,
+    );
+    expect(QuizQuestion.safeParse(essay({ points: 0.125, criteria: crit(1, 0.125) })).success).toBe(
+      false,
+    );
+    expect(QuizQuestion.safeParse(essay({ points: 1, criteria: crit(1, -1) })).success).toBe(false);
+    const long = { id: 'x', part: 'muy-larga', text: 'x', points: 1 };
+    expect(QuizQuestion.safeParse(essay({ points: 1, criteria: [long] })).success).toBe(false);
+  });
+});
+
 describe('the ids that progress hangs from', () => {
   it('a question id starts with a letter or digit and may hold dots, dashes, pluses and underscores, up to 64', () => {
     for (const id of ['a', '1', 'a.b-c_d+e', 'a'.repeat(64)]) {

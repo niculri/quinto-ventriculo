@@ -79,7 +79,7 @@ describe('«Hoy» with a course answered but nothing on', () => {
     renderApp('/home', { study });
     const today = await screen.findByRole('region', { name: 'Hoy' });
     const choose = await within(today).findByRole('link', { name: 'Elegir qué estudiar' });
-    expect(choose).toHaveAttribute('href', '/semesters/1/courses/anatomia-1');
+    expect(choose).toHaveAttribute('href', '/semesters/1/courses/anatomia-1#elegir');
     expect(within(today).queryByText('Listo por hoy')).toBeNull();
   });
 });

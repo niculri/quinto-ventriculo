@@ -6,7 +6,7 @@ import type { Catalog, CourseWithAssessments } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
 import { linkCard } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
-import { countDecks, countNotes, materialLabel } from '../../catalog/model/catalog';
+import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
 
 export function CourseCard({
   catalog,
@@ -15,7 +15,11 @@ export function CourseCard({
   catalog: Catalog;
   course: CourseWithAssessments;
 }) {
-  const material = materialLabel(countNotes(course), countDecks(catalog, course.id));
+  const material = materialLabel(
+    countNotes(course),
+    countDecks(catalog, course.id),
+    countTests(course),
+  );
   return (
     <Link
       to={paths.course(course)}

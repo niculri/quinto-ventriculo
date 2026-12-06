@@ -132,8 +132,13 @@ test('the other tab: its own cover, a short answer, and the tab remembered', asy
   await expect(page.getByText('Un tema')).toBeVisible();
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await expect(heading(page)).toHaveText('¿Qué hebra se copia?');
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  const footer = async () => (await next.boundingBox())!.y;
+  const before = await footer();
   await page.getByRole('button', { name: 'Mostrar respuesta' }).click();
   await expect(page.getByText('La hebra molde')).toBeVisible();
+  // The answer shows under the footer, which does not move.
+  expect(await footer()).toBe(before);
   await page.getByRole('button', { name: '✓ La sabía' }).click();
   await expect(page.getByText('La sabías')).toBeVisible();
   await page.goto(TEST_URL);

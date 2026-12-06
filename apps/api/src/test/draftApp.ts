@@ -80,11 +80,18 @@ export const releases: ReleaseRepository = {
     }),
   itemsJson: async (assessment, kind, after) =>
     JSON.stringify({ items: [{ assessment, kind, after }], next: null }),
-  textsJson: async () => JSON.stringify({ items: [], next: null }),
-  media: async (after) =>
-    after
-      ? { keys: [], next: null }
-      : { keys: ['cards/hay.webp', 'cards/falta.webp'], next: 'cards/falta.webp' },
+  checkInputs: async () => ({
+    texts: [
+      {
+        kind: 'article',
+        key: 'a:AP-BC-C2-11#',
+        assessmentId: 'biologia-celular/certamen-2',
+        label: 'Traducción',
+        text: 'Traducción · Repaso de este semestre',
+      },
+    ],
+    media: ['cards/hay.webp', 'cards/falta.webp'],
+  }),
   setMark: async (fingerprint, mark, checked, by) => {
     if (fingerprint !== FP) return 'stale';
     state.marks.push({ mark, checked, by });

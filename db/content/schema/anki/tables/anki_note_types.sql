@@ -14,6 +14,9 @@ create table public.anki_note_types (
   constraint anki_note_types_kind_check CHECK ((kind = ANY (ARRAY['normal'::text, 'cloze'::text])))
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_note_types FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_note_types enable always trigger release_note_write;
+
 alter table public.anki_note_types enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.anki_note_types to service_role;

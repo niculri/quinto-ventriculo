@@ -20,7 +20,7 @@ export function useHomeSections(catalog: Catalog, saved: StudyPreferences, plan:
   const mine = myCourses(catalog, shown, new Set(today.map((n) => n.ref.course.id)));
   const somethingOn = anyOn(tree.nodes, plan);
   const withDecks = mine.cards.filter((c) => courseDeck(tree, c.id));
-  const choose = withDecks.length >= 1 ? paths.course(withDecks[0]!) : '#tus-ramos';
+  const choose = withDecks.length >= 1 ? paths.chooseUnits(withDecks[0]!) : '#tus-ramos';
   const steps = {
     course: shown.semester !== null || shown.addedCourses.length > 0 || today.length > 0,
     unit: somethingOn,

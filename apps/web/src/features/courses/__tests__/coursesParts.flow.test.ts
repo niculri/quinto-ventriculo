@@ -96,7 +96,7 @@ describe('the career', () => {
     expect(main().getByRole('heading', { level: 2, name: 'Segundo año' })).toBeInTheDocument();
     const second = main().getByRole('link', { name: /2° Semestre/ });
     expect(within(second).getByText('🧬 Biología celular')).toBeInTheDocument();
-    expect(within(second).getByText('5 apuntes')).toBeInTheDocument();
+    expect(within(second).getByText('5 apuntes · 2 tests')).toBeInTheDocument();
     expect(textNodes(within(second).getAllByRole('listitem')[0]!)).toEqual([
       '🧬',
       ' ',
@@ -141,24 +141,25 @@ describe('a semester', () => {
     ).toHaveTextContent('Esta página no aparece ni en el Netter');
   });
 
-  it('links the courses with material, with their assessments, and not the others', async () => {
+  it('links the courses with material, with what they have, and not the others', async () => {
     renderApp('/semesters/2', { api: api() });
     const link = await within(await screen.findByRole('main')).findByRole('link', {
       name: /Biología celular/,
     });
-    expect(within(link).getByText('5 apuntes · Certamen 2, Certamen 3')).toBeInTheDocument();
+    expect(within(link).getByText('5 apuntes · 2 tests')).toBeInTheDocument();
     expect(main().queryByRole('link', { name: /Física/ })).toBeNull();
     expect(main().getByText('Física').nextSibling).toHaveTextContent('Próximamente');
   });
 
-  it('links a course with tests only, with its assessments', async () => {
+  it('links a course with tests only, with how many it has', async () => {
     const c = structuredClone(CATALOG);
     for (const a of c.semesters[1]!.courses[0]!.assessments) a.notes = [];
     renderApp('/semesters/2', { api: fakeApi({ catalog: async () => c }) });
     const link = await within(await screen.findByRole('main')).findByRole('link', {
       name: /Biología celular/,
     });
-    expect(within(link).getByText('Certamen 2')).toBeInTheDocument();
+    expect(within(link).getByText(/^\d+ tests?$/)).toBeInTheDocument();
+    expect(within(link).queryByText(/Certamen/)).toBeNull();
   });
 });
 
@@ -240,8 +241,14 @@ describe('a course', () => {
       '1',
       ' ',
       'activada',
+      ' · Elegir clases',
     ]);
     expect(units).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      within(main().getByRole('list', { name: 'Semanas y clases de Certamen 1' })).getAllByRole(
+        'switch',
+      ),
+    ).toHaveLength(1);
     await userEvent.click(units);
     expect(units).toHaveAttribute('aria-expanded', 'true');
     expect(

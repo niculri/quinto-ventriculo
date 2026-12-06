@@ -2757,6 +2757,22 @@ exports[`the answer to each input stays the same > the cards: index, changes, a 
 
 exports[`the answer to each input stays the same > the release panel 1`] = `
 {
+  "checks": {
+    "body": {
+      "missingImages": [],
+      "phrases": [],
+    },
+    "calls": [
+      [
+        "checkInputs",
+      ],
+    ],
+    "headers": {
+      "cache-control": "no-store",
+      "vary": "Authorization, X-QV-Preview",
+    },
+    "status": 200,
+  },
   "items": {
     "body": {
       "items": [],
@@ -3107,56 +3123,6 @@ exports[`the answer to each input stays the same > the release panel 1`] = `
     },
     "status": 400,
   },
-  "media": {
-    "body": {
-      "checked": [],
-      "missing": [],
-      "next": null,
-    },
-    "calls": [
-      [
-        "media",
-        null,
-        40,
-      ],
-    ],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 200,
-  },
-  "media300": {
-    "body": {
-      "checked": [],
-      "missing": [],
-      "next": null,
-    },
-    "calls": [
-      [
-        "media",
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        40,
-      ],
-    ],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 200,
-  },
-  "media301": {
-    "body": {
-      "error": "invalid_release",
-      "message": "Esa parte de la publicación no existe.",
-    },
-    "calls": [],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 400,
-  },
   "publishBroken": {
     "body": {
       "error": "invalid_release",
@@ -3346,69 +3312,6 @@ exports[`the answer to each input stays the same > the release panel 1`] = `
       "vary": "Authorization, X-QV-Preview",
     },
     "status": 404,
-  },
-  "texts": {
-    "body": {
-      "items": [],
-      "next": null,
-    },
-    "calls": [
-      [
-        "textsJson",
-        null,
-      ],
-    ],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 200,
-  },
-  "texts300": {
-    "body": {
-      "items": [],
-      "next": null,
-    },
-    "calls": [
-      [
-        "textsJson",
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      ],
-    ],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 200,
-  },
-  "texts301": {
-    "body": {
-      "error": "invalid_release",
-      "message": "Esa parte de la publicación no existe.",
-    },
-    "calls": [],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 400,
-  },
-  "textsEmpty": {
-    "body": {
-      "items": [],
-      "next": null,
-    },
-    "calls": [
-      [
-        "textsJson",
-        "",
-      ],
-    ],
-    "headers": {
-      "cache-control": "no-store",
-      "vary": "Authorization, X-QV-Preview",
-    },
-    "status": 200,
   },
 }
 `;

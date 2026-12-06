@@ -24,7 +24,7 @@ export function DoneToday({
   hasSeen: (assessmentId: string) => boolean;
   summary: ReactNode;
 }) {
-  const choosePath = node.depth <= 2 ? paths.course(node.ref.course) : exit.to;
+  const choosePath = node.depth <= 2 ? paths.chooseUnits(node.ref.course) : exit.to;
   const assessment = ancestry(node).find((n): n is CourseDeckNode => n.depth === 3 && hasPage(n));
   const tomorrow = <TomorrowLine count={info.dueTomorrow} />;
   if (info.extrasOff) {

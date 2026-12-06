@@ -40,6 +40,8 @@ function withQuery(path: string, query?: Record<string, string | null | undefine
   return text ? `${path}?${text}` : path;
 }
 
+export const CHOOSE_UNITS_HASH = 'elegir';
+
 export const paths = {
   landing: (query?: { next?: string | null; notice?: string | null }) => withQuery('/', query),
   home: '/home',
@@ -54,6 +56,8 @@ export const paths = {
   plates: '/plates',
   semester: (number: number) => `/semesters/${number}`,
   course: (course: CourseRef) => `/semesters/${course.semester}/courses/${seg(course.id)}`,
+  /** The course's page with «Qué estás estudiando» open, to turn on what to study. */
+  chooseUnits: (course: CourseRef) => `${paths.course(course)}#${CHOOSE_UNITS_HASH}`,
   assessment: (course: CourseRef, assessmentId: string) =>
     `${paths.course(course)}#${assessmentAnchor(assessmentId)}`,
   assessmentNotes: (course: CourseRef, assessmentId: string) =>

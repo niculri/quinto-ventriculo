@@ -23,4 +23,7 @@ create table public.plate_vocabulary (
   constraint plate_vocabulary_related_check CHECK ((jsonb_typeof(related) = 'object'::text))
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plate_vocabulary FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plate_vocabulary enable always trigger release_note_write;
+
 alter table public.plate_vocabulary enable row level security;

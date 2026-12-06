@@ -1,9 +1,11 @@
-// «Qué estás estudiando» under an assessment's cards: how many units are on, and the list to turn them on.
+// «Qué estás estudiando» under an assessment's cards: closed, the units that are on; open, all of them to turn on.
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { useLocation } from 'react-router';
 import type { Counts } from '@qv/srs';
 import type { SeenCounts, StudyPlan } from '@qv/study';
 import { UNIT_DEPTH } from '@qv/study';
+import { CHOOSE_UNITS_HASH } from '../../../shared/lib/paths';
 import { card, tapArea } from '../../../shared/ui/styles';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { SimpleDeckTree } from '../../decks/components/SimpleDeckTree';
@@ -22,8 +24,8 @@ export function ChooseUnits({
   plan: StudyPlan;
 }) {
   const { total, on } = unitsOf(node, plan);
-  // Open while nothing is on, decided once: turning the first one on does not fold the list under the finger.
-  const [open, setOpen] = useState(on === 0);
+  const choosing = useLocation().hash === `#${CHOOSE_UNITS_HASH}`;
+  const [open, setOpen] = useState(choosing);
   if (!total) return null;
   return (
     <div className="mt-3">
@@ -41,8 +43,9 @@ export function ChooseUnits({
         {on}
         {s.units.of}
         {total} {s.units.on(on)}
+        {open ? null : <span className="text-brand">{s.units.choose}</span>}
       </button>
-      {open ? (
+      {open || on > 0 ? (
         <div className={`${card} mt-2 p-3 sm:px-5`}>
           <SimpleDeckTree
             root={node}
@@ -51,6 +54,7 @@ export function ChooseUnits({
             seen={seen}
             label={s.units.list(node.label)}
             upTo={UNIT_DEPTH}
+            onlyOn={!open}
           />
         </div>
       ) : null}

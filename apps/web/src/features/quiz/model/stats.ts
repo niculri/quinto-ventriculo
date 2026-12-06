@@ -1,7 +1,7 @@
-// What a test section's statistics show: the rounds finished, the first attempt of each question (all, by group and by
-// week), the questions not seen yet, the ones missed most and the rounds; only answers to the question as it is today.
+// A test section's statistics: rounds finished, first attempts (all, by group, by week), unseen questions, the ones
+// missed most, the essays' mean score and the rounds; only answers to the question as it is today.
 import type { QuizSectionDetail, QuizUnit } from '@qv/schema';
-import type { PastRound, QuestionStatus, QuizHistory } from '@qv/schema/user';
+import type { PastAnswer, PastRound, QuestionStatus, QuizHistory } from '@qv/schema/user';
 import { questionIndex } from './entries';
 import type { QuestionEntry } from './entries';
 import { countsSince, firstAttempts } from './records';
@@ -33,12 +33,14 @@ export interface QuizStats {
   hardest: HardQuestion[];
   rounds: PastRound[];
   partial: Cut | null;
+  /** The mean share of the points got in the essays answered; null without any. */
+  essays: { answers: number; percent: number } | null;
 }
 
-/** The answers of the rounds read, to a question of today with the answer it has today. */
-function hardestIn(history: QuizHistory, entries: ReadonlyMap<string, QuestionEntry>) {
+/** The answers read that count, to a question of today with the answer it has today. */
+function countedAnswers(history: QuizHistory, entries: ReadonlyMap<string, QuestionEntry>) {
   const read = new Set(history.rounds.map((r) => r.id));
-  const counted = history.answers.filter((a) => {
+  return history.answers.filter((a) => {
     const e = entries.get(a.questionId);
     return (
       !!e &&
@@ -46,6 +48,19 @@ function hardestIn(history: QuizHistory, entries: ReadonlyMap<string, QuestionEn
       countsSince(a.questionVersion, e.question.answerVersion ?? 1, e.question.version)
     );
   });
+}
+
+function essayAverage(counted: readonly PastAnswer[], entries: ReadonlyMap<string, QuestionEntry>) {
+  const shares = counted.flatMap((a) => {
+    const q = entries.get(a.questionId)!.question;
+    return q.kind === 'essay' && a.score !== undefined ? [Math.min(1, a.score / q.points)] : [];
+  });
+  if (!shares.length) return null;
+  const mean = shares.reduce((t, x) => t + x, 0) / shares.length;
+  return { answers: shares.length, percent: Math.round(mean * 100) };
+}
+
+function hardestIn(counted: readonly PastAnswer[], entries: ReadonlyMap<string, QuestionEntry>) {
   const order = new Map([...entries.keys()].map((id, i) => [id, String(i).padStart(6, '0')]));
   const tallies = tallyBy(
     counted,
@@ -74,6 +89,7 @@ export function quizStats(o: {
   const right = (x: { right: boolean }) => x.right;
   const groups = tallyBy(answered, (x) => x.entry.group.id, right);
   const units = tallyBy(answered, (x) => x.entry.question.unit ?? null, right);
+  const counted = countedAnswers(o.history, entries);
   return {
     finished: o.history.rounds.filter((r) => r.status === 'finished').length,
     first: tallyBy(answered, () => 'all', right).get('all') ?? emptyTally(),
@@ -89,8 +105,9 @@ export function quizStats(o: {
       name: u.title,
       tally: units.get(u.id) ?? emptyTally(),
     })),
-    hardest: hardestIn(o.history, entries),
+    hardest: hardestIn(counted, entries),
     rounds: o.history.rounds,
     partial: cutOf(o.history, o.limits),
+    essays: essayAverage(counted, entries),
   };
 }

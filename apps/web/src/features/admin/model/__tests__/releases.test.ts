@@ -16,6 +16,7 @@ import {
   releaseLine,
   releaseLines,
   reviewStatus,
+  rubricText,
   santiagoToday,
   siteLines,
   textOf,
@@ -328,6 +329,21 @@ describe('small readers', () => {
 
   it('the letter of an alternative is a) for 0, and a dash for anything that is not a number', () => {
     expect([letter(0), letter(2), letter('1'), letter(undefined)]).toEqual(['a)', 'c)', '—', '—']);
+  });
+
+  it('an essay’s rubric is its worth and each criterion with its part and points; another question has none', () => {
+    expect(
+      rubricText({
+        points: 1.5,
+        criteria: [
+          { id: 'a', part: 'a', text: 'Clasifica', points: 0.35 },
+          { id: 'b', text: 'Propone', points: 1.15 },
+          'raro',
+          { text: 7 },
+        ],
+      }),
+    ).toBe('Vale 1,5 · a) Clasifica: 0,35 · Propone: 1,15 · : 0 · : 0');
+    expect(rubricText({ prompt: 'p', options: ['a', 'b'] })).toBeNull();
   });
 
   it('textOf keeps only strings', () => {

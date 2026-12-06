@@ -217,6 +217,11 @@ begin
     end if;
   end loop;
 
+  -- Every table of the draft is new: it gets the trigger that tells release_fingerprint() it was written, and the
+  -- fingerprint kept is forgotten (a migration may change what it reads without writing a row).
+  perform public.release_watch();
+  delete from public.release_fingerprint_cache where true;
+  insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
   result := public.reset_draft();
   -- Revisión de cero (1.7, parte 3): every table the draft copies is one that publishing takes (it has a primary key,
   -- its columns can be compared, and the foreign keys do not go in a circle). A migration that adds one that is not

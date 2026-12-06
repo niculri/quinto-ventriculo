@@ -41,7 +41,7 @@ function Action({ node, base, counts, failed, left }: RowState) {
     const nothingActive = !!base && !anyOn(descendants(node), base.plan);
     return nothingActive ? (
       <Link
-        to={paths.course(node.ref.course)}
+        to={paths.chooseUnits(node.ref.course)}
         className={`${button.base} ${button.secondary} max-sm:ml-auto`}
       >
         {todayStrings.today.choose}

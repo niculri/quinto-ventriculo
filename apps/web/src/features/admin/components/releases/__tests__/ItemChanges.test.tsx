@@ -225,6 +225,37 @@ describe('a question that changes', () => {
     ).toHaveTextContent('La correcta era la — y ahora es la b)');
   });
 
+  it('an essay whose rubric changes shows its rubric before and after, and no letter', () => {
+    const rubric = (points: number) => ({
+      points: 1,
+      answer: 'Modelo',
+      criteria: [
+        { id: 'a', part: 'a', text: 'Dice <b>que</b> gasta', points },
+        { id: 'b', text: 'Propone un control', points: 1 - points },
+      ],
+    });
+    const li = show(
+      <QuestionChange
+        item={question({ keyChanged: true, before: rubric(0.4), after: rubric(0.5) })}
+      />,
+    );
+    expect(li).toHaveTextContent('Cambia la clave');
+    expect(li).not.toHaveTextContent('La correcta era');
+    expect(labels(li)).toEqual(['Pauta']);
+    expect(li).toHaveTextContent(
+      'Vale 1 · a) Dice que gasta: 0,4 0,5 · Propone un control: 0,6 0,5',
+    );
+    const same = show(
+      <QuestionChange
+        item={question({ before: rubric(0.4), after: { ...rubric(0.4), explanation: 'x' } })}
+      />,
+    );
+    expect(labels(same)).toEqual(['Explicación']);
+    expect(
+      labels(show(<QuestionChange item={question({ op: 'added', after: rubric(0.4) })} />)),
+    ).toEqual(['Respuesta', 'Pauta']);
+  });
+
   it('a moved question says from where to where', () => {
     const li = show(
       <QuestionChange

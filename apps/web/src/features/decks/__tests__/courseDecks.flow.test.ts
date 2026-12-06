@@ -12,7 +12,7 @@ describe('catalog', () => {
     const link = await within(await screen.findByRole('main')).findByRole('link', {
       name: /Anatomía I/,
     });
-    expect(within(link).getByText('1 mazo · Certamen 1')).toBeInTheDocument();
+    expect(within(link).getByText('1 mazo')).toBeInTheDocument();
     await userEvent.click(link);
     const card = await screen.findByRole('link', { name: /^Anki.+/ });
     expect(card).toHaveAttribute('href', '/semesters/1/courses/anatomia-1/anki/certamen-1');

@@ -194,6 +194,11 @@ export function QuizScreen(props: {
             onTimeout={actions.timeOut}
             onZoom={popups.setZoom}
             onReport={() => popups.setReporting(current)}
+            essay={{
+              onWrite: (text) => actions.draft({ text }),
+              onToggle: actions.toggleCriterion,
+              onConfirm: actions.answerEssay,
+            }}
           />
         </>
       ) : null}

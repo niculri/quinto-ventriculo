@@ -15,6 +15,9 @@ export const storageKeys = {
   plateView: 'qv-plate-view',
   examDateHint: (nodeId: string) => `qv-exam-date:${nodeId}`,
   quizTab: (quizId: string) => `qv-quiz-tab:${quizId}`,
+  quizDrafts: (quizId: string, sectionId: string) => `qv-quiz-drafts:${quizId}/${sectionId}`,
+  /** What every one of `quizDrafts` starts with. */
+  quizDraftsPrefix: 'qv-quiz-drafts:',
   demo: {
     prefix: 'qv-demo-',
     session: 'qv-demo-session',

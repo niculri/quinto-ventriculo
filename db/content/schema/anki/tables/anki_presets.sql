@@ -6,6 +6,9 @@ create table public.anki_presets (
   constraint anki_presets_pkey PRIMARY KEY (name)
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_presets FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_presets enable always trigger release_note_write;
+
 alter table public.anki_presets enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.anki_presets to service_role;

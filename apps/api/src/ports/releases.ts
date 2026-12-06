@@ -1,6 +1,7 @@
 // How the API reads the draft's release summary and publishes or reverts it.
 import type {
   PublishResult,
+  ReleaseCheckInputs,
   ReleaseChecks,
   ReleaseLog,
   ReleaseMark,
@@ -18,8 +19,8 @@ export interface ReleaseRepository {
     kind: 'card' | 'article' | 'question',
     after: string | null,
   ): Promise<JsonBody>;
-  textsJson(after: string | null): Promise<JsonBody>;
-  media(after: string | null, limit: number): Promise<{ keys: string[]; next: string | null }>;
+  /** Every new text and every new image of the draft, for the review list's checks. */
+  checkInputs(): Promise<ReleaseCheckInputs>;
   setMark(
     fingerprint: string,
     mark: 'phone' | 'answers' | 'announcement',
@@ -51,8 +52,7 @@ export const NO_RELEASES: ReleaseRepository = {
   browseIndexesJson: notConfigured,
   platesJson: notConfigured,
   itemsJson: notConfigured,
-  textsJson: notConfigured,
-  media: notConfigured,
+  checkInputs: notConfigured,
   setMark: notConfigured,
   publish: notConfigured,
   revert: notConfigured,

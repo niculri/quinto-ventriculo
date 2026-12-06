@@ -23,6 +23,9 @@ create table public.anki_decks (
 CREATE INDEX anki_decks_assessment ON public.anki_decks USING btree (assessment_id, "position");
 CREATE INDEX anki_decks_parent ON public.anki_decks USING btree (parent);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_decks FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_decks enable always trigger release_note_write;
+
 alter table public.anki_decks enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.anki_decks to service_role;

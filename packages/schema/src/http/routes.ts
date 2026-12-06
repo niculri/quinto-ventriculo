@@ -38,8 +38,7 @@ export const API_ROUTES = {
   cardQuality: route('GET', '/admin/card-quality'),
   release: route('GET', '/admin/release'),
   releaseItems: route('GET', '/admin/release/items'),
-  releaseTexts: route('GET', '/admin/release/texts'),
-  releaseMedia: route('GET', '/admin/release/media'),
+  releaseChecks: route('GET', '/admin/release/checks'),
   releaseMarks: route('PUT', '/admin/release/marks'),
   publishRelease: route('POST', '/admin/release/publish'),
   revertRelease: route('POST', '/admin/release/revert'),
@@ -64,8 +63,6 @@ const R = API_ROUTES;
 /** The admin mode's way to ask for what the students have (see `PublishedSource`). */
 const asPublished = (path: string, published: boolean) =>
   published ? `${path}?source=${PUBLISHED_SOURCE}` : path;
-const after = (path: string, value: string | null) =>
-  `${path}${value ? `?${new URLSearchParams({ after: value }).toString()}` : ''}`;
 
 /** The path of each route, with its query. Anki's guids may have «/», «%» or «?»: they travel encoded. */
 export const apiPaths = {
@@ -114,8 +111,7 @@ export const apiPaths = {
   release: () => fill(R.release.pattern),
   releaseItems: (assessment: string, kind: ReleaseItemKind, afterKey: string | null) =>
     `${fill(R.releaseItems.pattern)}?${new URLSearchParams({ assessment, kind, ...(afterKey ? { after: afterKey } : {}) }).toString()}`,
-  releaseTexts: (afterKey: string | null) => after(fill(R.releaseTexts.pattern), afterKey),
-  releaseMedia: (afterKey: string | null) => after(fill(R.releaseMedia.pattern), afterKey),
+  releaseChecks: () => fill(R.releaseChecks.pattern),
   releaseMarks: () => fill(R.releaseMarks.pattern),
   publishRelease: () => fill(R.publishRelease.pattern),
   revertRelease: () => fill(R.revertRelease.pattern),

@@ -231,9 +231,10 @@ export type AskedHow = z.infer<typeof AskedHow>;
 export function askedHow(
   item:
     | { kind: 'card'; noteType: { occlusion: boolean; name: string } }
-    | { kind: 'question'; questionKind: 'choice' | 'short' },
+    | { kind: 'question'; questionKind: 'choice' | 'short' | 'essay' },
 ): AskedHow {
-  if (item.kind === 'question') return item.questionKind === 'choice' ? 'apply' : 'recall';
+  // An essay is answered as a case is: the student uses what they know to classify, justify and propose.
+  if (item.kind === 'question') return item.questionKind === 'short' ? 'recall' : 'apply';
   // A photo-to-photo note type is not Anki's occlusion, but asks the same.
   return item.noteType.occlusion || /oclusi[oó]n/i.test(item.noteType.name)
     ? 'recognize'

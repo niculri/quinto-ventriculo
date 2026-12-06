@@ -25,6 +25,9 @@ create table public.quizzes (
 
 CREATE INDEX quizzes_assessment ON public.quizzes USING btree (assessment_id, "position");
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.quizzes FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.quizzes enable always trigger release_note_write;
+
 alter table public.quizzes enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.quizzes to service_role;

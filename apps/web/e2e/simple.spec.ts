@@ -21,7 +21,7 @@ test('a new student: enters the course, turns a lecture on and studies with two 
   await page.getByRole('button', { name: /¿En qué semestre estás\?/ }).click();
   await page.getByRole('menuitemradio', { name: '1° Semestre' }).click();
   await home.getByRole('link', { name: 'Elegir qué estudiar' }).click();
-  await expect(page).toHaveURL(new RegExp(`${COURSE_URL}$`));
+  await expect(page).toHaveURL(new RegExp(`${COURSE_URL}#elegir$`));
 
   const week = page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' });
   await expect(week).not.toBeChecked();
@@ -76,7 +76,7 @@ test('with nothing turned on, «Estudiar» says what to do and links to where to
   ).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Cómo se estudia aquí' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Elegir qué estudiar' }).click();
-  await expect(page).toHaveURL(new RegExp(`${COURSE_URL}$`));
+  await expect(page).toHaveURL(new RegExp(`${COURSE_URL}#elegir$`));
   await expect(page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' })).toBeVisible();
 });
 

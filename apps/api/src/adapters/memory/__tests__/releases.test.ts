@@ -65,10 +65,9 @@ describe('the files of the draft', () => {
       items: [],
       next: null,
     });
-    expect(await asPage(repo.textsJson(null))).toEqual({ items: [], next: null });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
-    expect(await repo.media(null, 10)).toEqual({ keys: [], next: null });
+    expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
   });
 
   it('a file that is not valid JSON counts as missing, not as an error', async () => {
@@ -109,17 +108,21 @@ describe('the pages', () => {
     expect((await asPage(repo.itemsJson('c', 'card', null))).next).toBeNull();
   });
 
-  it('the media list honors the limit it is asked and `after`', async () => {
+  it('the checks read every text and every image of the draft at once', async () => {
+    const text = (key: string) => ({
+      kind: 'article',
+      key,
+      assessmentId: null,
+      label: key,
+      text: 't',
+    });
     await write('media.json', ['a.png', 'b.png', 'c.png']);
+    await write('texts.json', [text('k1'), text('k2')]);
     const repo = await folderReleaseRepository(folder);
-    expect(await repo.media(null, 2)).toEqual({ keys: ['a.png', 'b.png'], next: 'b.png' });
-    expect(await repo.media('b.png', 2)).toEqual({ keys: ['c.png'], next: null });
-  });
-
-  it('texts are paged by their key', async () => {
-    await write('texts.json', [{ key: 'k1' }, { key: 'k2' }]);
-    const repo = await folderReleaseRepository(folder);
-    expect((await asPage(repo.textsJson('k1'))).items).toEqual([{ key: 'k2' }]);
+    expect(await repo.checkInputs()).toEqual({
+      texts: [text('k1'), text('k2')],
+      media: ['a.png', 'b.png', 'c.png'],
+    });
   });
 });
 
@@ -204,10 +207,9 @@ describe('publishing', () => {
     const summary = await asSummary(repo.summaryJson());
     expect(summary).toMatchObject({ fingerprint: PUBLISHED_FP, marks: [], decks: [] });
     expect((await asPage(repo.itemsJson('c', 'card', null))).items).toEqual([]);
-    expect(await repo.media(null, 10)).toEqual({ keys: [], next: null });
+    expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
-    expect((await asPage(repo.textsJson(null))).items).toEqual([]);
   });
 
   it('once published there is nothing left to publish', async () => {

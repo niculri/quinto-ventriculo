@@ -1,5 +1,5 @@
 // Tests of what each key does on a question of a test.
-import { answerChoice, skip, startRound } from '@qv/quiz';
+import { answerChoice, answerEssay, skip, startRound } from '@qv/quiz';
 import type { QuestionInfo } from '@qv/quiz';
 import type { QuizQuestion } from '@qv/schema';
 import { describe, expect, it } from 'vitest';
@@ -64,5 +64,39 @@ describe('the keys of a question', () => {
     expect(keyAction(key('1'), shown)).toEqual({ kind: 'selfAssess', knewIt: true });
     expect(keyAction(key('2'), shown)).toEqual({ kind: 'selfAssess', knewIt: false });
     expect(keyAction(key('3'), shown)).toBeNull();
+  });
+
+  it('an essay: Space or Enter show the rubric, 1–9 mark its criteria as shown, Enter confirms, then goes on', () => {
+    const essay: QuizQuestion = {
+      id: 'e',
+      kind: 'essay',
+      prompt: 'Explica.',
+      points: 1,
+      answer: 'Así.',
+      figures: [],
+      figureBeside: false,
+      criteria: [
+        { id: 'a1', part: 'a', text: 'x', points: 0.25 },
+        { id: 'b1', part: 'b', text: 'y', points: 0.25 },
+        { id: 'a2', part: 'a', text: 'z', points: 0.5 },
+      ],
+    };
+    const info: QuestionInfo = { id: 'e', essay: { points: 1, criteria: [] } };
+    const r = startRound([info], { shuffle: false, shuffleOptions: false });
+    const hidden = { round: r, question: essay, revealed: false };
+    expect(keyAction(key(' '), hidden)).toEqual({ kind: 'reveal' });
+    expect(keyAction(key('Enter'), hidden)).toEqual({ kind: 'reveal' });
+    expect(keyAction(key('1'), hidden)).toBeNull();
+    const shown = { ...hidden, revealed: true };
+    expect(keyAction(key(' '), shown)).toBeNull();
+    // Part a goes together: its second criterion is the second on screen.
+    expect(keyAction(key('2'), shown)).toEqual({ kind: 'toggle', criterion: 'a2' });
+    expect(keyAction(key('3'), shown)).toEqual({ kind: 'toggle', criterion: 'b1' });
+    expect(keyAction(key('4'), shown)).toBeNull();
+    expect(keyAction(key('Enter'), shown)).toEqual({ kind: 'confirm' });
+    expect(keyAction(key('Enter', true), shown)).toBeNull();
+    const done = { ...shown, round: answerEssay(r, info, []) };
+    expect(keyAction(key('Enter'), done)).toEqual({ kind: 'next' });
+    expect(keyAction(key('1'), done)).toBeNull();
   });
 });

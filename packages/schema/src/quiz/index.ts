@@ -1,5 +1,7 @@
 // Practice test schemas: `@qv/schema/quiz`.
 export {
+  ESSAY_CRITERION_ID,
+  ESSAY_MAX_CRITERIA,
   ImportedQuiz,
   QUIZ_RESERVED_SECTION_IDS,
   QUIZ_THEME_TOKENS,
@@ -20,4 +22,6 @@ export {
   QuizTheme,
   QuizUnit,
   QuizUnitId,
+  sumsTo,
 } from './quizzes';
+export type { EssayCriterion, EssayQuestion } from './quizzes';

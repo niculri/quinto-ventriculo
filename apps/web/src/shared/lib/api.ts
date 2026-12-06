@@ -18,12 +18,11 @@ import {
   PublishResponse,
   ReleaseArticlePage,
   ReleaseCardPage,
+  ReleaseCheckResult,
   ReleaseLog,
   ReleaseMarks,
-  ReleaseMediaPage,
   ReleaseOverview,
   ReleaseQuestionPage,
-  ReleaseTextPage,
   RevertResult,
   SearchResponse,
   SiteSettings,
@@ -293,10 +292,8 @@ export function createApiClient(
       request(apiPaths.releaseItems(assessment, 'article', after), ReleaseArticlePage, signal),
     releaseQuestions: (assessment: string, after: string | null, signal?: AbortSignal) =>
       request(apiPaths.releaseItems(assessment, 'question', after), ReleaseQuestionPage, signal),
-    releaseTexts: (after: string | null, signal?: AbortSignal) =>
-      request(apiPaths.releaseTexts(after), ReleaseTextPage, signal),
-    releaseMedia: (after: string | null, signal?: AbortSignal) =>
-      request(apiPaths.releaseMedia(after), ReleaseMediaPage, signal),
+    releaseChecks: (signal?: AbortSignal) =>
+      request(apiPaths.releaseChecks(), ReleaseCheckResult, signal),
     setReleaseMark: (fingerprint: string, mark: ReleaseMarkId, checked: boolean) =>
       request(apiPaths.releaseMarks(), ReleaseMarks, undefined, {
         method: 'PUT',

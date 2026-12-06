@@ -224,6 +224,7 @@ describe('derived dimensions', () => {
     expect(askedHow(type(false, 'Medicina (código) · Básica'))).toBe('recall');
     expect(askedHow({ kind: 'question', questionKind: 'choice' })).toBe('apply');
     expect(askedHow({ kind: 'question', questionKind: 'short' })).toBe('recall');
+    expect(askedHow({ kind: 'question', questionKind: 'essay' })).toBe('apply');
   });
 
   it('the sub-topic: the «Tema» or «Encabezado» field as plain text, or null', () => {

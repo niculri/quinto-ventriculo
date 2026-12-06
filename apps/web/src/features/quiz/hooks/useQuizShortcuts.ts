@@ -26,11 +26,15 @@ export function useQuizShortcuts(o: {
       else if (a.kind === 'reveal') reveal();
       else if (a.kind === 'answer') actions.answer(a.original);
       else if (a.kind === 'selfAssess') actions.selfAssess(a.knewIt);
+      else if (a.kind === 'toggle') actions.toggleCriterion(a.criterion);
+      else if (a.kind === 'confirm') actions.answerEssay();
     };
     const onKey = (e: KeyboardEvent) => {
       if (zoom || confirming || reporting || screen !== 'question' || !round || !current) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
+      // A switch (a criterion of an essay) is not a field: the keys go on working with one focused.
+      const field = 'textarea, select, input:not([type="checkbox"])';
+      if (e.target instanceof HTMLElement && e.target.closest(field)) return;
       const a = keyAction(
         { key: e.key, onButton: e.target instanceof HTMLButtonElement },
         { round, question: current.question, revealed },

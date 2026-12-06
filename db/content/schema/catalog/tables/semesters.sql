@@ -7,6 +7,9 @@ create table public.semesters (
   constraint semesters_number_check CHECK (((number >= 1) AND (number <= 14)))
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.semesters FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.semesters enable always trigger release_note_write;
+
 alter table public.semesters enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.semesters to service_role;

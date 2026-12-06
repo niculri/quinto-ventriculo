@@ -70,12 +70,7 @@ describe('apiPaths', () => {
   });
 
   it('the release lists continue after a key, and the first page has no «after»', () => {
-    expect(apiPaths.releaseTexts(null)).toBe('/api/admin/release/texts');
-    expect(apiPaths.releaseTexts('k 1')).toBe('/api/admin/release/texts?after=k+1');
-    expect(apiPaths.releaseMedia(null)).toBe('/api/admin/release/media');
-    expect(apiPaths.releaseMedia('cards/a.webp')).toBe(
-      '/api/admin/release/media?after=cards%2Fa.webp',
-    );
+    expect(apiPaths.releaseChecks()).toBe('/api/admin/release/checks');
     expect(apiPaths.releaseItems('bc/c2', 'card', null)).toBe(
       '/api/admin/release/items?assessment=bc%2Fc2&kind=card',
     );

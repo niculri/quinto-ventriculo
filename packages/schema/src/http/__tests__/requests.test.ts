@@ -15,7 +15,6 @@ import {
   QuizzesQuery,
   ReleaseItemsQuery,
   ReleaseMarkRequest,
-  ReleasePageQuery,
   SearchQuery,
   UsageOpenBody,
 } from '../requests';
@@ -186,12 +185,6 @@ describe('the release screens', () => {
     expect(ok(ReleaseItemsQuery, { ...q, assessment: 'bc' })).toBe(false);
     expect(ok(ReleaseItemsQuery, { ...q, assessment: 'BC/c2' })).toBe(false);
     expect(ok(ReleaseItemsQuery, { ...q, kind: 'other' })).toBe(false);
-  });
-
-  it('a page is asked after a key of up to 300', () => {
-    expect(ok(ReleasePageQuery, {})).toBe(true);
-    expect(ok(ReleasePageQuery, { after: 'a'.repeat(300) })).toBe(true);
-    expect(ok(ReleasePageQuery, { after: 'a'.repeat(301) })).toBe(false);
   });
 
   it('a mark needs the draft’s fingerprint, which mark and whether it is checked', () => {

@@ -14,4 +14,7 @@ create table public.plate_spellings (
 CREATE INDEX plate_spellings_grams ON public.plate_spellings USING gin (grams);
 CREATE INDEX plate_spellings_sound ON public.plate_spellings USING btree (sound);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plate_spellings FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plate_spellings enable always trigger release_note_write;
+
 alter table public.plate_spellings enable row level security;

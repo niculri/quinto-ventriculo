@@ -520,11 +520,13 @@ export type Database = {
           answered_at: string
           chosen: number | null
           correct: boolean
+          criteria: string[] | null
           position: number
           question_id: string
           question_version: number | null
           quiz_id: string
           round_id: string
+          score: number | null
           section_id: string
           user_id: string
         }
@@ -532,11 +534,13 @@ export type Database = {
           answered_at?: string
           chosen?: number | null
           correct: boolean
+          criteria?: string[] | null
           position: number
           question_id: string
           question_version?: number | null
           quiz_id: string
           round_id: string
+          score?: number | null
           section_id: string
           user_id?: string
         }
@@ -544,11 +548,13 @@ export type Database = {
           answered_at?: string
           chosen?: number | null
           correct?: boolean
+          criteria?: string[] | null
           position?: number
           question_id?: string
           question_version?: number | null
           quiz_id?: string
           round_id?: string
+          score?: number | null
           section_id?: string
           user_id?: string
         }

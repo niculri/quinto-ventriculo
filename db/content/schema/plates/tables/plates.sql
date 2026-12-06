@@ -39,4 +39,7 @@ CREATE INDEX plates_context_words ON public.plates USING gin (context_words);
 CREATE INDEX plates_title_heads ON public.plates USING gin (title_heads);
 CREATE INDEX plates_title_words ON public.plates USING gin (title_words);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plates FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plates enable always trigger release_note_write;
+
 alter table public.plates enable row level security;

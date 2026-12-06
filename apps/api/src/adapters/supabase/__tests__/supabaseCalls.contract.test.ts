@@ -217,7 +217,7 @@ describe('content database: the calls of each adapter', () => {
   it('release', async () => {
     const { calls } = recorder((c) => {
       const fn = rpcName(c);
-      if (fn === 'release_media') return { body: { keys: ['a.png'], next: null } };
+      if (fn === 'release_check_inputs') return { body: { texts: [], media: ['a.png'] } };
       if (fn === 'set_release_mark') {
         return c.body && (c.body as { checked: boolean }).checked
           ? refusal('P0409', 'set_release_mark: stale')
@@ -243,8 +243,7 @@ describe('content database: the calls of each adapter', () => {
         ['browseIndexesJson', () => repo.browseIndexesJson()],
         ['platesJson', () => repo.platesJson()],
         ['itemsJson', () => repo.itemsJson('a1', 'card', null)],
-        ['textsJson', () => repo.textsJson('k')],
-        ['media', () => repo.media(null, 50)],
+        ['checkInputs', () => repo.checkInputs()],
         ['setMark, stale', () => repo.setMark('f', 'phone', true, 'admin@ug.uchile.cl')],
         ['setMark', () => repo.setMark('f', 'answers', false, 'admin@ug.uchile.cl')],
         ['publish, refused', () => repo.publish(publish)],
@@ -347,7 +346,7 @@ describe('one client for every repository, as the Worker makes them', () => {
         ['draft catalog', () => draft.catalog()],
         ['note', () => published.note('n1')],
         ['draft search', () => draft.search('x', 3)],
-        ['media', () => release.media('k', 10)],
+        ['checks', () => release.checkInputs()],
         ['log', () => release.log()],
         ['settings', () => settings.get()],
         ['unpublished', () => unpublished.log()],

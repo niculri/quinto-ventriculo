@@ -132,6 +132,14 @@ export function QuizStats({
         note={partialNote(stats.partial)}
       />
       <Seen stats={stats} replacing={replacing} onPractice={onPractice} />
+      {stats.essays ? (
+        <section className={`${card} mt-3 p-4 sm:px-5`} aria-label={s.essays}>
+          <p className="text-sm">
+            <b className="font-medium">{s.essayMean(stats.essays.percent)}</b>
+            <span className="text-muted">{s.essayAnswers(stats.essays.answers)}</span>
+          </p>
+        </section>
+      ) : null}
       {stats.byGroup.length > 1 ? (
         <TallyList
           wide

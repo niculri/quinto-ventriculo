@@ -2,11 +2,53 @@
 
 CREATE OR REPLACE FUNCTION public.release_fingerprint()
  RETURNS text
- LANGUAGE sql
- STABLE SECURITY DEFINER
+ LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select public.release_digests_fingerprint(public.release_digests('public'), public.release_digests('draft'));
+declare
+  key text;
+  writable boolean := current_setting('transaction_read_only') = 'off';
+  fp text;
+  sane boolean;
+  valid boolean;
+  snap pg_catalog.pg_snapshot;
+  keep boolean;
+begin
+  -- (the key in the same statement as the lookup: both see the same triggers and the same writes)
+  select k.key, c.fingerprint,
+         pg_catalog.pg_snapshot_xmax(c.snap) <= pg_catalog.pg_snapshot_xmax(pg_catalog.pg_current_snapshot()),
+         c.digest_key = k.key and not exists (select from public.release_writes w
+                                               where not pg_catalog.pg_visible_in_snapshot(w.xid, c.snap))
+    into key, fp, sane, valid
+    from (select public.release_digest_key() as key) k
+    left join public.release_fingerprint_cache c on true;
+  if sane and valid then
+    return fp;
+  end if;
+  -- A row kept with a snapshot from after this one did not come from this database (a copy restored from a dump): it
+  -- goes, and the id of this transaction says so to any snapshot older than it.
+  if not sane and writable then
+    delete from public.release_fingerprint_cache where true;
+    insert into public.release_writes (xid) values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
+  end if;
+  keep := key is not null and writable and pg_catalog.pg_current_xact_id_if_assigned() is null
+          and current_setting('transaction_isolation') = 'read committed';
+  select pg_catalog.pg_current_snapshot(),
+         public.release_digests_fingerprint(public.release_digests('public'), public.release_digests('draft'))
+    into snap, fp;
+  if keep and pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtext('public.release_fingerprint_cache')) then
+    insert into public.release_fingerprint_cache as c (snap, digest_key, fingerprint)
+    values (snap, key, fp)
+    on conflict (only_row) do update
+       set snap = excluded.snap, digest_key = excluded.digest_key, fingerprint = excluded.fingerprint
+     where pg_catalog.pg_snapshot_xmin(c.snap) <= pg_catalog.pg_snapshot_xmin(excluded.snap);
+    -- What finished before the snapshot kept is in it (and what comes later keeps the snapshot or a newer one).
+    delete from public.release_writes w
+     where w.xid < (select pg_catalog.pg_snapshot_xmin(c.snap) from public.release_fingerprint_cache c);
+  end if;
+  return fp;
+end;
 $function$;
 
 grant execute on function public.release_fingerprint() to service_role;

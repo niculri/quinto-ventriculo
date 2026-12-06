@@ -10,6 +10,9 @@ create table public.assessments (
   constraint assessments_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE CASCADE
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.assessments FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.assessments enable always trigger release_note_write;
+
 alter table public.assessments enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.assessments to service_role;

@@ -31,6 +31,8 @@ CREATE INDEX notes_assessment ON public.notes USING btree (assessment_id, "posit
 CREATE UNIQUE INDEX notes_code ON public.notes USING btree (code);
 
 CREATE TRIGGER notes_restore_version BEFORE INSERT ON public.notes FOR EACH ROW EXECUTE FUNCTION public.restore_note_version();
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.notes FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.notes enable always trigger release_note_write;
 
 alter table public.notes enable row level security;
 

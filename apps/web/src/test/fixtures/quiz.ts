@@ -145,3 +145,76 @@ export const QUIZ_SECTIONS: Record<string, QuizSectionDetail> = {
     ],
   },
 };
+
+/** A tab with one question with alternatives and two essays (one by parts), to try them alone or mixed. */
+export const ESSAY_SECTION: QuizDetail['sections'][number] = {
+  id: 'desarrollo',
+  name: 'Desarrollo',
+  description: 'Una de alternativas y dos de desarrollo.',
+  groupsTitle: 'Qué temas practicar',
+  questionCount: 3,
+  hasChoices: true,
+  groups: [
+    { id: '01', name: 'Membranas', questionCount: 2 },
+    { id: '02', name: 'Energía', questionCount: 1 },
+  ],
+};
+
+export const ESSAY_DETAIL: QuizSectionDetail = {
+  quizId: QUIZ.id,
+  sectionId: 'desarrollo',
+  groups: [
+    {
+      id: '01',
+      name: 'Membranas',
+      questions: [
+        {
+          id: 'E-01',
+          kind: 'essay',
+          prompt: 'Explica qué hace una bomba de iones y propón cómo medir su efecto.',
+          points: 1.5,
+          answer: 'Usa energía para mover iones contra su gradiente…',
+          explanation: 'Idea clave: transporte activo.',
+          criteria: [
+            { id: 'a-def', part: 'a', text: 'Dice que gasta <b>energía</b>', points: 0.1 },
+            { id: 'a-grad', part: 'a', text: 'Dice que va contra el gradiente', points: 0.3 },
+            { id: 'b-1', part: 'b', text: 'Propone una medición', points: 0.35 },
+            { id: 'b-2', part: 'b', text: 'Propone un control', points: 0.35 },
+            { id: 'b-3', part: 'b', text: 'Explica qué esperaría', points: 0.4 },
+          ],
+          figures: [],
+          figureBeside: false,
+        },
+        {
+          id: 'C-01',
+          kind: 'choice',
+          prompt: '¿Qué atraviesa mejor una bicapa?',
+          options: ['Un gas pequeño', 'Un ion'],
+          correct: 0,
+          figures: [],
+          figureBeside: false,
+          fixedOrder: false,
+        },
+      ],
+    },
+    {
+      id: '02',
+      name: 'Energía',
+      questions: [
+        {
+          id: 'E-02',
+          kind: 'essay',
+          prompt: 'Explica para qué sirve el ATP.',
+          points: 1,
+          answer: 'Guarda energía en sus enlaces…',
+          criteria: [
+            { id: 'uso', text: 'Dice para qué se usa', points: 0.5 },
+            { id: 'enlace', text: 'Dice dónde guarda la energía', points: 0.5 },
+          ],
+          figures: [],
+          figureBeside: false,
+        },
+      ],
+    },
+  ],
+};

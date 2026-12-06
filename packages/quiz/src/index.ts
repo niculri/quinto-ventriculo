@@ -25,9 +25,27 @@ export {
   toCover,
   wrongAnswers,
 } from './round';
-export type { QuestionInfo, Round, RoundAnswer, RoundOrigin } from './round';
-export { COUNT_CHOICES, ONLY_CHOICES, restorePreferences, SECONDS_CHOICES } from './preferences';
-export type { Only, Preferences } from './preferences';
+export type { EssayDraft, EssayInfo, QuestionInfo, Round, RoundAnswer, RoundOrigin } from './round';
+export {
+  COUNT_CHOICES,
+  KIND_CHOICES,
+  ONLY_CHOICES,
+  restorePreferences,
+  SECONDS_CHOICES,
+} from './preferences';
+export type { KindChoice, Only, Preferences } from './preferences';
+export {
+  answerEssay,
+  draftOf,
+  editDraft,
+  ESSAY_PASS,
+  essayPercent,
+  essayScore,
+  essayTotals,
+  restoreDrafts,
+  withoutDrafts,
+} from './essay';
+export type { EssayTotals } from './essay';
 export { passesOnly, sample } from './selection';
 export type { QuestionRecord } from './selection';
 export { restoreRound } from './state';

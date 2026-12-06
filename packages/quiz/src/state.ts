@@ -1,4 +1,5 @@
 // Restores a saved round against the test's questions as they are today, and summarizes a round for the history.
+import { essayScore } from './essay';
 import { SECONDS_CHOICES } from './preferences';
 import { ROUND_ORIGINS, newRoundId } from './round';
 import type { QuestionInfo, Round, RoundAnswer, RoundOrigin, Screen } from './round';
@@ -58,14 +59,19 @@ function restoreOrders(
   });
 }
 
+type Verdict = Pick<RoundAnswer, 'chosen' | 'correct' | 'timedOut' | 'criteria' | 'score'>;
+
 /** What was chosen and whether it is right by today's key, or null when the saved answer does not fit the question. */
-function restoreVerdict(
-  a: Record<string, unknown>,
-  q: QuestionInfo,
-): { chosen: number | null; correct: boolean; timedOut?: true } | null {
+function restoreVerdict(a: Record<string, unknown>, q: QuestionInfo): Verdict | null {
   // The time ran out: nothing chosen, and it counts as wrong.
-  if (a.timedOut === true && a.chosen === null)
+  if (a.timedOut === true && a.chosen === null && !q.essay)
     return { chosen: null, correct: false, timedOut: true };
+  if (q.essay) {
+    if (a.chosen !== null || !Array.isArray(a.criteria)) return null;
+    // Today's rubric: a criterion the author removed counts nothing, and the points are today's.
+    const marked = a.criteria.filter((c): c is string => typeof c === 'string');
+    return { chosen: null, ...essayScore(q.essay, marked) };
+  }
   if ((q.options ?? 0) >= 2) {
     if (typeof a.chosen !== 'number' || !Number.isInteger(a.chosen)) return null;
     if (a.chosen < 0 || a.chosen >= q.options!) return null;
@@ -99,6 +105,7 @@ function restoreAnswer(
     chosen: verdict.chosen,
     correct: verdict.correct,
     ...(verdict.timedOut ? { timedOut: true as const } : {}),
+    ...(verdict.criteria ? { criteria: verdict.criteria, score: verdict.score! } : {}),
     at: typeof a.at === 'string' ? a.at : new Date(0).toISOString(),
   };
 }

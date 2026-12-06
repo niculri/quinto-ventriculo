@@ -32,4 +32,7 @@ CREATE INDEX plate_terms_norm ON public.plate_terms USING btree (norm);
 CREATE INDEX plate_terms_pending ON public.plate_terms USING btree (plate_id, ord) WHERE (words IS NULL);
 CREATE INDEX plate_terms_words ON public.plate_terms USING gin (words);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.plate_terms FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.plate_terms enable always trigger release_note_write;
+
 alter table public.plate_terms enable row level security;

@@ -15,4 +15,7 @@ create table public.anki_browse_indexes (
   constraint anki_browse_indexes_note_count_check CHECK ((note_count >= 0))
 );
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.anki_browse_indexes FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.anki_browse_indexes enable always trigger release_note_write;
+
 alter table public.anki_browse_indexes enable row level security;

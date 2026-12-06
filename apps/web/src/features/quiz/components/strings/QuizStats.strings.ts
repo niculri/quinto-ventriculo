@@ -19,6 +19,10 @@ export const quizStatsStrings = {
   allSeen: ' · ya las respondiste todas',
   practiceUnseen: (n: number) =>
     n === 1 ? 'Practicar la que no has visto' : `Practicar las ${n} que no has visto`,
+  essays: 'Preguntas de desarrollo',
+  essayMean: (percent: number) => `Desarrollo: en promedio sacas el ${percent} % del puntaje`,
+  essayAnswers: (n: number) =>
+    ` · en ${pluralGrouped(n, 'respuesta', 'respuestas')}, buena desde el 60 %`,
   byGroup: 'Por grupo',
   byUnit: 'Por semana',
   practiceHardest: (n: number) => (n === 1 ? 'Practicar esta' : `Practicar estas ${n}`),

@@ -4,6 +4,8 @@ import { convertFigure } from './figures';
 import type { QuizState } from './figures';
 import { questionId, stableQuestionId } from './ids';
 import { inlineHtml, orFallback } from './inline';
+import { convertRubric } from './rubric';
+import type { RubricItem } from './rubric';
 import { correctIndex } from './schema';
 import type { ParsedGroup, Question } from './schema';
 
@@ -60,6 +62,15 @@ async function convertQuestion(
       correct: correctIndex(q.ok, options.length),
       ...(Array.isArray(expo) && expo.length ? { optionExplanations: expo.map(inlineHtml) } : {}),
       fixedOrder: q.fijas === true,
+    };
+  }
+  if (q.pauta !== undefined) {
+    return {
+      ...base,
+      kind: 'essay',
+      points: q.pts as number,
+      criteria: convertRubric(q.pauta as RubricItem[]),
+      answer: inlineHtml(q.r),
     };
   }
   return { ...base, kind: 'short', answer: inlineHtml(q.r) };

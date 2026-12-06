@@ -1941,6 +1941,27 @@ export type Database = {
           },
         ]
       }
+      release_fingerprint_cache: {
+        Row: {
+          digest_key: string
+          fingerprint: string
+          only_row: boolean
+          snap: unknown
+        }
+        Insert: {
+          digest_key: string
+          fingerprint: string
+          only_row?: boolean
+          snap: unknown
+        }
+        Update: {
+          digest_key?: string
+          fingerprint?: string
+          only_row?: boolean
+          snap?: unknown
+        }
+        Relationships: []
+      }
       release_marks: {
         Row: {
           checked_at: string
@@ -1980,6 +2001,18 @@ export type Database = {
           kind?: string
           published_at?: string | null
           version?: number
+        }
+        Relationships: []
+      }
+      release_writes: {
+        Row: {
+          xid: unknown
+        }
+        Insert: {
+          xid: unknown
+        }
+        Update: {
+          xid?: unknown
         }
         Relationships: []
       }
@@ -2329,11 +2362,13 @@ export type Database = {
           ord: number
         }[]
       }
+      release_check_inputs: { Args: never; Returns: Json }
       release_cloze_signature: {
         Args: { fields: Json; occlusion: boolean }
         Returns: Json
       }
       release_digest_columns: { Args: { tbl: string }; Returns: string[] }
+      release_digest_key: { Args: never; Returns: string }
       release_digest_shift: {
         Args: { digests: Json; minus: Json; plus: Json; tbl: string }
         Returns: Json
@@ -2419,6 +2454,14 @@ export type Database = {
       release_texts: {
         Args: { after_key?: string; max_rows?: number }
         Returns: Json
+      }
+      release_watch: { Args: never; Returns: undefined }
+      release_watch_gaps: {
+        Args: never
+        Returns: {
+          sch: string
+          tbl: string
+        }[]
       }
       reset_draft: { Args: never; Returns: Json }
       revert_release: { Args: { p: Json }; Returns: Json }

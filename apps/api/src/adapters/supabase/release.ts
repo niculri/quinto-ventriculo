@@ -26,14 +26,19 @@ export function supabaseReleaseRepository(
     platesJson: () => rawRpc('release_plate_changes', {}),
     itemsJson: (assessment, kind, after) =>
       rawRpc('release_items', { assessment, kind, after_key: after, max_rows: 200 }),
-    textsJson: (after) => rawRpc('release_texts', { after_key: after, max_rows: 500 }),
-    async media(after, limit) {
-      // `after_key` is null on the first page: SQL takes it, the generated types leave null out of every argument.
-      const args = { after_key: after, max_rows: limit } as Functions['release_media']['Args'];
-      const r = await db.rpc('release_media', args);
-      if (r.error) throw new Error(`Content database (release_media): ${r.error.message}`);
-      const data = fromDatabase('release_media', CONTENT_RPC.release_media.returns, r.data);
-      return { keys: data.keys, next: data.next };
+    async checkInputs() {
+      const r = await db.rpc('release_check_inputs');
+      if (!r.error) {
+        return fromDatabase(
+          'release_check_inputs',
+          CONTENT_RPC.release_check_inputs.returns,
+          r.data,
+        );
+      }
+      if (!databaseError(r.error).hasCode('PGRST202')) {
+        throw new Error(`Content database (release_check_inputs): ${r.error.message}`);
+      }
+      return pagedCheckInputs(db);
     },
     async setMark(fingerprint, mark, checked, by) {
       const r = await db.rpc('set_release_mark', { fingerprint, mark, checked, checked_by: by });
@@ -61,6 +66,42 @@ export function supabaseReleaseRepository(
       return ReleaseLog.parse(r.data);
     },
   };
+}
+
+const FALLBACK_PAGE = 1000;
+
+async function allPages<T>(
+  read: (after: string | null) => Promise<{ items: T[]; next: string | null }>,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let after: string | null = null; ; ) {
+    const page = await read(after);
+    out.push(...page.items);
+    after = page.next;
+    if (!after) return out;
+  }
+}
+
+/**
+ * For a database without release_check_inputs() yet: every page of release_texts() and release_media(), the biggest
+ * they give. Each page compares the whole draft again, so this is the slow way.
+ */
+async function pagedCheckInputs(db: ContentClient) {
+  // `after_key` is null on the first page: SQL takes it, the generated types leave null out of every argument.
+  const args = (after: string | null) =>
+    ({ after_key: after, max_rows: FALLBACK_PAGE }) as Functions['release_texts']['Args'];
+  const texts = await allPages(async (after) => {
+    const r = await db.rpc('release_texts', args(after));
+    if (r.error) throw new Error(`Content database (release_texts): ${r.error.message}`);
+    return fromDatabase('release_texts', CONTENT_RPC.release_texts.returns, r.data);
+  });
+  const media = await allPages(async (after) => {
+    const r = await db.rpc('release_media', args(after));
+    if (r.error) throw new Error(`Content database (release_media): ${r.error.message}`);
+    const page = fromDatabase('release_media', CONTENT_RPC.release_media.returns, r.data);
+    return { items: page.keys, next: page.next };
+  });
+  return { texts, media };
 }
 
 /** «publish_release: marks» with SQLSTATE P0409 or P0422 is a refusal; anything else is a database error. */

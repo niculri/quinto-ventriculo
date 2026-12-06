@@ -23,6 +23,7 @@ const STATS: Stats = {
     { id: 's10', name: 'S10 · Hombro', tally: { answered: 0, right: 0 } },
   ],
   hardest: [],
+  essays: null,
   rounds: [
     {
       id: 'r1',
@@ -165,5 +166,19 @@ describe('QuizStats', () => {
       'Todavía no haces rondas en esta pestaña',
     );
     expect(screen.getByText(/por grupo y por semana/)).toBeInTheDocument();
+  });
+
+  it('with essays answered, their mean score', () => {
+    render(
+      <QuizStats
+        stats={{ ...STATS, essays: { answers: 3, percent: 68 } }}
+        replacing={false}
+        onPractice={() => undefined}
+      />,
+    );
+    const essays = screen.getByRole('region', { name: 'Preguntas de desarrollo' });
+    expect(essays).toHaveTextContent(
+      'Desarrollo: en promedio sacas el 68 % del puntaje · en 3 respuestas, buena desde el 60 %',
+    );
   });
 });

@@ -310,6 +310,8 @@ describe('what the row checks of publishing and undoing catch', () => {
          join pg_class c on c.oid = format('public.%I', x.tbl)::regclass
          join pg_trigger g on g.tgrelid = c.oid and not g.tgisinternal
          join pg_proc p on p.oid = g.tgfoid
+        -- (release_note_write, after each statement, only writes down that the table was written)
+        where g.tgname <> 'release_note_write'
         order by 1`,
     );
     expect(triggers.map((r) => r.t)).toEqual([

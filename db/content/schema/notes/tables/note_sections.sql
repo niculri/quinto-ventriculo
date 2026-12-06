@@ -15,6 +15,9 @@ create table public.note_sections (
 
 CREATE INDEX note_sections_search ON public.note_sections USING gin (search);
 
+CREATE TRIGGER release_note_write AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON public.note_sections FOR EACH STATEMENT EXECUTE FUNCTION public.release_note_write();
+alter table public.note_sections enable always trigger release_note_write;
+
 alter table public.note_sections enable row level security;
 
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public.note_sections to service_role;

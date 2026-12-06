@@ -7,14 +7,7 @@ import type { ReviewList } from '@qv/release-review';
 import type { ReleaseOverview } from '@qv/schema';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useAdminRepository } from '../api/context';
-import {
-  impactQuery,
-  itemsQuery,
-  logQuery,
-  missingImagesQuery,
-  overviewQuery,
-  phrasesQuery,
-} from '../api/releases';
+import { checksQuery, impactQuery, itemsQuery, logQuery, overviewQuery } from '../api/releases';
 import { santiagoToday } from '../model/releases';
 
 export function useReleaseOverview(enabled: boolean) {
@@ -22,14 +15,9 @@ export function useReleaseOverview(enabled: boolean) {
   return useQuery(overviewQuery(api, enabled));
 }
 
-function useReleasePhrases(fingerprint: string | undefined) {
+function useReleaseChecks(fingerprint: string | undefined) {
   const api = useApi();
-  return useQuery(phrasesQuery(api, fingerprint));
-}
-
-function useMissingImages(fingerprint: string | undefined) {
-  const api = useApi();
-  return useQuery(missingImagesQuery(api, fingerprint));
+  return useQuery(checksQuery(api, fingerprint));
 }
 
 export function useReleaseImpact(overview: ReleaseOverview) {
@@ -45,18 +33,17 @@ export function useReleaseReview(overview: ReleaseOverview): {
   errors: unknown[];
 } {
   const fp = overview.summary.fingerprint;
-  const phrases = useReleasePhrases(fp);
-  const missing = useMissingImages(fp);
+  const checks = useReleaseChecks(fp);
   const review = buildReview({
     summary: overview.summary,
     browseIndexes: overview.browseIndexes,
     plates: overview.plates,
     supportedSchemaVersion: overview.supportedSchemaVersion,
-    missingImages: missing.data ?? null,
-    phrases: phrases.data ?? null,
+    missingImages: checks.data?.missingImages ?? null,
+    phrases: checks.data?.phrases ?? null,
     today: santiagoToday(),
   });
-  return { review, errors: [phrases.error, missing.error].filter(Boolean) };
+  return { review, errors: [checks.error].filter(Boolean) };
 }
 
 export function useReleaseItems(

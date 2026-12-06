@@ -8,7 +8,7 @@ import { PageError, PageLoading } from '../../../shared/ui/PageStates';
 import { card, linkCard, page } from '../../../shared/ui/styles';
 import { NotFoundPage } from '../../../shared/ui/NotFoundPage';
 import { ListMark, PageCrumbs } from '../../catalog/components/AdminMarks';
-import { countDecks, countNotes, materialLabel } from '../../catalog/model/catalog';
+import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
 import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { semesterPageStrings as s } from './strings/SemesterPage.strings';
 
@@ -32,10 +32,11 @@ export function SemesterPage() {
       <h1 className="font-serif text-3xl font-semibold tracking-tight">{semester.name}</h1>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {semester.courses.map((c) => {
-          const n = countNotes(c);
-          const decks = countDecks(catalog.data, c.id);
-          const material = materialLabel(n, decks);
-          const names = c.assessments.map((a) => a.name).join(', ');
+          const material = materialLabel(
+            countNotes(c),
+            countDecks(catalog.data, c.id),
+            countTests(c),
+          );
           const body = (
             <>
               <span className="text-3xl" aria-hidden="true">
@@ -45,13 +46,7 @@ export function SemesterPage() {
                 {c.name}
                 <ListMark thing={['course', c.id]} holder={['semester', semester.number]} />
               </span>
-              <span className="mt-1 block text-sm text-muted">
-                {material
-                  ? `${material} · ${names}`
-                  : courseHasMaterial(catalog.data, c)
-                    ? names
-                    : s.soon}
-              </span>
+              <span className="mt-1 block text-sm text-muted">{material || s.soon}</span>
             </>
           );
           return (

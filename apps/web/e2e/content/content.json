@@ -969,7 +969,7 @@
       "assessmentId": "biologia-celular/certamen-2",
       "title": "Preguntas de práctica",
       "position": 1,
-      "questionCount": 5,
+      "questionCount": 7,
       "sectionCount": 2,
       "kicker": "",
       "heading": "",
@@ -1104,7 +1104,7 @@
           "id": "nuevas",
           "name": "Preguntas nuevas",
           "label": "Pregunta nueva",
-          "description": "Las <b>2 preguntas</b>, con su texto textual. En las de alternativas te dice al instante si está bien o mal; en las de respuesta corta ves la respuesta y marcas si la sabías. Al terminar muestra cuántas buenas y cuántas malas.",
+          "description": "Las <b>4 preguntas</b>, con su texto textual. En las de alternativas te dice al instante si está bien o mal; en las de desarrollo pides la pauta, marcas los criterios que cumpliste y ves tu puntaje (buena desde el 60 %). Al terminar muestra cuántas buenas y cuántas malas.",
           "notice": "Aviso de las nuevas.",
           "groupsTitle": "Qué clases practicar",
           "listing": {
@@ -1117,7 +1117,7 @@
               }
             ]
           },
-          "questionCount": 2,
+          "questionCount": 4,
           "hasChoices": true,
           "groups": [
             {
@@ -1142,6 +1142,70 @@
                   "correct": 0,
                   "optionExplanations": ["<b>Verdadera.</b> Dos.", "<b>Falsa.</b> Dos."],
                   "fixedOrder": false
+                },
+                {
+                  "id": "N-03",
+                  "context": "Una célula inventada deja de fabricar una proteína de membrana.",
+                  "prompt": "a) Explica qué hace esa proteína. b) Propón un experimento para comprobarlo.",
+                  "figures": [],
+                  "figureBeside": false,
+                  "explanation": "Idea clave: el transporte activo gasta energía.",
+                  "kind": "essay",
+                  "points": 1.5,
+                  "criteria": [
+                    {
+                      "id": "a-funcion",
+                      "part": "a",
+                      "text": "Dice que <b>transporta</b> algo",
+                      "points": 0.1
+                    },
+                    {
+                      "id": "a-gasto",
+                      "part": "a",
+                      "text": "Dice que gasta energía",
+                      "points": 0.3
+                    },
+                    {
+                      "id": "b-medir",
+                      "part": "b",
+                      "text": "Propone qué medir",
+                      "points": 0.35
+                    },
+                    {
+                      "id": "b-control",
+                      "part": "b",
+                      "text": "Propone un control",
+                      "points": 0.35
+                    },
+                    {
+                      "id": "b-espera",
+                      "part": "b",
+                      "text": "Dice qué resultado espera",
+                      "points": 0.4
+                    }
+                  ],
+                  "answer": "a) Es una bomba que mueve iones gastando energía. b) Medir los iones dentro y fuera, con y sin la proteína."
+                },
+                {
+                  "id": "N-04",
+                  "prompt": "¿Para qué sirve el ATP?",
+                  "figures": [],
+                  "figureBeside": false,
+                  "kind": "essay",
+                  "points": 1,
+                  "criteria": [
+                    {
+                      "id": "uso",
+                      "text": "Dice para qué se usa",
+                      "points": 0.5
+                    },
+                    {
+                      "id": "enlace",
+                      "text": "Dice dónde guarda la energía",
+                      "points": 0.5
+                    }
+                  ],
+                  "answer": "Guarda energía en sus enlaces y la entrega a otras reacciones."
                 }
               ]
             }
@@ -1149,7 +1213,7 @@
         }
       ],
       "media": ["tests/ee87cca7e9c56116af5c6b3160fd6450.webp"],
-      "hash": "e2f7221414a7241273c04410552dffcbdab6c03e97bd8ad06066ebe986b417e3",
+      "hash": "c2a7710f2e0077699f1548c1d02c931e0e71c58d56c227ad7a36c0a2a2bc8b9d",
       "updatedAt": "2026-11-01T12:00:00.000Z"
     },
     {

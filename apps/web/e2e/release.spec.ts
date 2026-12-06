@@ -315,13 +315,16 @@ test('publishing and undoing, each from its own popup, without moving what is ab
     stage: done < 40 ? 'batches' : 'finish',
   });
   let steps = 0;
+  // The last batch waits until the test saw the half, which a 400 ms window could miss under load.
+  let halfSeen = () => {};
+  const half = new Promise<void>((resolve) => (halfSeen = resolve));
   await page.route('**/api/admin/release/publish', async (route) => {
     sent.push(route.request().postDataJSON());
     await route.fulfill({ json: { id: 1, title: record('published').title, task: task(0) } });
   });
   await page.route('**/api/admin/release/publish/step', async (route) => {
     steps += 1;
-    await page.waitForTimeout(400);
+    await (steps === 2 ? half : page.waitForTimeout(400));
     await route.fulfill({ json: task(steps * 20) });
   });
   await page.route('**/api/admin/release/publish/finish', async (route) => {
@@ -384,6 +387,7 @@ test('publishing and undoing, each from its own popup, without moving what is ab
     await dialog.getByRole('button', { name: 'Publicar' }).click();
     await expect(dialog.getByRole('button', { name: 'Publicando…' })).toBeVisible();
     await expect(dialog.getByText('Atlas: 20 de 40 términos')).toBeVisible();
+    halfSeen();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(/N\.º 1 · Anatomía I/).first()).toBeVisible();
   });

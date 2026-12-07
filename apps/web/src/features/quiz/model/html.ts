@@ -40,6 +40,7 @@ export function cleanSvg(svg: string): SanitizedHtml {
       FORBID_ATTR: ['href', 'xlink:href', 'style'],
       RETURN_DOM_FRAGMENT: true,
     });
+    if (!fragment) return markSanitized('');
     for (const el of fragment.querySelectorAll('*')) {
       for (const { name, value } of [...el.attributes]) {
         if (UNSAFE_VALUE.test(value)) el.removeAttribute(name);

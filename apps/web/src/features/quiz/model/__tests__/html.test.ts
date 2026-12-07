@@ -72,4 +72,10 @@ describe('the cache of what was cleaned', () => {
     expect(sanitize).toHaveBeenCalledTimes(1);
     sanitize.mockRestore();
   });
+
+  it('an SVG that DOMPurify cannot give back as a fragment is left empty', () => {
+    const sanitize = vi.spyOn(DOMPurify, 'sanitize').mockReturnValue(null as never);
+    expect(cleanSvg('<svg data-sin-fragmento="1"></svg>')).toBe('');
+    sanitize.mockRestore();
+  });
 });

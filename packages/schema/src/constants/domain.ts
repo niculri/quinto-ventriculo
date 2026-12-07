@@ -1,6 +1,9 @@
-// The access domain, the contact address, the code of a refused account and the email check.
+// The access domain, the site's address, the contact address, the code of a refused account and the email check.
 
 export const ALLOWED_DOMAIN = 'ug.uchile.cl';
+
+/** Where search engines and shared links should point: the www address, not workers.dev. */
+export const SITE_URL = 'https://www.quintoventriculo.cl';
 
 export const CONTACT_EMAIL = 'contacto@quintoventriculo.cl';
 

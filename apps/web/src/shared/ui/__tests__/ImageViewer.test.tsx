@@ -164,6 +164,25 @@ describe('the image viewer', () => {
     expect(screen.getByRole('button', { name: 'Ampliar' })).toHaveFocus();
   });
 
+  it('an image that does not load says so and offers to try again, instead of a black screen', async () => {
+    const { dialog, img } = await openAndLoad();
+    act(() => {
+      fireEvent.error(img);
+    });
+    expect(await within(dialog).findByText('No se pudo cargar la imagen')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reintentar' }));
+    expect(within(dialog).getByText('Cargando la imagen…')).toBeInTheDocument();
+    const again = dialog.querySelector('img')!;
+    expect(again).not.toBe(img);
+    expect(again).toHaveAttribute('src', PHOTO.src);
+    vi.spyOn(again, 'naturalWidth', 'get').mockReturnValue(2000);
+    vi.spyOn(again, 'naturalHeight', 'get').mockReturnValue(1500);
+    load(again);
+    expect(within(dialog).queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(percent(dialog)).toBe('20 %');
+    expect(tool('Cerrar')).toHaveFocus();
+  });
+
   it('does not move the focus back to an opener that is gone', async () => {
     function Vanishing() {
       const [open, setOpen] = useState<OpenImage | null>(null);

@@ -11,7 +11,8 @@ import { useHomeSections } from '../useHomeSections';
 vi.mock('../../../progress/queries', () => ({
   useSavePreferences: () => ({ isPending: false, variables: undefined, mutate: vi.fn() }),
 }));
-vi.mock('../../model/todayCourses', () => ({
+vi.mock('../../model/todayCourses', async (original) => ({
+  ...(await original<object>()),
   todayCourses: (_catalog: unknown, plan: StudyPlan) =>
     plan.answeredDecks.length ? [{ ref: { course: { id: 'anatomia-1' } } }] : [],
 }));

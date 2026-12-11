@@ -209,20 +209,22 @@ test.describe('«Tus ramos»: adding and taking out courses', () => {
 test.describe('«Tus ramos» with a week on', () => {
   test.use({ storageState: WEEK_ON });
 
-  test('a course with something on comes by itself; taken out, «Hoy» still shows it', async ({
+  test('a course with something on comes by itself; taken out, it leaves «Hoy» too', async ({
     page,
   }) => {
     await signIn(page);
     const mine = page.getByRole('region', { name: 'Tus ramos' });
     // No semester chosen: Anatomía I is there because of its week on.
     await expect(mine.getByRole('link', { name: /Anatomía I/ })).toBeVisible();
+    await expect(load(page)).toBeVisible();
     await mine.getByRole('button', { name: 'Quitar Anatomía I de tus ramos' }).click();
     await expect(mine.getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
-    await expect(today(page).getByRole('link', { name: /Anatomía I/ })).toBeVisible();
+    await expect(today(page).getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
+    await expect(today(page)).toContainText('Todavía no activas nada de lo que estás viendo');
     await page.reload();
-    await expect(load(page)).toBeVisible();
+    await expect(today(page)).toContainText('Todavía no activas nada de lo que estás viendo');
     await expect(mine.getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
-    await expect(today(page).getByRole('link', { name: /Anatomía I/ })).toBeVisible();
+    await expect(today(page).getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
   });
 });
 

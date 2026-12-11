@@ -1,5 +1,5 @@
 // What the home page's sections show: the preferences as the student just chose them (while they are saved), the
-// courses of «Hoy» and of «Tus ramos», and which first steps are done.
+// courses of «Hoy» and of «Tus ramos», and which first steps are done; a course taken out counts only for `card`.
 
 import type { Catalog } from '@qv/schema';
 import { anyOn } from '@qv/study';
@@ -10,15 +10,15 @@ import { useSavePreferences } from '../../progress/queries';
 import type { StudyPreferences } from '../../progress/api/repository';
 import { showFirstSteps } from '../model/firstSteps';
 import { myCourses } from '../model/myCourses';
-import { todayCourses } from '../model/todayCourses';
+import { keptDecks, todayCourses } from '../model/todayCourses';
 
 export function useHomeSections(catalog: Catalog, saved: StudyPreferences, plan: StudyPlan) {
   const save = useSavePreferences();
   const shown = save.isPending ? save.variables.to : saved;
   const tree = buildAnkiTree(catalog);
-  const today = todayCourses(catalog, plan);
+  const today = todayCourses(catalog, plan, shown.removedCourses);
   const mine = myCourses(catalog, shown, new Set(today.map((n) => n.ref.course.id)));
-  const somethingOn = anyOn(tree.nodes, plan);
+  const somethingOn = anyOn(keptDecks(tree, shown.removedCourses), plan);
   const withDecks = mine.cards.filter((c) => courseDeck(tree, c.id));
   const choose = withDecks.length >= 1 ? paths.chooseUnits(withDecks[0]!) : '#tus-ramos';
   const steps = {

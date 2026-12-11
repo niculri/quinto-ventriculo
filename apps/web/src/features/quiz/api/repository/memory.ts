@@ -102,7 +102,21 @@ function statusOf(d: LocalData, quizId: string): QuestionStatus[] {
   );
 }
 
-/** A new round, and an answer once (each save of one marks its round as changed, as quiz_rounds.updated_at). */
+/** As save_quiz_progress(): only a gymkana's writing mode changes the verdict of an answer it saved, at its station. */
+function turnsAround(kept: LocalData['answers'][number], step: QuizStep): boolean {
+  return (
+    kept.quizId.startsWith('gymkana-') &&
+    kept.sectionId === 'write' &&
+    kept.quizId === step.quizId &&
+    kept.sectionId === step.sectionId &&
+    kept.questionId === step.answer?.questionId
+  );
+}
+
+/**
+ * A new round, and an answer once (a gymkana's turned verdict changes it). Each save of one marks its round as
+ * changed, as quiz_rounds.updated_at.
+ */
 function keepRoundAndAnswer(d: LocalData, step: QuizStep, at: string) {
   const info = step.roundInfo;
   if (info && !d.rounds.some((r) => r.id === info.id)) {
@@ -116,9 +130,9 @@ function keepRoundAndAnswer(d: LocalData, step: QuizStep, at: string) {
   }
   const ans = step.answer;
   if (!ans) return;
-  if (!d.answers.some((a) => a.roundId === ans.roundId && a.position === ans.position)) {
-    d.answers.push({ ...ans, quizId: step.quizId, sectionId: step.sectionId });
-  }
+  const kept = d.answers.find((a) => a.roundId === ans.roundId && a.position === ans.position);
+  if (!kept) d.answers.push({ ...ans, quizId: step.quizId, sectionId: step.sectionId });
+  else if (turnsAround(kept, step)) kept.correct = ans.correct;
   const r = d.rounds.find((x) => x.id === ans.roundId);
   if (r) r.updatedAt = at;
 }

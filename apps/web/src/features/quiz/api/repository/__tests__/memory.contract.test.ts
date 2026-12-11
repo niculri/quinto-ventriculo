@@ -201,6 +201,55 @@ describe('practice tests', () => {
     expect(QuizHistory.parse(got.raw.memory[0])).toEqual({ rounds: [], answers: [] });
   });
 
+  it('a gymkana’s verdict turned around changes its answer; a test’s, another station’s, section’s or gymkana’s never', async () => {
+    const { sql, memory } = await pair();
+    const at = '2026-03-10T10:01:00.000Z';
+    const turned = (quizId: string, sectionId: string, round: number, questionId = 'p0') =>
+      save({
+        quizId,
+        sectionId,
+        round: { id: id(round) },
+        roundInfo: info(round),
+        answer: { ...answer(round, 0, at), questionId, correct: false },
+      });
+    const sent = (quizId: string, sectionId: string, round: number) =>
+      save({
+        quizId,
+        sectionId,
+        round: { id: id(round) },
+        roundInfo: info(round),
+        answer: answer(round, 0, at),
+      });
+    const got = await onBoth(sql, memory, [
+      sent('gymkana-32', 'write', 30),
+      turned('gymkana-32', 'write', 30),
+      sent('gymkana-32', 'write', 31),
+      turned('gymkana-32', 'write', 31, 'p9'),
+      sent('gymkana-32', 'other', 32),
+      turned('gymkana-32', 'other', 32),
+      sent('g', 'write', 33),
+      turned('g', 'write', 33),
+      turned('gymkana-32', 'write', 33),
+      turned('gymkana-33', 'write', 31),
+      turned('gymkana-32', 'cover', 31),
+      (r) => r.history('gymkana-32', 'write'),
+      (r) => r.history('gymkana-32', 'other'),
+      (r) => r.history('g', 'write'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    const [gymkana, other, test] = got.raw.sql.slice(-3).map((h) => QuizHistory.parse(h));
+    expect(gymkana!.rounds.map((r) => [r.id, r.correct])).toEqual([
+      [id(30), 0],
+      [id(31), 1],
+    ]);
+    expect(gymkana!.answers.map((a) => [a.roundId, a.questionId, a.correct])).toEqual([
+      [id(30), 'p0', false],
+      [id(31), 'p0', true],
+    ]);
+    expect(other!.answers.map((a) => a.correct)).toEqual([true]);
+    expect(test!.answers.map((a) => a.correct)).toEqual([true]);
+  });
+
   it('the state of a test’s questions: per question and version, first and last by the moment, only of that test', async () => {
     const { sql, memory } = await pair();
     const at = (m: number) => `2026-03-10T12:${String(m).padStart(2, '0')}:00.000Z`;

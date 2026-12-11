@@ -328,9 +328,11 @@ describe('a round of writing the name', () => {
     await user.click(screen.getByRole('button', { name: 'Ver el resultado' }));
     expect(await screen.findByRole('heading', { name: '0 de 1 buenas' })).toBeInTheDocument();
 
-    // Saved as a test's steps, with the answers by code; the cards' dates, never.
+    // Saved as a test's steps, with the answers by code (again with each verdict turned); the cards' dates, never.
     const answers = steps.flatMap((s) => (s.answer ? [s.answer] : []));
     expect(answers.map((a) => [a.questionId, a.correct, a.chosen])).toEqual([
+      ['T-PR-G2-1', true, null],
+      ['T-PR-G2-1', false, null],
       ['T-PR-G2-1', true, null],
       ['T-PR-G2-2', false, null],
       ['T-PR-G2-2', false, null],

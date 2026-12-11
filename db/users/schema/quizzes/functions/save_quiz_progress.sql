@@ -45,7 +45,7 @@ begin
          or exists (select 1 from jsonb_array_elements(ans -> 'criteria') as c where jsonb_typeof(c) <> 'string')) then
       raise exception 'criteria must be a list of ids' using errcode = '22023';
     end if;
-    insert into public.quiz_answers
+    insert into public.quiz_answers as qa
       (user_id, round_id, quiz_id, section_id, question_id, position, chosen, correct, answered_at, question_version,
        score, criteria)
     values (me, (ans ->> 'roundId')::uuid, quiz, section, ans ->> 'questionId', (ans ->> 'position')::integer,
@@ -54,7 +54,11 @@ begin
             (ans ->> 'score')::numeric(6,2),
             case when ans -> 'criteria' is not null
                  then array(select jsonb_array_elements_text(ans -> 'criteria')) end)
-    on conflict (user_id, round_id, position) do nothing;
+    on conflict (user_id, round_id, position) do update set correct = excluded.correct
+     where qa.quiz_id like 'gymkana-%' and qa.section_id = 'write'
+       and excluded.quiz_id = qa.quiz_id and excluded.section_id = qa.section_id
+       and excluded.question_id = qa.question_id
+       and excluded.correct is distinct from qa.correct;
     update public.quiz_rounds r set
       answered = c.answered, correct = c.correct, updated_at = now()
       from (select count(*)::integer as answered, (count(*) filter (where a.correct))::integer as correct

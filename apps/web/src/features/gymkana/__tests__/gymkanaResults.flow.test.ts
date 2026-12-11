@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaRound } from '@qv/gymkana';
 import type { PastAnswer, PastRound } from '@qv/schema/user';
-import { GYM_INDEX, GYM_PAGE, GYM_WRITE, gymkanaApi } from '../../../test/fixtures/gymkana';
+import { GYM_CA, GYM_INDEX, GYM_PAGE, GYM_WRITE, gymkanaApi } from '../../../test/fixtures/gymkana';
 import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { renderApp } from '../../../test/render';
 import { HISTORY_ANSWERS, localQuizRepository } from '../../quiz/api/repository';
@@ -170,6 +170,39 @@ describe('the statistics page', () => {
     for (const name of ['Por prioridad', 'Por región', 'Las que más fallas']) {
       expect(screen.queryByRole('heading', { name })).toBeNull();
     }
+  });
+
+  it('a verdict turned around in a round before the last counts as the student left it', async () => {
+    const user = userEvent.setup();
+    const quiz = localQuizRepository(null);
+    const answer = async (text: string) => {
+      const box = await screen.findByRole('textbox', { name: 'Tu respuesta' });
+      if (text) await user.type(box, text);
+      await user.click(screen.getByRole('button', { name: 'Responder' }));
+    };
+    const round = renderApp(GYM_CA, { api: gymkanaApi(), quiz });
+    await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
+    await answer('recto medial');
+    await user.click(await screen.findByRole('button', { name: 'Contarla como buena' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente estación' }));
+    await answer('carótida externa');
+    await user.click(await screen.findByRole('button', { name: 'Ver el resultado' }));
+    await user.click(await screen.findByRole('button', { name: 'Repetir la mala' }));
+    await answer('');
+    expect(await screen.findByText('sin respuesta')).toBeInTheDocument();
+    round.unmount();
+
+    renderApp(RESULTS, { api: gymkanaApi(), quiz });
+    const figures = await screen.findByRole('region', { name: 'Tus resultados en el Modo CA' });
+    expect(within(figures).getByText('Estaciones respondidas').nextSibling).toHaveTextContent('3');
+    expect(within(figures).getByText('Buenas').nextSibling).toHaveTextContent('33 %');
+    const priority = screen.getByRole('heading', { name: 'Por prioridad' }).closest('section')!;
+    expect(priority).toHaveTextContent('Prioridad 11 de 3 · 33 %');
+    const hardest = screen.getByRole('heading', { name: 'Las que más fallas' }).closest('section')!;
+    expect(hardest).toHaveTextContent('Arteria carótida internaCuello2 malas de 2');
+    expect(hardest).not.toHaveTextContent('Músculo recto lateral');
+    const list = screen.getByRole('heading', { name: 'Tus rondas' }).closest('section')!;
+    expect(within(list).getAllByRole('listitem').at(-1)).toHaveTextContent('1 de 2 buenas');
   });
 
   it('says when the rounds cannot be read, and reads them again', async () => {

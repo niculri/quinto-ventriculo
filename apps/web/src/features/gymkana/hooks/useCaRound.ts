@@ -1,5 +1,5 @@
 // The writing mode of a gymkana: the choices and the round, each change saved in the background as a test's step
-// (the round, and the answer when there is one) and kept in the cache, so the other page of the gymkana sees it.
+// (the round, and the answer when one is given or turned around) and kept in the cache for the gymkana's other page.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -106,7 +106,12 @@ export function useCaRound({
       const updated = answer(round!, { text, score, correct: isCorrect(score), timedOut, now });
       commit(updated, { answer: answerInfo(updated, round!.index, current!) });
     },
-    toggle: (index: number) => commit(toggle(round!, index)),
+    // The answer goes again with its new verdict, so the history counts the turn after this round too.
+    toggle: (index: number) => {
+      const updated = toggle(round!, index);
+      const station = byKey.get(updated.stations[index]!);
+      commit(updated, { answer: station ? answerInfo(updated, index, station) : null });
+    },
     next: () => commit(next(round!)),
     discard: () => commit(null),
   };

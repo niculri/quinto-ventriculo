@@ -101,6 +101,8 @@ test.describe('the admin mode', () => {
   }
 
   test('axe with the account menu open: the row of the mode, in both modes', async ({ page }) => {
+    // Two pages read by axe and a reload: on the CI's runner WebKit passes the 30 s of a test.
+    test.slow();
     await signedIn(page);
     await page.goto('/home');
     await settled(page);

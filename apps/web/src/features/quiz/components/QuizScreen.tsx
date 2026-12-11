@@ -181,7 +181,9 @@ export function QuizScreen(props: {
           finishRef={view.finishRef}
           onBack={actions.home}
           onRestart={() => popups.setConfirming('restart')}
-          onFinish={view.askFinish}
+          onFinish={() => {
+            view.askFinish(round);
+          }}
         />
       ) : null}
 

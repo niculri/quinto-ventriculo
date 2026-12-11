@@ -109,8 +109,7 @@ export function useCaRound({
     // The answer goes again with its new verdict, so the history counts the turn after this round too.
     toggle: (index: number) => {
       const updated = toggle(round!, index);
-      const station = byKey.get(updated.stations[index]!);
-      commit(updated, { answer: station ? answerInfo(updated, index, station) : null });
+      commit(updated, { answer: answerInfo(updated, index, byKey.get(updated.stations[index]!)!) });
     },
     next: () => commit(next(round!)),
     discard: () => commit(null),

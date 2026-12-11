@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { draftOf, score } from '@qv/quiz';
+import type { Round } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { paths } from '../../../shared/lib/paths';
@@ -94,9 +95,8 @@ export function useQuizScreen(o: {
   }, [position]);
   useQuizShortcuts({ ...popups, screen, round, current, revealed, reveal, actions });
   // A finished round cannot go on: ask first, unless nothing is left to answer.
-  const askFinish = () => {
-    if (!round) return;
-    if (score(round).answered === round.queue.length) actions.finishNow();
+  const askFinish = (shown: Round) => {
+    if (score(shown).answered === shown.queue.length) actions.finishNow();
     else popups.setConfirming('finish');
   };
 

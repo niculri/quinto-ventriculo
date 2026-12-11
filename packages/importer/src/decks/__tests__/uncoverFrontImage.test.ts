@@ -75,4 +75,22 @@ describe('uncoverFrontImage', () => {
     const html = back('x', '<img src="a_b.png">').replace(/<div class="imagen">.*?<\/div>/, '');
     expect(uncoverFrontImage(html)).toBe(html);
   });
+
+  it('changes nothing without a question, without a panel, or with a name the browser cannot read', () => {
+    const noQuestion = back('a_b_tapada.png', '<img src="a_b.png">').replace(
+      '<div class="pregunta">',
+      '<div class="otra">',
+    );
+    const noPanel = back('a_b_tapada.png', '').replace(' imagen-panel', '');
+    const badName = back('a_b%E0%A4%A_tapada.png', '<img src="a_b.png">');
+    for (const html of [noQuestion, noPanel, badName]) expect(uncoverFrontImage(html)).toBe(html);
+  });
+
+  it('reads a question that runs to the end of the back', () => {
+    const html =
+      '<div class="pregunta">Pregunta<div class="imagen"><img src="a_b_tapada.png"></div></div>' +
+      `<div class="panel imagen imagen-panel"><img src="a_b.png"></div>${SCRIPT}`;
+    const out = uncoverFrontImage(html);
+    expect([frontSrc(out), panelHidden(out)]).toEqual(['a_b.png', true]);
+  });
 });

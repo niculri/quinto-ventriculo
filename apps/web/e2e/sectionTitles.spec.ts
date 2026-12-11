@@ -32,9 +32,10 @@ test('«Para repasar» of the test’s results is in the serif too', async ({ pa
   await page.goto('/semesters/2/courses/biologia-celular/tests/certamen-2/preguntas-de-practica');
   await page.getByRole('button', { name: 'Comenzar' }).click();
   await page.getByRole('list', { name: 'Alternativas' }).getByRole('button').last().click();
+  await page.getByRole('button', { name: 'Terminar ahora' }).click();
   await page
-    .getByRole('button', { name: /^Terminar/ })
-    .first()
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Terminar', exact: true })
     .click();
   const review = page.getByRole('heading', { level: 2, name: /^Para repasar/ });
   await expect(review).toBeVisible();

@@ -39,6 +39,13 @@ const card = (comment: string, ord = 0): NewReport => ({
   comment,
 });
 
+/** «Terminar ahora» and its «Terminar» to confirm. */
+async function finishRound(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+  const dialog = screen.getByRole('alertdialog', { name: '¿Terminar la ronda?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Terminar' }));
+}
+
 describe('the limits, said clearly', () => {
   it(`up to ${REPORT_LIMITS.openPerPlace} open in one place; another place is free`, async () => {
     const reports = localReportsRepository();
@@ -286,7 +293,7 @@ describe('«Reportar error» in a test', () => {
     });
     expect(sent[0]!.location.title).toBe('Práctica de Biocel · Transcripción · Pregunta 1');
 
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     const results = await screen.findByRole('heading', { name: /Para repasar/ });
     const wrong = results.closest<HTMLElement>('.repaso')!;
     await user.click(within(wrong).getByRole('button', { name: 'Reportar error' }));

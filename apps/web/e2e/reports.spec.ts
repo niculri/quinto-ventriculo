@@ -116,6 +116,10 @@ test('a test: «Reportar error» under the verdict, with «La clave está mal»,
   expect(await next.boundingBox()).toEqual(before);
 
   await page.getByRole('button', { name: 'Terminar ahora' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Terminar', exact: true })
+    .click();
   const results = page.locator('.repaso');
   await results.getByRole('button', { name: 'Reportar error' }).first().click();
   await dialog.getByLabel('¿Qué está mal?').fill('Desde el resultado');

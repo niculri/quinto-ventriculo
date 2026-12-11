@@ -2,7 +2,7 @@
 // week goes among its tags.
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startRound, timeOut } from '@qv/quiz';
+import { skip, startRound, timeOut } from '@qv/quiz';
 import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../../test/fixtures/quizWeeks';
 import { questionIndex } from '../../model/entries';
 import { QuestionCard } from '../QuestionCard';
@@ -17,11 +17,11 @@ const round = startRound([entry.info], {
   id: 'r',
 });
 
-function show(r: typeof round, onTimeout = vi.fn()) {
-  render(
+function card(r: typeof round, onTimeout: () => void, e = entry) {
+  return (
     <QuestionCard
       round={r}
-      entry={entry}
+      entry={e}
       sectionIndex={0}
       units={WEEKS_SECTION.units}
       revealed={false}
@@ -33,8 +33,12 @@ function show(r: typeof round, onTimeout = vi.fn()) {
       onTimeout={onTimeout}
       onZoom={() => undefined}
       essay={ESSAY_ACTIONS}
-    />,
+    />
   );
+}
+
+function show(r: typeof round, onTimeout = vi.fn()) {
+  render(card(r, onTimeout));
   return onTimeout;
 }
 
@@ -57,5 +61,22 @@ describe('a question with a time', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByRole('button', { name: /Sí/ })).toHaveClass('buena');
     expect(screen.getByRole('button', { name: /No/ })).toHaveClass('tenue');
+  });
+
+  it('«Saltar» gives the next question all its time again', async () => {
+    const other = entries.get('a4')!;
+    const both = startRound([entry.info, other.info], {
+      shuffle: false,
+      shuffleOptions: false,
+      seconds: 60,
+      id: 'r',
+    });
+    const onTimeout = vi.fn();
+    const { rerender } = render(card(both, onTimeout));
+    await act(() => vi.advanceTimersByTimeAsync(50_000));
+    rerender(card(skip(both), onTimeout, other));
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '60');
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(onTimeout).not.toHaveBeenCalled();
   });
 });

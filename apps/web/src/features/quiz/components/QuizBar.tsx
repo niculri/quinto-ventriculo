@@ -18,11 +18,13 @@ const ICON = {
 function Counts({
   round,
   restartRef,
+  finishRef,
   onRestart,
   onFinish,
 }: {
   round: Round;
   restartRef: Ref<HTMLButtonElement>;
+  finishRef: Ref<HTMLButtonElement>;
   onRestart: () => void;
   onFinish: () => void;
 }) {
@@ -56,6 +58,7 @@ function Counts({
           <span>{s.bar.restartShort}</span>
         </button>
         <button
+          ref={finishRef}
           type="button"
           className="hbtn"
           title={s.bar.finishHint}
@@ -77,6 +80,7 @@ export function QuizBar({
   round,
   backLabel,
   restartRef,
+  finishRef,
   onBack,
   onRestart,
   onFinish,
@@ -84,6 +88,7 @@ export function QuizBar({
   round: Round;
   backLabel: string;
   restartRef: Ref<HTMLButtonElement>;
+  finishRef: Ref<HTMLButtonElement>;
   onBack: () => void;
   onRestart: () => void;
   onFinish: () => void;
@@ -93,7 +98,13 @@ export function QuizBar({
       <div className="wrap hrow">
         <BackButton className="qz-back" label={backLabel} onClick={onBack} />
         <span className="hgrow" />
-        <Counts round={round} restartRef={restartRef} onRestart={onRestart} onFinish={onFinish} />
+        <Counts
+          round={round}
+          restartRef={restartRef}
+          finishRef={finishRef}
+          onRestart={onRestart}
+          onFinish={onFinish}
+        />
       </div>
       <div className="wrap">
         <div className="pb">

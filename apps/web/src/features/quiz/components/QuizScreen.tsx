@@ -1,6 +1,7 @@
 // A test section's screen: the cover, a question with its bar, or the results, with their popups and the save warning.
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { score } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
@@ -20,7 +21,8 @@ import { Cover } from './Cover';
 import { Html } from './Html';
 import { QuestionCard } from './QuestionCard';
 import { QuizBar } from './QuizBar';
-import { RestartDialog } from './RestartDialog';
+import { RoundDialog } from './RoundDialog';
+import { roundDialogStrings } from './strings/RoundDialog.strings';
 import { Results } from './Results';
 
 function SaveWarning({ wide, onRetry }: { wide: boolean; onRetry: () => void }) {
@@ -36,31 +38,42 @@ function SaveWarning({ wide, onRetry }: { wide: boolean; onRetry: () => void }) 
   );
 }
 
+function ConfirmRound({ view }: { view: ReturnType<typeof useQuizScreen> }) {
+  const { popups, session } = view;
+  const { actions } = session;
+  const kind = popups.confirming;
+  if (!kind || !session.round) return null;
+  const { answered, total } = score(session.round);
+  return (
+    <RoundDialog
+      kind={kind}
+      text={
+        kind === 'finish'
+          ? roundDialogStrings.finish.text(answered, total)
+          : roundDialogStrings.restart.text
+      }
+      onConfirm={() => {
+        popups.setConfirming(null);
+        if (kind === 'finish') actions.finishNow();
+        else actions.restart();
+      }}
+      onCancel={() => {
+        popups.setConfirming(null);
+        (kind === 'finish' ? view.finishRef : view.restartRef).current?.focus();
+      }}
+    />
+  );
+}
+
 function QuizPopups({
   popups,
   target,
-  onRestart,
-  restartRef,
 }: {
   popups: ReturnType<typeof useQuizScreen>['popups'];
   target: (e: QuestionEntry) => ReportTarget;
-  onRestart: () => void;
-  restartRef: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <>
-      {popups.confirming ? (
-        <RestartDialog
-          onConfirm={() => {
-            popups.setConfirming(false);
-            onRestart();
-          }}
-          onCancel={() => {
-            popups.setConfirming(false);
-            restartRef.current?.focus();
-          }}
-        />
-      ) : null}
       <ImageViewer image={popups.zoom} onClose={() => popups.setZoom(null)} />
       <ReportDialog
         target={popups.reporting ? target(popups.reporting) : null}
@@ -155,7 +168,7 @@ export function QuizScreen(props: {
 }) {
   const { quiz, section, course, crumbs } = props;
   const view = useQuizScreen({ ...props, topics: props.topics ?? null });
-  const { session, screen, popups, restartRef } = view;
+  const { session, screen, popups } = view;
   const { round, current, entries, actions } = session;
 
   return (
@@ -164,10 +177,11 @@ export function QuizScreen(props: {
         <QuizBar
           round={round}
           backLabel={backLabel(course.name, props.assessment?.name)}
-          restartRef={restartRef}
+          restartRef={view.restartRef}
+          finishRef={view.finishRef}
           onBack={actions.home}
-          onRestart={() => popups.setConfirming(true)}
-          onFinish={actions.finishNow}
+          onRestart={() => popups.setConfirming('restart')}
+          onFinish={view.askFinish}
         />
       ) : null}
 
@@ -180,6 +194,8 @@ export function QuizScreen(props: {
       {screen === 'question' && round && current ? (
         <>
           <QuestionCard
+            // A new card for each question, so nothing of the one before (a pressed alternative) carries over.
+            key={`${round.id}/${round.index}/${current.question.id}`}
             round={round}
             entry={current}
             sectionLabel={section.label}
@@ -216,12 +232,8 @@ export function QuizScreen(props: {
         />
       ) : null}
 
-      <QuizPopups
-        popups={popups}
-        target={view.target}
-        onRestart={actions.restart}
-        restartRef={restartRef}
-      />
+      <ConfirmRound view={view} />
+      <QuizPopups popups={popups} target={view.target} />
     </>
   );
 }

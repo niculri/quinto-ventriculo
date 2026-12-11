@@ -40,6 +40,13 @@ function withTwoTests(): Catalog {
   return c;
 }
 
+/** «Terminar ahora» and its «Terminar» to confirm. */
+async function finishRound(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+  const dialog = screen.getByRole('alertdialog', { name: '¿Terminar la ronda?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Terminar' }));
+}
+
 describe('a single tab outside its assessment, without kicker, heading, description nor footer', () => {
   it('the cover is titled by the test, and its crumbs end in it without the assessment', async () => {
     renderApp(BASE, { api: fakeApi({ quiz: async () => bare }) });
@@ -266,7 +273,7 @@ describe('saving on the results', () => {
     await start();
     await user.click(options().getByRole('button', { name: /Nada/ }));
     fail = true;
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     const alert = await screen.findByRole('alert', {}, { timeout: 8000 });
     expect(alert.parentElement).toHaveClass('wrap', 'wide');
   });

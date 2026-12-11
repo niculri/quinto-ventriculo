@@ -24,9 +24,13 @@
     border-color 0.13s,
     background 0.13s;
 }
-.quiz button.opt:hover:not(:disabled) {
-  border-color: var(--ac);
-  background: var(--surf2);
+/* Only with a mouse, and once it moves over them (`.puntero`, from Options.tsx): a phone keeps :hover on what was last
+   tapped, and a question that appears under a still pointer would light up the one under it; both look like a hint. */
+@media (hover: hover) and (pointer: fine) {
+  .quiz .opts.puntero button.opt:hover:not(:disabled) {
+    border-color: var(--ac);
+    background: var(--surf2);
+  }
 }
 .quiz .opt:disabled {
   cursor: default;

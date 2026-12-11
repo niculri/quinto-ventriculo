@@ -9,7 +9,7 @@ import type { RoundActions } from '../model/roundActions';
 
 export function useQuizShortcuts(o: {
   zoom: OpenImage | null;
-  confirming: boolean;
+  confirming: string | null;
   reporting: QuestionEntry | null;
   screen: Round['screen'];
   round: Round | null;

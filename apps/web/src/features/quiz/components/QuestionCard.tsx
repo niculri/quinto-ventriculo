@@ -62,21 +62,22 @@ function QuestionMeta({
  */
 function QuestionTimer({
   round,
-  essay,
+  question,
   done,
   onTimeout,
 }: {
   round: Round;
-  essay: boolean;
+  question: QuizQuestion;
   done: boolean;
   onTimeout: () => void;
 }) {
   if (!round.seconds) return null;
   return (
     <div className="mb-3 h-1.5">
-      {done || essay ? null : (
+      {done || question.kind === 'essay' ? null : (
+        // With the question: after «Saltar» another one is at the same index, with all its time.
         <CountdownBar
-          key={`${round.id}/${round.index}`}
+          key={`${round.id}/${round.index}/${question.id}`}
           seconds={round.seconds}
           onTimeout={onTimeout}
         />
@@ -240,12 +241,7 @@ export function QuestionCard({
         sectionIndex={sectionIndex}
         units={units}
       />
-      <QuestionTimer
-        round={round}
-        essay={question.kind === 'essay'}
-        done={done}
-        onTimeout={onTimeout}
-      />
+      <QuestionTimer round={round} question={question} done={done} onTimeout={onTimeout} />
       <div className="qcard">
         <QuestionBody question={question} onZoom={onZoom} />
         <AnswerInput

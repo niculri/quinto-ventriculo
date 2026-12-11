@@ -1,5 +1,7 @@
 // Characterizes each part of a practice test page: the page's theme, redirects and errors, the remembered tab and the
 // topics of a link, the cover, the bar, the keys, the focus, the figures, the results, reports and saving.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +45,13 @@ const option = (name: RegExp) => options().getByRole('button', { name });
 const question = (name: string) => screen.findByRole('heading', { level: 2, name });
 const start = async () => userEvent.click(await screen.findByRole('button', { name: 'Comenzar' }));
 const answered = () => screen.getByRole('button', { name: /^(Siguiente|Ver resultado)$/ });
+
+/** «Terminar ahora» and its «Terminar» to confirm. */
+async function finishRound(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+  const dialog = screen.getByRole('alertdialog', { name: '¿Terminar la ronda?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Terminar' }));
+}
 
 describe('the page', () => {
   it("sets the test's colors for light and dark on its frame", async () => {
@@ -344,10 +353,48 @@ describe('the bar while answering', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
 
     await user.click(finish);
+    const ending = screen.getByRole('alertdialog', { name: '¿Terminar la ronda?' });
+    expect(ending).toHaveAccessibleDescription(
+      'Respondiste 1 de 3. Las que faltan no cuentan, y una ronda terminada no se puede continuar.',
+    );
+    const [yes, no] = within(ending).getAllByRole('button');
+    expect(document.activeElement).toBe(yes);
+    expect(yes).toHaveTextContent('Terminar');
+    // Tab does not leave the popup for the question behind it.
+    await user.tab();
+    expect(document.activeElement).toBe(no);
+    await user.tab();
+    expect(document.activeElement).toBe(yes);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(no);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(finish);
+    await question('¿Dónde se une TBP?');
+    await user.click(finish);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await question('¿Dónde se une TBP?');
+
+    await user.click(finish);
+    await user.click(screen.getByRole('button', { name: 'Terminar' }));
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Hay que repasar');
     expect(document.querySelector('.res .res-line')).toHaveTextContent(
       'Pautas de años pasados · 1 de 3 respondidas',
     );
+  });
+
+  it('with every question answered, «Terminar» goes straight to the result', async () => {
+    const user = userEvent.setup();
+    renderApp(`${BASE}/pautas`);
+    await start();
+    await user.click(option(/Nada/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(option(/A la caja TATA/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(option(/Filamentos intermedios/));
+    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Vas bien');
   });
 
   it('answering hides the menu of the site and scrolls to the top on each question', async () => {
@@ -469,6 +516,54 @@ describe('the keys', () => {
 });
 
 describe('a question', () => {
+  // A reused button carried what it had in the question before (its :hover, the fade of its colour).
+  it('the next question gets new alternatives, none of them marked before answering', async () => {
+    const user = userEvent.setup();
+    renderApp(`${BASE}/pautas`);
+    await start();
+    await user.click(option(/Nada/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await question('¿Dónde se une TBP?');
+    const before = options().getAllByRole('button');
+    await user.click(option(/Al ribosoma/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await question('¿Qué es la lámina?');
+    const after = options().getAllByRole('button');
+    expect(after.some((b) => before.includes(b))).toBe(false);
+    expect(after.map((b) => b.className)).toEqual(after.map(() => 'opt '));
+  });
+
+  it('an alternative lights up under the pointer only where there is a mouse, never after a tap', () => {
+    const css = readFileSync(join(import.meta.dirname, '../styles/options.css'), 'utf8');
+    expect(css.match(/button\.opt:hover/g)).toHaveLength(1);
+    expect(css).toMatch(
+      /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.quiz \.opts\.puntero button\.opt:hover:not\(:disabled\)/,
+    );
+  });
+
+  // A question that appears under a still mouse must not light up the alternative under it.
+  it('the alternatives light up only once the pointer moves over them, again on each question', async () => {
+    const user = userEvent.setup();
+    renderApp(`${BASE}/pautas`);
+    await start();
+    await user.click(option(/Nada/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await question('¿Dónde se une TBP?');
+    const list = () => screen.getByRole('list', { name: 'Alternativas' });
+    expect(list()).not.toHaveClass('puntero');
+    // Where the pointer already was, even sent twice (Safari does on a scroll).
+    fireEvent.pointerMove(list(), { clientX: 40, clientY: 300 });
+    fireEvent.pointerMove(list(), { clientX: 40, clientY: 300 });
+    expect(list()).not.toHaveClass('puntero');
+    fireEvent.pointerMove(list(), { clientX: 43, clientY: 301 });
+    expect(list()).toHaveClass('puntero');
+
+    await user.click(option(/Al ribosoma/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await question('¿Qué es la lámina?');
+    expect(list()).not.toHaveClass('puntero');
+  });
+
   it('the alternatives, the verdict and the explanations as they are on screen', async () => {
     const user = userEvent.setup();
     renderApp(`${BASE}/pautas`);
@@ -740,7 +835,7 @@ describe('the results', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await question('¿Dónde se une TBP?');
     await user.click(option(/A la caja TATA/));
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Hay que repasar');
     expect(document.querySelector('.res .res-line')).toHaveTextContent(
       'Pautas de años pasados · 2 de 3 respondidas',
@@ -785,7 +880,7 @@ describe('the results', () => {
     await start();
     await user.click(option(/Nada/));
     const reads = history.mock.calls.length;
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Hay que repasar');
     await waitFor(() => expect(history.mock.calls.length).toBeGreaterThan(reads));
   });
@@ -800,7 +895,7 @@ describe('the results', () => {
     );
     await start();
     await screen.findByRole('heading', { level: 2 });
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     await user.click(await screen.findByRole('button', { name: 'Repetir todo' }));
     await waitFor(() => expect(steps.at(-1)?.roundInfo?.origin).toBe('repeat_all'));
     expect(steps.at(-1)!.roundInfo).toMatchObject({ shuffled: true, shuffleOptions: false });
@@ -847,7 +942,7 @@ describe('reporting a question', () => {
       { timeout: 5000 },
     );
 
-    await user.click(screen.getByRole('button', { name: 'Terminar ahora' }));
+    await finishRound(user);
     await screen.findByText('Para repasar (1)');
     await user.click(screen.getByRole('button', { name: 'Reportar error' }));
     const again = await screen.findByRole('dialog', { name: 'Reportar error' });

@@ -1,7 +1,7 @@
 // The state of a test section's screen: the session, the history entry of a round, the popups, «revealed» and the keys.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { draftOf } from '@qv/quiz';
+import { draftOf, score } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { paths } from '../../../shared/lib/paths';
@@ -36,7 +36,7 @@ function useRoundInHistory(screen: string, navigate: ReturnType<typeof useNaviga
 
 function usePopups() {
   const [zoom, setZoom] = useState<OpenImage | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'restart' | 'finish' | null>(null);
   const [reporting, setReporting] = useState<QuestionEntry | null>(null);
   const [thanks, setThanks] = useState(false);
   useEffect(() => {
@@ -74,6 +74,7 @@ export function useQuizScreen(o: {
   const popups = usePopups();
   const [revealedAt, setRevealedAt] = useState<string | null>(null);
   const restartRef = useRef<HTMLButtonElement>(null);
+  const finishRef = useRef<HTMLButtonElement>(null);
 
   // With the question id: after «Saltar» another question is at the same index.
   const position =
@@ -92,6 +93,12 @@ export function useQuizScreen(o: {
     window.scrollTo(0, 0);
   }, [position]);
   useQuizShortcuts({ ...popups, screen, round, current, revealed, reveal, actions });
+  // A finished round cannot go on: ask first, unless nothing is left to answer.
+  const askFinish = () => {
+    if (!round) return;
+    if (score(round).answered === round.queue.length) actions.finishNow();
+    else popups.setConfirming('finish');
+  };
 
   return {
     session,
@@ -100,6 +107,8 @@ export function useQuizScreen(o: {
     revealed,
     reveal,
     restartRef,
+    finishRef,
+    askFinish,
     sectionIndex: quiz.sections.findIndex((x) => x.id === section.id),
     target: (e: QuestionEntry) => reportTarget(quiz, course, section, e),
     tab: (id: string) => {

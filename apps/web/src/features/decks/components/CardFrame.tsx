@@ -49,6 +49,14 @@ button { margin: 1em 0.5em; }
 #image-occlusion-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 `;
 
+/**
+ * In Anki the card is inside `<body>`; here, inside `.qv-body` in a shadow root, where `body` matches nothing. The note
+ * type's `body:has(…)` rules (the priority of the card shown) are pointed at it.
+ */
+function cssForShadow(css: string): string {
+  return css.replace(/(?<![\w.#-])body:has\(/g, '.qv-body:has(');
+}
+
 export function sanitizeCardInBrowser(html: string): string {
   return DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
@@ -82,7 +90,7 @@ export function CardFrame({ html, css, ord, night, occlusion, label, focusOnShow
     const base = document.createElement('style');
     base.textContent = BASE_CSS;
     const own = document.createElement('style');
-    own.textContent = css;
+    own.textContent = cssForShadow(css);
     const body = document.createElement('div');
     body.className = 'qv-body';
     const card = document.createElement('div');
@@ -95,8 +103,16 @@ export function CardFrame({ html, css, ord, night, occlusion, label, focusOnShow
     initExtras(card);
 
     // The template's onclick does not survive the sanitizing: the extras buttons, «hint» links and «#» links, here.
+    const region = el.closest<HTMLElement>('[role="region"]');
     const onClick = (e: Event) => {
       const target = e.target as Element | null;
+      // A button that a click left focused (Chrome does, Safari does not) would take space again instead of the answer:
+      // the focus goes back to the card. One pressed with the keyboard (no click count) keeps it, for whoever moves
+      // with Tab, and one that did not take it (a screen reader's cursor on it) is left where it is.
+      const button = target?.closest('button');
+      if (button && (e as MouseEvent).detail > 0 && root.activeElement === button) {
+        region?.focus({ preventScroll: true });
+      }
       if (toggleExtraPanel(target)) return;
       const link = target?.closest('a');
       if (!link) {
@@ -121,7 +137,7 @@ export function CardFrame({ html, css, ord, night, occlusion, label, focusOnShow
       (!active || active === document.body) &&
       !document.querySelector('[role="dialog"]')
     ) {
-      el.closest<HTMLElement>('[role="region"]')?.focus({ preventScroll: true });
+      region?.focus({ preventScroll: true });
     }
     const cleanup = occlusion ? setupOcclusion(root) : () => undefined;
     return () => {

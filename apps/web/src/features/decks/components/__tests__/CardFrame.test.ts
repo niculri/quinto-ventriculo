@@ -105,6 +105,21 @@ describe('the extras buttons of a card', () => {
     expect(panel('c').hidden).toBe(true);
   });
 
+  it('after a click the focus goes back to the card, so space answers instead of closing the panel', async () => {
+    const { bt, panel } = show(withoutMarker);
+    await userEvent.click(bt('c'));
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Reverso' }));
+    await userEvent.keyboard(' ');
+    expect(panel('c').hidden).toBe(false);
+  });
+
+  it('a click that leaves the button without the focus (Safari, a screen reader) does not move it', () => {
+    const { bt, panel } = show(withoutMarker);
+    fireEvent.click(bt('c'), { detail: 1 });
+    expect(panel('c').hidden).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('a panel with the image marker starts open, with its button on', () => {
     const { bt, panel } = show(html);
     expect([panel('a').hidden, panel('b').hidden]).toEqual([true, false]);
@@ -234,6 +249,30 @@ describe('how a side is shown', () => {
       false,
       true,
     ]);
+  });
+
+  it("the note type's «body:has» rules reach the card in its shadow root: each card shows its own priority", () => {
+    const css =
+      '.prio-c { display: none; }\n' +
+      'body:has(.cloze[data-ordinal="1"]) .prio-c[data-c="1"] { display: inline; }\n' +
+      'body:has(.cloze[data-ordinal="2"]) .prio-c[data-c="2"] { display: inline; }';
+    const html =
+      '<div class="tema">Prioridad <span class="prio-c" data-c="1">1</span>' +
+      '<span class="prio-c" data-c="2">3</span> · Tema</div>' +
+      '<span class="cloze" data-ordinal="2">[...]</span>';
+    const root = cardShadowRoot(show({ css, html }).container.querySelector('[role="region"]')!)!;
+    const own = [...root.querySelectorAll('style')][1]!;
+    const shown = [...own.sheet!.cssRules]
+      .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule && r.style.display === 'inline')
+      .flatMap((r) => [...root.querySelectorAll<HTMLElement>(r.selectorText)])
+      .map((el) => el.dataset.c);
+    expect(shown).toEqual(['2']);
+  });
+
+  it('only the «body» element is pointed at the card, not a class, an id or a longer name ending in «body»', () => {
+    const css = '.body:has(.a) .x { color: red; }\n#body:has(.a), tbody:has(.a), x-body:has(.a) {}';
+    const root = cardShadowRoot(show({ css }).container.querySelector('[role="region"]')!)!;
+    expect([...root.querySelectorAll('style')][1]!.textContent).toBe(css);
   });
 
   it('with focusOnShow takes the focus when nothing has it', () => {

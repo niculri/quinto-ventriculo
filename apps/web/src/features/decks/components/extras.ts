@@ -30,10 +30,13 @@ export function toggleExtraPanel(target: Element | null): boolean {
   return true;
 }
 
-/** A panel holding an `.abrir-imagen` marker starts open; every button starts as its panel is. */
+/**
+ * A panel behind a button that holds an `.abrir-imagen` marker starts open; every button starts as its panel is. A
+ * panel without a button is left as the card brought it: hidden, it is the image the front already shows.
+ */
 export function initExtras(root: ParentNode): void {
   for (const marker of root.querySelectorAll('.extras .abrir-imagen')) {
-    const panel = marker.closest<HTMLElement>('.panel');
+    const panel = marker.closest<HTMLElement>('.panel[data-k]');
     if (panel) panel.hidden = false;
   }
   for (const button of root.querySelectorAll(BUTTON)) {

@@ -16,6 +16,7 @@ import { checkDeckName, createdAt, levelOf, safeDecode, sameConfig } from './nam
 import { remapNotes } from './noteTypes';
 import type { NewestNoteTypes } from './noteTypes';
 import { forSite } from './siteNoteTypes';
+import { uncoverFrontImage } from './uncoverFrontImage';
 import { gymkanaOf, gymkanaWarnings } from './gymkana';
 import type { AssessmentPlace, DecksOptions, DecksState } from './types';
 
@@ -167,7 +168,7 @@ async function renderCards(
     if (r.error) ctx.warn(`${where}: error en la plantilla: ${r.error}`);
     else if (r.isEmpty) ctx.warn(`${where}: Anki la mostraría vacía.`);
     const sides: string[] = [];
-    for (const html of [r.question, r.answer]) {
+    for (const html of [r.question, uncoverFrontImage(r.answer)]) {
       const clean = await sanitizeCard(html, image);
       clean.missing.forEach((m) => ctx.warn(`${where}: falta la imagen ${m}.`));
       clean.media.forEach((k) => media.add(k));

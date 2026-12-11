@@ -92,6 +92,13 @@ describe('initExtras', () => {
     expect(panel('a').hidden).toBe(false);
   });
 
+  it('the marker opens only a panel behind a button: one the template hid without a button stays hidden', () => {
+    show(
+      '<div class="extras"><div class="panel imagen-panel" hidden><span class="abrir-imagen"></span>i</div></div>',
+    );
+    expect(root.querySelector<HTMLElement>('.imagen-panel')!.hidden).toBe(true);
+  });
+
   it('an image marker outside any panel opens nothing', () => {
     const { panel } = show(
       '<div class="extras"><span class="abrir-imagen"></span><div class="panel" data-k="a" hidden>a</div></div>',

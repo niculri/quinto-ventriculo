@@ -747,3 +747,45 @@ describe('decks: the packages that do not fit', () => {
     expect(state.decks.has(MAZO)).toBe(true);
   });
 });
+
+describe('decks: the back of a card whose image goes in front', () => {
+  it("shows the original in place of the covered copy and hides the panel below, as the template's script does", async () => {
+    const pkg = await readApkgFile(join(root, 'mazos/Mazo de prueba.apkg'));
+    const c = structuredClone(pkg.collection);
+    c.noteTypes.find((t) => t.name === 'Prueba · Básica')!.templates[0]!.afmt =
+      '<div class="pregunta">{{Frente}}</div><hr id="answer"><div class="extras">' +
+      '<div class="panel imagen imagen-panel">{{Imagen}}</div></div>' +
+      "<script>document.querySelector('.extras .imagen-panel').hidden = true;</script>";
+    c.notes.find((n) => n.guid === 'Or&8~[!Z2<')!.fields[0] =
+      '¿Qué vértebra es?<div class="imagen"><img src="prueba_vertebra_tapada.png"></div>';
+    const covered: AnkiPackage = {
+      collection: c,
+      mediaNames: [...pkg.mediaNames, 'prueba_vertebra_tapada.png'],
+      readMedia: (name) =>
+        pkg.readMedia(name === 'prueba_vertebra_tapada.png' ? 'prueba_corazon.png' : name),
+    };
+    const { bundle, warnings } = await buildBundle({
+      manifest: {
+        ...structuredClone(manifest),
+        decks: [
+          {
+            assessmentId: 'anatomia-1/certamen-1',
+            decks: [{ apkg: 'mazos/Mazo de prueba.apkg' }],
+          },
+        ],
+      },
+      root,
+      process: processImage,
+      processCardImage,
+      onlyDecks: true,
+      readApkg: async () => covered,
+    });
+    expect(warnings).toEqual([]);
+    const card = bundle.ankiNotes.find((n) => n.guid === 'Or&8~[!Z2<')!.cards[0]!;
+    const keys = (html: string) => [...html.matchAll(/data-media="([^"]+)"/g)].map((m) => m[1]);
+    const [inFront] = keys(card.frontHtml);
+    const [above, below] = keys(card.backHtml);
+    expect([above === below, above === inFront]).toEqual([true, false]);
+    expect(card.backHtml).toMatch(/<div class="panel imagen imagen-panel" hidden(="")?>/);
+  });
+});

@@ -1,10 +1,16 @@
 // The study adapter's settings: preferences, presets, each deck's preset and activation, and each assessment's
 // options.
 import { databaseError } from '@qv/schema/database';
+import type { DbErrorLike } from '@qv/schema/database';
 import { AssessmentSetting as AssessmentSettingRow, STUDY_RPC, UserPreset } from '@qv/schema/user';
 import { applyPreferencesPatch } from '@qv/study';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
-import { DATABASE_TIME_ZONE, PrioritiesUnavailableError, defaultPreferences } from './model';
+import {
+  DATABASE_TIME_ZONE,
+  FacetsUnavailableError,
+  PrioritiesUnavailableError,
+  defaultPreferences,
+} from './model';
 import type { AssessmentSetting, PreferencesPatch, StudyPreferences } from './model';
 import type { StudyRepository } from './port';
 import { flagOf, iso, listOf } from './supabaseContext';
@@ -12,6 +18,7 @@ import type { StudyContext } from './supabaseContext';
 
 const PresetConfig = UserPreset.shape.config;
 const Priorities = AssessmentSettingRow.shape.priorities.unwrap();
+const Facets = AssessmentSettingRow.shape.regions.unwrap();
 
 type PreferenceAndPresets = Pick<
   StudyRepository,
@@ -193,15 +200,23 @@ async function saveWhole(ctx: StudyContext, p: StudyPreferences) {
 
 const SETTING_COLUMNS = 'deck_id, new_per_day, exam_date, final_review_days, exam_date_set_at';
 
-/** A users' database from before the priorities has no column for them, and a student who never chose has none. */
+/**
+ * A users' database from before the priorities, or the regions and sources, has no columns for them (it is read again
+ * without them), and a student who never chose has none.
+ */
 async function readAssessmentSettings(ctx: StudyContext): Promise<AssessmentSetting[]> {
-  const read = await ctx.client
-    .from('assessment_settings')
-    .select(`${SETTING_COLUMNS}, priorities`);
-  const old = read.error && databaseError(read.error).hasCode('42703');
-  const { data, error } = old
-    ? await ctx.client.from('assessment_settings').select(SETTING_COLUMNS)
-    : read;
+  const table = () => ctx.client.from('assessment_settings');
+  const missing = (r: { error: DbErrorLike | null }) =>
+    !!r.error && databaseError(r.error).hasCode('42703');
+  // Postgres names the first column it lacks: without the priorities, the regions and sources are not there either.
+  const all = await table().select(`${SETTING_COLUMNS}, priorities, regions, sources`);
+  const noPriorities = missing(all) && !!all.error?.message.includes('priorities');
+  const withPriorities =
+    missing(all) && !noPriorities ? await table().select(`${SETTING_COLUMNS}, priorities`) : all;
+  const { data, error } =
+    noPriorities || missing(withPriorities)
+      ? await table().select(SETTING_COLUMNS)
+      : withPriorities;
   if (error) ctx.fail('leer las opciones de tus certámenes', error);
   return data.map((r) => ({
     deckId: r.deck_id,
@@ -212,10 +227,19 @@ async function readAssessmentSettings(ctx: StudyContext): Promise<AssessmentSett
     ...('priorities' in r && r.priorities !== null
       ? { priorities: fromDatabase('assessment_settings', Priorities, r.priorities) }
       : {}),
+    ...('regions' in r && r.regions !== null
+      ? { regions: fromDatabase('assessment_settings', Facets, r.regions) }
+      : {}),
+    ...('sources' in r && r.sources !== null
+      ? { sources: fromDatabase('assessment_settings', Facets, r.sources) }
+      : {}),
   }));
 }
 
-/** A users' database from before the priorities refuses their key: the rest is saved without it, and the student hears it. */
+/**
+ * A users' database from before the priorities, or the regions and sources, refuses their keys: the rest is saved
+ * without them, and the student hears it.
+ */
 async function saveAssessmentSetting(ctx: StudyContext, setting: AssessmentSetting) {
   const row = {
     deck_id: setting.deckId,
@@ -225,12 +249,23 @@ async function saveAssessmentSetting(ctx: StudyContext, setting: AssessmentSetti
     exam_date_set_at: setting.examDateSetAt ?? null,
     updated_at: new Date().toISOString(),
   };
-  const upsert = (r: typeof row & { priorities?: number[] }) =>
+  const choice = {
+    ...(setting.priorities ? { priorities: setting.priorities } : {}),
+    ...(setting.regions ? { regions: setting.regions } : {}),
+    ...(setting.sources ? { sources: setting.sources } : {}),
+  };
+  const upsert = (r: typeof row & Partial<typeof choice>) =>
     ctx.client.from('assessment_settings').upsert(r, { onConflict: 'user_id,deck_id' });
-  const first = await upsert(setting.priorities ? { ...row, priorities: setting.priorities } : row);
-  const old =
-    !!first.error && !!setting.priorities && databaseError(first.error).hasCode('PGRST204');
-  const { error } = old ? await upsert(row) : first;
-  if (error) ctx.fail('guardar las opciones del certamen', error);
-  if (old) throw new PrioritiesUnavailableError();
+  const refused = (r: { error: DbErrorLike | null }) =>
+    !!r.error && databaseError(r.error).hasCode('PGRST204');
+  const { regions: _r, sources: _s, ...priorities } = choice;
+  const facets = 'regions' in choice || 'sources' in choice;
+  let saved = await upsert({ ...row, ...choice });
+  const withoutFacets = facets && refused(saved);
+  if (withoutFacets) saved = await upsert({ ...row, ...priorities });
+  const withoutPriorities = 'priorities' in priorities && refused(saved);
+  if (withoutPriorities) saved = await upsert(row);
+  if (saved.error) ctx.fail('guardar las opciones del certamen', saved.error);
+  if (withoutPriorities) throw new PrioritiesUnavailableError();
+  if (withoutFacets) throw new FacetsUnavailableError();
 }

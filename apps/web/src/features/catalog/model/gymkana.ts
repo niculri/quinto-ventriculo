@@ -16,6 +16,12 @@ export function gymkanaDeck(tree: AnkiTree, assessmentId: string): CourseDeckNod
   );
 }
 
+/** The page of an assessment's gymkana, if it has one. */
+export function gymkanaPage(assessment: DeckNode): string | null {
+  const deck = assessment.children.find(isGymkana);
+  return deck ? paths.gymkana(deck.ref.course, deck.assessmentId!) : null;
+}
+
 /** The query the gymkana's page adds to the deck's screens it opens (studying, its cards, its statistics). */
 export const FROM_GYMKANA = { from: 'gymkana' } as const;
 

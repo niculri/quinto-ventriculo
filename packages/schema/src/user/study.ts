@@ -18,6 +18,12 @@ export type Priority = z.infer<typeof Priority>;
 const ByPriority = z.tuple([z.number(), z.number(), z.number()]);
 export type ByPriority = z.infer<typeof ByPriority>;
 
+/** A gymkana card's region (its tag) or source (its name). */
+export const Facet = z.string().min(1).max(200);
+
+/** A region and a source (one of them can be null): what a figure by region and source is of. */
+const FacetKey = z.object({ region: Facet.nullable(), source: Facet.nullable() });
+
 export const ActionName = z.enum([
   'answer',
   'bury_card',
@@ -58,6 +64,9 @@ export const StoredCard = CardRef.extend({
   retiredAt: z.string().nullable().optional(),
   /** The priority the database has of the row's card, if any. */
   priority: Priority.nullable().optional(),
+  /** The region and source the database has of the row's card, if it is a gymkana's. */
+  region: Facet.nullable().optional(),
+  source: Facet.nullable().optional(),
 });
 export type StoredCard = z.infer<typeof StoredCard>;
 
@@ -129,6 +138,9 @@ export const AssessmentSetting = z.object({
   deckId: z.string(),
   /** The priorities studied; a users database from before them has none (the default). */
   priorities: z.array(Priority).min(1).optional(),
+  /** The regions and sources of its gymkana studied; none is every one. */
+  regions: z.array(Facet).max(200).optional(),
+  sources: z.array(Facet).max(200).optional(),
   newPerDay: z.number().nullable(),
   examDate: z.string().nullable().optional(),
   finalReviewDays: z.number().optional(),
@@ -146,6 +158,8 @@ export const DeckProgress = z.object({
   /** A users database from before priorities does not split them. */
   seenByPriority: ByPriority.optional(),
   newSuspendedByPriority: ByPriority.optional(),
+  /** The same of the rows with a region or a source; a users database from before them does not split them. */
+  byFacet: z.array(FacetKey.extend({ seen: ByPriority, newSuspended: ByPriority })).optional(),
 });
 export type DeckProgress = z.infer<typeof DeckProgress>;
 
@@ -177,6 +191,17 @@ export const HomeDeckCounts = z.object({
       suspended: ByPriority,
       recall: ByPriority,
     })
+    .optional(),
+  /** The same of the rows with a region or a source, by priority. */
+  byFacet: z
+    .array(
+      FacetKey.extend({
+        seen: ByPriority,
+        hiddenNew: ByPriority,
+        suspended: ByPriority,
+        recall: ByPriority,
+      }),
+    )
     .optional(),
 });
 export type HomeDeckCounts = z.infer<typeof HomeDeckCounts>;

@@ -34,6 +34,7 @@ export {
   prioritiesToCopy,
   priorityOf,
 } from './priorities';
+export { chosenOf } from './facets';
 export {
   assessmentView,
   DEFAULT_FINAL_REVIEW_DAYS,

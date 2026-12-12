@@ -1,5 +1,5 @@
-// One kind of filter of a round (regions, sources, groups of a test, weeks): each value with how many it adds and
-// a switch. The number is what the switch adds with the other filters as chosen, beside all it has.
+// One kind of filter of a round (regions, sources, groups of a test, weeks): each value with a switch and how many it
+// adds with the other filters as chosen, beside all it has.
 import type { ReactNode } from 'react';
 import { Switch } from './Switch';
 
@@ -23,6 +23,8 @@ export function FilterList<T>({
   countLabel,
   onChange,
   countUnder = false,
+  keepOne = false,
+  disabled = false,
   className = 'mt-6',
 }: {
   title: string;
@@ -33,8 +35,13 @@ export function FilterList<T>({
   onChange: (chosen: T[]) => void;
   /** On a phone, the number under the label: long labels keep the row's width, and a new number moves nothing. */
   countUnder?: boolean;
+  /** The last one on cannot be turned off. */
+  keepOne?: boolean;
+  /** While what is chosen loads. */
+  disabled?: boolean;
   className?: string;
 }) {
+  const onCount = options.filter((o) => chosen.includes(o.value)).length;
   return (
     <fieldset className={className}>
       <legend className="float-left w-full text-sm font-medium">{title}</legend>
@@ -59,6 +66,7 @@ export function FilterList<T>({
               <Switch
                 label={o.name}
                 checked={chosen.includes(o.value)}
+                disabled={disabled || (keepOne && onCount === 1 && chosen.includes(o.value))}
                 onChange={(on) =>
                   onChange(
                     options

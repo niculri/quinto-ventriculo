@@ -212,3 +212,37 @@ test('«Modo Anki» has the assessment’s options, in its place from the start 
     true,
   );
 });
+
+test('«Modo Anki» chooses the regions and sources its new cards come from; nothing moves, and it is kept', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(GYMKANA);
+  await watchShifts(page, 'main');
+  const options = page.getByRole('region', { name: 'Opciones' });
+  const regions = options.getByRole('group', { name: 'Regiones' });
+  await expect(options.getByRole('group', { name: 'Fuente de las imágenes' })).toBeVisible();
+  const orbit = regions.getByRole('switch', { name: 'Órbita' });
+  await expect(orbit).toBeEnabled();
+  await expect(orbit).toBeChecked();
+  const today = page.getByRole('group', { name: 'Hoy en la gymkana' });
+  await expect(today).toContainText(/Hoy: \d+ nuevas/);
+  const news = async () => Number(/Hoy: (\d+) nueva/.exec(await today.innerText())?.[1]);
+  await page.waitForTimeout(300);
+  expect(await shifts(page)).toBe(0);
+  const before = await news();
+  await expect.poll(news).toBe(before);
+
+  // The orbit's two stations of priority 1 stop coming as new.
+  await orbit.click();
+  await expect(orbit).not.toBeChecked();
+  await expect.poll(news).toBe(before - 2);
+  await page.waitForTimeout(300);
+  expect(await shifts(page)).toBe(0);
+
+  await page.reload();
+  await expect(
+    page.getByRole('region', { name: 'Opciones' }).getByRole('switch', { name: 'Órbita' }),
+  ).not.toBeChecked();
+  await expect.poll(news).toBe(before - 2);
+});

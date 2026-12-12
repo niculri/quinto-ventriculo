@@ -66,7 +66,9 @@ describe('the gymkana’s page', () => {
     const { router } = renderApp(GYM_PAGE, { api: gymkanaApi(), study });
     expect(await screen.findByText('3 estaciones · 2 son de prioridad 1')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gymkana');
-    expect(screen.queryByRole('switch')).toBeNull();
+    // Not the writing mode's filters: only the regions and sources its new cards come from.
+    expect(screen.queryByRole('switch', { name: 'Prioridad 1' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Estaciones por ronda' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Ver las estaciones' })).toHaveAttribute(
       'href',
       '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/cards?from=gymkana',

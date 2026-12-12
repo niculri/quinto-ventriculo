@@ -257,3 +257,55 @@ describe('the priorities copied from the content', () => {
     a.forEach((x, i) => expect(Math.abs(x - b[i]!)).toBeLessThan(1e-3));
   });
 });
+
+describe('the regions and sources copied from the content', () => {
+  it('a key not sent is left as it is, and the counts by region and source follow the rows', async () => {
+    const { sql, memory } = await pair();
+    const T = Date.now() - HOUR;
+    const until = new Date(Date.now() + DAY);
+    const got = await onBoth(
+      sql,
+      memory,
+      [
+        (r) => r.recordReview(answer(card('a'), null, T)),
+        (r) => r.recordReview(answer(card('b'), null, T)),
+        (r) => r.recordReview(answer(card('c'), null, T)),
+        (r) => r.suspend([card('c')], false),
+        (r) =>
+          r.setCardPriorities([
+            { noteGuid: 'a', ord: 0, priority: 1, region: 'brazo', source: 'Libro' },
+            { noteGuid: 'b', ord: 0, priority: 2, region: 'brazo', source: null },
+            { noteGuid: 'c', ord: 0, priority: 1, region: null, source: 'Fotos' },
+          ]),
+        (r) => r.setCardPriorities([{ noteGuid: 'a', ord: 0, priority: 3 }]),
+        async (r) => ({
+          cards: await r.allCards(),
+          progress: sorted(await r.deckProgress(new Date(T))),
+          home: await r.homeCounts([DECK], until, {}),
+        }),
+      ],
+      inShape,
+    );
+    expect(got.memory).toEqual(got.sql);
+    const last = got.raw.sql[6] as {
+      cards: StoredCard[];
+      progress: { byFacet?: unknown }[];
+      home: HomeCounts;
+    };
+    expect(last.cards.map((c) => [c.noteGuid, c.priority, c.region, c.source])).toEqual([
+      ['a', 3, 'brazo', 'Libro'],
+      ['b', 2, 'brazo', undefined],
+      ['c', 1, undefined, 'Fotos'],
+    ]);
+    expect(last.progress[0]?.byFacet).toEqual([
+      { region: null, source: 'Fotos', seen: [1, 0, 0], newSuspended: [0, 0, 0] },
+      { region: 'brazo', source: null, seen: [0, 1, 0], newSuspended: [0, 0, 0] },
+      { region: 'brazo', source: 'Libro', seen: [0, 0, 1], newSuspended: [0, 0, 0] },
+    ]);
+    expect(last.home.decks[0]?.byFacet?.map((f) => [f.region, f.source, f.suspended])).toEqual([
+      [null, 'Fotos', [1, 0, 0]],
+      ['brazo', null, [0, 0, 0]],
+      ['brazo', 'Libro', [0, 0, 0]],
+    ]);
+  });
+});

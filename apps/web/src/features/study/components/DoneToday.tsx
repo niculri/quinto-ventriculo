@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { BookOpen, PartyPopper } from 'lucide-react';
 import { paths } from '../../../shared/lib/paths';
 import { button } from '../../../shared/ui/styles';
+import { gymkanaPage } from '../../catalog/model/gymkana';
 import { ancestry, descendants, hasPage } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { catchUpText } from '@qv/study';
@@ -109,16 +110,7 @@ function DayDoneNotes({
       <NewCardsNote info={info} assessment={assessment} />
       {info.buried && !info.exam?.lastNewDay ? <p>{doneTodayStrings.done.buried}</p> : null}
       {tomorrow}
-      {info.unchosenNew > 0 ? (
-        <p>
-          {doneTodayStrings.done.unchosenNew(info.unchosenNew)}
-          <AssessmentLink
-            before={doneTodayStrings.done.addIn(info.unchosenNew)}
-            assessment={assessment}
-          />
-          .
-        </p>
-      ) : null}
+      {info.unchosenNew > 0 ? <UnchosenNote info={info} assessment={assessment} /> : null}
       {info.inactiveNew > 0 ? (
         <p>
           {doneTodayStrings.done.inactiveNew}{' '}
@@ -151,6 +143,37 @@ function NewCardsNote({
       <AssessmentLink before={doneTodayStrings.done.raiseIn} assessment={assessment} />.
     </p>
   ) : null;
+}
+
+// The new cards left out, and where to add them: the gymkana's page chooses its regions and sources (and the
+// priorities), the assessment's the priorities.
+function UnchosenNote({
+  info,
+  assessment,
+}: {
+  info: CongratsInfo;
+  assessment: CourseDeckNode | undefined;
+}) {
+  const s = doneTodayStrings.done;
+  const n = info.unchosenNew;
+  const { regions, sources } = info.unchosenBy;
+  const gymkana = assessment && (regions || sources) ? gymkanaPage(assessment) : null;
+  return (
+    <p>
+      {s.unchosenNew(n, info.unchosenBy)}
+      {gymkana ? (
+        <>
+          {s.addIn(n)}{' '}
+          <Link to={gymkana} className="text-brand hover:underline">
+            {s.gymkana}
+          </Link>
+        </>
+      ) : (
+        <AssessmentLink before={s.addIn(n)} assessment={assessment} />
+      )}
+      .
+    </p>
+  );
 }
 
 // «, o puedes subir el número en <assessment>»: the number of new cards a day and the priorities are chosen there.

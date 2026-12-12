@@ -84,7 +84,9 @@ export type Database = {
           ord: number
           position: number | null
           priority: number | null
+          region: string | null
           sort_field: string
+          source: string | null
         }
         Insert: {
           back_html: string
@@ -94,7 +96,9 @@ export type Database = {
           ord: number
           position?: number | null
           priority?: number | null
+          region?: string | null
           sort_field?: string
+          source?: string | null
         }
         Update: {
           back_html?: string
@@ -104,7 +108,9 @@ export type Database = {
           ord?: number
           position?: number | null
           priority?: number | null
+          region?: string | null
           sort_field?: string
+          source?: string | null
         }
         Relationships: [
           {
@@ -883,6 +889,7 @@ export type Database = {
           course_id: string
           exclusive_note_count: number
           exclusive_notes_by_mask: number[]
+          facets: Json
           id: string
           name: string
           note_count: number
@@ -1112,7 +1119,9 @@ export type Database = {
           ord: number
           position: number | null
           priority: number | null
+          region: string | null
           sort_field: string
+          source: string | null
         }
         Insert: {
           back_html: string
@@ -1122,7 +1131,9 @@ export type Database = {
           ord: number
           position?: number | null
           priority?: number | null
+          region?: string | null
           sort_field?: string
+          source?: string | null
         }
         Update: {
           back_html?: string
@@ -1132,7 +1143,9 @@ export type Database = {
           ord?: number
           position?: number | null
           priority?: number | null
+          region?: string | null
           sort_field?: string
+          source?: string | null
         }
         Relationships: [
           {
@@ -2299,6 +2312,7 @@ export type Database = {
           course_id: string
           exclusive_note_count: number
           exclusive_notes_by_mask: number[]
+          facets: Json
           id: string
           name: string
           note_count: number

@@ -21,13 +21,23 @@ begin
                  or (x ->> 'priority') not in ('1', '2', '3')) then
     raise exception 'invalid_priority' using errcode = '22023';
   end if;
+  if exists (select from jsonb_array_elements(p) x, unnest(array['region', 'source']) k
+              where x ? k
+                and (jsonb_typeof(x -> k) not in ('string', 'null')
+                     or char_length(x ->> k) not between 1 and 200)) then
+    raise exception 'invalid_facet' using errcode = '22023';
+  end if;
   update public.card_states c
-     set priority = (x.value ->> 'priority')::smallint
+     set priority = (x.value ->> 'priority')::smallint,
+         region = case when x.value ? 'region' then x.value ->> 'region' else c.region end,
+         source = case when x.value ? 'source' then x.value ->> 'source' else c.source end
     from jsonb_array_elements(p) x
    where c.user_id = auth.uid()
      and c.note_guid = x.value ->> 'noteGuid'
      and c.ord = (x.value ->> 'ord')::smallint
-     and c.priority is distinct from (x.value ->> 'priority')::smallint;
+     and (c.priority is distinct from (x.value ->> 'priority')::smallint
+          or (x.value ? 'region' and c.region is distinct from x.value ->> 'region')
+          or (x.value ? 'source' and c.source is distinct from x.value ->> 'source'));
   get diagnostics n = row_count;
   return n;
 end;

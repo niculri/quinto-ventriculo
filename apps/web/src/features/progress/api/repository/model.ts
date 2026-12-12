@@ -31,11 +31,14 @@ export type {
   UserPreset,
 } from '@qv/schema/user';
 
-/** A card and its priority in the content (1 for a card without one). */
+/** A card and its priority (1 for a card without one), region and source in the content. */
 export interface CardPriority {
   noteGuid: string;
   ord: number;
   priority: Priority;
+  /** Only a gymkana's cards have them. */
+  region?: string | null;
+  source?: string | null;
 }
 
 /** The zone study_preferences gets when its first save does not bring one (its column's default). */
@@ -73,6 +76,14 @@ export class PrioritiesUnavailableError extends Error {
   constructor() {
     super('Todavía no se puede guardar qué prioridades estudias.');
     this.name = 'PrioritiesUnavailableError';
+  }
+}
+
+/** The users' database has no columns for the regions and sources chosen yet (same reason). */
+export class FacetsUnavailableError extends Error {
+  constructor() {
+    super('Todavía no se puede guardar qué regiones y fuentes estudias.');
+    this.name = 'FacetsUnavailableError';
   }
 }
 

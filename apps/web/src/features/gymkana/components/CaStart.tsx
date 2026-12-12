@@ -9,6 +9,8 @@ import { button, card } from '../../../shared/ui/styles';
 import { chosenStations, countBy, countWithin } from '../model/stations';
 import type { GymkanaStations } from '../model/stations';
 import { FilterList } from '../../../shared/ui/FilterList';
+import { PlaceFilters } from './PlaceFilters';
+import { placeFiltersStrings } from './strings/PlaceFilters.strings';
 import { caStartStrings as s } from './strings/CaStart.strings';
 
 const COUNTS = COUNT_CHOICES.map((n) => ({ value: String(n), label: n ? String(n) : s.all }));
@@ -118,7 +120,7 @@ function CaOptions({
 
 /** The regions, sources and priorities there are, each with its switch. */
 function CaFilters({
-  data: { stations, places },
+  data,
   preferences: p,
   onChoose,
 }: {
@@ -126,11 +128,8 @@ function CaFilters({
   preferences: CaPreferences;
   onChoose: (p: CaPreferences) => void;
 }) {
-  const regions = countBy(stations, 'region');
-  const sources = countBy(stations, 'source');
+  const { stations } = data;
   const priorities = countBy(stations, 'priority');
-  const inRegions = countWithin(stations, 'region', p.filter);
-  const inSources = countWithin(stations, 'source', p.filter);
   const inPriorities = countWithin(stations, 'priority', p.filter);
   const filter = (f: Partial<CaPreferences['filter']>) =>
     onChoose({ ...p, filter: { ...p.filter, ...f } });
@@ -147,40 +146,11 @@ function CaFilters({
             total: priorities.get(n)!,
           }))}
           chosen={p.filter.priorities}
-          countLabel={s.stations}
+          countLabel={placeFiltersStrings.stations}
           onChange={(priorities) => filter({ priorities })}
         />
       ) : null}
-      {places.regions.length ? (
-        <FilterList
-          title={s.regions}
-          options={places.regions.map((r) => ({
-            value: r.tag,
-            label: r.label,
-            name: r.label,
-            count: inRegions.get(r.tag) ?? 0,
-            total: regions.get(r.tag) ?? 0,
-          }))}
-          chosen={p.filter.regions}
-          countLabel={s.stations}
-          onChange={(regions) => filter({ regions })}
-        />
-      ) : null}
-      {places.sources.length > 1 ? (
-        <FilterList
-          title={s.sources}
-          options={places.sources.map((x) => ({
-            value: x.label,
-            label: x.label,
-            name: x.label,
-            count: inSources.get(x.label) ?? 0,
-            total: sources.get(x.label) ?? 0,
-          }))}
-          chosen={p.filter.sources}
-          countLabel={s.stations}
-          onChange={(sources) => filter({ sources })}
-        />
-      ) : null}
+      <PlaceFilters data={data} filter={p.filter} onChange={filter} />
     </>
   );
 }

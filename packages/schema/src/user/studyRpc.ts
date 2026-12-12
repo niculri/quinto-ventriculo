@@ -9,6 +9,7 @@ import {
   CardKey,
   CardRef,
   CardStateFields,
+  Facet,
   HomeQueue,
   PracticeCount,
   QueueName,
@@ -43,6 +44,21 @@ const HomeCountsRow = z.object({
   /** [deck, priority (2 or 3), seen, new hidden, suspended, recall]. */
   priorities: z
     .array(z.tuple([z.string(), z.literal([2, 3]), z.number(), z.number(), z.number(), z.number()]))
+    .optional(),
+  /** [deck, region, source, priority, seen, new hidden, suspended, recall] of the rows with a region or a source. */
+  facets: z
+    .array(
+      z.tuple([
+        z.string(),
+        Facet.nullable(),
+        Facet.nullable(),
+        Priority,
+        z.number(),
+        z.number(),
+        z.number(),
+        z.number(),
+      ]),
+    )
     .optional(),
   truncated: z.boolean().optional(),
 });
@@ -127,7 +143,15 @@ export const STUDY_RPC = {
   unbury_cards: rpcContract(Cards, Changed),
   forget_cards: rpcContract(Cards.extend({ reset_counts: z.boolean().optional() }), Changed),
   set_card_priorities: rpcContract(
-    z.object({ p: z.array(CardKey.extend({ priority: Priority })) }),
+    z.object({
+      p: z.array(
+        CardKey.extend({
+          priority: Priority,
+          region: Facet.nullable().optional(),
+          source: Facet.nullable().optional(),
+        }),
+      ),
+    }),
     Changed,
   ),
   // Without `expected` (the card browser) it undoes the last action; with it, only that one.

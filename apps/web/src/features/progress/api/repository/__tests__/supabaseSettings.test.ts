@@ -3,7 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { describe, expect, it } from 'vitest';
-import { PrioritiesUnavailableError, supabaseStudyRepository } from '../';
+import { FacetsUnavailableError, PrioritiesUnavailableError, supabaseStudyRepository } from '../';
 import type { StudyRepository } from '../';
 import {
   NO_AUTH,
@@ -296,6 +296,60 @@ describe('an assessment’s options', () => {
     expect(calls[3]!.body).not.toHaveProperty('priorities');
     await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 15 });
     expect(calls).toHaveLength(5);
+  });
+
+  it('reads and saves the regions and sources; one not chosen is not sent', async () => {
+    const row = { deck_id: 'd1', new_per_day: 20, exam_date: null, final_review_days: 3 };
+    const { study, calls } = repo((c) =>
+      c.method === 'GET'
+        ? {
+            body: [
+              {
+                ...row,
+                exam_date_set_at: null,
+                priorities: null,
+                regions: ['brazo'],
+                sources: null,
+              },
+            ],
+          }
+        : undefined,
+    );
+    const [read] = await study.assessmentSettings();
+    expect(read).toMatchObject({ regions: ['brazo'] });
+    expect(read).not.toHaveProperty('sources');
+    await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20, sources: ['Libro'] });
+    expect(calls[1]!.body).toMatchObject({ sources: ['Libro'] });
+    expect(calls[1]!.body).not.toHaveProperty('regions');
+  });
+
+  it('a users’ database with the priorities but not the regions: reads and saves without them, and says so', async () => {
+    const row = { deck_id: 'd1', new_per_day: 20, exam_date: null, final_review_days: 3 };
+    const { study, calls } = repo((c) => {
+      const asked = c.method === 'GET' ? (c.search.get('select') ?? '') : JSON.stringify(c.body);
+      if (asked.includes('regions') || asked.includes('sources')) {
+        return c.method === 'GET'
+          ? refusal('42703', 'column assessment_settings.regions does not exist')
+          : refusal('PGRST204', "Could not find the 'regions' column");
+      }
+      return c.method === 'GET'
+        ? { body: [{ ...row, exam_date_set_at: null, priorities: [2] }] }
+        : undefined;
+    });
+    const [read] = await study.assessmentSettings();
+    expect(read).toMatchObject({ priorities: [2] });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'GET']);
+    await expect(
+      study.saveAssessmentSetting({
+        deckId: 'd1',
+        newPerDay: 20,
+        priorities: [2],
+        regions: ['brazo'],
+      }),
+    ).rejects.toBeInstanceOf(FacetsUnavailableError);
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'GET', 'POST', 'POST']);
+    expect(calls[3]!.body).toMatchObject({ priorities: [2] });
+    expect(calls[3]!.body).not.toHaveProperty('regions');
   });
 
   it('another refusal of the save with priorities is the error the student reads', async () => {

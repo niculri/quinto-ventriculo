@@ -156,6 +156,7 @@ describe('deck_progress', () => {
         new_yesterday: 1,
         seen_by_priority: [4, 0, 0],
         new_suspended_by_priority: [0, 0, 0],
+        by_facet: null,
       },
       {
         deck_id: OTHER,
@@ -166,6 +167,7 @@ describe('deck_progress', () => {
         new_yesterday: 0,
         seen_by_priority: [1, 0, 0],
         new_suspended_by_priority: [0, 0, 0],
+        by_facet: null,
       },
     ]);
   });

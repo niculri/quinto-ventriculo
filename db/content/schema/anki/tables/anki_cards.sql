@@ -9,12 +9,16 @@ create table public.anki_cards (
   sort_field text default ''::text not null,
   priority smallint,
   position integer,
+  region text,
+  source text,
   constraint anki_cards_pkey PRIMARY KEY (note_guid, ord),
   constraint anki_cards_deck_id_fkey FOREIGN KEY (deck_id) REFERENCES public.anki_decks(id),
   constraint anki_cards_note_guid_fkey FOREIGN KEY (note_guid) REFERENCES public.anki_notes(guid) ON DELETE CASCADE,
   constraint anki_cards_ord_check CHECK ((ord >= 0)),
   constraint anki_cards_position_check CHECK (("position" >= 0)),
-  constraint anki_cards_priority_check CHECK (((priority >= 1) AND (priority <= 3)))
+  constraint anki_cards_priority_check CHECK (((priority >= 1) AND (priority <= 3))),
+  constraint anki_cards_region_check CHECK (((char_length(region) >= 1) AND (char_length(region) <= 200))),
+  constraint anki_cards_source_check CHECK (((char_length(source) >= 1) AND (char_length(source) <= 200)))
 );
 
 CREATE INDEX anki_cards_deck ON public.anki_cards USING btree (deck_id);

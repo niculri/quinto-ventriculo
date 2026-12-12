@@ -5,7 +5,7 @@ import { retrievability } from '@qv/srs';
 import type { CardRef, StoredCard } from '@qv/schema/user';
 import { cardKey, configsFor, toRecord } from './scheduler';
 import type { StudyData } from './scheduler';
-import { chosenByDeck, priorityOf } from './priorities';
+import { chosenByDeck, leftOut } from './priorities';
 
 // FSRS's difficulty goes from 1 to 10; with its defaults one failure leaves a card at 6.4–7.4 and two take it above 8.7.
 const HARD_DIFFICULTY = 8;
@@ -20,7 +20,7 @@ export interface ReviewPools {
   hard: CardRef[];
 }
 
-// Weeks or lectures turned off still come: what was seen of them is still material; priorities not chosen do not.
+// Weeks or lectures turned off still come: what was seen of them is still material; what is not chosen does not.
 export function reviewPools(
   data: StudyData,
   marks: ReadonlyMap<string, number> = new Map(),
@@ -32,7 +32,7 @@ export function reviewPools(
   for (const c of data.deck.cards) {
     const row = data.rows.get(cardKey(c));
     if (!row || row.suspended || !toRecord(row, data.prefs)) continue;
-    if (chosen.get(c.deckId)?.has(priorityOf(c)) === false) continue;
+    if (leftOut(chosen.get(c.deckId), c)) continue;
     const r =
       row.stability !== null && row.lastReview !== null
         ? retrievability(

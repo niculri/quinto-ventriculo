@@ -6,15 +6,19 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { CongratsInfo } from '@qv/study';
 import { CATALOG } from '../../../../test/fixtures/catalog';
+import { GYM_CATALOG, GYM_DECK, GYM_PAGE } from '../../../../test/fixtures/gymkana';
 import { buildAnkiTree, hasPage } from '../../../catalog/model/tree';
 import type { CourseDeckNode } from '../../../catalog/model/tree';
 import { DoneToday } from '../DoneToday';
+import { paths } from '../../../../shared/lib/paths';
 import { CONGRATS_BASE } from '../../../../test/fixtures/congrats';
 import { structure } from '../../../../test/dom';
 
 const tree = buildAnkiTree(CATALOG);
 const at = (depth: number) =>
   tree.nodes.find((n): n is CourseDeckNode => n.depth === depth && hasPage(n))!;
+
+const PRIORITIES = { priorities: true, regions: false, sources: false };
 
 const EXAM = {
   computed: false,
@@ -41,8 +45,54 @@ function html(info: Partial<CongratsInfo>, node = at(5), seen = false) {
 
 describe('«Listo por hoy»', () => {
   it('with new cards of priorities not chosen, from a deck and from a course', () => {
-    expect(html({ unchosenNew: 1, newLimitReached: true })).toMatchSnapshot();
-    expect(html({ unchosenNew: 1234, dueTomorrow: 2 }, at(2))).toMatchSnapshot();
+    expect(
+      html({ unchosenNew: 1, unchosenBy: PRIORITIES, newLimitReached: true }),
+    ).toMatchSnapshot();
+    expect(
+      html({ unchosenNew: 1234, unchosenBy: PRIORITIES, dueTomorrow: 2 }, at(2)),
+    ).toMatchSnapshot();
+  });
+
+  it('says what leaves them out, and adds a gymkana’s regions and sources in its page', () => {
+    const gymkana = buildAnkiTree(GYM_CATALOG).nodes.find(
+      (n): n is CourseDeckNode => n.id === GYM_DECK,
+    )!;
+    const note = (unchosenBy: CongratsInfo['unchosenBy'], node = gymkana) => {
+      const view = render(
+        <MemoryRouter>
+          <DoneToday
+            info={{ ...CONGRATS_BASE, unchosenNew: 3, unchosenBy }}
+            node={node}
+            exit={{ to: '/deck', label: 'Mazo', button: 'Volver al mazo' }}
+            hasSeen={() => false}
+            summary={null}
+          />
+        </MemoryRouter>,
+      );
+      const p = screen.getByText(/que no elegiste/);
+      const out = [p.textContent, p.querySelector('a')?.getAttribute('href')];
+      view.unmount();
+      return out;
+    };
+    expect(note({ priorities: false, regions: true, sources: false })).toEqual([
+      'Quedan 3 tarjetas nuevas de regiones que no elegiste. Puedes sumarlas en la gymkana.',
+      GYM_PAGE,
+    ]);
+    expect(note({ priorities: true, regions: false, sources: true })).toEqual([
+      'Quedan 3 tarjetas nuevas de prioridades o fuentes que no elegiste. Puedes sumarlas en la gymkana.',
+      GYM_PAGE,
+    ]);
+    expect(note({ priorities: true, regions: true, sources: true })[0]).toBe(
+      'Quedan 3 tarjetas nuevas de prioridades, regiones o fuentes que no elegiste. Puedes sumarlas en la gymkana.',
+    );
+    expect(note(PRIORITIES)).toEqual([
+      'Quedan 3 tarjetas nuevas de prioridades que no elegiste. Puedes sumarlas en Certamen 2.',
+      '/semesters/2/courses/anatomia-2/anki/certamen-2',
+    ]);
+    // An assessment without a gymkana: to the assessment's page.
+    const [text, href] = note({ priorities: false, regions: true, sources: false }, at(5));
+    expect(text).toMatch(/de regiones que no elegiste\. Puedes sumarlas en Certamen 1\.$/);
+    expect(href).toBe(paths.deck(at(3).ref));
   });
 
   it('with nothing turned on, with and without the next learning card', () => {

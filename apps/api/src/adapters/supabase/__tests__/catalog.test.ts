@@ -146,6 +146,22 @@ describe('readCatalog', () => {
     });
   });
 
+  it('the counts by region and source go too, and a deck without them has none', async () => {
+    const facet = {
+      region: 'brazo',
+      source: null,
+      cards: [2, 0, 1],
+      exclusiveNotesByMask: [1, 0, 0, 1, 0, 0, 0],
+      closedNotesByMask: [1, 0, 0, 1, 0, 0, 0],
+    };
+    const { db: client } = fakeContentClient(
+      answers(ok([deck(1, { facets: [facet] }), deck(2, { facets: null })])),
+    );
+    const [gymkana, other] = (await readCatalog(client)).anki.decks;
+    expect(gymkana?.facets).toEqual([facet]);
+    expect(other).not.toHaveProperty('facets');
+  });
+
   it('a database without the indexes function still has a catalog, and says so in the log', async () => {
     const { db: client } = fakeContentClient(answers(ok([]), failed('no existe')));
     const catalog = await readCatalog(client);

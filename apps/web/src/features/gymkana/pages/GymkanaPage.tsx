@@ -115,7 +115,7 @@ function Cover({
         {mode === 'anki' ? (
           <>
             <AnkiBlock node={node} />
-            <GymkanaOptions node={node} />
+            <GymkanaOptions node={node} data={data} />
           </>
         ) : (
           <>

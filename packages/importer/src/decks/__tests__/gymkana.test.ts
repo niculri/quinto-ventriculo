@@ -6,7 +6,7 @@ import { readApkgFile } from '@qv/anki-format';
 import type { AnkiPackage } from '@qv/anki-format';
 import { buildDecks } from '../buildDecks';
 import { buildCardIndexes } from '../cardIndex';
-import { gymkanaOf, gymkanaWarnings } from '../gymkana';
+import { gymkanaOf, gymkanaWarnings, withFacets } from '../gymkana';
 import type { DecksManifest } from '../../manifest/schemas';
 import type { ImportError } from '../../ImportError';
 
@@ -72,6 +72,24 @@ describe('a gymkana package', () => {
     expect(index!.notes.every((n) => n.kind === 'photo')).toBe(true);
   });
 
+  it('gives each of its cards the region and source of its note, and none to a note without them', async () => {
+    const r = await run({ gymkana: PLACES });
+    const facets = r.notes.map((n) => [
+      n.guid,
+      n.cards.map((c) => ('region' in c ? [c.region, c.source] : 'sin')),
+    ]);
+    expect(facets).toEqual([
+      ['gymkana-1', [['orbita', 'Atlas A']]],
+      ['gymkana-2', [['orbita', 'Atlas A']]],
+      ['gymkana-3', [['cuello', 'Atlas A']]],
+      ['gymkana-4', [['cuello', null]]],
+      ['gymkana-5', ['sin']],
+      ['gymkana-6', [[null, 'Atlas A']]],
+    ]);
+    const none = await run({});
+    expect(none.notes.flatMap((n) => n.cards).some((c) => 'region' in c)).toBe(false);
+  });
+
   it('without «gymkana» in its entry, is still one, without regions or sources', async () => {
     const r = await run({}, (pkg) => {
       pkg.collection.notes[0]!.fields[4] = ' ';
@@ -118,5 +136,42 @@ describe('gymkanaOf and gymkanaWarnings', () => {
     expect(gymkanaWarnings(meta, [note('7'), note('8'), note('7', 'Nervio')], true)).toEqual([
       '1 estación(es) de la gymkana sin «Etiqueta» (no se preguntan al escribir el nombre).',
     ]);
+  });
+
+  it('withFacets marks only the cards in the gymkana or a deck under it', () => {
+    const top = `${place.expected.join('::')}::Gymkana`;
+    const decks = [
+      { id: '7', name: top },
+      { id: '9', name: `${top}::Parte` },
+      { id: '8', name: `${place.expected.join('::')}::Otro` },
+    ];
+    const meta = { deckId: '7', ...PLACES };
+    const card = (ord: number, deckId: string) => ({
+      ord,
+      deckId,
+      frontHtml: '',
+      backHtml: '',
+      sortField: '',
+    });
+    const note = (guid: string, decksOf: string[]) => ({
+      guid,
+      noteTypeId: '1',
+      fields: {},
+      tags: ['cuello', 'atlas_a'],
+      code: null,
+      version: null,
+      createdAt: null,
+      cards: decksOf.map((d, i) => card(i, d)),
+      media: [],
+    });
+    const [split, outside] = withFacets(meta, decks, [note('a', ['9', '8']), note('b', ['8'])]);
+    expect(split!.cards).toEqual([
+      { ...card(0, '9'), region: 'cuello', source: 'Atlas A' },
+      card(1, '8'),
+    ]);
+    expect(outside!.cards).toEqual([card(0, '8')]);
+    // A gymkana whose deck is not among them marks nothing.
+    const [none] = withFacets({ ...meta, deckId: '99' }, decks, [note('c', ['9'])]);
+    expect(none!.cards).toEqual([card(0, '9')]);
   });
 });

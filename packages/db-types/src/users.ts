@@ -91,6 +91,8 @@ export type Database = {
           include_extras: boolean
           new_per_day: number | null
           priorities: number[] | null
+          regions: string[] | null
+          sources: string[] | null
           updated_at: string
           user_id: string
         }
@@ -102,6 +104,8 @@ export type Database = {
           include_extras?: boolean
           new_per_day?: number | null
           priorities?: number[] | null
+          regions?: string[] | null
+          sources?: string[] | null
           updated_at?: string
           user_id?: string
         }
@@ -113,6 +117,8 @@ export type Database = {
           include_extras?: boolean
           new_per_day?: number | null
           priorities?: number[] | null
+          regions?: string[] | null
+          sources?: string[] | null
           updated_at?: string
           user_id?: string
         }
@@ -251,9 +257,11 @@ export type Database = {
           ord: number
           phase: string
           priority: number | null
+          region: string | null
           remaining_steps: number
           reps: number
           retired_at: string | null
+          source: string | null
           stability: number | null
           suspended: boolean
           updated_at: string
@@ -274,9 +282,11 @@ export type Database = {
           ord: number
           phase?: string
           priority?: number | null
+          region?: string | null
           remaining_steps?: number
           reps?: number
           retired_at?: string | null
+          source?: string | null
           stability?: number | null
           suspended?: boolean
           updated_at?: string
@@ -297,9 +307,11 @@ export type Database = {
           ord?: number
           phase?: string
           priority?: number | null
+          region?: string | null
           remaining_steps?: number
           reps?: number
           retired_at?: string | null
+          source?: string | null
           stability?: number | null
           suspended?: boolean
           updated_at?: string
@@ -1063,6 +1075,7 @@ export type Database = {
       deck_progress: {
         Args: { day_start: string }
         Returns: {
+          by_facet: Json
           deck_id: string
           new_suspended: number
           new_suspended_by_priority: number[]
@@ -1114,9 +1127,11 @@ export type Database = {
           ord: number
           phase: string
           priority: number | null
+          region: string | null
           remaining_steps: number
           reps: number
           retired_at: string | null
+          source: string | null
           stability: number | null
           suspended: boolean
           updated_at: string

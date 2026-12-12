@@ -774,7 +774,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/b873e978a40a674887841affb10c0f99.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/0c2fbb79c30da818786004f841644b33.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Músculo recto lateral</b></div>\n<div class=\"pie\">T-PR-G2-0001.1 · creada el 24-11-2026</div>",
-          "sortField": "Músculo recto lateral"
+          "sortField": "Músculo recto lateral",
+          "region": "orbita",
+          "source": "Atlas de prueba"
         }
       ],
       "hash": "870e5c9e1d9362e869a3d0e3f4fcc82829f78b28930ad181254ff12efb25f2cc",
@@ -810,7 +812,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/bcc56f49efd2202890f3fd7f5a52af0a.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/d44d152fe2f9b4f34bb90e780f009207.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Nervio óptico</b></div>\n<div class=\"pie\">T-PR-G2-0002.1 · creada el 24-11-2026</div>",
-          "sortField": "Nervio óptico"
+          "sortField": "Nervio óptico",
+          "region": "orbita",
+          "source": "Atlas de prueba"
         }
       ],
       "hash": "3c16309008b337674e8f08985e4a3b33a0e7f8cadcf2d2970753161f3bef9c64",
@@ -846,7 +850,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/e2f4e4b96586e56a52cd92c3fd2acd02.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/c5d14b8ba82b14e22e70459f23a88cc0.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Arteria carótida interna</b></div>\n<div class=\"pie\">T-PR-G2-0003.1 · creada el 24-11-2026</div>",
-          "sortField": "Arteria carótida interna"
+          "sortField": "Arteria carótida interna",
+          "region": "cuello",
+          "source": "Atlas de prueba"
         }
       ],
       "hash": "eef4714cc4fa582ae86021aaee5ed548162d155c2ec1b69d106840b431dbfb7b",
@@ -882,7 +888,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/4596dd12cde7e174a526a5f3e5e5f8fe.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/1ccf2e0cfc238daf316b1c6afae7ba2d.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Vena yugular interna</b></div>\n<div class=\"pie\">T-PR-G2-0004.1 · creada el 24-11-2026</div>",
-          "sortField": "Vena yugular interna"
+          "sortField": "Vena yugular interna",
+          "region": "cuello",
+          "source": "Modelos de prueba"
         }
       ],
       "hash": "310bce52dfb79ed9b13b961ab02526ec911f58d56e08c5b0d12c4618b631beb4",
@@ -918,7 +926,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/a1e78f6eb75ca6a5c82a5b0ea3414566.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/3ea11b9d91f0538f96ce6b188ebe994b.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Glándula parótida</b></div>\n<div class=\"pie\">T-PR-G2-0005.1 · creada el 24-11-2026</div>",
-          "sortField": "Glándula parótida"
+          "sortField": "Glándula parótida",
+          "region": "cara",
+          "source": "Modelos de prueba"
         }
       ],
       "hash": "16b8e2b6a3dc7e43dfba688d341a01b46cbaacf7717532d6a3151b96316babd6",
@@ -954,7 +964,9 @@
           "deckId": "2059400120",
           "frontHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/0f37916b06725c158a6c216d07600645.webp\" /></div>",
           "backHtml": "<div class=\"encabezado\">¿Qué estructura señala el alfiler rojo?</div><div class=\"io-img\"><img data-media=\"cards/cd18cd0952fe1bd778f175aba1889ada.webp\" /></div><hr id=\"answer\" /><div class=\"respuesta\"><b>Hueso cigomático (hueso malar)</b></div>\n<div class=\"pie\">T-PR-G2-0006.1 · creada el 24-11-2026</div>",
-          "sortField": "Hueso cigomático (hueso malar)"
+          "sortField": "Hueso cigomático (hueso malar)",
+          "region": "cara",
+          "source": "Atlas de prueba"
         }
       ],
       "hash": "2c389943173e10a9bec7b06a9cf2bbf97c7622dde87395435b9cc4c748ecf9ac",

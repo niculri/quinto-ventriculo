@@ -5,6 +5,7 @@ import { dayNumber } from '@qv/study';
 import type { HeatmapData } from '@qv/study';
 import type { LocalData, LogRow } from './localStore';
 import { dayRule, studyDay } from './localStore';
+import { localHomeFacets, localProgressFacets } from './localFacets';
 import type { ByPriority, Priority } from '@qv/schema/user';
 import type { DeckProgress, HomeCounts, HomeDeckCounts, StoredCard } from './model';
 
@@ -95,10 +96,12 @@ export function deckProgressOf(d: LocalData, dayStart: Date): DeckProgress[] {
     if (at >= start) of(l.deckId).newToday++;
     else if (at >= start - DAY_MS) of(l.deckId).newYesterday++;
   }
+  const facets = localProgressFacets(d.cards);
   return [...out.values()].map(({ seenBy, newSuspendedBy, ...p }) => ({
     ...p,
     seenByPriority: tuple(seenBy),
     newSuspendedByPriority: tuple(newSuspendedBy),
+    ...(facets.has(p.deckId) ? { byFacet: facets.get(p.deckId) } : {}),
   }));
 }
 
@@ -208,12 +211,15 @@ function figuresOf(
   };
 }
 
+const hiddenOf = (c: StoredCard, nowMs: number) =>
+  c.suspended || (c.buriedUntil !== null && Date.parse(c.buriedUntil) > nowMs);
+
 function tallyHome(
   deck: DeckCounts,
   c: StoredCard,
   at: { nowMs: number; until: Date; decay: Record<string, number> },
 ) {
-  const hidden = c.suspended || (c.buriedUntil !== null && Date.parse(c.buriedUntil) > at.nowMs);
+  const hidden = hiddenOf(c, at.nowMs);
   deck.notes.add(c.noteGuid);
   const f = figuresOf(c, hidden, at);
   addFigures(deck, f);
@@ -275,6 +281,10 @@ export function homeCountsOf(
   // Past 20,000 cards due the database gives no decks, and the web reads the decks instead.
   const due = [...out.values()].reduce((t, deck) => t + deck.due.length, 0);
   if (due > MAX_HOME_DUE) return { truncated: true, decks: [] };
+  const facets = localHomeFacets(
+    cards.filter((c) => wanted.has(c.deckId)),
+    (c) => figuresOf(c, hiddenOf(c, at.nowMs), at),
+  );
   return {
     truncated: false,
     decks: [...out.values()]
@@ -284,6 +294,7 @@ export function homeCountsOf(
         ...d,
         touched: notes.size,
         byPriority: byPriority(d, split),
+        ...(facets.has(d.deckId) ? { byFacet: facets.get(d.deckId) } : {}),
         due: d.due.sort((a, b) =>
           a.noteGuid < b.noteGuid ? -1 : a.noteGuid > b.noteGuid ? 1 : a.ord - b.ord,
         ),

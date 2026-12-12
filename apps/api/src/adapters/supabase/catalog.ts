@@ -43,7 +43,8 @@ type OptionalColumn =
   | 'closed_note_count'
   | 'priority_card_count'
   | 'exclusive_notes_by_mask'
-  | 'closed_notes_by_mask';
+  | 'closed_notes_by_mask'
+  | 'facets';
 
 /** A content database before the migration of these counts does not send them. */
 const optionalCounts = (x: Partial<Pick<DeckRow, OptionalColumn>>) => ({
@@ -55,6 +56,7 @@ const optionalCounts = (x: Partial<Pick<DeckRow, OptionalColumn>>) => ({
     ? {}
     : { exclusiveNotesByMask: x.exclusive_notes_by_mask }),
   ...(x.closed_notes_by_mask === undefined ? {} : { closedNotesByMask: x.closed_notes_by_mask }),
+  ...(x.facets === undefined || x.facets === null ? {} : { facets: x.facets }),
 });
 
 const deckOf = (x: DeckRow) =>

@@ -37,6 +37,33 @@ export function gymkanaOf(
   };
 }
 
+const firstOf = <T>(list: readonly T[], has: (x: T) => boolean) => list.find(has) ?? null;
+
+/**
+ * Gives each card in the gymkana's decks the region and source its note's tags say (the region's tag and the source's
+ * name, as the writing mode reads them), so that its Anki mode can leave out the new cards of those not chosen.
+ */
+export function withFacets<N extends Note>(
+  meta: GymkanaMeta,
+  decks: readonly { id: string; name: string }[],
+  notes: readonly N[],
+): N[] {
+  const top = decks.find((d) => d.id === meta.deckId)?.name ?? '';
+  const inside = new Set(
+    decks.filter((d) => d.name === top || d.name.startsWith(`${top}::`)).map((d) => d.id),
+  );
+  return notes.map((n) => {
+    const region = firstOf(meta.regions, (r) => hasAny(n.tags, [r.tag]))?.tag ?? null;
+    const source = firstOf(meta.sources, (x) => hasAny(n.tags, x.tags))?.label ?? null;
+    if (region === null && source === null) return n;
+    if (!n.cards.some((c) => inside.has(c.deckId))) return n;
+    return {
+      ...n,
+      cards: n.cards.map((c) => (inside.has(c.deckId) ? { ...c, region, source } : c)),
+    };
+  });
+}
+
 /** What the writing mode would miss of the gymkana's notes, counted, so that a big deck gives a line, not thousands. */
 export function gymkanaWarnings(
   meta: GymkanaMeta,

@@ -24,15 +24,17 @@ begin
     hash = excluded.hash, updated_at = now();
   -- Cards: upsert by (guid, ord) and remove the ones that are gone. Never delete-and-insert all:
   -- (guid, ord) is what each user's progress points to.
-  insert into public.anki_cards (note_guid, ord, deck_id, front_html, back_html, sort_field, priority, position)
+  insert into public.anki_cards (
+    note_guid, ord, deck_id, front_html, back_html, sort_field, priority, position, region, source)
   select n ->> 'guid', x.ord, x."deckId", x."frontHtml", x."backHtml", coalesce(x."sortField", ''), x.priority,
-         x.position
+         x.position, x.region, x.source
     from jsonb_to_recordset(n -> 'cards') as x (
       ord smallint, "deckId" text, "frontHtml" text, "backHtml" text, "sortField" text, priority smallint,
-      position integer)
+      position integer, region text, source text)
   on conflict (note_guid, ord) do update set
     deck_id = excluded.deck_id, front_html = excluded.front_html, back_html = excluded.back_html,
-    sort_field = excluded.sort_field, priority = excluded.priority, position = excluded.position;
+    sort_field = excluded.sort_field, priority = excluded.priority, position = excluded.position,
+    region = excluded.region, source = excluded.source;
   delete from public.anki_cards k
    where k.note_guid = n ->> 'guid'
      and k.ord not in (select (x ->> 'ord')::smallint from jsonb_array_elements(n -> 'cards') as x);

@@ -145,6 +145,42 @@ describe('preferences and presets', () => {
   });
 });
 
+describe('the regions and sources of an assessment’s gymkana', () => {
+  it('are saved with the rest, and a save without them keeps those chosen before', async () => {
+    const { sql, memory } = await pair();
+    const got = await onBoth(
+      sql,
+      memory,
+      [
+        (r) => r.saveAssessmentSetting({ ...noDate(DECK), newPerDay: 20 }),
+        async (r) => await r.assessmentSettings(),
+        (r) =>
+          r.saveAssessmentSetting({
+            ...noDate(DECK),
+            newPerDay: 20,
+            priorities: [1],
+            regions: ['brazo'],
+            sources: ['Libro', 'Fotos'],
+          }),
+        (r) => r.saveAssessmentSetting({ ...noDate(DECK), newPerDay: 10, regions: ['mano'] }),
+        async (r) => await r.assessmentSettings(),
+      ],
+      inShape,
+    );
+    expect(got.memory).toEqual(got.sql);
+    expect(got.raw.sql[1]).toEqual([expect.objectContaining({ deckId: DECK })]);
+    expect((got.raw.sql[1] as object[])[0]).not.toHaveProperty('regions');
+    expect(got.raw.sql[4]).toEqual([
+      expect.objectContaining({
+        newPerDay: 10,
+        priorities: [1],
+        regions: ['mano'],
+        sources: ['Libro', 'Fotos'],
+      }),
+    ]);
+  });
+});
+
 describe('a week and its topics, saved in one request', () => {
   it('inserts and updates several rows at once', async () => {
     const { sql, memory } = await pair();

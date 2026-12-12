@@ -96,13 +96,20 @@ export function localSettings({ read, write, stamp }: LocalStore): SettingsMetho
       settle(() => {
         const d = read();
         const before = d.assessments.find((a) => a.deckId === setting.deckId);
-        // As the column: a save without them keeps those chosen before, if any; never chosen, there are none.
+        // As the columns: a save without them keeps those chosen before, if any; never chosen, there are none.
         const priorities = setting.priorities ?? before?.priorities;
+        const regions = setting.regions ?? before?.regions;
+        const sources = setting.sources ?? before?.sources;
         write({
           ...d,
           assessments: [
             ...d.assessments.filter((a) => a.deckId !== setting.deckId),
-            { ...setting, ...(priorities ? { priorities } : {}) },
+            {
+              ...setting,
+              ...(priorities ? { priorities } : {}),
+              ...(regions ? { regions } : {}),
+              ...(sources ? { sources } : {}),
+            },
           ],
         });
       }),

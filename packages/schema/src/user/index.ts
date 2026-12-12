@@ -29,7 +29,14 @@ export {
   UserPreset,
 } from './study';
 export type { ByPriority } from './study';
-export { AnswerTodayRow, CardLogRow, CardStateRow, RatedInDeckRow, RatedRow } from './studyRows';
+export {
+  AnswerTodayRow,
+  CardLogRow,
+  CardStateRow,
+  DeckProgressFacets,
+  RatedInDeckRow,
+  RatedRow,
+} from './studyRows';
 export { STUDY_RPC } from './studyRpc';
 export {
   AnswerInfo,

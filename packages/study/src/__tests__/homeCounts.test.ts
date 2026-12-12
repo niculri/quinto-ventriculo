@@ -250,6 +250,92 @@ describe('the new cards of the priorities studied', () => {
   });
 });
 
+describe('the new cards of the regions and sources studied', () => {
+  // U1 has 30 one-card notes of priority 1 and 2: 10 of brazo, 20 of mano.
+  const by = (a: number, b: number, c: number) => [a, b, c] as [number, number, number];
+  const mask = (a: number, b: number) => [a, b, 0, 0, 0, 0, 0];
+  const split = (b: HomeStudyBase): HomeStudyBase => ({
+    ...b,
+    decks: b.decks.map((d) =>
+      d.id === UNIT1
+        ? {
+            ...d,
+            ownByPriority: by(20, 10, 0),
+            ownFacets: [
+              { region: 'brazo', source: null, by: by(6, 4, 0) },
+              { region: 'mano', source: null, by: by(14, 6, 0) },
+            ],
+          }
+        : d,
+    ),
+  });
+  const facet = (region: string, a: number, b: number) => ({
+    region,
+    source: null,
+    cards: by(a, b, 0),
+    exclusiveNotesByMask: mask(a, b),
+    closedNotesByMask: mask(a, b),
+  });
+  const cat = catalog({ [UNIT1]: { closed: 30, exclusive: 30, own: 30 } }).map((d) =>
+    d.id === UNIT1
+      ? {
+          ...d,
+          closedNotesByMask: mask(20, 10),
+          exclusiveNotesByMask: mask(20, 10),
+          facets: [facet('brazo', 6, 4), facet('mano', 14, 6)],
+        }
+      : d,
+  );
+  const of = (regions: string[], home = new Map<string, HomeDeckCounts>(), o: BaseOptions = {}) => {
+    const b = base({ active: [UNIT1], newPerDay: 50, ...o });
+    const plan = {
+      ...b.plan,
+      assessments: b.plan.assessments.map((a) => ({ ...a, regions })),
+    };
+    return counts(split({ ...b, plan }), home, cat).counts?.new;
+  };
+  const zero = by(0, 0, 0);
+  const seenBrazo = homeOf(
+    deckCounts(UNIT1, {
+      seen: 8,
+      touched: 8,
+      byPriority: { seen: by(8, 0, 0), hiddenNew: zero, suspended: zero, recall: zero },
+      byFacet: [
+        {
+          region: 'brazo',
+          source: null,
+          seen: by(5, 0, 0),
+          hiddenNew: zero,
+          suspended: zero,
+          recall: zero,
+        },
+        {
+          region: 'mano',
+          source: null,
+          seen: by(3, 0, 0),
+          hiddenNew: zero,
+          suspended: zero,
+          recall: zero,
+        },
+      ],
+    }),
+  );
+
+  it('count only those of the regions chosen, and what is left of them', () => {
+    expect(of(['brazo'])).toBe(10);
+    expect(of(['mano'], seenBrazo)).toBe(20 - 3);
+    expect(of(['brazo'], seenBrazo)).toBe(10 - 5);
+  });
+
+  it('burying, the sure notes are those of the regions chosen too', () => {
+    expect(of(['brazo'], new Map(), burying)).toBe(10);
+  });
+
+  it('a region that no longer exists is not a choice: every one comes', () => {
+    expect(of(['codo'])).toBe(30);
+  });
+});
+
 describe('the cards due today', () => {
   const sure = catalog({ [UNIT1]: { closed: 30, exclusive: 30, own: 30 } });
   const due = (noteGuid: string, ord: number, queue: 'l' | 'd' | 'r', at = dueSecs) => ({
@@ -470,6 +556,65 @@ describe('the mastery of a course', () => {
     const all = base({ priorities: [1, 2, 3] });
     expect(counts({ ...all, progress }, home).mastery).toBeCloseTo(15 / 18, 10);
     expect(counts({ ...base({ priorities: [3] }), progress }, home).mastery).toBeCloseTo(4 / 5, 10);
+  });
+
+  it('counts only the regions studied: of 10 seen, 4 are of brazo', () => {
+    const by = (a: number, b: number, c: number) => [a, b, c] as [number, number, number];
+    const zero = by(0, 0, 0);
+    const home = homeOf(
+      deckCounts(UNIT1, {
+        seen: 10,
+        recall: 8,
+        suspended: 1,
+        byPriority: {
+          seen: by(10, 0, 0),
+          hiddenNew: zero,
+          suspended: by(1, 0, 0),
+          recall: by(8, 0, 0),
+        },
+        byFacet: [
+          {
+            region: 'brazo',
+            source: null,
+            seen: by(4, 0, 0),
+            hiddenNew: zero,
+            suspended: by(1, 0, 0),
+            recall: by(2, 0, 0),
+          },
+        ],
+      }),
+    );
+    const progress = [
+      {
+        deckId: UNIT1,
+        seen: 10,
+        newSuspended: 1,
+        overdue: 0,
+        newToday: 0,
+        newYesterday: 0,
+        seenByPriority: by(10, 0, 0),
+        newSuspendedByPriority: by(1, 0, 0),
+        byFacet: [{ region: 'brazo', source: null, seen: by(4, 0, 0), newSuspended: by(1, 0, 0) }],
+      },
+    ];
+    const b = base();
+    const decks = b.decks.map((d) =>
+      d.id === UNIT1
+        ? {
+            ...d,
+            ownFacets: [
+              { region: 'brazo', source: null, by: by(5, 0, 0) },
+              { region: 'mano', source: null, by: by(5, 0, 0) },
+            ],
+          }
+        : d,
+    );
+    const plan = {
+      ...b.plan,
+      assessments: b.plan.assessments.map((a) => ({ ...a, regions: ['mano'] })),
+    };
+    expect(counts({ ...b, decks, plan, progress }, home).mastery).toBeCloseTo(6 / 6, 10);
+    expect(counts({ ...b, decks, progress }, home).mastery).toBeCloseTo(8 / 10, 10);
   });
 
   it('a users database that does not split by priority counts all that was seen', () => {

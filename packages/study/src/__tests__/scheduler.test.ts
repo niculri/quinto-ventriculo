@@ -322,6 +322,36 @@ describe('the queue the scheduler sees', () => {
     ]);
   });
 
+  it('hides the new cards of the regions and sources not chosen, but not their reviews', () => {
+    const at = (c: typeof n1o0, region: string | null, source: string | null = null) => ({
+      ...c,
+      region,
+      source,
+    });
+    const cards = [at(n1o0, 'brazo'), at(n1o1, 'brazo'), at(n2o0, 'mano'), at(n3o0, null, 'Libro')];
+    const data = makeData({ cards, rows: [reviewRow(cards[0]!, { dueInDays: 0 })] });
+    const facets = [
+      { region: 'brazo', source: null, by: [2, 0, 0] as [number, number, number] },
+      { region: 'mano', source: null, by: [1, 0, 0] as [number, number, number] },
+      { region: null, source: 'Libro', by: [1, 0, 0] as [number, number, number] },
+    ];
+    const decks = data.decks.map((d) => (d.id === UNIT1 ? { ...d, ownFacets: facets } : d));
+    const choose = (regions: string[], sources?: string[]) => ({
+      ...data,
+      decks,
+      plan: {
+        ...data.plan,
+        assessments: [
+          { deckId: ASSESSMENT, newPerDay: null, regions, ...(sources ? { sources } : {}) },
+        ],
+      },
+    });
+    const hidden = (d: typeof data) => queueCards(d, NOON).map((c) => c.hidden);
+    expect(hidden(choose(['mano']))).toEqual([false, true, false, false]);
+    expect(hidden(choose(['mano'], ['Otra']))).toEqual([false, true, false, false]);
+    expect(hidden(choose(['codo']))).toEqual([false, false, false, false]);
+  });
+
   it('numbers the cards in the deck’s order', () => {
     expect(queueCards(makeData(), NOON).map((c) => c.index)).toEqual([0, 1, 2, 3, 4]);
   });

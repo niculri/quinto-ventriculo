@@ -47,4 +47,20 @@ describe('FilterList', () => {
     expect(under).toHaveClass('sm:hidden');
     expect(beside).toHaveClass('hidden', 'sm:block');
   });
+
+  it('with keepOne, the last one on cannot be turned off; disabled, none can', () => {
+    const props = {
+      title: 'Letras',
+      options: OPTIONS,
+      countLabel: (n: number, total: number) => `${n} de ${total}`,
+      onChange: () => undefined,
+    };
+    const { rerender } = render(<FilterList {...props} chosen={['x']} keepOne />);
+    expect(screen.getByRole('switch', { name: 'Equis' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Ye' })).toBeEnabled();
+    rerender(<FilterList {...props} chosen={['x', 'y']} keepOne />);
+    expect(screen.getByRole('switch', { name: 'Equis' })).toBeEnabled();
+    rerender(<FilterList {...props} chosen={['x', 'y']} disabled />);
+    expect(screen.getByRole('switch', { name: 'Ye' })).toBeDisabled();
+  });
 });

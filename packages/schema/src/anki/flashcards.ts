@@ -42,6 +42,18 @@ export const ROOT_DECK_NAME = '() Medicina UCH';
 
 const count = z.number().int().nonnegative();
 
+/** A gymkana card's region (its tag) or source (its name). */
+const CardFacet = z.string().min(1).max(200);
+
+/** A deck's figures of one region and source (one of them can be null), as those of the whole deck. */
+const DeckFacet = z.object({
+  region: CardFacet.nullable(),
+  source: CardFacet.nullable(),
+  cards: z.tuple([count, count, count]),
+  exclusiveNotesByMask: z.array(count).length(7),
+  closedNotesByMask: z.array(count).length(7),
+});
+
 export const AnkiTreeDeck = z.object({
   id: DeckId,
   name: z.string().min(1),
@@ -62,6 +74,8 @@ export const AnkiTreeDeck = z.object({
   priorityCards: z.tuple([count, count, count]).optional(),
   exclusiveNotesByMask: z.array(count).length(7).optional(),
   closedNotesByMask: z.array(count).length(7).optional(),
+  /** The same by region and source, in a deck with a gymkana's cards. */
+  facets: z.array(DeckFacet).optional(),
 });
 export type AnkiTreeDeck = z.infer<typeof AnkiTreeDeck>;
 
@@ -104,6 +118,9 @@ export const CardSummary = z.object({
   text: z.string(),
   priority: CardPriority.nullable().optional(),
   position: CardPosition.nullable().optional(),
+  /** Only a gymkana's cards have them. */
+  region: CardFacet.nullable().optional(),
+  source: CardFacet.nullable().optional(),
 });
 export type CardSummary = z.infer<typeof CardSummary>;
 
@@ -182,6 +199,8 @@ export const ImportedAnkiCard = z.object({
   sortField: z.string(),
   priority: CardPriority.nullable().optional(),
   position: CardPosition.nullable().optional(),
+  region: CardFacet.nullable().optional(),
+  source: CardFacet.nullable().optional(),
 });
 export type ImportedAnkiCard = z.infer<typeof ImportedAnkiCard>;
 

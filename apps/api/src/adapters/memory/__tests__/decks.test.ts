@@ -131,6 +131,78 @@ describe('the tree', () => {
     expect(of.get('b')).toMatchObject({ closedNotesByMask: [0, 0, 0, 0, 0, 1, 0] });
   });
 
+  it('counts them by region and source too, only in the decks with any, as anki_deck_tree()', () => {
+    const f = (n: Note, facets: [string | null, string | null][]): Note => ({
+      ...n,
+      cards: n.cards.map((c, i) => ({
+        ...c,
+        region: facets[i]?.[0] ?? null,
+        source: facets[i]?.[1] ?? null,
+      })),
+    });
+    const [n1, n2, n3, n4] = base.ankiNotes as [Note, Note, Note, Note];
+    const facetted = memoryDecks({
+      ...base,
+      ankiNotes: [
+        f(n1, [['mano', 'Libro']]),
+        f(n2, [['brazo', null]]),
+        f(n3, [
+          ['brazo', 'Libro'],
+          ['brazo', 'Libro'],
+        ]),
+        // Its card in A has a source; the one in the root, none.
+        f(n4, [[null, 'Fotos']]),
+      ],
+    });
+    const of = new Map(facetted.tree().decks.map((d) => [d.id, d]));
+    expect(of.get('c')).not.toHaveProperty('facets');
+    expect(of.get('root')?.facets).toEqual([
+      {
+        region: null,
+        source: 'Fotos',
+        cards: [1, 0, 0],
+        exclusiveNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        region: 'brazo',
+        source: null,
+        cards: [1, 0, 0],
+        exclusiveNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        region: 'brazo',
+        source: 'Libro',
+        cards: [2, 0, 0],
+        exclusiveNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        region: 'mano',
+        source: 'Libro',
+        cards: [1, 0, 0],
+        exclusiveNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+      },
+    ]);
+    expect(of.get('b')?.facets).toEqual([
+      {
+        region: 'brazo',
+        source: 'Libro',
+        cards: [2, 0, 0],
+        exclusiveNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+      },
+    ]);
+    const cards = facetted.deck('root')!.cards;
+    expect(cards.find((c) => c.noteGuid === 'n2')).toMatchObject({ region: 'brazo', source: null });
+    expect(cards.filter((c) => c.noteGuid === 'n4').map((c) => [c.deckId, c.source])).toEqual([
+      ['a', 'Fotos'],
+      ['root', undefined],
+    ]);
+  });
+
   it('a note type is listed with the names of its templates', () => {
     expect(decks.tree().noteTypes[0]).toMatchObject({ id: '1', templates: ['t'] });
   });

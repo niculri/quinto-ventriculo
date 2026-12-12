@@ -135,6 +135,38 @@ describe('the priorities not chosen', () => {
     expect(seen).toMatchObject({ unchosenNew: 0, reviewLimitReached: true });
   });
 
+  it('says what leaves them out: their priority, a gymkana’s region or its source', () => {
+    const cards = [
+      { ...p3, region: 'brazo' },
+      { ...n2o0, region: 'mano', source: 'Libro' },
+    ];
+    const data = makeData({ cards, rows: [] });
+    const facets = [
+      { region: 'brazo', source: null, by: [0, 0, 1] as [number, number, number] },
+      { region: 'mano', source: 'Libro', by: [1, 0, 0] as [number, number, number] },
+      { region: null, source: 'Fotos', by: [0, 0, 0] as [number, number, number] },
+    ];
+    const decks = data.decks.map((d) => (d.id === UNIT1 ? { ...d, ownFacets: facets } : d));
+    const chose = (choice: object) =>
+      info({
+        ...data,
+        decks,
+        plan: { ...data.plan, assessments: [{ deckId: ASSESSMENT, newPerDay: null, ...choice }] },
+      });
+    expect(chose({})).toMatchObject({
+      unchosenNew: 1,
+      unchosenBy: { priorities: true, regions: false, sources: false },
+    });
+    expect(chose({ regions: ['brazo'] })).toMatchObject({
+      unchosenNew: 2,
+      unchosenBy: { priorities: true, regions: true, sources: false },
+    });
+    expect(chose({ priorities: [1, 2, 3], sources: ['Fotos'] })).toMatchObject({
+      unchosenNew: 1,
+      unchosenBy: { priorities: false, regions: false, sources: true },
+    });
+  });
+
   it('a unit turned off does not count them: turning it on would not bring them', () => {
     const out = info(makeData({ cards: [p3], rows: [], active: [] }));
     expect(out).toMatchObject({ unchosenNew: 0, inactiveNew: 0 });

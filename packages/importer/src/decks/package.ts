@@ -17,7 +17,7 @@ import { remapNotes } from './noteTypes';
 import type { NewestNoteTypes } from './noteTypes';
 import { forSite } from './siteNoteTypes';
 import { uncoverFrontImage } from './uncoverFrontImage';
-import { gymkanaOf, gymkanaWarnings } from './gymkana';
+import { gymkanaOf, gymkanaWarnings, withFacets } from './gymkana';
 import { cardPriority, placeNewCards } from './newCardOrder';
 import type { AssessmentPlace, DecksOptions, DecksState } from './types';
 
@@ -289,7 +289,14 @@ export async function processPackage(
     place,
     [...included.values()].map((n) => n.deck),
   );
-  const added = state.result.notes.splice(first);
+  const spliced = state.result.notes.splice(first);
+  const added = gymkana
+    ? withFacets(
+        gymkana,
+        [...included.values()].map((n) => n.deck),
+        spliced,
+      )
+    : spliced;
   state.result.notes.push(...placeNewCards(added, order, !!gymkana, label));
   if (gymkana) {
     state.result.gymkanas.push(gymkana);

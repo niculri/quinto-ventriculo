@@ -141,6 +141,7 @@ describe('study', () => {
     expect(await rpc(beto, 'home_counts', { p_deck_ids: [DECK], p_until: until })).toEqual({
       decks: [],
       priorities: [],
+      facets: [],
       truncated: false,
     });
 
@@ -173,6 +174,13 @@ describe('study', () => {
     const priority = { noteGuid: 'n1', ord: 0, priority: 2 as const };
     expect(await rpc(ana, 'set_card_priorities', { p: [priority] })).toBe(1);
     expect(await rpc(beto, 'set_card_priorities', { p: [priority] })).toBe(0);
+    expect(
+      await rpc(ana, 'set_card_priorities', {
+        p: [{ ...priority, region: 'brazo', source: null }],
+      }),
+    ).toBe(1);
+    const faceted = await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until2 });
+    expect(faceted.facets?.map((f) => f.slice(0, 4))).toEqual([[DECK, 'brazo', null, 2]]);
   });
 
   it('saves the preferences as a patch and gives them back whole', async () => {

@@ -60,6 +60,9 @@ export function fromRow(r: CardStateRow): StoredCard {
     retiredAt: iso(r.retired_at ?? null),
     // Null until the web copies the card's (and missing in a users' database from before the priorities).
     ...(r.priority ? { priority: r.priority } : {}),
+    // Only a gymkana's cards have them, copied as the priority is.
+    ...(r.region ? { region: r.region } : {}),
+    ...(r.source ? { source: r.source } : {}),
   };
 }
 

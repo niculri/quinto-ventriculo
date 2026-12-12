@@ -39,6 +39,8 @@ AS $function$
                'kind', case when nt.occlusion then 'occlusion'
                             when nt.kind = 'cloze' then 'cloze' else 'basic' end,
                'text', k.sort_field, 'priority', k.priority, 'position', k.position)
+             || case when k.region is null and k.source is null then '{}'::jsonb
+                     else jsonb_build_object('region', k.region, 'source', k.source) end
              order by k.position nulls last, n.code nulls last, k.note_guid, k.ord)
         from public.anki_cards k
         join public.anki_notes n on n.guid = k.note_guid

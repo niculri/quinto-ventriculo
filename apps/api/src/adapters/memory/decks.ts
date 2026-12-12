@@ -65,11 +65,18 @@ const maskOf = (n: BundleNote) => n.cards.reduce((m, c) => m | (1 << (priorityOf
 const byMask = (notes: BundleNote[]) =>
   [1, 2, 3, 4, 5, 6, 7].map((m) => notes.filter((n) => maskOf(n) === m).length);
 
-const own = (index: DeckIndex, id: string) => {
+const ownNotes = (index: DeckIndex, id: string) => {
   const notes = new Set(index.cards.filter((c) => c.card.deckId === id).map((c) => c.note));
   const below = new Set(subtree(index, id).map((x) => x.id));
-  const exclusive = [...notes].filter((n) => n.cards.every((c) => c.deckId === id));
-  const closed = [...notes].filter((n) => n.cards.every((c) => below.has(c.deckId)));
+  return {
+    notes,
+    exclusive: [...notes].filter((n) => n.cards.every((c) => c.deckId === id)),
+    closed: [...notes].filter((n) => n.cards.every((c) => below.has(c.deckId))),
+  };
+};
+
+const own = (index: DeckIndex, id: string) => {
+  const { notes, exclusive, closed } = ownNotes(index, id);
   return {
     ownNoteCount: notes.size,
     exclusiveNoteCount: exclusive.length,
@@ -77,6 +84,61 @@ const own = (index: DeckIndex, id: string) => {
     exclusiveNotesByMask: byMask(exclusive),
     closedNotesByMask: byMask(closed),
   };
+};
+
+type Facet = { region: string | null; source: string | null };
+
+const facetOfCard = (c: {
+  region?: string | null | undefined;
+  source?: string | null | undefined;
+}): Facet => ({
+  region: c.region ?? null,
+  source: c.source ?? null,
+});
+
+/** A note's region and source are the greatest of its cards', as max() in the SQL. */
+const facetOfNote = (n: BundleNote): Facet => {
+  const top = (xs: (string | null)[]) =>
+    xs.reduce<string | null>((m, x) => (x !== null && (m === null || x > m) ? x : m), null);
+  const all = n.cards.map(facetOfCard);
+  return { region: top(all.map((f) => f.region)), source: top(all.map((f) => f.source)) };
+};
+
+const keyOf = (f: Facet) => JSON.stringify([f.region, f.source]);
+const faceted = (f: Facet) => f.region !== null || f.source !== null;
+
+// A region or a source is never empty, so '' puts none first, as `nulls first` does.
+const sortKey = (f: Facet) => [f.region ?? '', f.source ?? ''] as const;
+const bySortKey = (a: Facet, b: Facet) => {
+  const [x, y] = [sortKey(a), sortKey(b)];
+  return compare(x[0], y[0]) || compare(x[1], y[1]);
+};
+
+/** The deck's counts by region and source, like `facets` of anki_deck_tree(); none without any. */
+const facets = (index: DeckIndex, id: string) => {
+  const ids = new Set(subtree(index, id).map((x) => x.id));
+  const cards = index.cards.filter((c) => ids.has(c.card.deckId) && faceted(facetOfCard(c.card)));
+  const { exclusive, closed } = ownNotes(index, id);
+  const keys = new Map<string, Facet>();
+  for (const f of [
+    ...cards.map((c) => facetOfCard(c.card)),
+    ...[...exclusive, ...closed].map(facetOfNote).filter(faceted),
+  ]) {
+    keys.set(keyOf(f), f);
+  }
+  if (!keys.size) return {};
+  const same = (f: Facet) => (n: BundleNote) => keyOf(facetOfNote(n)) === keyOf(f);
+  const list = [...keys.values()].sort(bySortKey).map((f) => {
+    const mine = cards.filter((c) => keyOf(facetOfCard(c.card)) === keyOf(f));
+    const of = (p: number) => mine.filter((c) => priorityOf(c.card) === p).length;
+    return {
+      ...f,
+      cards: [of(1), of(2), of(3)] as [number, number, number],
+      exclusiveNotesByMask: byMask(exclusive.filter(same(f))),
+      closedNotesByMask: byMask(closed.filter(same(f))),
+    };
+  });
+  return { facets: list };
 };
 
 const leaf = (name: string) => name.split('::').at(-1)!;
@@ -93,6 +155,7 @@ function treeOf(bundle: ContentBundle, index: DeckIndex): AnkiCatalog {
       assessmentId: d.assessmentId,
       ...stats(index, d.id),
       ...own(index, d.id),
+      ...facets(index, d.id),
     })),
     presets: bundle.ankiPresets.map((p) => ({ name: p.name, config: p.config })),
     noteTypes: bundle.ankiNoteTypes.map((t) => ({
@@ -142,6 +205,7 @@ function deckOf(bundle: ContentBundle, index: DeckIndex, id: string): DeckDetail
       text: card.sortField,
       priority: card.priority ?? null,
       position: card.position ?? null,
+      ...(faceted(facetOfCard(card)) ? facetOfCard(card) : {}),
     }));
   return {
     id: d.id,

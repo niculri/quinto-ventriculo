@@ -1,4 +1,4 @@
-// The browser copy's reconciling of its cards with the content's changes: their decks and their priorities.
+// The browser copy's reconciling of its cards with the content's changes: their decks, priorities, regions and sources.
 import { settle } from '../../../../shared/lib/settle';
 import type { LocalStore } from './localStore';
 import { same } from './localStore';
@@ -41,7 +41,17 @@ export function localSync({
         const d = read();
         for (const c of cards) {
           const i = d.cards.findIndex((x) => x.noteGuid === c.noteGuid && x.ord === c.ord);
-          if (i >= 0) d.cards[i] = { ...d.cards[i]!, priority: c.priority };
+          if (i < 0) continue;
+          // As fromRow(): a row has a region or a source only when it is one; a key not sent stays.
+          const { region: r, source: x, ...row } = d.cards[i]!;
+          const region = c.region === undefined ? r : c.region;
+          const source = c.source === undefined ? x : c.source;
+          d.cards[i] = {
+            ...row,
+            priority: c.priority,
+            ...(region ? { region } : {}),
+            ...(source ? { source } : {}),
+          };
         }
         write(d);
       }),

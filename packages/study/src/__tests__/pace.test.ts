@@ -196,6 +196,37 @@ describe('what is in an assessment', () => {
     expect(assessmentFacts(split, only2, [plain], ASSESSMENT).newLeft).toBe(0);
   });
 
+  it('in a gymkana, only the new cards of the regions and sources chosen', () => {
+    const gym = DECKS.map((d) =>
+      d.id === L1
+        ? {
+            ...d,
+            ownByPriority: [100, 0, 0] as [number, number, number],
+            ownFacets: [
+              { region: 'brazo', source: null, by: [30, 0, 0] as [number, number, number] },
+              { region: 'mano', source: null, by: [50, 0, 0] as [number, number, number] },
+            ],
+          }
+        : d,
+    );
+    const mano = plan({
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, regions: ['mano'] }],
+    });
+    expect(assessmentFacts(gym, mano, [], ASSESSMENT).newLeft).toBe(70);
+    const seen = row(L1, {
+      seen: 25,
+      newSuspended: 0,
+      seenByPriority: [25, 0, 0],
+      newSuspendedByPriority: [0, 0, 0],
+      byFacet: [
+        { region: 'brazo', source: null, seen: [20, 0, 0], newSuspended: [0, 0, 0] },
+        { region: 'mano', source: null, seen: [5, 0, 0], newSuspended: [0, 0, 0] },
+      ],
+    });
+    expect(assessmentFacts(gym, mano, [seen], ASSESSMENT).newLeft).toBe(65);
+    expect(assessmentFacts(gym, plan(), [seen], ASSESSMENT).newLeft).toBe(75);
+  });
+
   it('nothing turned on', () => {
     const f = assessmentFacts(DECKS, plan({ activations: [] }), [], ASSESSMENT);
     expect(f).toMatchObject({ newLeft: 0, anyOn: false, unitsOff: 2 });

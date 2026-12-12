@@ -5,7 +5,7 @@ import type { StoredCard } from '@qv/schema/user';
 import { retrievability } from '@qv/srs';
 import { cardKey, configsFor, deckIds } from './scheduler';
 import type { StudyData } from './scheduler';
-import { chosenByDeck, priorityOf } from './priorities';
+import { chosenByDeck, leftOut } from './priorities';
 
 function cardRetrievability(row: StoredCard, fsrsParams: readonly number[], nowMs: number): number {
   if (row.stability === null || row.lastReview === null) return 0;
@@ -30,7 +30,7 @@ function sumUp(
   const sum = new Map<string, number>();
   const count = new Map<string, number>();
   for (const c of data.deck.cards) {
-    if (chosen.get(c.deckId)?.has(priorityOf(c)) === false) continue;
+    if (leftOut(chosen.get(c.deckId), c)) continue;
     const v = valueOf(data.rows.get(cardKey(c)), c.deckId);
     if (v === null) continue;
     for (let id: string | null | undefined = c.deckId; id; id = parents.get(id)) {

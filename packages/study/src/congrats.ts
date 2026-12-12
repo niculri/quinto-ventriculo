@@ -10,7 +10,7 @@ import { cardKey, isHidden, subtree, timingFor, toRecord } from './scheduler';
 import type { StudyData } from './scheduler';
 import type { CongratsInfo, ExamNotes } from './session';
 import { decksGivingNew } from './activation';
-import { chosenByDeck, priorityOf } from './priorities';
+import { chosenByDeck, isChosen, leftOutBy } from './priorities';
 import type { Chosen } from './priorities';
 import { ancestorName, ASSESSMENT_DEPTH } from './simple';
 
@@ -23,6 +23,7 @@ interface Scan {
     | 'dueTomorrow'
     | 'inactiveNew'
     | 'unchosenNew'
+    | 'unchosenBy'
   >;
   learnCount: number;
   nextLearn: number | null;
@@ -46,6 +47,15 @@ function countCard(
   else if (record.due === today + 1) info.dueTomorrow++;
 }
 
+function countUnchosen(info: Scan['info'], by: CongratsInfo['unchosenBy']): void {
+  info.unchosenNew++;
+  info.unchosenBy = {
+    priorities: info.unchosenBy.priorities || by.priorities,
+    regions: info.unchosenBy.regions || by.regions,
+    sources: info.unchosenBy.sources || by.sources,
+  };
+}
+
 function scanCards(
   data: StudyData,
   active: ReadonlySet<string>,
@@ -62,6 +72,7 @@ function scanCards(
       dueTomorrow: 0,
       inactiveNew: 0,
       unchosenNew: 0,
+      unchosenBy: { priorities: false, regions: false, sources: false },
     },
     learnCount: 0,
     nextLearn: null,
@@ -78,8 +89,9 @@ function scanCards(
       continue;
     }
     const record = toRecord(row, data.prefs);
-    if ((record?.queue ?? 'new') === 'new' && chosen.get(c.deckId)?.has(priorityOf(c)) === false) {
-      if (givesNew) scan.info.unchosenNew++;
+    const choice = chosen.get(c.deckId);
+    if ((record?.queue ?? 'new') === 'new' && choice && !isChosen(choice, c)) {
+      if (givesNew) countUnchosen(scan.info, leftOutBy(choice, c));
       continue;
     }
     countCard(scan, record, today, givesNew);

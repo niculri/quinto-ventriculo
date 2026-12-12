@@ -8,6 +8,7 @@ export {
   PRACTICE_BATCH_MAX,
   PRACTICE_DAY_MAX,
   PracticeRefusedError,
+  FacetsUnavailableError,
   PrioritiesUnavailableError,
   StatsUnavailableError,
   UndoRefusedError,

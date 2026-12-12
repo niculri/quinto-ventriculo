@@ -8,6 +8,7 @@ import { newCard } from '@qv/srs';
 import type { QueueEntry, SchedulingStates } from '@qv/srs';
 import type { ActionName, CardRef, StoredCard } from '@qv/schema/user';
 import type { CatchUp } from './catchUp';
+import type { LeftOutBy } from './priorities';
 
 const ACTION_LABELS: Record<ActionName, string> = {
   answer: 'Responder tarjeta',
@@ -52,8 +53,10 @@ export interface CongratsInfo {
   dueTomorrow: number;
   inactiveNew: number;
   nothingActive: boolean;
-  /** New cards turned on whose priority the assessment does not study. */
+  /** New cards turned on of a priority, a gymkana's region or a source that the assessment does not study. */
   unchosenNew: number;
+  /** What leaves those out. */
+  unchosenBy: LeftOutBy;
   exam: ExamNotes | null;
 }
 

@@ -38,7 +38,7 @@ import type {
 import { assessmentPaces, assessmentsWithDeadline } from './pace';
 import { decksGivingNew } from './activation';
 import { simpleConfigs } from './simple';
-import { chosenByDeck, priorityOf } from './priorities';
+import { chosenByDeck, leftOut } from './priorities';
 import type { TreeDeck } from './treeDecks';
 import { cardsPlaced, inAuthorOrder, sameNewCardOrder } from './authorOrder';
 import type { StudyPlan } from './simple';
@@ -264,12 +264,12 @@ export function configsFor(
 }
 
 export function queueCards(data: StudyData, nowMs = Date.now()): QueueCard[] {
-  // What is not turned on, or of a priority not chosen, gives no new cards; what was already seen keeps coming.
+  // What is turned off, or of a priority, region or source not chosen, gives no new cards; what was seen keeps coming.
   const givingNew = decksGivingNew(data.decks, data.plan);
   const chosen = chosenByDeck(data.decks, data.plan);
   const offNew = (c: CardSummary, record: ReturnType<typeof toRecord>) =>
     (record === null && !givingNew.has(c.deckId)) ||
-    ((record?.queue ?? 'new') === 'new' && chosen.get(c.deckId)?.has(priorityOf(c)) === false);
+    ((record?.queue ?? 'new') === 'new' && leftOut(chosen.get(c.deckId), c));
   return data.deck.cards.map((c, index) => {
     const row = data.rows.get(cardKey(c));
     const record = toRecord(row, data.prefs);

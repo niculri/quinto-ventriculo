@@ -1120,7 +1120,7 @@ exports[`users database: the calls of each adapter > study 1`] = `
           "authorization": "Bearer publishable-test-key",
         },
         "method": "GET",
-        "path": "/rest/v1/assessment_settings?select=deck_id,new_per_day,exam_date,final_review_days,exam_date_set_at,priorities",
+        "path": "/rest/v1/assessment_settings?select=deck_id,new_per_day,exam_date,final_review_days,exam_date_set_at,priorities,regions,sources",
       },
     ],
     "result": [],

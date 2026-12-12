@@ -9,8 +9,9 @@ import type {
   StudyPreferences,
 } from '@qv/schema/user';
 import { activation, decksGivingNew, switchKind } from './activation';
-import { assessmentCards, newLeftOf, prioritiesOf } from './priorities';
+import { choiceOf, newLeftOf } from './priorities';
 import type { Chosen } from './priorities';
+import type { FacetFigure } from './facets';
 import { ANSWERS_PER_NEW_CARD, DEFAULT_ANSWER_MS, newPerDayOf } from './simple';
 import type { StudyPlan } from './simple';
 import { catchUpPlan } from './catchUp';
@@ -40,10 +41,17 @@ interface CountedDeck {
   name: string;
   ownCards?: number;
   ownByPriority?: ByPriority;
+  ownFacets?: FacetFigure[];
 }
 
 const ownChosen = (d: CountedDeck, chosen: Chosen) =>
-  newLeftOf({ own: d.ownCards ?? 0, ownBy: d.ownByPriority, seen: 0, gone: 0 }, chosen);
+  newLeftOf(
+    { own: d.ownCards ?? 0, ownBy: d.ownByPriority, ownFacets: d.ownFacets, seen: 0, gone: 0 },
+    chosen,
+  );
+
+const progressFacets = (p: DeckProgress | undefined, key: 'seen' | 'newSuspended') =>
+  p?.byFacet?.map((f) => ({ region: f.region, source: f.source, by: f[key] }));
 
 const inside = (root: CountedDeck, d: CountedDeck) =>
   d.id === root.id || d.name.startsWith(`${root.name}::`);
@@ -70,18 +78,20 @@ export function assessmentFacts(
   const giving = decksGivingNew(decks, plan);
   const a = activation(own, plan);
   const byDeck = new Map(progress.map((p) => [p.deckId, p]));
-  const cards = assessmentCards(own, () => assessmentId).get(assessmentId);
-  const chosen = new Set(prioritiesOf(plan, assessmentId, cards));
+  const chosen = choiceOf(plan, assessmentId, own);
   const newOf = (d: CountedDeck) => {
     const p = byDeck.get(d.id);
     return newLeftOf(
       {
         own: d.ownCards ?? 0,
         ownBy: d.ownByPriority,
+        ownFacets: d.ownFacets,
         seen: p?.seen ?? 0,
         seenBy: p?.seenByPriority,
+        seenFacets: progressFacets(p, 'seen'),
         gone: p?.newSuspended ?? 0,
         goneBy: p?.newSuspendedByPriority,
+        goneFacets: progressFacets(p, 'newSuspended'),
       },
       chosen,
     );

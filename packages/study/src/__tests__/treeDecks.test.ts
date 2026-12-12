@@ -50,4 +50,32 @@ describe('treeDecks', () => {
       [3, 0, 0],
     ]);
   });
+
+  it('and its own by region and source: the subtree’s less its subdecks’, none if all are theirs', () => {
+    const facet = (region: string | null, source: string | null, cards: number[]) => ({
+      region,
+      source,
+      cards: cards as [number, number, number],
+      exclusiveNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+      closedNotesByMask: [0, 0, 0, 0, 0, 0, 0],
+    });
+    const out = treeDecks([
+      {
+        ...tree('a', 'R', null, 10),
+        facets: [facet('brazo', null, [3, 1, 0]), facet('mano', 'Libro', [1, 0, 0])],
+      },
+      { ...tree('b', 'R::X', 'a', 4), facets: [facet('brazo', null, [2, 1, 0])] },
+      { ...tree('c', 'R::Y', 'a', 3), facets: [facet('mano', 'Libro', [1, 0, 0])] },
+    ]);
+    expect(out.map((d) => d.ownFacets)).toEqual([
+      [{ region: 'brazo', source: null, by: [1, 0, 0] }],
+      [{ region: 'brazo', source: null, by: [2, 1, 0] }],
+      [{ region: 'mano', source: 'Libro', by: [1, 0, 0] }],
+    ]);
+    const below = treeDecks([
+      { ...tree('a', 'R', null, 2), facets: [facet('brazo', null, [2, 0, 0])] },
+      { ...tree('b', 'R::X', 'a', 2), facets: [facet('brazo', null, [2, 0, 0])] },
+    ]);
+    expect(below[0]).not.toHaveProperty('ownFacets');
+  });
 });

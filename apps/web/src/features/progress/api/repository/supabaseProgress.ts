@@ -2,11 +2,12 @@
 // on the home page and the statistics of the student's cards.
 import type { Database } from '@qv/db-types/users';
 import { databaseError } from '@qv/schema/database';
-import { DeckProgress, STUDY_RPC } from '@qv/schema/user';
+import { DeckProgress, DeckProgressFacets, STUDY_RPC } from '@qv/schema/user';
 import type { ByPriority } from '@qv/schema/user';
 import { fromDatabase } from '../../../../shared/lib/json';
 import { dayNumber } from '@qv/study';
 import type { CardStatsData } from '@qv/study';
+import { homeFacets, progressFacets } from './facetFigures';
 import { StatsUnavailableError } from './model';
 import type { HomeCounts } from './model';
 import type { StudyRepository } from './port';
@@ -52,6 +53,7 @@ function byPriority(total: Figures, of: Record<2 | 3, Figures> | undefined) {
 function homeCountsFromJson(data: Functions['home_counts']['Returns'] | null): HomeCounts {
   const raw = fromDatabase('home_counts', STUDY_RPC.home_counts.returns, data ?? {});
   const priorities = priorityFigures(raw);
+  const facets = homeFacets(raw.facets ?? []);
   return {
     truncated: !!raw.truncated,
     decks: (raw.decks ?? []).map(([deckId, seen, hiddenNew, touched, suspended, recall, due]) => ({
@@ -65,6 +67,7 @@ function homeCountsFromJson(data: Functions['home_counts']['Returns'] | null): H
       ...(priorities
         ? { byPriority: byPriority({ seen, hiddenNew, suspended, recall }, priorities.get(deckId)) }
         : {}),
+      ...(facets.has(deckId) ? { byFacet: facets.get(deckId) } : {}),
     })),
   };
 }
@@ -100,6 +103,13 @@ function cardStatsFromJson(data: Functions['my_card_stats']['Returns'] | null): 
   };
 }
 
+/** A users' database from before the regions and sources does not send them; a deck without any has none. */
+function facetsOf(r: object) {
+  if (!('by_facet' in r)) return {};
+  const rows = fromDatabase('deck_progress', DeckProgressFacets, r.by_facet);
+  return rows ? { byFacet: progressFacets(rows) } : {};
+}
+
 type ProgressReads = Pick<
   StudyRepository,
   'deckProgress' | 'answeredDecks' | 'medianAnswerMs' | 'heatmap' | 'homeCounts' | 'cardStats'
@@ -132,6 +142,7 @@ export function progressReads({ client, fail, all }: StudyContext): ProgressRead
               ),
             }
           : {}),
+        ...facetsOf(r),
       }));
     },
     async answeredDecks() {

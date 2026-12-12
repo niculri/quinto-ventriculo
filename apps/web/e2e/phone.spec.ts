@@ -191,12 +191,15 @@ const smallFields = (page: Page) =>
 
 /**
  * Fields whose height the 16 px rule changes (it keeps the line of the small text): under one, the page would move.
- * The rule is taken out for a moment and each field measured again.
+ * The rule is taken out for a moment and each field it sizes measured again: a switch's input, which the rule leaves
+ * alone and which may cover its whole row, follows that row's text instead.
  */
 const grownFields = (page: Page) =>
   page.evaluate(() => {
     const fields = [...document.querySelectorAll<HTMLElement>('input, textarea, select')].filter(
-      (el) => el.getBoundingClientRect().height > 0,
+      (el) =>
+        el.getBoundingClientRect().height > 0 &&
+        !['checkbox', 'radio', 'range', 'color'].includes((el as HTMLInputElement).type),
     );
     const heights = () => fields.map((el) => el.getBoundingClientRect().height);
     const before = heights();

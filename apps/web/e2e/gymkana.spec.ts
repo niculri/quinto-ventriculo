@@ -190,3 +190,25 @@ test('«Estudiar» turns the gymkana on, and coming back offers to undo it; noth
     `${COURSE}/anki/certamen-2/gymkana/stats?from=gymkana`,
   );
 });
+
+test('«Modo Anki» has the assessment’s options, in its place from the start and inside the page', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(GYMKANA);
+  await watchShifts(page, 'main');
+  const options = page.getByRole('region', { name: 'Opciones' });
+  await expect(options).toBeVisible();
+  await expect(options.getByRole('spinbutton', { name: 'Tarjetas nuevas por día' })).toBeEnabled();
+  await expect(
+    options.getByRole('link', { name: 'la página del certamen en Anki' }),
+  ).toHaveAttribute('href', `${COURSE}/anki/certamen-2`);
+  await expect(page.getByRole('group', { name: 'Hoy en la gymkana' })).toContainText(
+    /Hoy: \d+ nuevas/,
+  );
+  await page.waitForTimeout(300);
+  expect(await shifts(page)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});

@@ -1,5 +1,5 @@
 // An assessment's «Gymkana» page: its stations, what their priority means and its two modes as tabs (`?modo=`), «Modo
-// Anki» (its cards) and «Modo CA» (writing the name, with its choices and its statistics).
+// Anki» (its cards and its assessment's options) and «Modo CA» (writing the name, with its choices and its statistics).
 import { useNavigate, useSearchParams } from 'react-router';
 import { paths } from '../../../shared/lib/paths';
 import { Canonical } from '../../../shared/ui/Canonical';
@@ -14,6 +14,7 @@ import { useCaRound } from '../hooks/useCaRound';
 import { CaResume } from '../components/CaResume';
 import { CaStart } from '../components/CaStart';
 import { AnkiBlock } from '../components/AnkiBlock';
+import { GymkanaOptions } from '../components/GymkanaOptions';
 import {
   MODE_PARAM,
   ModeTabs,
@@ -112,7 +113,10 @@ function Cover({
         className="mt-4"
       >
         {mode === 'anki' ? (
-          <AnkiBlock node={node} />
+          <>
+            <AnkiBlock node={node} />
+            <GymkanaOptions node={node} />
+          </>
         ) : (
           <>
             <p className="text-sm text-muted">{s.intro}</p>

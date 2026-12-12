@@ -14,7 +14,7 @@ import { deckTitle, descendants, hasPage } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { useAssessmentOptions } from '../hooks/useAssessmentOptions';
 import { MAX_NEW_PER_DAY } from '../model/assessmentOptions';
-import { assessmentOptionsStrings } from './strings/AssessmentOptions.strings';
+import { AssessmentSaveError } from './AssessmentSaveError';
 import { courseOptionsStrings as s } from './strings/CourseOptions.strings';
 
 export function CourseOptions({
@@ -61,11 +61,7 @@ function AssessmentRow({ node, plan }: { node: CourseDeckNode; plan: StudyPlan |
             s.noDate
           )}
         </Reserved>
-        {o.save.isError ? (
-          <p role="alert" className="mt-1 text-xs text-state-learn">
-            {assessmentOptionsStrings.assessment.failed}
-          </p>
-        ) : null}
+        <AssessmentSaveError error={o.save.error} className="mt-1 text-xs" />
       </div>
       <input
         id={o.numberId}

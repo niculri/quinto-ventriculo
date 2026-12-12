@@ -10,6 +10,8 @@ import type { DeckNode } from '../../catalog/model/tree';
 import { storageKeys } from '../../../shared/lib/storage';
 import { MAX_NEW_PER_DAY, paceOf } from '../model/assessmentOptions';
 
+export type AssessmentOptionsState = ReturnType<typeof useAssessmentOptions>;
+
 export function useAssessmentOptions(
   node: DeckNode,
   plan: StudyPlan | undefined,

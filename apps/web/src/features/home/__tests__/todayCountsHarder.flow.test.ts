@@ -12,6 +12,7 @@ import {
   EMPTY_PLAN,
   homeCourseCounts,
   masteryByDeck,
+  priorityOf,
   timingFor,
 } from '@qv/study';
 import type { StudyData, TreeDeck } from '@qv/study';
@@ -78,6 +79,8 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
     const where = rnd();
     for (let ord = 0; ord < size; ord++) {
       const deckId = where < 0.55 ? homeDeck : ord % 2 ? other : homeDeck;
+      // What an Extras had is now priority 3; the rest, any priority, or none (which is 1).
+      const priority = deckId.startsWith('7') ? 3 : pick([null, 1, 1, 2, 2, 3] as const);
       cards.push({
         noteGuid: `n${String(i).padStart(3, '0')}`,
         ord,
@@ -86,6 +89,7 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
         version: null,
         kind: 'basic',
         text: '',
+        priority,
       });
     }
   }
@@ -106,6 +110,7 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
     ]);
     const base = {
       ...blankRow(c),
+      ...(c.priority ? { priority: priorityOf(c) } : {}),
       stability: 0.5 + rnd() * 30,
       difficulty: 1 + rnd() * 9,
       reps: 2,
@@ -113,8 +118,9 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
     };
     const lastReview = new Date(NOW - Math.floor(rnd() * 20 * DAY)).toISOString();
     let row: StoredCard;
-    if (kind === 'forgotten') row = { ...blankRow(c), reps: 3 };
-    else if (kind === 'learn' || kind === 'relearn' || kind === 'learnLate') {
+    if (kind === 'forgotten') {
+      row = { ...blankRow(c), ...(c.priority ? { priority: priorityOf(c) } : {}), reps: 3 };
+    } else if (kind === 'learn' || kind === 'relearn' || kind === 'learnLate') {
       const offset = kind === 'learnLate' ? (10 + rnd() * 30) * 60 : rnd() * 90 - 30;
       row = {
         ...base,
@@ -139,7 +145,12 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
   }
   const own = new Map<string, number>();
   for (const c of cards) own.set(c.deckId, (own.get(c.deckId) ?? 0) + 1);
-  for (const d of decks) d.ownCards = own.get(d.id) ?? 0;
+  for (const d of decks) {
+    d.ownCards = own.get(d.id) ?? 0;
+    const mine = cards.filter((c) => c.deckId === d.id);
+    const of = (p: number) => mine.filter((c) => (c.priority ?? 1) === p).length;
+    d.ownByPriority = [of(1), of(2), of(3)];
+  }
   const full = mode === 'advanced' ? true : mode === 'simple' ? false : rnd() < 0.5;
   const units = decks.filter((d) => d.name.split('::').length === 5);
   const presets: UserPreset[] = [];
@@ -234,7 +245,7 @@ function scenario(seed: number, mode: 'any' | 'simple' | 'advanced' = 'any') {
       answeredDecks: rnd() < 0.3 ? [pick(leaves)] : [],
       assessments: ['41', '42'].map((id) => ({
         deckId: id,
-        includeExtras: rnd() < 0.5,
+        priorities: pick([[1, 2], [1, 2], [1, 2, 3], [1], [3], [2, 3]] as const).slice(),
         newPerDay: pick([null, 1, 2, 5, 15, 40]),
         examDate: rnd() < 0.3 ? pick(['2026-11-12', '2026-11-25', '2026-12-20']) : null,
         finalReviewDays: pick([1, 3, 7]),

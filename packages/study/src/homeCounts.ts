@@ -15,7 +15,8 @@ import {
   toRecord,
 } from './scheduler';
 import type { StudyData, TreeDeck } from './scheduler';
-import { ASSESSMENT_DEPTH, ancestorName, includesExtras, isExtras } from './simple';
+import { chosenByDeck, chosenNotes, chosenPart, newLeftOf, PRIORITIES } from './priorities';
+import type { Chosen } from './priorities';
 
 const MAX_NEW_PER_DECK = 20_000;
 
@@ -126,17 +127,26 @@ export function homeCourseCounts(
     }
   }
   const data = asStudyData(base, { ...deck, cards: dueCards }, rows);
-  const configs = configsFor(data, nowMs);
+  // The cards' order is not known here. In simple mode it does not change how many new cards come (every deck of an
+  // assessment has its number); in advanced mode it may, so the count assumes the author's order, the safe bound.
+  const configs = configsFor(data, nowMs, base.prefs.fullAnki);
   const studied = studiedToday(base.answers, base.decks);
   const timing = timingFor(base.prefs, nowMs);
-  const mastery = courseMastery(base, decks, home);
+  const chosen = chosenByDeck(base.decks, base.plan);
+  const mastery = courseMastery(base, decks, home, chosen);
 
   const due = dueToday(rows, base, timing);
   if (dueOrderMatters(base, decks, rootId, due, configs, studied)) return { counts: null, mastery };
 
-  const plan = newCardPlan(decks, rootId, stats, home, configs);
-  const fresh = (deckId: string, n: number) =>
-    Array.from({ length: n }, (_, i) => summary(`\u0000new:${deckId}:${i}`, 0, deckId));
+  const plan = newCardPlan(decks, rootId, stats, home, configs, chosen);
+  // Of a priority the deck studies, so the queue does not leave them out.
+  const fresh = (deckId: string, n: number) => {
+    const priority = Math.min(...chosen.get(deckId)!);
+    return Array.from({ length: n }, (_, i) => ({
+      ...summary(`\u0000new:${deckId}:${i}`, 0, deckId),
+      priority,
+    }));
+  };
   const count = (cards: CardSummary[]) =>
     buildQueue(
       { ...data, deck: { ...deck, cards: [...dueCards, ...cards] } },
@@ -168,32 +178,50 @@ type NewCardPlan = {
   own: number | undefined;
 }[];
 
-// Gathered deck by deck, an untouched note with its cards in the deck and below it surely gives one; otherwise only
-// the notes all in the deck are sure.
+// Gathered deck by deck, an untouched note with its cards in the deck and below it and one of a chosen priority surely
+// gives one; otherwise only the notes all in the deck are sure.
 function newCardPlan(
   decks: TreeDeck[],
   rootId: string,
   stats: ReadonlyMap<string, AnkiTreeDeck>,
   home: ReadonlyMap<string, HomeDeckCounts>,
   configs: ReadonlyMap<string, DeckConfig>,
+  chosenOf: ReadonlyMap<string, Chosen>,
 ): NewCardPlan {
   const priority = configs.get(rootId)?.newCardGatherPriority;
   const inOrder = priority === 'deck' || priority === 'deckThenRandomNotes';
+  // A deck that buries new siblings may take a card of a note that also has cards here: only then are notes counted.
+  const buries = [...configs.values()].some((c) => c.buryNew);
   const touchedBelow = (d: TreeDeck) =>
     subtree(decks, d.id).reduce((t, x) => t + (home.get(x.id)?.touched ?? 0), 0);
   return decks.map((d) => {
     const h = home.get(d.id);
-    const fresh = Math.max(0, (d.ownCards ?? 0) - (h?.seen ?? 0) - (h?.hiddenNew ?? 0));
+    const chosen = chosenOf.get(d.id)!;
+    const fresh = newLeftOf(
+      {
+        own: d.ownCards ?? 0,
+        ownBy: d.ownByPriority,
+        seen: h?.seen ?? 0,
+        seenBy: h?.byPriority?.seen,
+        gone: h?.hiddenNew ?? 0,
+        goneBy: h?.byPriority?.hiddenNew,
+      },
+      chosen,
+    );
     const config = configs.get(d.id)!;
     const cap = Math.min(fresh, Math.max(0, config.newPerDay), MAX_NEW_PER_DECK);
     const s = stats.get(d.id);
+    const notes = (total: number | undefined, byMask: readonly number[] | undefined) =>
+      total === undefined ? undefined : byMask ? chosenNotes(byMask, chosen) : total;
+    const closed = notes(s?.closedNoteCount, s?.closedNotesByMask);
+    const exclusive = notes(s?.exclusiveNoteCount, s?.exclusiveNotesByMask);
     const sure =
-      inOrder && s?.closedNoteCount !== undefined
-        ? s.closedNoteCount - touchedBelow(d)
-        : s?.exclusiveNoteCount !== undefined
-          ? s.exclusiveNoteCount - (h?.touched ?? 0)
+      inOrder && closed !== undefined
+        ? closed - touchedBelow(d)
+        : exclusive !== undefined
+          ? exclusive - (h?.touched ?? 0)
           : 0;
-    const low = config.fillNewWithSiblings ? cap : Math.min(cap, Math.max(0, sure));
+    const low = config.fillNewWithSiblings || !buries ? cap : Math.min(cap, Math.max(0, sure));
     return { d, config, cap, low, own: s?.ownNoteCount };
   });
 }
@@ -300,24 +328,33 @@ function summary(noteGuid: string, ord: number, deckId: string): CardSummary {
   return { noteGuid, ord, deckId, code: null, version: null, kind: 'basic', text: '' };
 }
 
-// Over the seen cards that are not suspended, as masteryByDeck(): the suspended among them are all the suspended ones
-// but the new ones, which deck_progress() counts.
+// Over the seen cards that are not suspended, of the chosen priorities, as masteryByDeck(): the suspended among them are
+// all the suspended ones but the new ones, which deck_progress() counts.
 function courseMastery(
   base: HomeStudyBase,
   decks: readonly TreeDeck[],
   home: ReadonlyMap<string, HomeDeckCounts>,
+  chosenOf: ReadonlyMap<string, Chosen>,
 ): number | null {
-  const idOf = new Map(base.decks.map((d) => [d.name, d.id]));
-  const newSuspended = new Map((base.progress ?? []).map((p) => [p.deckId, p.newSuspended]));
+  const progress = new Map((base.progress ?? []).map((p) => [p.deckId, p]));
   let sum = 0;
   let count = 0;
   for (const d of decks) {
-    const assessment = ancestorName(d.name, ASSESSMENT_DEPTH);
-    if (isExtras(d.name) && !includesExtras(base.plan, idOf.get(assessment!) ?? '')) continue;
     const h = home.get(d.id);
     if (!h) continue;
-    count += Math.max(0, h.seen - Math.max(0, h.suspended - (newSuspended.get(d.id) ?? 0)));
-    sum += h.recall;
+    const chosen = chosenOf.get(d.id)!;
+    const p = progress.get(d.id);
+    const by = h.byPriority;
+    if (!by) {
+      count += Math.max(0, h.seen - Math.max(0, h.suspended - (p?.newSuspended ?? 0)));
+      sum += h.recall;
+      continue;
+    }
+    for (const k of PRIORITIES.filter((x) => chosen.has(x))) {
+      const newSuspended = p?.newSuspendedByPriority?.[k - 1] ?? 0;
+      count += Math.max(0, by.seen[k - 1]! - Math.max(0, by.suspended[k - 1]! - newSuspended));
+    }
+    sum += chosenPart(by.recall, chosen);
   }
   return count === 0 ? null : sum / count;
 }

@@ -42,15 +42,15 @@ AS $function$
              order by t.depth, s.name)
         from tree t join public.anki_decks s on s.id = t.id
        where t.depth > 0), '[]'::jsonb),
-    -- The same order as anki_deck() (v1.2's new cards come in it).
+    -- The same order as anki_deck(): the new cards come in it.
     'cards', coalesce((
       select jsonb_agg(jsonb_build_object(
                'noteGuid', k.note_guid, 'ord', k.ord, 'deckId', k.deck_id, 'code', n.code,
                'version', n.version,
                'kind', case when nt.occlusion then 'occlusion'
                             when nt.kind = 'cloze' then 'cloze' else 'basic' end,
-               'text', k.sort_field)
-             order by n.code nulls last, k.note_guid, k.ord)
+               'text', k.sort_field, 'priority', k.priority, 'position', k.position)
+             order by k.position nulls last, n.code nulls last, k.note_guid, k.ord)
         from public.anki_cards k
         join public.anki_notes n on n.guid = k.note_guid
         join public.anki_note_types nt on nt.id = n.note_type_id

@@ -32,7 +32,13 @@ const note = (
   guid: string,
   noteTypeId: string,
   fields: Record<string, string>,
-  cards: { ord: number; deckId: string; frontHtml?: string; sortField?: string }[],
+  cards: {
+    ord: number;
+    deckId: string;
+    frontHtml?: string;
+    sortField?: string;
+    position?: number | null;
+  }[],
   extra: Partial<ImportedAnkiNote> = {},
 ) =>
   ({
@@ -192,6 +198,21 @@ describe('buildCardIndexes: where the notes go and in what order', () => {
     expect(indexes[0]!.notes[0]!.cards).toEqual([{ ord: 0, deckId: 'd1' }]);
     expect(indexes[1]!.notes[0]!.cards).toEqual([{ ord: 1, deckId: 'd2' }]);
     expect(cardIndexCards(indexes[0]!)).toBe(1);
+  });
+
+  it('each card keeps the author’s position among the new ones, when it has one', () => {
+    const [index] = build([
+      note('m', '1', {}, [
+        { ord: 0, deckId: 'd1', position: 300 },
+        { ord: 1, deckId: 'd1', position: null },
+        { ord: 2, deckId: 'd1' },
+      ]),
+    ]);
+    expect(index!.notes[0]!.cards).toEqual([
+      { ord: 0, deckId: 'd1', position: 300 },
+      { ord: 1, deckId: 'd1' },
+      { ord: 2, deckId: 'd1' },
+    ]);
   });
 
   it('the indexes come out sorted by assessment however the notes were met', () => {

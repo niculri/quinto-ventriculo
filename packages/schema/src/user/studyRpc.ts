@@ -6,12 +6,14 @@ import type { UsersContracts } from './functions';
 import { CardStateRow } from './studyRows';
 import {
   CardChange,
+  CardKey,
   CardRef,
   CardStateFields,
   HomeQueue,
   PracticeCount,
   QueueName,
   PreferencesPatch,
+  Priority,
   Rating,
   ReconcileResult,
   StudyPreferences,
@@ -37,6 +39,10 @@ const HomeCountsRow = z.object({
         z.array(z.tuple([z.string(), z.number(), HomeQueue, z.number()])),
       ]),
     )
+    .optional(),
+  /** [deck, priority (2 or 3), seen, new hidden, suspended, recall]. */
+  priorities: z
+    .array(z.tuple([z.string(), z.literal([2, 3]), z.number(), z.number(), z.number(), z.number()]))
     .optional(),
   truncated: z.boolean().optional(),
 });
@@ -120,6 +126,10 @@ export const STUDY_RPC = {
   unsuspend_cards: rpcContract(Cards, Changed),
   unbury_cards: rpcContract(Cards, Changed),
   forget_cards: rpcContract(Cards.extend({ reset_counts: z.boolean().optional() }), Changed),
+  set_card_priorities: rpcContract(
+    z.object({ p: z.array(CardKey.extend({ priority: Priority })) }),
+    Changed,
+  ),
   // Without `expected` (the card browser) it undoes the last action; with it, only that one.
   undo_last_review: rpcContract(
     NoArgs.or(z.object({ expected: UndoExpected })),

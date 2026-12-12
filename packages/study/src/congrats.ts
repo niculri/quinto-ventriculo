@@ -10,12 +10,19 @@ import { cardKey, isHidden, subtree, timingFor, toRecord } from './scheduler';
 import type { StudyData } from './scheduler';
 import type { CongratsInfo, ExamNotes } from './session';
 import { decksGivingNew } from './activation';
-import { ancestorName, ASSESSMENT_DEPTH, extrasOff, isExtras } from './simple';
+import { chosenByDeck, priorityOf } from './priorities';
+import type { Chosen } from './priorities';
+import { ancestorName, ASSESSMENT_DEPTH } from './simple';
 
 interface Scan {
   info: Pick<
     CongratsInfo,
-    'reviewLimitReached' | 'newLimitReached' | 'buried' | 'dueTomorrow' | 'inactiveNew'
+    | 'reviewLimitReached'
+    | 'newLimitReached'
+    | 'buried'
+    | 'dueTomorrow'
+    | 'inactiveNew'
+    | 'unchosenNew'
   >;
   learnCount: number;
   nextLearn: number | null;
@@ -27,12 +34,11 @@ function countCard(
   record: ReturnType<typeof toRecord>,
   today: number,
   givesNew: boolean,
-  inExtras: boolean,
 ): void {
   const { info } = scan;
   if (!record) {
     if (givesNew) info.newLimitReached = true;
-    else if (!inExtras) info.inactiveNew++;
+    else info.inactiveNew++;
   } else if (record.queue === 'learn') {
     scan.learnCount++;
     scan.nextLearn = scan.nextLearn === null ? record.due : Math.min(scan.nextLearn, record.due);
@@ -43,7 +49,7 @@ function countCard(
 function scanCards(
   data: StudyData,
   active: ReadonlySet<string>,
-  extras: ReadonlySet<string>,
+  chosen: ReadonlyMap<string, Chosen>,
   givingNew: ReadonlySet<string>,
   now: number,
   today: number,
@@ -55,6 +61,7 @@ function scanCards(
       buried: false,
       dueTomorrow: 0,
       inactiveNew: 0,
+      unchosenNew: 0,
     },
     learnCount: 0,
     nextLearn: null,
@@ -63,15 +70,19 @@ function scanCards(
   for (const c of data.deck.cards) {
     if (!active.has(c.deckId)) continue;
     const givesNew = givingNew.has(c.deckId);
-    const inExtras = extras.has(c.deckId);
-    if (givesNew && !inExtras) scan.anyActive = true;
+    if (givesNew) scan.anyActive = true;
     const row = data.rows.get(cardKey(c));
     if (row?.suspended) continue;
     if (isHidden(row, now)) {
       scan.info.buried = true;
       continue;
     }
-    countCard(scan, toRecord(row, data.prefs), today, givesNew, inExtras);
+    const record = toRecord(row, data.prefs);
+    if ((record?.queue ?? 'new') === 'new' && chosen.get(c.deckId)?.has(priorityOf(c)) === false) {
+      if (givesNew) scan.info.unchosenNew++;
+      continue;
+    }
+    countCard(scan, record, today, givesNew);
   }
   return scan;
 }
@@ -85,12 +96,11 @@ export function congratsInfo(
   const timing = timingFor(data.prefs, now);
   const decks = subtree(data.decks, rootId);
   const active = new Set(decks.map((d) => d.id));
-  const extras = new Set(decks.filter((d) => isExtras(d.name)).map((d) => d.id));
   const givingNew = decksGivingNew(data.decks, data.plan);
   const { info, learnCount, nextLearn, anyActive } = scanCards(
     data,
     active,
-    extras,
+    chosenByDeck(data.decks, data.plan),
     givingNew,
     now,
     timing.today,
@@ -100,7 +110,6 @@ export function congratsInfo(
   return {
     ...info,
     nothingActive: !anyActive,
-    extrasOff: extrasOff(data.decks, data.plan, rootId),
     learnMessage: nextLearnMessage(secs, learnCount),
     exam: examNotes(data, rootId, timing.today),
   };

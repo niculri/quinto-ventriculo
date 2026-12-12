@@ -93,8 +93,9 @@ async function openExtras(page: Page) {
   });
   await signIn(page);
   await page.goto('/semesters/1/courses/anatomia-1/anki/certamen-1');
-  await page.getByRole('switch', { name: 'Incluir extras' }).click();
-  await expect(page.getByRole('switch', { name: 'Incluir extras' })).toBeChecked();
+  // The Extras of the test content are of priority 3, which comes out only once chosen.
+  await page.getByRole('switch', { name: 'Prioridad 3' }).click();
+  await expect(page.getByRole('switch', { name: 'Prioridad 3' })).toBeChecked();
   await page.goto(`${DECK_URL}/extras/study`);
   await expect(front(page)).toContainText('Anidado:');
   // The occlusion's content comes ahead: its images would be on their way from then on.

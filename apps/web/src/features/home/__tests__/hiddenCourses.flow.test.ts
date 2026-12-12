@@ -26,7 +26,6 @@ async function student() {
   await study.setDeckActivations([{ deckId: '5', active: true }]);
   await study.saveAssessmentSetting({
     deckId: '4',
-    includeExtras: false,
     newPerDay: 7,
     examDate: '2026-11-25',
   });

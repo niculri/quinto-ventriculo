@@ -117,7 +117,8 @@ const knuthSalt = (day: number) => Number((BigInt(day) * 2654435761n) & 0xffffff
 /** The orders new cards are gathered in, by position or by hashes of the note or the card salted with the day. */
 function newCardOrders(timing: SchedTiming, noteRank: ReadonlyMap<string, number>) {
   // Anki's due of a new card: without one, a card takes its note's place, so siblings are gathered together.
-  const position = (c: QueueCard) => c.record?.due ?? noteRank.get(c.noteGuid) ?? c.index;
+  const position = (c: QueueCard) =>
+    c.record?.due ?? c.position ?? noteRank.get(c.noteGuid) ?? c.index;
   const lowest: CardOrder = (a, b) =>
     position(a) - position(b) || a.ord - b.ord || a.index - b.index;
   const highest: CardOrder = (a, b) =>

@@ -95,9 +95,15 @@ export function localSettings({ read, write, stamp }: LocalStore): SettingsMetho
     saveAssessmentSetting: (setting) =>
       settle(() => {
         const d = read();
+        const before = d.assessments.find((a) => a.deckId === setting.deckId);
+        // As the column: a save without them keeps those chosen before, if any; never chosen, there are none.
+        const priorities = setting.priorities ?? before?.priorities;
         write({
           ...d,
-          assessments: [...d.assessments.filter((a) => a.deckId !== setting.deckId), setting],
+          assessments: [
+            ...d.assessments.filter((a) => a.deckId !== setting.deckId),
+            { ...setting, ...(priorities ? { priorities } : {}) },
+          ],
         });
       }),
   };

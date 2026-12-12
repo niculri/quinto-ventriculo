@@ -1,7 +1,7 @@
 // Zod schemas of the users database's study rows as PostgREST gives them (snake_case): a card's state and the review
 // log's columns that the web selects. The `check`s of the tables give the unions.
 import { z } from 'zod';
-import { ActionName, Phase, QueueName, Rating } from './study';
+import { ActionName, Phase, Priority, QueueName, Rating } from './study';
 
 export const CardStateRow = z.object({
   note_guid: z.string(),
@@ -24,6 +24,7 @@ export const CardStateRow = z.object({
   updated_at: z.string(),
   /** A users database from before moved cards does not have the column. */
   retired_at: z.string().nullable().optional(),
+  priority: Priority.nullable().optional(),
 });
 export type CardStateRow = z.infer<typeof CardStateRow>;
 

@@ -1,14 +1,7 @@
 // What a student turned on: each topic of a week has its own switch, and a unit with nothing (but Extras) under it is
 // one; the saved rows of a week, from before topics had switches, still count for the topics without a row of their own.
 
-import {
-  ASSESSMENT_DEPTH,
-  EMPTY_PLAN,
-  UNIT_DEPTH,
-  ancestorName,
-  includesExtras,
-  isExtras,
-} from './simple';
+import { EMPTY_PLAN, UNIT_DEPTH, ancestorName, isExtras } from './simple';
 import type { DeckActivation } from '@qv/schema/user';
 import type { StudyPlan } from './simple';
 
@@ -148,8 +141,6 @@ export function decksGivingNew(decks: readonly NamedDeck[], plan: StudyPlan): Se
       continue;
     }
     if (!switchesOf(d.name, idOf, a.topicsOf).some((id) => a.on.has(id))) continue;
-    const assessment = ancestorName(d.name, ASSESSMENT_DEPTH)!;
-    if (isExtras(d.name) && !includesExtras(plan, idOf.get(assessment) ?? '')) continue;
     out.add(d.id);
   }
   return out;

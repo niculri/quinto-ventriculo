@@ -35,9 +35,13 @@ export class StudyDriver {
       repository,
       new Map([...initial.rows].map(([k, r]) => [k, r.updatedAt])),
       retryDelaysMs,
-      (failure) => this.dispatch({ type: 'saveFailed', failure }),
-      prefetch,
-      () => this.dispatch({ type: 'undoRefused' }),
+      {
+        onFailure: (failure) => this.dispatch({ type: 'saveFailed', failure }),
+        onPrefetch: prefetch,
+        onUndoRefused: () => this.dispatch({ type: 'undoRefused' }),
+        onCardChanged: (card) => this.dispatch({ type: 'cardChanged', card, now: Date.now() }),
+        onResumed: () => this.dispatch({ type: 'saveResumed' }),
+      },
     );
   }
 
@@ -89,6 +93,18 @@ export class StudyDriver {
   }
   get unsaved() {
     return this.saves.unsaved;
+  }
+  get notSaved() {
+    return this.saves.notSaved;
+  }
+  retry() {
+    this.saves.retry();
+  }
+  get unfinished() {
+    return this.saves.unfinished;
+  }
+  discard() {
+    this.saves.discard();
   }
   saved() {
     return this.saves.saved();

@@ -24,6 +24,7 @@ import {
   inShape,
   iso,
   OTHER_DECK,
+  recalls,
   state,
 } from '../../../../../test/studyContract';
 import { localStudyRepository } from '../memory';
@@ -148,9 +149,10 @@ describe('answers and the browser’s changes', () => {
       expect(DeckProgress.array().parse(side.progress)).toBeTruthy();
       expect(HomeCounts.parse(side.home)).toBeTruthy();
     }
-    const recall = (side: typeof last) => side.home.decks.map((d) => d.recall);
-    const [a, b] = [recall(got.raw.sql.at(-1) as typeof last), recall(last)];
-    expect(a.length).toBeGreaterThan(0);
+    const [a, b] = [recalls((got.raw.sql.at(-1) as typeof last).home), recalls(last.home)];
+    // The deck's and those of its three priorities, at least.
+    expect(a.length).toBe(b.length);
+    expect(a.length).toBeGreaterThanOrEqual(4);
     a.forEach((x, i) => expect(Math.abs(x - b[i]!)).toBeLessThan(1e-3));
   });
 

@@ -12,6 +12,7 @@ export const studyKeys = {
   settings: ['study', 'deck-settings'] as const,
   plan: ['study', 'plan'] as const,
   progress: (day: number) => ['study', 'progress', day] as const,
+  everyProgress: ['study', 'progress'] as const,
   cards: (deckId: string) => ['study', 'cards', deckId] as const,
   allCards: ['study', 'all-cards'] as const,
   rated: (since: number) => ['study', 'rated', since] as const,

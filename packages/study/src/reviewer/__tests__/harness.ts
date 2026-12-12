@@ -96,6 +96,7 @@ function toastText(t: Toast | null, full: boolean): string | null {
     case 'nothingToUndo':
       return s.nothingToUndo;
     case 'undoRefused':
+    case 'cardNotSaved':
       return t.kind;
   }
 }

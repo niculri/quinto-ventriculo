@@ -18,6 +18,7 @@ import type { NewestNoteTypes } from './noteTypes';
 import { forSite } from './siteNoteTypes';
 import { uncoverFrontImage } from './uncoverFrontImage';
 import { gymkanaOf, gymkanaWarnings } from './gymkana';
+import { cardPriority, placeNewCards } from './newCardOrder';
 import type { AssessmentPlace, DecksOptions, DecksState } from './types';
 
 type Entry = DecksManifest['decks'][number];
@@ -159,6 +160,7 @@ async function renderCards(
   cards: Card[],
   who: string,
   sortField: string,
+  priorityField: string | undefined,
 ) {
   const rendered: ImportedAnkiCard[] = [];
   const media = new Set<string>();
@@ -180,6 +182,7 @@ async function renderCards(
       frontHtml: sides[0]!,
       backHtml: sides[1]!,
       sortField,
+      priority: cardPriority(priorityField, card.ord),
     });
   }
   return { rendered: rendered.sort((a, b) => a.ord - b.ord), media: [...media].sort() };
@@ -238,6 +241,7 @@ async function addNotes(
       cards,
       parsedCode?.code ?? note.guid,
       noteSortText(note.fields, type.sortField),
+      fields.Prioridad,
     );
     state.result.notes.push({
       guid: note.guid,
@@ -260,6 +264,7 @@ export async function processPackage(
   place: AssessmentPlace,
   entry: Entry,
   newest: NewestNoteTypes,
+  order: number,
 ): Promise<void> {
   const label = entry.apkg.split('/').at(-1)!;
   op.onProgress?.(`mazo ${label}`);
@@ -276,6 +281,7 @@ export async function processPackage(
   const included = new Map(tree.map((n) => [n.deck.id, n]));
   registerDecks(ctx, tree);
   const { byNote, left } = await cardsByNote(ctx, entry, new Set(included.keys()));
+  const first = state.result.notes.length;
   const imaios = await addNotes(ctx, byNote, imageLoader(ctx));
   const gymkana = gymkanaOf(
     label,
@@ -283,6 +289,8 @@ export async function processPackage(
     place,
     [...included.values()].map((n) => n.deck),
   );
+  const added = state.result.notes.splice(first);
+  state.result.notes.push(...placeNewCards(added, order, !!gymkana, label));
   if (gymkana) {
     state.result.gymkanas.push(gymkana);
     gymkanaWarnings(gymkana, state.result.notes, !!entry.gymkana).forEach(warn);

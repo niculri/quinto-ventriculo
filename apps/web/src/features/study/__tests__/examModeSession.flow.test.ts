@@ -21,10 +21,13 @@ import {
   dateOfDay,
   dayOfDate,
   deckCounts,
+  DEFAULT_NEW_PER_DAY,
   EMPTY_PLAN,
   isHard,
   masteryByDeck,
   masteryPercent,
+  prioritiesToCopy,
+  priorityOf,
   revealCard,
   REVIEW_AT_DAY,
   reviewPools,
@@ -68,6 +71,7 @@ function tree() {
     semester: 1,
     noteCount: 0,
     cardCount: 0,
+    priorityCards: [0, 0, 0] as [number, number, number],
   });
   const list = [
     deck('1', 'R', null),
@@ -81,13 +85,16 @@ function tree() {
     deck(OTHER_L, 'R::S::C::B::L', OTHER),
   ];
   for (const d of list) {
-    d.cardCount = list
-      .filter((x) => x.name === d.name || x.name.startsWith(`${d.name}::`))
-      .reduce((t, x) => t + (SIZES[x.id] ?? 0), 0);
+    const inside = list.filter((x) => x.name === d.name || x.name.startsWith(`${d.name}::`));
+    const count = (of: typeof inside) => of.reduce((t, x) => t + (SIZES[x.id] ?? 0), 0);
+    d.cardCount = count(inside);
+    const extras = count(inside.filter((x) => x.id === L1_EXTRAS));
+    d.priorityCards = [d.cardCount - extras, 0, extras];
   }
   return list;
 }
 
+// What an Extras deck had is now priority 3, which the student does not study by default.
 const card = (deckId: string, i: number): CardSummary => ({
   noteGuid: `${deckId}-${String(i).padStart(2, '0')}`,
   ord: 0,
@@ -96,6 +103,7 @@ const card = (deckId: string, i: number): CardSummary => ({
   version: null,
   kind: 'basic',
   text: '',
+  priority: deckId === L1_EXTRAS ? 3 : 1,
 });
 
 const allCards = () =>
@@ -180,7 +188,6 @@ function study(
 
 const dated = (days: number, over: object = {}) => ({
   deckId: ASSESSMENT,
-  includeExtras: false,
   newPerDay: 15,
   examDate: inDays(days),
   ...over,
@@ -313,11 +320,11 @@ describe('what the scheduler gets with a date', () => {
     expect(configsFor(study(more)).get(L1)!.newPerDay).toBe(6);
   });
 
-  it('Extras count only if they are included', () => {
-    const extras = { activations: on(L1), assessments: [dated(12, { includeExtras: true })] };
+  it('priority 3 counts only if it is chosen', () => {
+    const extras = { activations: on(L1), assessments: [dated(12, { priorities: [1, 3] })] };
     expect(configsFor(study(extras)).get(L1)!.newPerDay).toBe(4);
     expect(deckCounts(study(extras)).get(L1_EXTRAS)).toBeDefined();
-    const big = { activations: on(L1), assessments: [dated(4, { includeExtras: true })] };
+    const big = { activations: on(L1), assessments: [dated(4, { priorities: [1, 2, 3] })] };
     expect(configsFor(study(big)).get(L1_EXTRAS)!.newPerDay).toBe(36);
     expect(configsFor(study({ ...big, assessments: [dated(4)] })).get(L1)!.newPerDay).toBe(30);
   });
@@ -337,7 +344,7 @@ describe('what the scheduler gets with a date', () => {
   it('without a date, as it was', () => {
     const data = study({
       activations: on(L1),
-      assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 7 }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: 7 }],
     });
     expect(configsFor(data).get(L1)!.newPerDay).toBe(7);
   });
@@ -491,7 +498,146 @@ describe('a student who answers everything, day after day, with the real schedul
     });
   }
 
-  it('without a date, the cards of a note stay apart', async () => {
+  // L1 split in thirds of priority 1, 2 and 3, and its Extras of 3. The rows get their card's priority as the study page
+  // copies it (useCopyPriorities): the pace counts what was seen by the row's.
+  const PRIORITY_OF = (i: number) => ((i % 3) + 1) as 1 | 2 | 3;
+  for (const priorities of [[1, 2], [1, 2, 3], [3], [2]] as (1 | 2 | 3)[][]) {
+    it(`with priorities ${priorities.join(', ')} chosen, everything of them is seen in time and nothing else new`, async () => {
+      const finalReviewDays = 3;
+      const plan = {
+        activations: on(L1),
+        assessments: [
+          dated(14, { finalReviewDays, priorities, examDateSetAt: new Date(NOW).toISOString() }),
+        ],
+      };
+      const withPriority = (c: CardSummary) =>
+        c.deckId === L1 ? { ...c, priority: PRIORITY_OF(Number(c.noteGuid.slice(-2))) } : c;
+      const ownBy = (deckId: string, n: number): [number, number, number] =>
+        deckId === L1 ? [10, 10, 10] : deckId === L1_EXTRAS ? [0, 0, n] : [n, 0, 0];
+      const repository = localStudyRepository(null, PREFS);
+      const chosen = (c: CardSummary) =>
+        (c.deckId === L1 || c.deckId === L1_EXTRAS) && priorities.includes(priorityOf(c));
+      for (let day = 0; day <= 14; day++) {
+        let now = NOW + day * DAY;
+        vi.setSystemTime(now);
+        const today = timingFor(PREFS, now).today;
+        const dayStart = new Date(dayStartsAt(today, PREFS.timeZone, PREFS.dayStartsAt) * 1000);
+        const cards = study(plan).deck.cards.map(withPriority);
+        await repository.setCardPriorities(
+          prioritiesToCopy(cards, await repository.cards([L1, L1_EXTRAS, L2])),
+        );
+        const progress = await repository.deckProgress(dayStart);
+        const data = study(plan, await repository.cards([L1, L1_EXTRAS, L2]), { progress });
+        data.deck.cards = cards;
+        data.decks = data.decks.map((d) => ({ ...d, ownByPriority: ownBy(d.id, d.ownCards ?? 0) }));
+        const session = new StudyDriver(data, ASSESSMENT, repository);
+        session.showNext();
+        const said = session.counts().new;
+        const view = assessmentView({
+          decks: data.decks,
+          plan: data.plan,
+          progress,
+          assessmentId: ASSESSMENT,
+          today,
+          prefs: PREFS,
+        });
+        expect(said, `day ${day}`).toBe(view.pace.kind === 'computed' ? view.pace.newPerDay : 0);
+        let shown = 0;
+        for (let i = 0; i < 400 && session.shown; i++) {
+          const entry = session.shown.entry;
+          if (entry.kind === 'new') {
+            shown++;
+            expect(chosen(cards.find((c) => c.noteGuid === entry.noteGuid)!)).toBe(true);
+          }
+          session.reveal();
+          session.answer(3);
+          now += 8000;
+          vi.setSystemTime(now);
+        }
+        await session.saved();
+        expect(shown, `day ${day}`).toBe(said);
+        if (day === 14 - finalReviewDays - 1) {
+          const seen = (await repository.cards([L1, L1_EXTRAS])).filter((r) => r.phase !== 'new');
+          expect(seen).toHaveLength(cards.filter(chosen).length);
+        }
+      }
+    });
+  }
+
+  // The choice changed on day 5, as the student would on the assessment's page. Each session copies the priority of the
+  // rows it created when it ends (useSessionLifecycle), before the figures of the next one are read.
+  const CHANGES: [(1 | 2 | 3)[], (1 | 2 | 3)[]][] = [
+    [
+      [1, 2],
+      [1, 2, 3],
+    ],
+    [[1, 2, 3], [1]],
+    [[3], [1, 2]],
+  ];
+  for (const [before, after] of CHANGES) {
+    it(`from ${before.join(', ')} to ${after.join(', ')} on day 5: all of the new choice is seen in time, and nothing new of the rest after`, async () => {
+      const finalReviewDays = 3;
+      const planOf = (priorities: (1 | 2 | 3)[]) => ({
+        activations: on(L1),
+        assessments: [
+          dated(14, { finalReviewDays, priorities, examDateSetAt: new Date(NOW).toISOString() }),
+        ],
+      });
+      const withPriority = (c: CardSummary) =>
+        c.deckId === L1 ? { ...c, priority: PRIORITY_OF(Number(c.noteGuid.slice(-2))) } : c;
+      const ownBy = (deckId: string, n: number): [number, number, number] =>
+        deckId === L1 ? [10, 10, 10] : deckId === L1_EXTRAS ? [0, 0, n] : [n, 0, 0];
+      const repository = localStudyRepository(null, PREFS);
+      const inL1 = (c: CardSummary) => c.deckId === L1 || c.deckId === L1_EXTRAS;
+      for (let day = 0; day <= 14; day++) {
+        const chosen = day < 5 ? before : after;
+        const plan = planOf(chosen);
+        let now = NOW + day * DAY;
+        vi.setSystemTime(now);
+        const today = timingFor(PREFS, now).today;
+        const dayStart = new Date(dayStartsAt(today, PREFS.timeZone, PREFS.dayStartsAt) * 1000);
+        const cards = study(plan).deck.cards.map(withPriority);
+        const progress = await repository.deckProgress(dayStart);
+        const data = study(plan, await repository.cards([L1, L1_EXTRAS, L2]), { progress });
+        data.deck.cards = cards;
+        data.decks = data.decks.map((d) => ({ ...d, ownByPriority: ownBy(d.id, d.ownCards ?? 0) }));
+        const session = new StudyDriver(data, ASSESSMENT, repository);
+        session.showNext();
+        const said = session.counts().new;
+        let shown = 0;
+        for (let i = 0; i < 400 && session.shown; i++) {
+          const entry = session.shown.entry;
+          if (entry.kind === 'new') {
+            shown++;
+            const c = cards.find((x) => x.noteGuid === entry.noteGuid)!;
+            expect(inL1(c) && chosen.includes(priorityOf(c)), `day ${day}`).toBe(true);
+          }
+          session.reveal();
+          session.answer(3);
+          now += 8000;
+          vi.setSystemTime(now);
+        }
+        await session.saved();
+        expect(shown, `day ${day}`).toBe(said);
+        await repository.setCardPriorities(
+          prioritiesToCopy(cards, await repository.cards([L1, L1_EXTRAS, L2])),
+        );
+        if (day === 14 - finalReviewDays - 1) {
+          const seen = new Set(
+            (await repository.cards([L1, L1_EXTRAS]))
+              .filter((r) => r.phase !== 'new')
+              .map((r) => r.noteGuid),
+          );
+          const missing = cards.filter(
+            (c) => inL1(c) && after.includes(priorityOf(c)) && !seen.has(c.noteGuid),
+          );
+          expect(missing).toEqual([]);
+        }
+      }
+    });
+  }
+
+  it('without a date too, the cards of a note come out the same day, up to the day’s number', async () => {
     const plan = { activations: on(L1), assessments: [] };
     const data = study(plan, []);
     data.deck.cards = data.deck.cards.map((c, i) => ({
@@ -501,17 +647,16 @@ describe('a student who answers everything, day after day, with the real schedul
     }));
     const session = new StudyDriver(data, ASSESSMENT, localStudyRepository(null, PREFS));
     session.showNext();
-    const notes = new Set<string>();
+    const newOnes: string[] = [];
     for (let i = 0; i < 300 && session.shown; i++) {
-      if (session.shown.entry.kind === 'new') {
-        expect(notes.has(session.shown.entry.noteGuid)).toBe(false);
-        notes.add(session.shown.entry.noteGuid);
-      }
+      if (session.shown.entry.kind === 'new') newOnes.push(session.shown.entry.noteGuid);
       session.reveal();
       session.answer(3);
     }
     await session.saved();
-    expect(notes.size).toBeGreaterThan(0);
+    expect(newOnes).toHaveLength(DEFAULT_NEW_PER_DAY);
+    const perNote = [...new Set(newOnes)].map((n) => newOnes.filter((x) => x === n).length);
+    expect(perNote).toEqual([8, 8, DEFAULT_NEW_PER_DAY - 16]);
   });
 
   it('the demo counts what is late as the database does', async () => {
@@ -624,7 +769,7 @@ describe('dominio', () => {
     expect(later).toBeGreaterThan(0);
   });
 
-  it('Extras count only if they are included', () => {
+  it('priority 3 counts only if it is chosen', () => {
     const rows = Array.from({ length: 6 }, (_, i) =>
       review(card(L1_EXTRAS, i), { lastReview: new Date(NOW).toISOString() }),
     );
@@ -634,7 +779,7 @@ describe('dominio', () => {
       study(
         {
           ...plan,
-          assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
+          assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3] }],
         },
         rows,
       ),
@@ -678,7 +823,7 @@ describe('the final review', () => {
     expect(isHard(review(c, { leech: true }))).toBe(true);
   });
 
-  it('what was seen, and not what is under «No mostrar más» nor Extras that are off', () => {
+  it('what was seen, and not what is under «No mostrar más» nor of a priority not chosen', () => {
     const rows = [
       review(card(L1, 0)),
       review(card(L1, 1), { suspended: true }),
@@ -689,7 +834,7 @@ describe('the final review', () => {
     const keys = reviewPools(study(plan, rows, {}, ASSESSMENT)).all.map((c) => c.noteGuid);
     expect(keys.sort()).toEqual([card(L1, 0).noteGuid, card(L2, 0).noteGuid].sort());
     const inc = study(
-      { ...plan, assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }] },
+      { ...plan, assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [1, 2, 3] }] },
       rows,
       {},
       ASSESSMENT,

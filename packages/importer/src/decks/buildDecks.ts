@@ -106,7 +106,9 @@ export async function buildDecks(op: DecksOptions): Promise<DecksResult> {
   }
   for (const manifest of op.manifests) {
     const place = placeOf(op, manifest.assessmentId);
-    for (const entry of manifest.decks) await processPackage(op, state, place, entry, newest);
+    for (const [order, entry] of manifest.decks.entries()) {
+      await processPackage(op, state, place, entry, newest, order);
+    }
   }
   finish(state);
   return state.result;

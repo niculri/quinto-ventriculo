@@ -1,9 +1,16 @@
 // A deck's study session on screen: the reducer's state, the actions the screen can take, and what runs around it
 // (saving what the reducer asks for, the clock, the toast's timer and what waits for the connection).
-import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Rating } from '@qv/srs';
-import { commandsNotIn, createStudyState, studyReducer } from '@qv/study';
+import { commandsNotIn, createStudyState, prioritiesToCopy, studyReducer } from '@qv/study';
 import type { CommandId, HideAction, StudyAction, StudyData } from '@qv/study';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useStudyRepository } from '../../progress/api/context';
@@ -12,7 +19,7 @@ import { SaveQueue } from '../api/SaveQueue';
 import { prefetchCards } from '../api/prefetchCards';
 
 const RETRY_DELAYS_MS = [1000, 3000, 10_000, 30_000];
-/** Long enough to read the longest one, which tells of a card that was suspended by itself. */
+/** Long enough to read the longest ones: an answer not saved, a card that was suspended by itself. */
 const TOAST_MS = 5000;
 const LOOK_FOR_MORE_MS = 15_000;
 
@@ -91,13 +98,17 @@ export function useStudySession(initial: StudyData, rootId: string) {
         study,
         new Map([...initial.rows].map(([k, r]) => [k, r.updatedAt])),
         RETRY_DELAYS_MS,
-        (failure) => numbered({ type: 'saveFailed', failure }),
-        (entries) => prefetchCards(client, api, entries),
-        () => numbered({ type: 'undoRefused' }),
+        {
+          onFailure: (failure) => numbered({ type: 'saveFailed', failure }),
+          onPrefetch: (entries) => prefetchCards(client, api, entries),
+          onUndoRefused: () => numbered({ type: 'undoRefused' }),
+          onCardChanged: (card) => numbered({ type: 'cardChanged', card, now: Date.now() }),
+          onResumed: () => numbered({ type: 'saveResumed' }),
+        },
       ),
   );
   const [act] = useState(() => actionsOf(numbered, () => saves.full));
-  const saving = useSyncExternalStore(saves.subscribe, () => saves.pending > 0);
+  const saving = useSyncExternalStore(saves.subscribe, () => saves.unfinished);
   const unsaved = useSyncExternalStore(saves.subscribe, () => saves.unsaved);
   const held = useSyncExternalStore(saves.subscribe, () => saves.full);
 
@@ -118,13 +129,16 @@ export function useStudySession(initial: StudyData, rootId: string) {
     return () => clearTimeout(timer);
   }, [toastId, numbered]);
 
-  // Reloading or closing while an answer is still being saved (or retried) would lose it: the browser asks.
+  // Reloading or closing while an answer is still being saved (or retried), or held after a refusal, would lose it:
+  // the browser asks. «Volver a cargar» gives up what was held first, so it does not ask again.
   useEffect(() => {
     if (!saving) return;
-    const onLeave = (e: BeforeUnloadEvent) => e.preventDefault();
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (saves.unfinished) e.preventDefault();
+    };
     window.addEventListener('beforeunload', onLeave);
     return () => window.removeEventListener('beforeunload', onLeave);
-  }, [saving]);
+  }, [saving, saves]);
 
   useEffect(() => hurryOnReturn(saves), [saves]);
 
@@ -134,15 +148,25 @@ export function useStudySession(initial: StudyData, rootId: string) {
 }
 
 // The first card, a look for more every 15 s while nothing is left, and the deck's figures read again once everything
-// is saved.
-export function useSessionLifecycle(act: StudyActions, saves: SaveQueue) {
+// is saved. The rows the session created have no priority: it is copied first, or the home page and the pace would
+// count them as priority 1 until a deck is read again (which copies whatever is still missing, also after a failure).
+export function useSessionLifecycle(act: StudyActions, saves: SaveQueue, data: StudyData) {
   const client = useQueryClient();
+  const study = useStudyRepository();
+  const copyPriorities = useEffectEvent(async () => {
+    const cards = prioritiesToCopy(data.deck.cards, [...data.rows.values()]);
+    if (cards.length) await study.setCardPriorities(cards);
+  });
   useEffect(() => {
     act.open();
     const id = setInterval(act.tick, LOOK_FOR_MORE_MS);
     return () => {
       clearInterval(id);
-      void saves.saved().then(() => client.invalidateQueries({ queryKey: studyKeys.all }));
+      void saves
+        .saved()
+        .then(copyPriorities)
+        .catch(() => undefined)
+        .then(() => client.invalidateQueries({ queryKey: studyKeys.all }));
     };
   }, [client, act, saves]);
 }

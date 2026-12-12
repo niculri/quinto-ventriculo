@@ -125,21 +125,9 @@ describe('a week or a lecture as a whole', () => {
 });
 
 describe('which decks give new cards', () => {
-  it('above a unit always; a topic, its Extras only with the assessment’s Extras; a week’s own, with any topic', () => {
+  it('above a unit always; a topic and the Extras under it; a week’s own and its Extras, with any topic', () => {
     const p = plan({ activations: rows(['v1', true]) });
-    expect([...decksGivingNew(DECKS, p)].sort()).toEqual(['a', 'c', 'v1', 'w']);
-    const withExtras = plan({
-      activations: rows(['v1', true]),
-      assessments: [{ deckId: 'a', includeExtras: true, newPerDay: null }],
-    });
-    expect([...decksGivingNew(DECKS, withExtras)].sort()).toEqual([
-      'a',
-      'c',
-      'v1',
-      'v1-x',
-      'w',
-      'w-x',
-    ]);
+    expect([...decksGivingNew(DECKS, p)].sort()).toEqual(['a', 'c', 'v1', 'v1-x', 'w', 'w-x']);
   });
 
   it('a lecture turned on gives its cards; a deck under a unit missing from the list gives none', () => {
@@ -148,12 +136,15 @@ describe('which decks give new cards', () => {
     expect([...decksGivingNew(lonely, plan({ activations: rows(['u', true]) }))]).toEqual([]);
   });
 
-  it('an Extras whose assessment is missing from the list is left out', () => {
+  it('an Extras is a subdeck like any other: it gives new cards with its unit', () => {
     const decks = [
       { id: 'u', name: 'R::S::C::A::U' },
       { id: 'e', name: 'R::S::C::A::U::Extras' },
     ];
-    expect([...decksGivingNew(decks, plan({ activations: rows(['u', true]) }))]).toEqual(['u']);
+    expect([...decksGivingNew(decks, plan({ activations: rows(['u', true]) }))]).toEqual([
+      'u',
+      'e',
+    ]);
   });
 });
 

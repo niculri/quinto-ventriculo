@@ -58,6 +58,8 @@ export function fromRow(r: CardStateRow): StoredCard {
     // Kept as the database wrote it: the answer sends it back to check nobody changed the card.
     updatedAt: r.updated_at,
     retiredAt: iso(r.retired_at ?? null),
+    // Null until the web copies the card's (and missing in a users' database from before the priorities).
+    ...(r.priority ? { priority: r.priority } : {}),
   };
 }
 

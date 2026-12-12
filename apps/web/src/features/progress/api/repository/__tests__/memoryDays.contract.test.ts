@@ -17,6 +17,7 @@ import {
   inShape,
   iso,
   OTHER_DECK,
+  recalls,
 } from '../../../../../test/studyContract';
 import { localStudyRepository } from '../memory';
 import { defaultPreferences } from '../model';
@@ -211,5 +212,48 @@ describe('the cards that moved or left', () => {
     );
     expect(got.memory).toEqual(got.sql);
     expect(ReconcileResult.parse(got.raw.memory[3])).toBeTruthy();
+  });
+});
+
+describe('the priorities copied from the content', () => {
+  it('only the rows that exist change, and the counts by priority follow them', async () => {
+    const { sql, memory } = await pair();
+    const T = Date.now() - HOUR;
+    const until = new Date(Date.now() + DAY);
+    const got = await onBoth(
+      sql,
+      memory,
+      [
+        (r) => r.recordReview(answer(card('a'), null, T)),
+        (r) => r.recordReview(answer(card('b'), null, T)),
+        (r) => r.recordReview(answer(card('c'), null, T)),
+        (r) => r.suspend([card('c')], false),
+        (r) =>
+          r.setCardPriorities([
+            { noteGuid: 'a', ord: 0, priority: 2 },
+            { noteGuid: 'c', ord: 0, priority: 3 },
+            { noteGuid: 'zz', ord: 0, priority: 2 },
+          ]),
+        (r) => r.setCardPriorities([{ noteGuid: 'a', ord: 0, priority: 1 }]),
+        async (r) => ({
+          cards: await r.allCards(),
+          progress: sorted(await r.deckProgress(new Date(T))),
+          home: await r.homeCounts([DECK], until, {}),
+        }),
+      ],
+      inShape,
+    );
+    expect(got.memory).toEqual(got.sql);
+    const last = got.raw.sql[6] as { cards: StoredCard[]; home: HomeCounts };
+    expect(last.cards.map((c) => [c.noteGuid, c.priority])).toEqual([
+      ['a', 1],
+      ['b', undefined],
+      ['c', 3],
+    ]);
+    // The deck's recall and that of 1 are those of a and b; the suspended c of 3 counts for none.
+    const [a, b] = [recalls(last.home), recalls((got.raw.memory[6] as typeof last).home)];
+    expect(a).toEqual([expect.any(Number), a[0], 0, 0]);
+    expect(a[0]).toBeGreaterThan(1.9);
+    a.forEach((x, i) => expect(Math.abs(x - b[i]!)).toBeLessThan(1e-3));
   });
 });

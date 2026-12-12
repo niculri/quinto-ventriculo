@@ -108,6 +108,29 @@ describe('the tree', () => {
     expect([a.ownNoteCount, a.exclusiveNoteCount, a.closedNoteCount]).toEqual([2, 1, 1]);
   });
 
+  it('counts the cards by priority and the notes by the mask of their priorities; none is 1', () => {
+    const p = (n: Note, priorities: (number | null)[]): Note => ({
+      ...n,
+      cards: n.cards.map((c, i) => ({ ...c, priority: priorities[i] ?? null })),
+    });
+    const [n1, n2, n3, n4] = base.ankiNotes as [Note, Note, Note, Note];
+    const tree = memoryDecks({
+      ...base,
+      ankiNotes: [n1, p(n2, [3]), p(n3, [2, 3]), p(n4, [1, 2])],
+    }).tree();
+    const of = new Map(tree.decks.map((d) => [d.id, d]));
+    expect(of.get('root')).toMatchObject({
+      priorityCards: [2, 2, 2],
+      exclusiveNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+      closedNotesByMask: [1, 0, 1, 0, 0, 0, 0],
+    });
+    expect(of.get('a')).toMatchObject({
+      priorityCards: [1, 0, 1],
+      exclusiveNotesByMask: [0, 0, 0, 1, 0, 0, 0],
+    });
+    expect(of.get('b')).toMatchObject({ closedNotesByMask: [0, 0, 0, 0, 0, 1, 0] });
+  });
+
   it('a note type is listed with the names of its templates', () => {
     expect(decks.tree().noteTypes[0]).toMatchObject({ id: '1', templates: ['t'] });
   });
@@ -142,6 +165,26 @@ describe('a deck', () => {
       'n4/1',
       'n1/0',
       'n2/0',
+    ]);
+  });
+
+  it('the cards with a position go first, by it, each with its priority, and the ones without as before', () => {
+    const placed = (n: Note, priority: number, position: number): Note => ({
+      ...n,
+      cards: n.cards.map((c) => ({ ...c, priority, position: position + c.ord })),
+    });
+    const [n1, n2, n3, n4] = base.ankiNotes;
+    const d = memoryDecks({
+      ...base,
+      ankiNotes: [placed(n1!, 3, 300), n2!, placed(n3!, 1, 100), n4!],
+    }).deck('root')!;
+    expect(d.cards.map((c) => [`${c.noteGuid}/${c.ord}`, c.priority, c.position])).toEqual([
+      ['n3/0', 1, 100],
+      ['n3/1', 1, 101],
+      ['n1/0', 3, 300],
+      ['n4/0', null, null],
+      ['n4/1', null, null],
+      ['n2/0', null, null],
     ]);
   });
 

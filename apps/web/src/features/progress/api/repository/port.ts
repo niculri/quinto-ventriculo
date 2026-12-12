@@ -5,6 +5,7 @@ import type {
   AssessmentSetting,
   CardChange,
   CardLogEntry,
+  CardPriority,
   CardRef,
   DeckActivation,
   DeckProgress,
@@ -81,4 +82,6 @@ export interface StudyRepository {
     upTo: number;
     changes: CardChange[];
   }) => Promise<ReconcileResult>;
+  /** Copies each card's priority in the content to its row, so the database's counts by priority are right. */
+  setCardPriorities: (cards: CardPriority[]) => Promise<void>;
 }

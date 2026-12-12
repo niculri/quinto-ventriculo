@@ -1,9 +1,16 @@
-// Assessment mode: with a test's date, the new cards a day from the material turned on and the days left.
-// Pure functions; @qv/srs only gets another `newPerDay`.
+// Assessment mode, pure: with a test's date, the new cards a day of the priorities chosen in the material turned on,
+// and the days left (@qv/srs only gets another `newPerDay`).
 
 import { dayOf } from '@qv/srs';
-import type { AssessmentSetting, DeckProgress, StudyPreferences } from '@qv/schema/user';
+import type {
+  AssessmentSetting,
+  ByPriority,
+  DeckProgress,
+  StudyPreferences,
+} from '@qv/schema/user';
 import { activation, decksGivingNew, switchKind } from './activation';
+import { assessmentCards, newLeftOf, prioritiesOf } from './priorities';
+import type { Chosen } from './priorities';
 import { ANSWERS_PER_NEW_CARD, DEFAULT_ANSWER_MS, newPerDayOf } from './simple';
 import type { StudyPlan } from './simple';
 import { catchUpPlan } from './catchUp';
@@ -32,7 +39,11 @@ interface CountedDeck {
   id: string;
   name: string;
   ownCards?: number;
+  ownByPriority?: ByPriority;
 }
+
+const ownChosen = (d: CountedDeck, chosen: Chosen) =>
+  newLeftOf({ own: d.ownCards ?? 0, ownBy: d.ownByPriority, seen: 0, gone: 0 }, chosen);
 
 const inside = (root: CountedDeck, d: CountedDeck) =>
   d.id === root.id || d.name.startsWith(`${root.name}::`);
@@ -59,29 +70,45 @@ export function assessmentFacts(
   const giving = decksGivingNew(decks, plan);
   const a = activation(own, plan);
   const byDeck = new Map(progress.map((p) => [p.deckId, p]));
+  const cards = assessmentCards(own, () => assessmentId).get(assessmentId);
+  const chosen = new Set(prioritiesOf(plan, assessmentId, cards));
   const newOf = (d: CountedDeck) => {
     const p = byDeck.get(d.id);
-    // An author may have taken cards out: what the user saw of them does not count against the others.
-    return Math.max(0, (d.ownCards ?? 0) - (p?.seen ?? 0) - (p?.newSuspended ?? 0));
+    return newLeftOf(
+      {
+        own: d.ownCards ?? 0,
+        ownBy: d.ownByPriority,
+        seen: p?.seen ?? 0,
+        seenBy: p?.seenByPriority,
+        gone: p?.newSuspended ?? 0,
+        goneBy: p?.newSuspendedByPriority,
+      },
+      chosen,
+    );
   };
   for (const d of own) {
     const p = byDeck.get(d.id);
     facts.seen += p?.seen ?? 0;
+    if (p?.seenByPriority) {
+      const [a, b, c] = facts.seenByPriority ?? [0, 0, 0];
+      facts.seenByPriority = [
+        a + p.seenByPriority[0],
+        b + p.seenByPriority[1],
+        c + p.seenByPriority[2],
+      ];
+    }
     facts.overdue += p?.overdue ?? 0;
     facts.newToday += p?.newToday ?? 0;
     facts.newYesterday += p?.newYesterday ?? 0;
     if (giving.has(d.id)) {
       facts.newLeft += newOf(d);
-      if ((d.ownCards ?? 0) > 0) facts.anyOn = true;
+      if (ownChosen(d, chosen) > 0) facts.anyOn = true;
     }
   }
   facts.offKind = switchKind(own, a);
   for (const unit of own.filter((d) => a.switches.has(d.id))) {
     if (a.on.has(unit.id)) continue;
-    // Extras do not count: they are not what turning it on would add by default.
-    const left = own
-      .filter((d) => inside(unit, d) && !d.name.split('::').includes('Extras'))
-      .reduce((t, d) => t + newOf(d), 0);
+    const left = own.filter((d) => inside(unit, d)).reduce((t, d) => t + newOf(d), 0);
     if (left > 0) facts.unitsOff++;
   }
   return facts;
@@ -249,7 +276,7 @@ export function assessmentView(a: {
   progress: readonly DeckProgress[];
   assessmentId: string;
   today: number;
-  prefs: Pick<StudyPreferences, 'timeZone' | 'dayStartsAt'>;
+  prefs: Pick<StudyPreferences, 'timeZone' | 'dayStartsAt' | 'fullAnki'>;
 }): AssessmentView {
   const setting = a.plan.assessments.find((s) => s.deckId === a.assessmentId);
   const facts = assessmentFacts(a.decks, a.plan, a.progress, a.assessmentId);
@@ -273,7 +300,8 @@ export function assessmentView(a: {
     unrealistic,
     lastNewDay,
     status: paceStatus(pace, facts, options, finalDays, rose, unrealistic),
-    catchUp: catchUpPlan(facts.overdue, ahead),
+    // In «Modo avanzado» a preset may cap the reviews or bury siblings: no promise of days the scheduler may not keep.
+    catchUp: a.prefs.fullAnki ? null : catchUpPlan(facts.overdue, ahead),
     summary: examSummary(ahead, facts.overdue, onTrackText(pace, facts, rose)),
     reviewDays: ahead !== null && ahead <= finalDays,
   };
@@ -285,7 +313,7 @@ export function nearestExamText(
   progress: readonly DeckProgress[],
   assessmentIds: readonly string[],
   today: number,
-  prefs: Pick<StudyPreferences, 'timeZone' | 'dayStartsAt'>,
+  prefs: Pick<StudyPreferences, 'timeZone' | 'dayStartsAt' | 'fullAnki'>,
 ): string | null {
   let best: { id: string; daysLeft: number } | null = null;
   for (const s of plan.assessments) {

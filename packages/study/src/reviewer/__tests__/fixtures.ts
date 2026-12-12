@@ -183,7 +183,6 @@ export function build(o: Options, rootId: string): StudyData {
       ? [
           {
             deckId: ASSESSMENT,
-            includeExtras: false,
             newPerDay: null,
             examDate: o.exam.date,
             ...(o.exam.finalDays === undefined ? {} : { finalReviewDays: o.exam.finalDays }),

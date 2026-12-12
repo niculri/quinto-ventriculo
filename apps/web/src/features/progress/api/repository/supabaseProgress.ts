@@ -2,7 +2,8 @@
 // on the home page and the statistics of the student's cards.
 import type { Database } from '@qv/db-types/users';
 import { databaseError } from '@qv/schema/database';
-import { STUDY_RPC } from '@qv/schema/user';
+import { DeckProgress, STUDY_RPC } from '@qv/schema/user';
+import type { ByPriority } from '@qv/schema/user';
 import { fromDatabase } from '../../../../shared/lib/json';
 import { dayNumber } from '@qv/study';
 import type { CardStatsData } from '@qv/study';
@@ -14,8 +15,43 @@ import type { StudyContext } from './supabaseContext';
 
 type Functions = Database['public']['Functions'];
 
+const PriorityList = DeckProgress.shape.seenByPriority.unwrap();
+
+type HomeRaw = ReturnType<typeof STUDY_RPC.home_counts.returns.parse>;
+interface Figures {
+  seen: number;
+  hiddenNew: number;
+  suspended: number;
+  recall: number;
+}
+const NONE: Figures = { seen: 0, hiddenNew: 0, suspended: 0, recall: 0 };
+
+/** Each deck's figures of priority 2 and 3; those of 1 are the rest. A database from before them sends none. */
+function priorityFigures(raw: HomeRaw) {
+  if (!raw.priorities) return null;
+  const out = new Map<string, Record<2 | 3, Figures>>();
+  for (const [deckId, p, seen, hiddenNew, suspended, recall] of raw.priorities) {
+    const deck = out.get(deckId) ?? { 2: NONE, 3: NONE };
+    deck[p] = { seen, hiddenNew, suspended, recall };
+    out.set(deckId, deck);
+  }
+  return out;
+}
+
+function byPriority(total: Figures, of: Record<2 | 3, Figures> | undefined) {
+  const [p2, p3] = of ? [of[2], of[3]] : [NONE, NONE];
+  const split = (k: keyof Figures): ByPriority => [total[k] - p2[k] - p3[k], p2[k], p3[k]];
+  return {
+    seen: split('seen'),
+    hiddenNew: split('hiddenNew'),
+    suspended: split('suspended'),
+    recall: split('recall'),
+  };
+}
+
 function homeCountsFromJson(data: Functions['home_counts']['Returns'] | null): HomeCounts {
   const raw = fromDatabase('home_counts', STUDY_RPC.home_counts.returns, data ?? {});
+  const priorities = priorityFigures(raw);
   return {
     truncated: !!raw.truncated,
     decks: (raw.decks ?? []).map(([deckId, seen, hiddenNew, touched, suspended, recall, due]) => ({
@@ -26,6 +62,9 @@ function homeCountsFromJson(data: Functions['home_counts']['Returns'] | null): H
       suspended,
       recall,
       due: listOf(due).map(([noteGuid, ord, queue, at]) => ({ noteGuid, ord, queue, due: at })),
+      ...(priorities
+        ? { byPriority: byPriority({ seen, hiddenNew, suspended, recall }, priorities.get(deckId)) }
+        : {}),
     })),
   };
 }
@@ -82,6 +121,17 @@ export function progressReads({ client, fail, all }: StudyContext): ProgressRead
         overdue: r.overdue,
         newToday: r.new_today,
         newYesterday: r.new_yesterday,
+        // A users' database from before the priorities does not send them.
+        ...('seen_by_priority' in r
+          ? {
+              seenByPriority: fromDatabase('deck_progress', PriorityList, r.seen_by_priority),
+              newSuspendedByPriority: fromDatabase(
+                'deck_progress',
+                PriorityList,
+                r.new_suspended_by_priority,
+              ),
+            }
+          : {}),
       }));
     },
     async answeredDecks() {

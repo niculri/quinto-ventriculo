@@ -166,6 +166,40 @@ describe('buildDecks note types', () => {
   });
 });
 
+describe('buildDecks: the order of the new cards', () => {
+  const OCCLUSION =
+    '<span class="prio-c" data-c="1">1</span><span class="prio-c" data-c="2">3</span>';
+  /** Every note type with «Prioridad»: the basic notes all `basic`, the first occlusion one per card. */
+  const withPriorities = (tag: string, basic: string) =>
+    variant(
+      tag,
+      (t) => (t.fields = [...t.fields, 'Prioridad']),
+      (n) => {
+        const value =
+          n.noteTypeId === '1607392319' ? basic : n.guid.endsWith('-oclusion-1') ? OCCLUSION : '';
+        n.fields = [...n.fields, value];
+      },
+      (t) => (t.fields = [...t.fields, 'Prioridad']),
+    );
+
+  it('reads each card’s priority and places it by priority, by the package’s place in the manifest and by its own', async () => {
+    const { notes } = await run({
+      'A.apkg': await withPriorities('A', '3'),
+      'B.apkg': await withPriorities('B', '1'),
+    });
+    const card = (guid: string, ord = 0) =>
+      notes.find((n) => n.guid === guid)!.cards.find((c) => c.ord === ord)!;
+    expect(card('A-Or&8~[!Z2<', 1)).toMatchObject({ priority: 3, position: 300_000_001 });
+    expect(card('B-Or&8~[!Z2<', 1)).toMatchObject({ priority: 1, position: 100_100_001 });
+    expect(card('A-cloze-1', 2)).toMatchObject({ priority: null, position: 100_000_005 });
+    expect(card('A-oclusion-1', 0)).toMatchObject({ priority: 1, position: 100_000_006 });
+    expect(card('A-oclusion-1', 1)).toMatchObject({ priority: 3, position: 300_000_007 });
+    expect(card('A-oclusion-1', 2)).toMatchObject({ priority: null, position: 100_000_008 });
+    const all = notes.flatMap((n) => n.cards.map((c) => c.position));
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
+
 describe('buildDecks: the catalog and the ids it makes', () => {
   const options = (
     pkg: AnkiPackage,

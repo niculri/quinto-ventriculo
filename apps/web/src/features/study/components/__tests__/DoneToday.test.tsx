@@ -40,9 +40,9 @@ function html(info: Partial<CongratsInfo>, node = at(5), seen = false) {
 }
 
 describe('«Listo por hoy»', () => {
-  it('with the Extras off, from a deck and from a course', () => {
-    expect(html({ extrasOff: true, dueTomorrow: 1 })).toMatchSnapshot();
-    expect(html({ extrasOff: true, dueTomorrow: 2 }, at(2))).toMatchSnapshot();
+  it('with new cards of priorities not chosen, from a deck and from a course', () => {
+    expect(html({ unchosenNew: 1, newLimitReached: true })).toMatchSnapshot();
+    expect(html({ unchosenNew: 1234, dueTomorrow: 2 }, at(2))).toMatchSnapshot();
   });
 
   it('with nothing turned on, with and without the next learning card', () => {

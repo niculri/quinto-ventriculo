@@ -46,7 +46,7 @@ export function SimpleDeckTree({
   const known = plan ?? EMPTY_PLAN;
   const nodes = allNodes(root);
   const a = activation(nodes, known);
-  const all = treeRows(root, known, collapsed, upTo);
+  const all = treeRows(root, collapsed, upTo);
   const onNow = all.filter((d) => !isOff(rowSwitch(d, nodes, a))).map((d) => d.id);
   const [everOn, setEverOn] = useState<ReadonlySet<string>>(() => new Set(onNow));
   if (onNow.some((id) => !everOn.has(id))) setEverOn(new Set([...everOn, ...onNow]));
@@ -66,9 +66,7 @@ export function SimpleDeckTree({
               ready={!!plan}
               medianAnswerMs={known.medianAnswerMs}
               open={!collapsed.has(d.id)}
-              foldable={
-                (upTo === undefined || d.depth < upTo) && visibleChildren(d, known).length > 0
-              }
+              foldable={(upTo === undefined || d.depth < upTo) && visibleChildren(d).length > 0}
               counts={counts}
               seen={seen}
               fullAnki={!!prefs?.fullAnki}

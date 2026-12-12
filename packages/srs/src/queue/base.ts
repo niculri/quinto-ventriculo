@@ -17,6 +17,8 @@ export interface QueueCard extends CardKey {
   deckId: string;
   /** Anki's card id order: the order the card was added in. */
   index: number;
+  /** Where the card comes out among the new ones, as its `due` in the author's Anki; without it, its note's place. */
+  position?: number;
   record: CardRecord | null;
   hidden: boolean;
   /** Anki's card and note ids and mtime, which its «random» orders hash; without them, hashes of guid and ord. */

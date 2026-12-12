@@ -30,7 +30,7 @@ import { useStudyExit } from '../hooks/useStudyExit';
 import { useCardReport } from '../hooks/useCardReport';
 import { useConnectionMessage } from '../hooks/useConnectionMessage';
 import { useOpeningLoad } from '../hooks/useOpeningLoad';
-import { failureText, toastText } from '../model/messages';
+import { toastText } from '../model/messages';
 import { ReportEntry } from './ReportEntry';
 import { SessionStatus } from './SessionStatus';
 import { StudyCardArea } from './StudyCardArea';
@@ -65,7 +65,7 @@ export function Reviewer({
   const message = connection ?? toast ?? (report.sent ? sharedStrings.reportThanks : null);
 
   useTitle(reviewerStrings.studyTitle(rootName));
-  useSessionLifecycle(act, saves);
+  useSessionLifecycle(act, saves, state.data);
   useStudyShortcuts(act, revealed, full, fourButtons);
 
   const done = isDone(state);
@@ -108,7 +108,7 @@ export function Reviewer({
         />
       ) : null}
 
-      {failure ? <SessionStopped failure={failureText(failure)} /> : null}
+      {failure ? <SessionStopped failure={failure} saves={saves} /> : null}
 
       {shown ? (
         <StudyCardArea

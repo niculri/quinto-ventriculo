@@ -16,7 +16,7 @@ import {
   NO_LIMIT,
   breakdownText,
   estimateMinutes,
-  extrasOff,
+  isExtras,
   loadText,
   minutesText,
   todayText,
@@ -165,11 +165,11 @@ describe('what the scheduler gets in simple mode', () => {
     expect(counts(data, COURSE)).toEqual({ new: 0, learning: 0, review: 4 });
   });
 
-  it('the reviews of an Extras keep coming with the switch off, and its new cards do not', () => {
+  it('an Extras gives its new cards and its reviews with its lecture', () => {
     const list = cards();
     const seen = list.filter((c) => c.deckId === L1_EXTRAS).slice(0, 3);
     const data = study({ list, rows: seen.map(review), plan: { activations: on(L1) } });
-    expect(counts(data, L1_EXTRAS)).toEqual({ new: 0, learning: 0, review: 3 });
+    expect(counts(data, L1_EXTRAS)).toEqual({ new: DEFAULT_NEW_PER_DAY, learning: 0, review: 3 });
   });
 
   it('somebody who already studied a lecture has it on: its new cards go on', () => {
@@ -186,7 +186,7 @@ describe('what the scheduler gets in simple mode', () => {
   it('the new cards a day are of the whole assessment, wherever one studies from', () => {
     const plan = {
       activations: on(L1, L2, OTHER_L),
-      assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 12 }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: 12 }],
     };
     const data = study({ plan });
     expect(counts(data, ASSESSMENT).new).toBe(12);
@@ -200,10 +200,10 @@ describe('what the scheduler gets in simple mode', () => {
     expect(counts(after, ASSESSMENT).new).toBe(2);
   });
 
-  it('with the switch on, an Extras gives new cards with the limit of its deck (not its preset’s 0)', () => {
+  it('an Extras gives new cards with the limit of its assessment (not its preset’s 0)', () => {
     const plan = {
       activations: on(L1),
-      assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: 40 }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: 40 }],
     };
     const data = study({ plan });
     expect(configsFor(data).get(L1_EXTRAS)!.newPerDay).toBe(40);
@@ -218,7 +218,7 @@ describe('what the scheduler gets in simple mode', () => {
       rows: [review(list.find((c) => c.deckId === L1)!)],
       plan: {
         activations: on(L1),
-        assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 0 }],
+        assessments: [{ deckId: ASSESSMENT, newPerDay: 0 }],
       },
     });
     expect(counts(data, L1)).toEqual({ new: 0, learning: 0, review: 1 });
@@ -240,17 +240,18 @@ describe('what the scheduler gets in simple mode', () => {
     expect(configs.get(ASSESSMENT)!.newPerDay).toBe(DEFAULT_NEW_PER_DAY);
   });
 
-  it('nothing is suspended by itself and siblings are buried, whatever the preset says', () => {
+  it('nothing is suspended by itself and no sibling is buried, whatever the preset says', () => {
     const config = configsFor(study()).get(L1)!;
     expect(config).toMatchObject({
       leechAction: 'tagOnly',
-      buryNew: true,
-      buryReviews: true,
-      buryInterdayLearning: true,
+      buryNew: false,
+      buryReviews: false,
+      buryInterdayLearning: false,
+      fillNewWithSiblings: false,
     });
   });
 
-  it('the deck list counts what will come out (siblings buried)', () => {
+  it('the new cards of a note all come out the same day, and the deck list counts them', () => {
     const list: CardSummary[] = [0, 1, 2].map((ord) => ({
       noteGuid: 'cloze',
       ord,
@@ -261,8 +262,23 @@ describe('what the scheduler gets in simple mode', () => {
       text: '',
     }));
     const data = study({ list, plan: { activations: on(L1) } });
-    expect(deckCounts(data, NOW).get(L1)!.new).toBe(1);
-    expect(countsOf(buildQueue(data, L1, NOW)).new).toBe(1);
+    expect(deckCounts(data, NOW).get(L1)!.new).toBe(3);
+    expect(countsOf(buildQueue(data, L1, NOW)).new).toBe(3);
+  });
+
+  it('the reviews of a note all come out the same day', () => {
+    const list: CardSummary[] = [0, 1, 2].map((ord) => ({
+      noteGuid: 'cloze',
+      ord,
+      deckId: L1,
+      code: null,
+      version: null,
+      kind: 'cloze',
+      text: '',
+    }));
+    const data = study({ list, rows: list.map(review), plan: { activations: on(L1) } });
+    expect(deckCounts(data, NOW).get(L1)!.review).toBe(3);
+    expect(countsOf(buildQueue(data, L1, NOW)).review).toBe(3);
   });
 });
 
@@ -275,7 +291,7 @@ describe('«Modo avanzado»', () => {
   const answers: AnswerToday[] = [{ deckId: L2, queueBefore: 'new' }];
   const plan: StudyPlan = {
     activations: [{ deckId: L2, active: true }],
-    assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: 3 }],
+    assessments: [{ deckId: ASSESSMENT, newPerDay: 3 }],
     answeredDecks: [],
     medianAnswerMs: 1000,
   };
@@ -345,29 +361,6 @@ describe('the load in minutes', () => {
   });
 });
 
-describe('extrasOff', () => {
-  const list = [
-    { id: 'a', name: 'R::S::C::A' },
-    { id: 'u', name: 'R::S::C::A::U' },
-    { id: 'e', name: 'R::S::C::A::U::Extras' },
-  ];
-  const include = (includeExtras: boolean): StudyPlan => ({
-    ...EMPTY_PLAN,
-    assessments: [{ deckId: 'a', includeExtras, newPerDay: null }],
-  });
-
-  it('is true for an Extras deck of an assessment that does not include them, and false once it does', () => {
-    expect(extrasOff(list, include(false), 'e')).toBe(true);
-    expect(extrasOff(list, EMPTY_PLAN, 'e')).toBe(true);
-    expect(extrasOff(list, include(true), 'e')).toBe(false);
-  });
-
-  it('is false for a deck that is not Extras and for one that does not exist', () => {
-    expect(extrasOff(list, include(false), 'u')).toBe(false);
-    expect(extrasOff(list, include(false), 'missing')).toBe(false);
-  });
-});
-
 describe('simpleConfigs', () => {
   const names = [
     { id: 'r', name: 'R' },
@@ -381,7 +374,7 @@ describe('simpleConfigs', () => {
   );
   const plan: StudyPlan = {
     ...EMPTY_PLAN,
-    assessments: [{ deckId: 'a', includeExtras: false, newPerDay: 12 }],
+    assessments: [{ deckId: 'a', newPerDay: 12 }],
   };
 
   it('in simple mode the assessment’s number goes on each deck of it, the decks above have no limit and reviews have none', () => {
@@ -392,21 +385,30 @@ describe('simpleConfigs', () => {
     expect(out.get('o')!.newPerDay).toBe(DEFAULT_NEW_PER_DAY);
   });
 
-  it('simple mode buries siblings and never suspends a leech, whatever the preset says', () => {
+  it('simple mode buries no sibling and never suspends a leech, whatever the preset says', () => {
     const strict = new Map(
-      names.map((d) => [d.id, { ...defaultConfig(), leechAction: 'suspend' as const }]),
+      names.map((d) => [
+        d.id,
+        {
+          ...defaultConfig(),
+          leechAction: 'suspend' as const,
+          buryNew: true,
+          buryReviews: true,
+          buryInterdayLearning: true,
+        },
+      ]),
     );
     expect(simpleConfigs(names, strict, plan).get('u')).toMatchObject({
       leechAction: 'tagOnly',
-      buryNew: true,
-      buryReviews: true,
-      buryInterdayLearning: true,
+      buryNew: false,
+      buryReviews: false,
+      buryInterdayLearning: false,
     });
   });
 
-  it('a pace worked out from a date beats the student’s number, and a deadline fills the day with siblings', () => {
+  it('a pace worked out from a date beats the student’s number; with nothing buried, a deadline has no siblings to fill', () => {
     const out = simpleConfigs(names, presets, plan, new Map([['a', 31]]), new Set(['a']));
-    expect(out.get('u')).toMatchObject({ newPerDay: 31, fillNewWithSiblings: true });
+    expect(out.get('u')).toMatchObject({ newPerDay: 31, fillNewWithSiblings: false });
     expect(out.get('o')).toMatchObject({
       newPerDay: DEFAULT_NEW_PER_DAY,
       fillNewWithSiblings: false,
@@ -468,17 +470,6 @@ describe('the counts as text', () => {
   });
 });
 
-describe('extrasOff with an assessment that is not in the list', () => {
-  it('counts the Extras as off, since nothing includes them', () => {
-    const lone = [{ id: 'e', name: 'R::S::C::A::U::Extras' }];
-    const plan: StudyPlan = {
-      ...EMPTY_PLAN,
-      assessments: [{ deckId: 'a', includeExtras: true, newPerDay: null }],
-    };
-    expect(extrasOff(lone, plan, 'e')).toBe(true);
-  });
-});
-
 describe('which decks are Extras', () => {
   const named = [
     { id: '1', name: 'R::S::C' },
@@ -488,7 +479,6 @@ describe('which decks are Extras', () => {
   ];
 
   it('only a deck called Extras from the level of the weeks or lectures down: an assessment with that name is not one', () => {
-    expect(extrasOff(named, EMPTY_PLAN, '2')).toBe(false);
-    expect(extrasOff(named, EMPTY_PLAN, '4')).toBe(true);
+    expect(named.filter((d) => isExtras(d.name)).map((d) => d.id)).toEqual(['4']);
   });
 });

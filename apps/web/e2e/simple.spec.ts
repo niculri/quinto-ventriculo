@@ -117,7 +117,7 @@ test('the assessment’s «Estudiar» keeps its size with either label, and the 
   for (const { off } of [choose, study]) expect(Math.max(...off)).toBeLessThanOrEqual(1);
 });
 
-test('the assessment’s page: new cards a day and «Incluir extras», and its Extras only with it', async ({
+test('the assessment’s page: new cards a day and the priorities studied, with its Extras always listed', async ({
   page,
 }) => {
   await signIn(page);
@@ -127,10 +127,11 @@ test('the assessment’s page: new cards a day and «Incluir extras», and its E
   await expect(list.getByText('Mazo de prueba', { exact: true })).toBeVisible();
   // Its name is not a link: there is nothing more inside it, and the switch says what is studied.
   await expect(list.getByRole('link', { name: 'Mazo de prueba', exact: true })).toHaveCount(0);
-  await expect(list.getByText('Extras', { exact: true })).toHaveCount(0);
+  await expect(list.getByText('Extras', { exact: true })).toBeVisible();
 
   const load = page.getByRole('group', { name: 'Para hoy' }).getByRole('button');
-  await expect(load).toHaveText(/^4 nuevas/);
+  // All 12 of its cards: no card of a note waits for another day.
+  await expect(load).toHaveText(/^12 nuevas/);
   await load.click();
   await expect(page.getByRole('group', { name: 'Para hoy' })).toContainText('Aprendiendo');
 
@@ -140,11 +141,86 @@ test('the assessment’s page: new cards a day and «Incluir extras», and its E
   await number.press('Enter');
   await expect(load).toHaveText(/^2 nuevas/);
 
-  await page.getByRole('switch', { name: 'Incluir extras' }).click();
-  await expect(list.getByText('Extras', { exact: true })).toBeVisible();
+  // The Extras of the test content are of priority 3: chosen, they add to what is new today.
+  const p3 = page.getByRole('switch', { name: 'Prioridad 3' });
+  await expect(p3).not.toBeChecked();
+  await p3.click();
   await page.reload();
-  await expect(page.getByRole('switch', { name: 'Incluir extras' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Prioridad 3' })).toBeChecked();
   await expect(number).toHaveValue('2');
+});
+
+test('the word that priority 3 no longer comes arrives late and moves nothing', async ({
+  page,
+}) => {
+  // A student who studied a card of 3 when it came by default and never chose: now the assessment has cards of 1.
+  const seen = {
+    noteGuid: 'extra-basica-1',
+    ord: 0,
+    deckId: '2059400111',
+    phase: 'review',
+    interday: true,
+    remainingSteps: 0,
+    due: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    interval: 6,
+    stability: 6,
+    difficulty: 5,
+    reps: 1,
+    lapses: 0,
+    lastReview: new Date(Date.now() - 86_400_000).toISOString(),
+    flag: 0,
+    suspended: false,
+    buriedUntil: null,
+    leech: false,
+    updatedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    priority: 3,
+  };
+  const study = (cards: unknown[]) =>
+    JSON.stringify({
+      preferences: { welcomeSeen: true },
+      activations: [{ deckId: '1006809718735317183', active: true }],
+      cards,
+    });
+  await signIn(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { shift: number };
+    w.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as {
+        value: number;
+        sources: { node: Node | null }[];
+      }[]) {
+        const inside = e.sources.some((s) => {
+          const el = s.node instanceof Element ? s.node : s.node?.parentElement;
+          return !!el?.closest('#content');
+        });
+        if (inside) w.shift += e.value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  const open = async (cards: unknown[]) => {
+    await page.evaluate((value) => localStorage.setItem('qv-demo-study', value), study(cards));
+    await page.goto(`${COURSE_URL}/anki/certamen-1`);
+    await expect(page.getByRole('switch', { name: 'Prioridad 3' })).toBeEnabled();
+    await expect(page.getByRole('group', { name: 'Para hoy' }).getByRole('button')).toHaveText(
+      /nuevas/,
+    );
+    await page.waitForTimeout(500);
+    const panel = (await page.getByRole('region', { name: 'Estudiar' }).boundingBox())!;
+    return {
+      y: panel.y,
+      shift: await page.evaluate(() => (window as unknown as { shift: number }).shift),
+    };
+  };
+  const choice = page.getByRole('group', { name: 'Prioridades que estudias' });
+  const without = await open([]);
+  await expect(choice.getByRole('status')).toHaveCount(0);
+  const word = await open([seen]);
+  await expect(choice.getByRole('status')).toHaveText(
+    'Ya estudiaste tarjetas de la prioridad 3: sus repasos siguen, pero sus nuevas no salen mientras esté apagada.',
+  );
+  expect(word.y).toBe(without.y);
+  expect(word.shift).toBeLessThan(0.02);
 });
 
 test('the deck list ends with its last row, and the breakdown beside «Estudiar» leaves it in view', async ({
@@ -156,7 +232,11 @@ test('the deck list ends with its last row, and the breakdown beside «Estudiar�
   await page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' }).click();
   const panel = page.getByRole('region', { name: 'Estudiar' });
   const rows = page.getByRole('list', { name: 'Submazos' }).getByRole('listitem');
-  await expect(rows.last()).toContainText('Hoy: solo nuevas');
+  // Its Extras (all of priority 3, not studied) is the last row; the deck above it is the one with new cards.
+  await expect(rows.filter({ hasText: 'Mazo de prueba' }).first()).toContainText(
+    'Hoy: solo nuevas',
+  );
+  await expect(rows.last()).toContainText('Fuera de tus prioridades');
   const last = (await rows.last().boundingBox())!;
   const bottom = (await panel.boundingBox())!;
   const padding = await panel.evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom));

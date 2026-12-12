@@ -22,6 +22,7 @@ const GRANTED_LATER = [
   'my_card_stats(text[])',
   'quiz_question_status(text)',
   'save_study_preferences(jsonb)',
+  'set_card_priorities(jsonb)',
   'storage_health()',
   'study_heatmap(text[],text[])',
   'undo_last_review(jsonb)',

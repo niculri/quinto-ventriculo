@@ -741,6 +741,7 @@ describe('decks: the packages that do not fit', () => {
       },
       { apkg: 'mazos/Mazo de prueba.apkg' },
       new Map(),
+      0,
     );
     expect(state.noteTypes.size).toBe(3);
     expect(state.result.notes).toHaveLength(7);

@@ -65,7 +65,31 @@ begin
           ) w
          where c.user_id = me and c.deck_id = any (p_deck_ids) and c.retired_at is null
          group by c.deck_id
-      ) d), '[]'::jsonb), 'truncated', false);
+      ) d), '[]'::jsonb),
+    'priorities', coalesce((
+      select jsonb_agg(jsonb_build_array(d.deck_id, d.priority, d.seen, d.hidden_new, d.suspended, d.recall)
+                       order by d.deck_id, d.priority)
+        from (
+          select c.deck_id, c.priority,
+                 count(*) filter (where c.phase <> 'new')::integer as seen,
+                 count(*) filter (where c.phase = 'new'
+                                    and (c.suspended or (c.buried_until is not null and c.buried_until > now())))::integer
+                   as hidden_new,
+                 count(*) filter (where c.suspended)::integer as suspended,
+                 coalesce(sum(power(
+                   greatest(0, extract(epoch from now() - c.last_review)) / 86400 / c.stability
+                     * (exp(ln(0.9) / (-w.decay)) - 1) + 1,
+                   -w.decay))
+                   filter (where c.phase <> 'new' and not c.suspended and c.stability is not null
+                             and c.last_review is not null), 0)::float8 as recall
+            from public.card_states c
+            cross join lateral (
+              select coalesce((coalesce(p_decay, '{}'::jsonb) ->> c.deck_id)::float8, 0.5) as decay
+            ) w
+           where c.user_id = me and c.deck_id = any (p_deck_ids) and c.retired_at is null and c.priority in (2, 3)
+           group by c.deck_id, c.priority
+        ) d), '[]'::jsonb),
+    'truncated', false);
 end;
 $function$;
 

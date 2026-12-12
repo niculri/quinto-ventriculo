@@ -1,4 +1,5 @@
 // What the study batteries share: answers to give both repositories, and what of their results only matches in shape.
+import type { HomeCounts } from '@qv/schema/user';
 import type { CardRef, CardStateFields, ReviewInput } from '../features/progress/api/repository';
 
 export const DECK = '1001';
@@ -70,11 +71,16 @@ export function inShape(value: unknown): unknown {
 
 function field(key: string, value: unknown) {
   if (key === 'updatedAt' && typeof value === 'string') return '<stamp>';
-  // The recall falls with the time since the review, and each side reads its clock at another moment: the batteries
-  // compare it apart, within a margin.
+  // The recall falls with the time since the review, and each side reads its clock at another moment (seconds apart:
+  // one side runs all its steps before the other): the batteries compare it apart, within a margin, with `recalls`.
   if (key === 'recall' && typeof value === 'number') return '<recall>';
+  if (key === 'recall' && Array.isArray(value)) return value.map(() => '<recall>');
   return inShape(value);
 }
+
+/** Every recall of the home page's counts, the deck's and each priority's, in order: to compare within a margin. */
+export const recalls = (home: HomeCounts) =>
+  home.decks.flatMap((d) => [d.recall, ...(d.byPriority?.recall ?? [])]);
 
 /** Sorted by card, for the lists whose order is not part of what they promise. */
 export const byCard = <T extends { noteGuid: string; ord: number }>(list: T[]) =>

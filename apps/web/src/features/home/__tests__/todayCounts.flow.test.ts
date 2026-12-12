@@ -11,6 +11,7 @@ import {
   EMPTY_PLAN,
   homeCourseCounts,
   masteryByDeck,
+  priorityOf,
   nextChangeAt,
   timingFor,
 } from '@qv/study';
@@ -52,6 +53,8 @@ function scenario(seed: number) {
     const where = rnd();
     for (let ord = 0; ord < size; ord++) {
       const deckId = where < 0.6 ? topic : where < 0.8 ? extras : ord % 2 ? extras : topic;
+      // What an Extras had is now priority 3; the rest, any priority, or none (which is 1).
+      const priority = deckId === extras ? 3 : pick([null, 1, 1, 2, 2, 3] as const);
       cards.push({
         noteGuid: `n${String(i).padStart(3, '0')}`,
         ord,
@@ -60,6 +63,7 @@ function scenario(seed: number) {
         version: null,
         kind: 'basic',
         text: '',
+        priority,
       });
     }
   }
@@ -68,10 +72,17 @@ function scenario(seed: number) {
   for (const c of cards) {
     if (rnd() > seenShare) continue;
     const kind = pick(['review', 'review', 'learn', 'dayLearn', 'forgotten', 'later']);
-    const base = { ...blankRow(c), stability: 1 + rnd() * 20, difficulty: 5, reps: 2 };
+    const base = {
+      ...blankRow(c),
+      stability: 1 + rnd() * 20,
+      difficulty: 5,
+      reps: 2,
+      ...(c.priority ? { priority: priorityOf(c) } : {}),
+    };
     const lastReview = new Date(NOW - Math.floor(rnd() * 20) * DAY).toISOString();
     let row: StoredCard;
-    if (kind === 'forgotten') row = { ...blankRow(c) };
+    if (kind === 'forgotten')
+      row = { ...blankRow(c), ...(c.priority ? { priority: priorityOf(c) } : {}) };
     else if (kind === 'learn') {
       row = {
         ...base,
@@ -97,7 +108,12 @@ function scenario(seed: number) {
   }
   const own = new Map<string, number>();
   for (const c of cards) own.set(c.deckId, (own.get(c.deckId) ?? 0) + 1);
-  for (const d of decks) d.ownCards = own.get(d.id) ?? 0;
+  for (const d of decks) {
+    d.ownCards = own.get(d.id) ?? 0;
+    const mine = cards.filter((c) => c.deckId === d.id);
+    const of = (p: number) => mine.filter((c) => (c.priority ?? 1) === p).length;
+    d.ownByPriority = [of(1), of(2), of(3)];
+  }
   const full = rnd() < 0.3;
   const units = decks.filter((d) => d.name.split('::').length === 5);
   const data: StudyData = {
@@ -142,7 +158,7 @@ function scenario(seed: number) {
       assessments: [
         {
           deckId: '4',
-          includeExtras: rnd() < 0.4,
+          priorities: pick([[1, 2], [1, 2], [1, 2, 3], [1], [3], [2, 3]] as const).slice(),
           newPerDay: pick([null, 2, 5, 15, 40]),
           examDate: rnd() < 0.25 ? '2026-11-25' : null,
         },

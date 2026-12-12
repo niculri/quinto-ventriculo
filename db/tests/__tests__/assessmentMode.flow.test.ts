@@ -154,6 +154,8 @@ describe('deck_progress', () => {
         overdue: 1,
         new_today: 3,
         new_yesterday: 1,
+        seen_by_priority: [4, 0, 0],
+        new_suspended_by_priority: [0, 0, 0],
       },
       {
         deck_id: OTHER,
@@ -162,6 +164,8 @@ describe('deck_progress', () => {
         overdue: 0,
         new_today: 1,
         new_yesterday: 0,
+        seen_by_priority: [1, 0, 0],
+        new_suspended_by_priority: [0, 0, 0],
       },
     ]);
   });

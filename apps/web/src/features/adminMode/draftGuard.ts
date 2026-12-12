@@ -69,6 +69,8 @@ export function guardStudy(real: StudyRepository, draft: DraftOnly): StudyReposi
         await real.saveAssessmentSetting(setting);
       }
     },
+    // What a draft says of a card's priority is not what the students have.
+    setCardPriorities: () => Promise.resolve(),
     recordPractice: async (counts) => {
       const flags = await Promise.all(counts.map((c) => draft.is('deck', c.deckId)));
       const kept = counts.filter((_, i) => !flags[i]);

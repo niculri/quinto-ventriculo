@@ -30,6 +30,7 @@ import {
 } from '@qv/study';
 import type { AssessmentView, StudyData, StudyPlan } from '@qv/study';
 import { useNow } from '../../shared/hooks/useNow';
+import { useCopyPriorities } from './hooks/useCopyPriorities';
 
 // The keys live with the reads (`api/queries.ts`); most features take them from here.
 export { studyKeys };
@@ -211,6 +212,7 @@ export function useStudyData(shown: DeckDetail | undefined, keepPrevious = false
   const settings = useDeckSettings();
   const plan = useStudyPlan();
   const progress = useDeckProgress(prefs, keepPrevious);
+  useCopyPriorities(deck, cards.data);
   const parts = [catalog, studied, preferences, cards, answers, presets, settings, plan, progress];
   const error = parts.find((p) => p.isError)?.error ?? null;
   // Each `data` is read before the condition: the compiler depends on a property only when it reads it without one.

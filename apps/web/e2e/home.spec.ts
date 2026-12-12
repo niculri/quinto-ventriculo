@@ -236,7 +236,7 @@ test.describe('«Hoy»', () => {
     await signIn(page);
     await expect(load(page)).toBeVisible();
     const home = await homeLoad(page);
-    expect(home).toMatch(/^4 para hoy · ~\d+ min \(4\+0\+0\)$/);
+    expect(home).toMatch(/^12 para hoy · ~\d+ min \(12\+0\+0\)$/);
     await page.waitForTimeout(500);
     expect(reads).toEqual([]);
 

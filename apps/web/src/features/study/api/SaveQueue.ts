@@ -1,5 +1,5 @@
-// How a study session saves the reducer's commands: one write after another, a request that got no answer made again
-// until it gets one, nothing written after a refusal, and an undo that says which action it takes back.
+// How a study session saves the reducer's commands: in order, made again until they get an answer, held after a
+// refusal until «Reintentar»; an answer to a card changed elsewhere is left out, and an undo names what it takes back.
 import { cardKey, touchedBy } from '@qv/study';
 import type { Command, CommandId, SaveFailure } from '@qv/study';
 import type { QueueEntry } from '@qv/srs';
@@ -16,6 +16,22 @@ import type {
 const UNSAVED_MAX = 30;
 
 const unsettled = new Set<SaveQueue>();
+
+type SaveAnswerCommand = Extract<Command, { kind: 'saveAnswer' }>;
+
+/** A write; `again` tells it it may already have been done. */
+type Write = (again: boolean) => Promise<unknown>;
+
+/** What the session hears from its saves. */
+export interface SaveEvents {
+  onFailure: (failure: SaveFailure) => void;
+  onPrefetch: (entries: readonly QueueEntry[]) => void;
+  onUndoRefused: () => void;
+  /** An answer was not saved because its card changed in another tab or device; the others go on. */
+  onCardChanged: (card: CardRef) => void;
+  /** «Reintentar» saved everything that was held. */
+  onResumed: () => void;
+}
 
 /**
  * Settles once every study session of this tab has written what it had to (or was refused); null when none has
@@ -38,14 +54,20 @@ export class SaveQueue {
   /** The database's id of each answer saved, so an undo can say which one it takes back. */
   private readonly actionIds = new Map<CommandId, string>();
   private readonly stamps: Map<string, string | null>;
+  /** The writes not made since a refusal, in order; `tried` marks the one refused. */
+  private held: { write: Write; tried: boolean }[] = [];
+  private answersLeft = 0;
+  /** Answers already in the database (or left out): a write made again after a refusal does not save them twice. */
+  private readonly recorded = new Set<CommandId>();
+  /** Cards changed elsewhere, and the answers to them left out (an undo of one has nothing to take back). */
+  private readonly changedCards = new Set<string>();
+  private readonly leftOut = new Set<CommandId>();
 
   constructor(
     private readonly repository: StudyRepository,
     marks: ReadonlyMap<string, string | null>,
     private readonly retryDelaysMs: readonly number[],
-    private readonly onFailure: (failure: SaveFailure) => void,
-    private readonly onPrefetch: (entries: readonly QueueEntry[]) => void,
-    private readonly onUndoRefused: () => void,
+    private readonly events: SaveEvents,
   ) {
     this.stamps = new Map(marks);
   }
@@ -68,6 +90,36 @@ export class SaveQueue {
     return this.unsaved >= UNSAVED_MAX;
   }
 
+  /** How many answers are not in the database yet: after a refusal, the ones «Reintentar» would save. */
+  get notSaved(): number {
+    return this.answersLeft;
+  }
+
+  /** Whether closing the tab would lose something: a write still going, or what a refusal holds. */
+  get unfinished(): boolean {
+    return this.pending > 0 || this.held.length > 0;
+  }
+
+  /** «Volver a cargar»: what was held is given up, as the notice said, and the browser does not ask again. */
+  discard = () => {
+    this.changed(() => {
+      this.held = [];
+      this.answersLeft = 0;
+    });
+  };
+
+  /** After a refusal, everything held is written again, in order, the refused write first. */
+  retry = () => {
+    if (!this.failure) return;
+    const held = this.held;
+    this.held = [];
+    this.failure = null;
+    for (const { write, tried } of held) this.enqueue(write, tried);
+    void this.chain.then(() => {
+      if (!this.failure) this.events.onResumed();
+    });
+  };
+
   /** The connection may be back: the write that waits is made now. */
   retryNow = () => {
     this.wake?.();
@@ -77,57 +129,53 @@ export class SaveQueue {
     const { repository, stamps } = this;
     switch (command.kind) {
       case 'prefetch':
-        this.onPrefetch(command.entries);
+        this.events.onPrefetch(command.entries);
         return;
-      case 'saveAnswer': {
-        const key = cardKey(command.review.card);
-        this.enqueue(async () => {
-          this.remember(command);
-          const input = { ...command.review, expectedUpdatedAt: stamps.get(key) ?? null };
-          const actionId = await this.reach((again) =>
-            saveAnswer(repository, stamps, input, key, again),
-          );
-          if (actionId !== undefined) this.actionIds.set(command.id, actionId);
+      case 'saveAnswer':
+        this.changed(() => this.answersLeft++);
+        this.enqueue(async (again) => {
+          if (!this.recorded.has(command.id)) await this.record(command, again);
           if (command.review.bury.length) await this.refresh(command.review.bury);
         });
         return;
-      }
       case 'bury':
-        this.enqueue(async () => {
+        this.enqueue(async (again) => {
           this.remember(command);
           await this.change(
             command.cards,
             () => repository.bury([...command.cards], new Date(command.untilMs), command.note),
             (row) => row.buriedUntil !== null,
+            again,
           );
         });
         return;
       case 'suspend':
-        this.enqueue(async () => {
+        this.enqueue(async (again) => {
           this.remember(command);
           await this.change(
             command.cards,
             () => repository.suspend([...command.cards], command.note),
             (row) => row.suspended,
+            again,
           );
         });
         return;
       case 'setFlag':
-        this.enqueue(async () => {
+        this.enqueue(async (again) => {
           this.remember(command);
           await this.change(
             [command.card],
             () => repository.setFlag(command.card, command.flag),
             (row) => row.flag === command.flag,
+            again,
           );
         });
         return;
       case 'undo':
-        this.enqueue(async () => {
+        this.enqueue(async (again) => {
+          if (this.leftOut.has(command.undoes)) return;
           const actionId = this.actionIds.get(command.undoes);
           const marks = this.before.get(command.undoes);
-          this.before.delete(command.undoes);
-          this.actionIds.delete(command.undoes);
           const expected = {
             ...command.card,
             action: command.action,
@@ -135,18 +183,51 @@ export class SaveQueue {
           };
           const before = marks?.get(cardKey(command.card));
           try {
-            await this.reach((again) => undo(repository, expected, before, again));
+            await this.reach((retry) => undo(repository, expected, before, retry), again);
           } catch (e) {
             // Another tab or device acted after it: nothing was undone, so the marks stay as they are.
             if (!(e instanceof UndoRefusedError)) throw e;
-            this.onUndoRefused();
+            this.forget(command.undoes);
+            this.events.onUndoRefused();
             return;
           }
+          this.forget(command.undoes);
           // The database gives the card back its old mark: put it back here only now, or the end of the write
           // being undone would overwrite it.
           for (const [k, stamp] of marks ?? []) stamps.set(k, stamp);
         });
     }
+  }
+
+  // A card changed in another tab or device refuses this answer and the ones after it: they are left out, the
+  // session hears it once, and the other cards go on being saved.
+  private async record(command: SaveAnswerCommand, again: boolean) {
+    const key = cardKey(command.review.card);
+    if (this.changedCards.has(key)) {
+      this.leftOut.add(command.id);
+    } else {
+      this.remember(command);
+      const input = { ...command.review, expectedUpdatedAt: this.stamps.get(key) ?? null };
+      try {
+        const actionId = await this.reach(
+          (retry) => saveAnswer(this.repository, this.stamps, input, key, retry),
+          again,
+        );
+        if (actionId !== undefined) this.actionIds.set(command.id, actionId);
+      } catch (e) {
+        if (!(e instanceof CardChangedError)) throw e;
+        this.changedCards.add(key);
+        this.leftOut.add(command.id);
+        this.events.onCardChanged(command.review.card);
+      }
+    }
+    this.recorded.add(command.id);
+    this.changed(() => this.answersLeft--);
+  }
+
+  private forget(id: CommandId) {
+    this.before.delete(id);
+    this.actionIds.delete(id);
   }
 
   private remember(command: Command) {
@@ -165,6 +246,7 @@ export class SaveQueue {
     cards: readonly CardRef[],
     write: () => Promise<void>,
     done: (row: StoredCard) => boolean,
+    tried: boolean,
   ) {
     await this.reach(async (again) => {
       if (again) {
@@ -175,16 +257,17 @@ export class SaveQueue {
         if (rows.some((row) => moved(row) && done(row))) return;
       }
       await write();
-    });
+    }, tried);
     await this.refresh(cards);
   }
 
   // A request that got no answer is made again for as long as it takes, each time after a longer wait, and nothing
-  // after it is written meanwhile. `again` tells the request it may already have been done.
-  private async reach<T>(request: (again: boolean) => Promise<T>): Promise<T> {
+  // after it is written meanwhile. `again` tells the request it may already have been done (`tried`: it was refused
+  // before «Reintentar»).
+  private async reach<T>(request: (again: boolean) => Promise<T>, tried = false): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
-        const result = await request(attempt > 0);
+        const result = await request(tried || attempt > 0);
         this.setWaiting(false);
         return result;
       } catch (e) {
@@ -215,24 +298,30 @@ export class SaveQueue {
     if (this.waiting !== waiting) this.changed(() => (this.waiting = waiting));
   }
 
-  private enqueue(write: () => Promise<unknown>) {
+  private enqueue(write: Write, tried = false) {
     unsettled.add(this);
     this.changed(() => this.pending++);
     this.chain = this.chain
-      .then(() => (this.failure ? undefined : write()))
-      .catch((e: unknown) => {
-        this.failure =
-          e instanceof CardChangedError
-            ? { kind: 'changedElsewhere' }
-            : e instanceof Error && e.message.startsWith('No se pudo')
-              ? { kind: 'message', message: e.message }
-              : { kind: 'notSaved' };
-        this.onFailure(this.failure);
-      })
+      .then(() => this.run(write, tried))
       .finally(() => {
         this.changed(() => this.pending--);
         if (this.pending === 0) unsettled.delete(this);
       });
+  }
+
+  // After a refusal nothing is written: each write is held, in order, for «Reintentar».
+  private async run(write: Write, tried: boolean) {
+    if (this.failure) {
+      this.held.push({ write, tried: false });
+      return;
+    }
+    try {
+      await write(tried);
+    } catch (e) {
+      this.held.push({ write, tried: true });
+      this.failure = failureOf(e);
+      this.events.onFailure(this.failure);
+    }
   }
 
   private changed(update: () => void) {
@@ -242,6 +331,13 @@ export class SaveQueue {
 }
 
 const deckIdsOf = (cards: readonly CardRef[]) => cards.map((c) => c.deckId);
+
+const failureOf = (e: unknown): SaveFailure =>
+  e instanceof CardChangedError
+    ? { kind: 'changedElsewhere' }
+    : e instanceof Error && e.message.startsWith('No se pudo')
+      ? { kind: 'message', message: e.message }
+      : { kind: 'notSaved' };
 
 // Asking again cannot save an answer twice: the database takes it only if the card is as it was shown, and finding it
 // changed by this very answer counts as saved (without the answer's id then). Gives that id.

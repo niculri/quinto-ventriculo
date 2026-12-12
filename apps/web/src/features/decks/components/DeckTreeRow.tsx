@@ -72,7 +72,7 @@ export function DeckTreeRow(p: DeckTreeRowProps) {
           <RowSeen
             seen={
               p.seen || draftOnly
-                ? (p.seen?.get(d.id) ?? { seen: 0, total: d.cardCount })
+                ? { ...(p.seen?.get(d.id) ?? { seen: 0, total: d.cardCount }), cards: d.cardCount }
                 : undefined
             }
             topics={p.row.kind === 'unit' ? p.row : null}

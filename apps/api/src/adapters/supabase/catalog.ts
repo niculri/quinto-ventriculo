@@ -37,13 +37,24 @@ async function deckTree(db: SchemaClient) {
   }
 }
 
-/** A content database before the migration of the last three counts does not send them. */
-const optionalCounts = (
-  x: Partial<Pick<DeckRow, 'own_note_count' | 'exclusive_note_count' | 'closed_note_count'>>,
-) => ({
+type OptionalColumn =
+  | 'own_note_count'
+  | 'exclusive_note_count'
+  | 'closed_note_count'
+  | 'priority_card_count'
+  | 'exclusive_notes_by_mask'
+  | 'closed_notes_by_mask';
+
+/** A content database before the migration of these counts does not send them. */
+const optionalCounts = (x: Partial<Pick<DeckRow, OptionalColumn>>) => ({
   ...(x.own_note_count === undefined ? {} : { ownNoteCount: x.own_note_count }),
   ...(x.exclusive_note_count === undefined ? {} : { exclusiveNoteCount: x.exclusive_note_count }),
   ...(x.closed_note_count === undefined ? {} : { closedNoteCount: x.closed_note_count }),
+  ...(x.priority_card_count === undefined ? {} : { priorityCards: x.priority_card_count }),
+  ...(x.exclusive_notes_by_mask === undefined
+    ? {}
+    : { exclusiveNotesByMask: x.exclusive_notes_by_mask }),
+  ...(x.closed_notes_by_mask === undefined ? {} : { closedNotesByMask: x.closed_notes_by_mask }),
 });
 
 const deckOf = (x: DeckRow) =>

@@ -140,6 +140,7 @@ describe('study', () => {
     await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until });
     expect(await rpc(beto, 'home_counts', { p_deck_ids: [DECK], p_until: until })).toEqual({
       decks: [],
+      priorities: [],
       truncated: false,
     });
 
@@ -169,6 +170,9 @@ describe('study', () => {
     await rpc(ana, 'set_flag', { card: card('n1'), flag: 2 });
     await rpc(ana, 'set_flags', { cards: [card('n1'), card('n2')], flag: 0 });
     await rpc(ana, 'forget_cards', { cards: [card('n2')], reset_counts: true });
+    const priority = { noteGuid: 'n1', ord: 0, priority: 2 as const };
+    expect(await rpc(ana, 'set_card_priorities', { p: [priority] })).toBe(1);
+    expect(await rpc(beto, 'set_card_priorities', { p: [priority] })).toBe(0);
   });
 
   it('saves the preferences as a patch and gives them back whole', async () => {

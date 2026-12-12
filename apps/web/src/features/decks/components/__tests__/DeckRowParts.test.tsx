@@ -55,6 +55,10 @@ describe('the cards seen of a row', () => {
     expect(text(377, 377)).toBe('Todas vistas (377)');
     expect(text(1, 1)).toBe('Vista (1)');
     expect(text(0, 0)).toBe('Sin tarjetas');
+    // Cards only of priorities the student does not study: they are there, not counted.
+    expect(
+      seen({ seen: { seen: 0, total: 0, cards: 4 }, topics: null, topicsId: 'p' }).textContent,
+    ).toBe('Fuera de tus prioridades');
     const after = seen({ seen: { seen: 1200, total: 4800 }, topics: null, topicsId: 'w' });
     expect(after.textContent).toContain('3.600 sin ver de 4.800');
     expect(after.querySelector('[style]')).toHaveStyle({ width: '25%' });

@@ -55,7 +55,7 @@ function computedStatus(
     // A pace that is too much says more than one that rose (the number is in sight).
     rose && !unrealistic ? `Para llegar a la fecha, ahora son ${pace.newPerDay} al día.` : '',
     unrealistic
-      ? `Son ${minutesText(chosen.minutes!)} al día: con menos tiempo no alcanzas a ver todo. Puedes apagar clases o extras, o elegir otra fecha.`
+      ? `Son ${minutesText(chosen.minutes!)} al día: con menos tiempo no alcanzas a ver todo. Puedes apagar clases o una prioridad, o elegir otra fecha.`
       : '',
   ]
     .filter(Boolean)
@@ -91,6 +91,6 @@ export function paceStatus(
 }
 
 export const LONGEST_STATUS =
-  'Faltan 120 días · quedan 12.400 nuevas en lo activado · 12 semanas sin activar no cuentan. Son ~3 h 30 min al día: con menos tiempo no alcanzas a ver todo. Puedes apagar clases o extras, o elegir otra fecha.';
+  'Faltan 120 días · quedan 12.400 nuevas en lo activado · 12 semanas sin activar no cuentan. Son ~3 h 30 min al día: con menos tiempo no alcanzas a ver todo. Puedes apagar clases o una prioridad, o elegir otra fecha.';
 
 export const LONGEST_CATCH_UP = catchUpText({ overdue: 1240, perDay: 100, days: 13 });

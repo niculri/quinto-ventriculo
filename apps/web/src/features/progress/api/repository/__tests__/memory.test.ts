@@ -384,7 +384,16 @@ describe('what the web reads of the progress', () => {
     );
     await repo.bury([D], new Date(dayStart - HOUR), false);
     expect(await repo.deckProgress(new Date(dayStart))).toEqual([
-      { deckId: 'd1', seen: 3, newSuspended: 1, overdue: 1, newToday: 1, newYesterday: 1 },
+      {
+        deckId: 'd1',
+        seen: 3,
+        newSuspended: 1,
+        overdue: 1,
+        newToday: 1,
+        newYesterday: 1,
+        seenByPriority: [3, 0, 0],
+        newSuspendedByPriority: [1, 0, 0],
+      },
     ]);
   });
 

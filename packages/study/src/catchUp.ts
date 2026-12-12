@@ -10,7 +10,8 @@ export interface CatchUp {
   days: number;
 }
 
-// Only information: the scheduler keeps giving every card that is due.
+// Only information: in simple mode the scheduler gives every card that is due, with no limit and no card of a note
+// buried behind another, so doing this much more a day does catch up.
 export function catchUpPlan(overdue: number, daysLeft: number | null): CatchUp | null {
   // On the day of the test there is no plan to give: it would end after it.
   if (overdue < LARGE_BACKLOG || daysLeft === 0) return null;

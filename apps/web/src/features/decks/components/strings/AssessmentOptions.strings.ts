@@ -29,8 +29,8 @@ export const assessmentOptionsStrings = {
     finalDays: '¿Cuántos días quieres dejar solo para repasar?',
     finalDaysHelp:
       'Son los últimos días antes de la prueba: ya no salen tarjetas nuevas y repasas lo que viste. Mientras más días dejes, más nuevas por día te tocan hasta entonces. Si cumples lo de cada día, alcanzas a ver todo lo activado.',
-    extras: 'Incluir extras',
-    extrasHelp: 'Tarjetas con más detalle de lo que tengas activado, por si te sobra tiempo.',
     failed: savedFailed,
+    prioritiesUnavailable:
+      'Tu elección de prioridades todavía no se puede guardar: el sitio se está actualizando. Mientras tanto estudias las prioridades 1 y 2.',
   },
 } as const;

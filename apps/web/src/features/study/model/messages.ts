@@ -21,6 +21,8 @@ export function toastText(toast: Toast, fullAnki: boolean): string {
       return messagesStrings.session.nothingToUndo;
     case 'undoRefused':
       return messagesStrings.session.undoRefused;
+    case 'cardNotSaved':
+      return messagesStrings.session.cardNotSaved;
   }
 }
 

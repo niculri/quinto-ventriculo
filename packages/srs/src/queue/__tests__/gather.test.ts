@@ -280,6 +280,21 @@ describe('new cards that have no position of their own', () => {
   it('take their own place in the order they were added when the note has none', () => {
     expect(order(new Map())).toEqual(['x/0', 'y/0', 'x/1']);
   });
+
+  it('take the position the author gave each card over their note’s place: a note’s cards can go apart', () => {
+    const { g, active } = gathering([
+      { ...unplaced('x', 0, 0), position: 100 },
+      { ...unplaced('y', 0, 1), position: 200 },
+      { ...unplaced('x', 1, 2), position: 300 },
+    ]);
+    const ranks = new Map([
+      ['x', 0],
+      ['y', 1],
+    ]);
+    expect(
+      gatherNew(g, 'lowestPosition', active, ranks).map((e) => `${e.noteGuid}/${e.ord}`),
+    ).toEqual(['x/0', 'y/0', 'x/1']);
+  });
 });
 
 describe('where a note stands among its deck’s notes', () => {

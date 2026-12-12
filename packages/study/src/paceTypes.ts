@@ -1,5 +1,6 @@
 // The shapes the assessment mode's pure functions pass around: what an assessment holds, the pace and its options.
 
+import type { ByPriority } from '@qv/schema/user';
 import type { SwitchKind } from './activation';
 
 export interface AssessmentFacts {
@@ -7,6 +8,8 @@ export interface AssessmentFacts {
   newToday: number;
   newYesterday: number;
   seen: number;
+  /** Absent when the users database does not split them. */
+  seenByPriority?: ByPriority;
   overdue: number;
   anyOn: boolean;
   unitsOff: number;

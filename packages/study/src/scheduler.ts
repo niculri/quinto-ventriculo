@@ -23,7 +23,7 @@ import type {
   SchedTiming,
   StudiedToday,
 } from '@qv/srs';
-import type { AnkiTreeDeck, AuthorPreset, DeckDetail } from '@qv/schema/anki';
+import type { AuthorPreset, CardSummary, DeckDetail } from '@qv/schema/anki';
 import type {
   AnswerToday,
   CardRef,
@@ -38,6 +38,9 @@ import type {
 import { assessmentPaces, assessmentsWithDeadline } from './pace';
 import { decksGivingNew } from './activation';
 import { simpleConfigs } from './simple';
+import { chosenByDeck, priorityOf } from './priorities';
+import type { TreeDeck } from './treeDecks';
+import { cardsPlaced, inAuthorOrder, sameNewCardOrder } from './authorOrder';
 import type { StudyPlan } from './simple';
 
 export const cardKey = (c: { noteGuid: string; ord: number }) => `${c.noteGuid}\u001f${c.ord}`;
@@ -203,30 +206,7 @@ export function presetOf(
   );
 }
 
-export interface TreeDeck {
-  id: string;
-  name: string;
-  label: string;
-  parentId: string | null;
-  authorPreset: string | null;
-  ownCards?: number;
-}
-
-export function treeDecks(decks: AnkiTreeDeck[]): TreeDeck[] {
-  // A deck's count has its subdecks' in it.
-  const below = new Map<string, number>();
-  for (const d of decks) {
-    if (d.parentId) below.set(d.parentId, (below.get(d.parentId) ?? 0) + d.cardCount);
-  }
-  return decks.map((d) => ({
-    id: d.id,
-    name: d.name,
-    label: d.name.split('::').at(-1)!,
-    parentId: d.parentId,
-    authorPreset: d.preset,
-    ownCards: d.cardCount - (below.get(d.id) ?? 0),
-  }));
-}
+export type { TreeDeck } from './treeDecks';
 
 export function deckIds(deck: DeckDetail): string[] {
   return [deck.id, ...deck.subdecks.map((s) => s.id)];
@@ -252,26 +232,44 @@ export interface StudyData {
   progress?: DeckProgress[];
 }
 
-export function configsFor(data: StudyData, nowMs = Date.now()): Map<string, DeckConfig> {
+/** `placed`: the new cards come in the author's order (the home counts, which do not see the cards, say it themselves). */
+export function configsFor(
+  data: StudyData,
+  nowMs = Date.now(),
+  placed = cardsPlaced(data.deck.cards),
+): Map<string, DeckConfig> {
   const choices = presetChoices(data.authorPresets, data.presets);
-  const presets = new Map(
-    data.decks.map((d) => [d.id, presetOf(d.id, d.authorPreset, choices, data.settings).config]),
+  const picked = new Map(
+    data.decks.map((d) => [d.id, presetOf(d.id, d.authorPreset, choices, data.settings)]),
   );
   const today = timingFor(data.prefs, nowMs).today;
   const progress = data.progress ?? [];
-  return simpleConfigs(
+  const configs = simpleConfigs(
     data.decks,
-    presets,
+    new Map([...picked].map(([id, p]) => [id, p.config])),
     data.plan,
     assessmentPaces(data.decks, data.plan, progress, today),
     assessmentsWithDeadline(data.decks, data.plan, progress, today),
     data.prefs.fullAnki,
   );
+  if (!placed) return configs;
+  const authorsOrder = (id: string) => {
+    const p = picked.get(id)!;
+    if (p.ref.kind !== 'author') return false;
+    if (p.row === null) return true;
+    const author = data.authorPresets.find((a) => a.name === p.name)!;
+    return sameNewCardOrder(p.config, configFromAnki(author.config));
+  };
+  return inAuthorOrder(configs, (id) => !data.prefs.fullAnki || authorsOrder(id));
 }
 
 export function queueCards(data: StudyData, nowMs = Date.now()): QueueCard[] {
-  // What is not turned on gives no new cards; what was already seen keeps coming.
+  // What is not turned on, or of a priority not chosen, gives no new cards; what was already seen keeps coming.
   const givingNew = decksGivingNew(data.decks, data.plan);
+  const chosen = chosenByDeck(data.decks, data.plan);
+  const offNew = (c: CardSummary, record: ReturnType<typeof toRecord>) =>
+    (record === null && !givingNew.has(c.deckId)) ||
+    ((record?.queue ?? 'new') === 'new' && chosen.get(c.deckId)?.has(priorityOf(c)) === false);
   return data.deck.cards.map((c, index) => {
     const row = data.rows.get(cardKey(c));
     const record = toRecord(row, data.prefs);
@@ -280,8 +278,9 @@ export function queueCards(data: StudyData, nowMs = Date.now()): QueueCard[] {
       ord: c.ord,
       deckId: c.deckId,
       index,
+      ...(typeof c.position === 'number' ? { position: c.position } : {}),
       record,
-      hidden: isHidden(row, nowMs) || (record === null && !givingNew.has(c.deckId)),
+      hidden: isHidden(row, nowMs) || offNew(c, record),
     };
   });
 }

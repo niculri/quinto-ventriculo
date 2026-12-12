@@ -62,7 +62,7 @@ interface BaseOptions {
   own?: Record<string, number>;
   full?: boolean;
   newPerDay?: number | null;
-  includeExtras?: boolean;
+  priorities?: (1 | 2 | 3)[];
   examDate?: string;
   active?: string[];
   presets?: HomeStudyBase['authorPresets'];
@@ -71,7 +71,7 @@ interface BaseOptions {
 }
 
 function base(o: BaseOptions = {}): HomeStudyBase {
-  const own = o.own ?? { [UNIT1]: 30, [UNIT2]: 10, [EXTRAS]: 5 };
+  const own = o.own ?? { [UNIT1]: 30, [UNIT2]: 10 };
   const data = makeData({ active: o.active ?? [UNIT1, UNIT2] });
   const { deck: _deck, rows: _rows, ...rest } = data;
   return {
@@ -85,7 +85,7 @@ function base(o: BaseOptions = {}): HomeStudyBase {
       assessments: [
         {
           deckId: ASSESSMENT,
-          includeExtras: o.includeExtras ?? false,
+          ...(o.priorities ? { priorities: o.priorities } : {}),
           newPerDay: o.newPerDay === undefined ? 8 : o.newPerDay,
           ...(o.examDate ? { examDate: o.examDate } : {}),
         },
@@ -96,6 +96,14 @@ function base(o: BaseOptions = {}): HomeStudyBase {
 
 const counts = (b: HomeStudyBase, home = new Map<string, HomeDeckCounts>(), cat = catalog()) =>
   homeCourseCounts(b, COURSE, cat, home, NOON);
+
+/** «Modo avanzado» with a preset that buries siblings: the simple mode buries none. */
+const burying: BaseOptions = {
+  full: true,
+  presets: [
+    { name: 'Default', config: { new: { perDay: 9999, bury: true }, rev: { perDay: 9999 } } },
+  ],
+};
 
 describe('the new cards of a course', () => {
   const sure = catalog({
@@ -113,20 +121,33 @@ describe('the new cards of a course', () => {
     expect(counts(only, home, sure).counts?.new).toBe(2);
   });
 
-  it('are unknown when the notes may share decks and the exact number depends on them', () => {
-    expect(counts(base()).counts).toBeNull();
+  it('in simple mode nothing is buried, so every new card counts whatever its notes', () => {
+    const ambiguous = catalog({ [UNIT1]: { closed: 4, exclusive: 4, own: 10 } });
+    const touched = homeOf(deckCounts(UNIT1, { touched: 4 }));
+    expect(counts(base()).counts?.new).toBe(8);
+    expect(counts(base({ active: [UNIT1] }), touched, ambiguous).counts?.new).toBe(8);
   });
 
-  it('are unknown when a note’s cards in other decks may bury one of the day’s', () => {
+  it('burying, they are unknown when the notes may share decks and the exact number depends on them', () => {
+    expect(counts(base(burying)).counts).toBeNull();
+  });
+
+  it('burying, they are unknown when a note’s cards in other decks may bury one of the day’s', () => {
     const ambiguous = catalog({ [UNIT1]: { closed: 4, exclusive: 4, own: 10 } });
-    expect(counts(base({ active: [UNIT1] }), new Map(), ambiguous).counts).toBeNull();
+    expect(counts(base({ active: [UNIT1], ...burying }), new Map(), ambiguous).counts).toBeNull();
   });
 
   it('a note touched in a deck below counts against the sure notes of a deck above it', () => {
     const cat = catalog({ [UNIT1]: { closed: 6, exclusive: 6, own: 6 } });
     const touched = homeOf(deckCounts(UNIT1, { touched: 4 }));
-    expect(counts(base({ active: [UNIT1] }), touched, cat).counts).toBeNull();
-    expect(counts(base({ active: [UNIT1] }), new Map(), cat).counts?.new).toBe(6);
+    expect(counts(base({ active: [UNIT1], ...burying }), touched, cat).counts).toBeNull();
+    expect(counts(base({ active: [UNIT1], ...burying }), new Map(), cat).counts?.new).toBe(6);
+  });
+
+  it('in advanced mode count only the notes all in the deck as sure: by the author’s order, a note’s card in another deck may come first', () => {
+    const split = catalog({ [UNIT1]: { closed: 30, exclusive: 2, own: 30 } });
+    expect(counts(base({ active: [UNIT1], ...burying }), new Map(), split).counts).toBeNull();
+    expect(counts(base({ active: [UNIT1] }), new Map(), split).counts?.new).toBe(8);
   });
 
   it('with the exclusive notes only (no closed count), the decks gathered by priority other than «deck» use them', () => {
@@ -138,7 +159,7 @@ describe('the new cards of a course', () => {
     expect(counts(b, new Map(), cat).counts?.new).toBe(8);
   });
 
-  it('burying new siblings, a deck gives one card per note, so three notes are three cards; without it the count depends on the cards', () => {
+  it('burying new siblings, a deck gives one card per note, so three notes are three cards; without it, every card', () => {
     const cat = catalog({ [UNIT1]: { closed: 3, exclusive: 3, own: 3 } });
     const withBury = (bury: boolean) =>
       base({
@@ -152,7 +173,7 @@ describe('the new cards of a course', () => {
       learning: 0,
       review: 0,
     });
-    expect(counts(withBury(false), new Map(), cat).counts).toBeNull();
+    expect(counts(withBury(false), new Map(), cat).counts?.new).toBe(8);
   });
 
   it('comes out sure when a date decides how many: the day takes all its cards even from the same note', () => {
@@ -166,9 +187,66 @@ describe('the new cards of a course', () => {
     expect(counts(huge, new Map(), cat).counts?.new).toBe(20_000);
   });
 
-  it('a deck that is not giving new cards (Extras off, units off) adds none', () => {
+  it('a deck that is not giving new cards (its unit off) adds none', () => {
     const cat = catalog({ [EXTRAS]: { closed: 5, exclusive: 5, own: 5 } });
     expect(counts(base({ active: [] }), new Map(), cat).counts?.new).toBe(0);
+  });
+});
+
+describe('the new cards of the priorities studied', () => {
+  // U1 has 30 one-card notes, ten of each priority.
+  const split = (b: HomeStudyBase): HomeStudyBase => ({
+    ...b,
+    decks: b.decks.map((d) => (d.id === UNIT1 ? { ...d, ownByPriority: [10, 10, 10] } : d)),
+  });
+  const masks = [10, 10, 0, 10, 0, 0, 0];
+  const cat = catalog({ [UNIT1]: { closed: 30, exclusive: 30, own: 30 } }).map((d) =>
+    d.id === UNIT1 ? { ...d, closedNotesByMask: masks, exclusiveNotesByMask: masks } : d,
+  );
+  const of = (o: BaseOptions, home = new Map<string, HomeDeckCounts>()) =>
+    counts(split(base({ active: [UNIT1], ...o })), home, cat).counts;
+
+  it('count only the chosen ones: p1 and p2 by default, and what is left of them at the end', () => {
+    expect(of({})?.new).toBe(8);
+    const seen = (byPriority?: HomeDeckCounts['byPriority']) =>
+      homeOf(deckCounts(UNIT1, { seen: 17, touched: 17, ...(byPriority ? { byPriority } : {}) }));
+    const by = { seen: [8, 9, 0], hiddenNew: [0, 0, 0], suspended: [0, 0, 0], recall: [0, 0, 0] };
+    expect(of({}, seen(by as HomeDeckCounts['byPriority']))?.new).toBe(3);
+    expect(of({}, seen())?.new).toBe(3);
+  });
+
+  it('only p3 has its ten, but burying, the notes touched of other priorities leave its count unknown', () => {
+    expect(of({ priorities: [3] })?.new).toBe(8);
+    expect(of({ priorities: [3], ...burying })?.new).toBe(8);
+    const byPriority = {
+      seen: [8, 9, 0],
+      hiddenNew: [0, 0, 0],
+      suspended: [0, 0, 0],
+      recall: [0, 0, 0],
+    };
+    const touched = homeOf(
+      deckCounts(UNIT1, {
+        seen: 17,
+        touched: 17,
+        byPriority: byPriority as HomeDeckCounts['byPriority'],
+      }),
+    );
+    expect(of({ priorities: [3], ...burying }, touched)).toBeNull();
+    expect(of({ priorities: [3] }, touched)?.new).toBe(8);
+    // A users database that does not split them takes what was seen as chosen: none left.
+    expect(of({ priorities: [3] }, homeOf(deckCounts(UNIT1, { seen: 17, touched: 17 })))?.new).toBe(
+      0,
+    );
+  });
+
+  it('a content without priorities is all of priority 1: with only p3 chosen, no new card comes', () => {
+    const plain = catalog({ [UNIT1]: { closed: 30, exclusive: 30, own: 30 } });
+    expect(counts(base({ active: [UNIT1], priorities: [3] }), new Map(), plain).counts?.new).toBe(
+      0,
+    );
+    expect(counts(base({ active: [UNIT1], priorities: [1] }), new Map(), plain).counts?.new).toBe(
+      8,
+    );
   });
 });
 
@@ -208,7 +286,7 @@ describe('the cards due today', () => {
   it('a learning card due when the next day starts still buries its sibling’s new card, but one a second later does not', () => {
     const nextDayAt = schedTiming(NOON / 1000, ZONE, 4).nextDayAt;
     const cat = catalog({ [UNIT1]: { closed: 1, exclusive: 1, own: 1 } });
-    const course = base({ active: [UNIT1], own: { [UNIT1]: 2 } });
+    const course = base({ active: [UNIT1], own: { [UNIT1]: 2 }, ...burying });
     const learningAt = (at: number) =>
       homeOf(deckCounts(UNIT1, { seen: 1, touched: 1, due: [due('n', 0, 'l', at)] }));
     expect(counts(course, learningAt(nextDayAt), cat).counts).toEqual({
@@ -329,7 +407,11 @@ describe('the cards due today', () => {
   it('a card of a note in a bury-new preset takes that note’s new cards out of the count', () => {
     const cat = catalog({ [UNIT1]: { closed: 5, exclusive: 5, own: 10 } });
     const home = homeOf(deckCounts(UNIT1, { due: [due('x', 0, 'r')] }));
-    expect(counts(base({ active: [UNIT1] }), home, cat).counts).toBeNull();
+    expect(counts(base({ active: [UNIT1], ...burying }), home, cat).counts).toBeNull();
+    expect(counts(base({ active: [UNIT1] }), home, cat).counts).toMatchObject({
+      new: 8,
+      review: 1,
+    });
   });
 });
 
@@ -358,13 +440,41 @@ describe('the mastery of a course', () => {
     expect(counts({ ...base(), progress }, home).mastery).toBeCloseTo(18 / 20, 10);
   });
 
-  it('leaves Extras out unless the assessment includes them', () => {
+  it('counts only the priorities studied: of 20 seen, 5 are p3 and 3 of the p2 suspended (one new)', () => {
     const home = homeOf(
-      deckCounts(UNIT1, { seen: 20, recall: 15 }),
-      deckCounts(EXTRAS, { seen: 5, recall: 4 }),
+      deckCounts(UNIT1, {
+        seen: 20,
+        recall: 15,
+        suspended: 3,
+        byPriority: {
+          seen: [12, 3, 5],
+          hiddenNew: [0, 1, 0],
+          suspended: [0, 3, 0],
+          recall: [9, 2, 4],
+        },
+      }),
     );
-    expect(counts(base(), home).mastery).toBeCloseTo(15 / 20, 10);
-    expect(counts(base({ includeExtras: true }), home).mastery).toBeCloseTo(19 / 25, 10);
+    const progress = [
+      {
+        deckId: UNIT1,
+        seen: 20,
+        newSuspended: 1,
+        overdue: 0,
+        newToday: 0,
+        newYesterday: 0,
+        seenByPriority: [12, 3, 5] as [number, number, number],
+        newSuspendedByPriority: [0, 1, 0] as [number, number, number],
+      },
+    ];
+    expect(counts({ ...base(), progress }, home).mastery).toBeCloseTo(11 / 13, 10);
+    const all = base({ priorities: [1, 2, 3] });
+    expect(counts({ ...all, progress }, home).mastery).toBeCloseTo(15 / 18, 10);
+    expect(counts({ ...base({ priorities: [3] }), progress }, home).mastery).toBeCloseTo(4 / 5, 10);
+  });
+
+  it('a users database that does not split by priority counts all that was seen', () => {
+    const home = homeOf(deckCounts(UNIT1, { seen: 20, recall: 15 }));
+    expect(counts(base({ priorities: [3] }), home).mastery).toBeCloseTo(15 / 20, 10);
   });
 
   it('is null while nothing was seen', () => {
@@ -468,15 +578,23 @@ describe('what the home page has not been told', () => {
     });
   });
 
-  it('an Extras deck whose assessment is missing from the tree is left out of the mastery', () => {
-    const b = base();
+  it('a deck whose assessment is missing from the tree studies the default priorities', () => {
+    const b = base({ priorities: [3] });
     const noAssessment = { ...b, decks: b.decks.filter((d) => d.id !== ASSESSMENT) };
     const home = homeOf(
-      deckCounts(EXTRAS, { seen: 5, recall: 5 }),
-      deckCounts(UNIT1, { seen: 20, recall: 15 }),
+      deckCounts(UNIT1, {
+        seen: 20,
+        recall: 15,
+        byPriority: {
+          seen: [10, 5, 5],
+          hiddenNew: [0, 0, 0],
+          suspended: [0, 0, 0],
+          recall: [8, 4, 3],
+        },
+      }),
     );
     expect(homeCourseCounts(noAssessment, COURSE, catalog(), home, NOON).mastery).toBeCloseTo(
-      15 / 20,
+      12 / 15,
       10,
     );
   });

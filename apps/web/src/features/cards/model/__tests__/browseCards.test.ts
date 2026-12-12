@@ -52,6 +52,45 @@ describe('the table’s cards', () => {
     expect(cards[3]!.createdMs).toBeNull();
   });
 
+  it('«Nueva #N» is the place each card comes out by the author’s position; one without, after them', () => {
+    const at = (positions: Record<string, number>) =>
+      NOTES.map((n) => ({
+        ...n,
+        cards: n.cards.map((c) => {
+          const position = positions[`${n.guid}/${c.ord}`];
+          return position === undefined ? c : { ...c, position };
+        }),
+      }));
+    const places = (notes: BrowseNote[]) =>
+      build([], { notes }).map((c) => [c.noteGuid, c.ord, c.position]);
+    expect(
+      places(at({ 's@/AqX%n?#/0': 900, 'cloze-1/0': 100, 'cloze-1/1': 5000, 'oclusion-1/0': 300 })),
+    ).toEqual([
+      ['s@/AqX%n?#', 0, 3],
+      ['cloze-1', 0, 1],
+      ['cloze-1', 1, 4],
+      ['oclusion-1', 0, 2],
+    ]);
+    // A card of the same position: the note's place in the list decides.
+    expect(places(at({ 'cloze-1/0': 7, 'oclusion-1/0': 7 }))).toEqual([
+      ['s@/AqX%n?#', 0, 3],
+      ['cloze-1', 0, 1],
+      ['cloze-1', 1, 4],
+      ['oclusion-1', 0, 2],
+    ]);
+  });
+
+  it('a card of a deck that is not in the tree counts apart', () => {
+    const lost: BrowseNote = {
+      ...NOTES[0]!,
+      guid: 'lost',
+      cards: [{ ord: 0, deckId: 'x', position: 1 }],
+    };
+    const [first, ...rest] = build([], { notes: [lost, ...NOTES] });
+    expect(first!.position).toBe(1);
+    expect(rest.map((c) => c.position)).toEqual([2, 3, 3, 4]);
+  });
+
   it('of a note type or deck that is not there have no template and are basic', () => {
     const lost: BrowseNote = {
       ...NOTES[0]!,

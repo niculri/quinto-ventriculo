@@ -201,7 +201,7 @@ describe('«Listo por hoy»', () => {
 
   it('without an answer today in what is studied, there is no summary', async () => {
     const study = await student();
-    await study.saveAssessmentSetting({ deckId: '4', includeExtras: false, newPerDay: 0 });
+    await study.saveAssessmentSetting({ deckId: '4', newPerDay: 0 });
     renderApp(`${DECK_PATH}/study`, { study });
     expect(await screen.findByRole('heading', { name: 'Listo por hoy' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Resumen de hoy' })).toBeNull();

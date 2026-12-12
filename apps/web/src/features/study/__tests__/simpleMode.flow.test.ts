@@ -10,7 +10,7 @@ import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { CATALOG } from '../../../test/fixtures/catalog';
 import { DECK_PATH } from '../../../test/fixtures/deck';
 import { renderApp } from '../../../test/render';
-import { localStudyRepository } from '../../progress/api/repository';
+import { localStudyRepository, PrioritiesUnavailableError } from '../../progress/api/repository';
 import type { StudyRepository } from '../../progress/api/repository';
 import { cardText } from '../../../test/dom';
 
@@ -93,7 +93,6 @@ describe('a student who just arrived', () => {
     expect(within(menu).getByRole('link', { name: 'Anki' })).toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: 'Todo el certamen' })).toBeNull();
     expect(within(menu).queryByRole('link', { name: 'S1 - Semana de prueba' })).toBeNull();
-    expect(screen.queryByText('Extras')).toBeNull();
   });
 
   it('a week is turned on from the assessment’s page: the counts follow, and it is saved', async () => {
@@ -116,7 +115,7 @@ describe('a student who just arrived', () => {
     ).toBeInTheDocument();
   });
 
-  it('the page of an assessment has its new cards a day and «Incluir extras»', async () => {
+  it('the page of an assessment has its new cards a day and the priorities studied', async () => {
     const study = await withWeekOn();
     renderApp('/semesters/1/courses/anatomia-1/anki/certamen-1', { study });
     const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
@@ -127,30 +126,134 @@ describe('a student who just arrived', () => {
     await waitFor(async () =>
       expect((await study.assessmentSettings())[0]).toMatchObject({ newPerDay: 35 }),
     );
-    expect(screen.queryByText('Extras')).toBeNull();
-    await userEvent.click(within(options).getByRole('switch', { name: 'Incluir extras' }));
+    const p1 = within(options).getByRole('switch', { name: 'Prioridad 1' });
+    const p3 = within(options).getByRole('switch', { name: 'Prioridad 3' });
+    // The test content has no cards of priority 2: it is not offered, and 1 is the only one on.
+    expect(within(options).queryByRole('switch', { name: 'Prioridad 2' })).toBeNull();
+    expect(p1).toBeChecked();
+    expect(p1).toBeDisabled();
+    expect(p3).not.toBeChecked();
+    await userEvent.click(p3);
     await waitFor(async () =>
       expect((await study.assessmentSettings())[0]).toMatchObject({
-        includeExtras: true,
+        priorities: [1, 2, 3],
         newPerDay: 35,
       }),
     );
-    expect(await screen.findAllByText('Extras')).not.toHaveLength(0);
+    await userEvent.click(p1);
+    await waitFor(async () =>
+      expect((await study.assessmentSettings())[0]).toMatchObject({ priorities: [2, 3] }),
+    );
+    // The last one on stays on: studying nothing is not a choice.
+    expect(p3).toBeDisabled();
   });
 
-  it('an assessment without Extras does not offer to include them', async () => {
-    const catalog = structuredClone(CATALOG);
-    catalog.anki.decks = catalog.anki.decks.filter((d) => !d.name.endsWith('::Extras'));
-    renderApp(ASSESSMENT_PATH, {
-      study: student(),
-      api: fakeApi({ catalog: async () => catalog }),
-    });
+  it('a users’ database from before the priorities: the choice goes back, and it says why', async () => {
+    const study = await withWeekOn();
+    study.saveAssessmentSetting = () => Promise.reject(new PrioritiesUnavailableError());
+    renderApp(ASSESSMENT_PATH, { study });
     const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
+    const p3 = within(options).getByRole('switch', { name: 'Prioridad 3' });
+    await waitFor(() => expect(p3).toBeEnabled());
+    await userEvent.click(p3);
+    expect(await within(options).findByRole('alert')).toHaveTextContent(
+      'Tu elección de prioridades todavía no se puede guardar',
+    );
+    expect(p3).not.toBeChecked();
+  });
+
+  it('content without priorities 2 or 3 (or from before them) does not offer to choose', async () => {
+    for (const priorityCards of [[4, 0, 0] as [number, number, number], undefined]) {
+      const catalog = structuredClone(CATALOG);
+      catalog.anki.decks = catalog.anki.decks.map(({ priorityCards: _p, ...d }) =>
+        priorityCards ? { ...d, priorityCards } : d,
+      );
+      const page = renderApp(ASSESSMENT_PATH, {
+        study: student(),
+        api: fakeApi({ catalog: async () => catalog }),
+      });
+      const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
+      expect(
+        within(options).getByRole('spinbutton', { name: 'Tarjetas nuevas por día' }),
+      ).toBeInTheDocument();
+      expect(within(options).queryByRole('switch', { name: 'Prioridad 1' })).toBeNull();
+      page.unmount();
+    }
+  });
+
+  it('content with only priority 3 comes without choosing, also after saving the number, and saves no choice', async () => {
+    const catalog = structuredClone(CATALOG);
+    catalog.anki.decks = catalog.anki.decks.map((d) =>
+      d.priorityCards
+        ? { ...d, priorityCards: [0, 0, d.priorityCards.reduce((t, n) => t + n, 0)] }
+        : d,
+    );
+    const base = fakeApi({ catalog: async () => catalog });
+    const api = fakeApi({
+      catalog: async () => catalog,
+      deck: async (id) => {
+        const d = await base.deck(id);
+        return { ...d, cards: d.cards.map((c) => ({ ...c, priority: 3 })) };
+      },
+    });
+    const study = await withWeekOn();
+    const page = renderApp(ASSESSMENT_PATH, { study, api });
+    const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
+    const number = within(options).getByRole('spinbutton', { name: 'Tarjetas nuevas por día' });
+    await waitFor(() => expect(number).toHaveValue(20));
+    expect(within(options).queryByRole('switch')).toBeNull();
+    await userEvent.clear(number);
+    await userEvent.type(number, '35{Enter}');
+    await waitFor(async () =>
+      expect((await study.assessmentSettings())[0]).toMatchObject({ newPerDay: 35 }),
+    );
+    expect((await study.assessmentSettings())[0]!.priorities).toBeUndefined();
+    page.unmount();
+    renderApp(`${DECK_PATH}/study`, { study, api });
+    await cardText(/Frente de la tarjeta/);
+  });
+
+  it('a student who studied priority 3 without choosing hears that it no longer comes, until choosing', async () => {
+    const study = await withWeekOn();
+    await study.recordReview({
+      card: { noteGuid: 'cloze-1', ord: 1, deckId: '21' },
+      expectedUpdatedAt: null,
+      rating: 3,
+      queueBefore: 'new',
+      interval: 1,
+      lastInterval: 0,
+      durationMs: 3000,
+      state: {
+        phase: 'review',
+        interday: true,
+        remainingSteps: 0,
+        due: new Date(Date.now() + 86_400_000).toISOString(),
+        interval: 1,
+        stability: 2,
+        difficulty: 5,
+        reps: 1,
+        lapses: 0,
+        lastReview: new Date().toISOString(),
+        suspended: false,
+        leech: false,
+      },
+      bury: [],
+      buriedUntil: null,
+    });
+    await study.setCardPriorities([{ noteGuid: 'cloze-1', ord: 1, priority: 3 }]);
+    renderApp(ASSESSMENT_PATH, { study });
+    const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
+    expect(await within(options).findByRole('status')).toHaveTextContent(
+      /Ya estudiaste tarjetas de la prioridad 3/,
+    );
+    const p3 = within(options).getByRole('switch', { name: 'Prioridad 3' });
+    await waitFor(() => expect(p3).toBeEnabled());
+    await userEvent.click(p3);
+    // The word gives its place back to the help (its text stays, hidden, keeping the room).
+    await waitFor(() => expect(within(options).queryByRole('status')).toBeNull());
     expect(
-      within(options).getByRole('spinbutton', { name: 'Tarjetas nuevas por día' }),
-    ).toBeInTheDocument();
-    expect(within(options).queryByRole('switch', { name: 'Incluir extras' })).toBeNull();
-    expect(within(options).queryByText('Incluir extras')).toBeNull();
+      within(options).getByText(/^Las nuevas salen de las prioridades/, { selector: 'p' }),
+    ).toBeVisible();
   });
 
   it('«Quien ya estudió no pierde nada»: what they answered counts as on, until they turn it off', async () => {
@@ -249,19 +352,44 @@ describe('the study screen in simple mode', () => {
     expect(answers().getAllByRole('button')).toHaveLength(4);
   });
 
-  it('«Saltar por hoy» buries the note, «No mostrar más» suspends the card, and undo is a button', async () => {
+  it('«Saltar por hoy» buries only that card, «No mostrar más» suspends the card, and undo is a button', async () => {
     const study = await studying(await withWeekOn());
+    const rows = async () =>
+      (await study.allCards()).map((c) => [c.noteGuid, c.ord, c.buriedUntil !== null]);
+    const skipFromMenu = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Más' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: /Saltar por hoy/ }));
+    };
+    const skipFromKeyboard = () =>
+      act(async () => {
+        fireEvent.keyDown(window, { key: '-' });
+        await Promise.resolve();
+      });
     await userEvent.click(screen.getByRole('button', { name: 'Más' }));
     let menu = await screen.findByRole('menu');
     expect(within(menu).queryByRole('menuitem', { name: /Enterrar/ })).toBeNull();
     expect(within(menu).queryByRole('menuitem', { name: /Suspender/ })).toBeNull();
-    await userEvent.click(within(menu).getByRole('menuitem', { name: /Saltar por hoy/ }));
+    await userEvent.keyboard('{Escape}');
+    await skipFromKeyboard();
     expect(await screen.findByText('Saltada por hoy.')).toBeInTheDocument();
-    await waitFor(async () =>
-      expect((await study.allCards()).every((c) => c.buriedUntil !== null)).toBe(true),
-    );
+    await cardText(/Frente de la tarjeta/);
+    // The second is the cloze's first hole: its second, in another deck, is not buried with it, from the menu or
+    // from the keyboard.
+    const skipped = [
+      ['s@/AqX%n?#', 0, true],
+      ['cloze-1', 0, true],
+    ];
+    await skipFromMenu();
+    await waitFor(async () => expect(await rows()).toEqual(skipped));
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect(await screen.findByText('Deshecho: Saltar por hoy')).toBeInTheDocument();
+    await waitFor(async () => expect(await study.allCards()).toHaveLength(1));
+    await cardText(/Frente de la tarjeta/);
+    await skipFromKeyboard();
+    await waitFor(async () => expect(await rows()).toEqual(skipped));
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    await waitFor(async () => expect(await study.allCards()).toHaveLength(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
     await waitFor(async () => expect(await study.allCards()).toEqual([]));
 
     await userEvent.click(screen.getByRole('button', { name: 'Más' }));
@@ -270,6 +398,35 @@ describe('the study screen in simple mode', () => {
     await waitFor(async () =>
       expect(await study.allCards()).toEqual([expect.objectContaining({ suspended: true })]),
     );
+  });
+
+  it('«Saltar por hoy» on the last card ends the day, and «Deshacer» brings that card back', async () => {
+    const study = await studying(await withWeekOn());
+    const buried = async () => (await study.allCards()).filter((c) => c.buriedUntil !== null);
+    const ended = () => screen.queryByRole('heading', { name: 'Listo por hoy' });
+    let skipped = 0;
+    while (!ended()) {
+      expect(skipped).toBeLessThan(30);
+      await cardText(/Frente de la tarjeta/);
+      await act(async () => {
+        fireEvent.keyDown(window, { key: '-' });
+        await Promise.resolve();
+      });
+      skipped++;
+      await waitFor(async () => expect(await buried()).toHaveLength(skipped));
+      await waitFor(() =>
+        expect(
+          ended() ?? screen.queryByRole('region', { name: /Frente de la tarjeta/ }),
+        ).not.toBeNull(),
+      );
+    }
+    expect(skipped).toBeGreaterThan(1);
+    expect(screen.getByText('Las tarjetas que saltaste vuelven mañana.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(await screen.findByText('Deshecho: Saltar por hoy')).toBeInTheDocument();
+    await cardText(/Frente de la tarjeta/);
+    expect(ended()).toBeNull();
+    await waitFor(async () => expect(await buried()).toHaveLength(skipped - 1));
   });
 
   it('one flag, «Marcar para revisar», that goes on and off', async () => {
@@ -310,11 +467,7 @@ describe('the study screen in simple mode', () => {
       });
     }
     expect(await screen.findByRole('heading', { name: 'Listo por hoy' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Las tarjetas que saltaste y las de la misma nota que una de hoy salen desde mañana.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Las tarjetas que saltaste vuelven mañana.')).toBeInTheDocument();
     expect(screen.queryByText(/Felicitaciones/)).toBeNull();
   });
 });
@@ -322,12 +475,11 @@ describe('the study screen in simple mode', () => {
 const slowDeck = () => fakeApi({ deck: () => new Promise(() => {}) });
 
 describe('while the data arrives, nothing that will have to change', () => {
-  it('the deck page does not show the table of the full Anki, nor the Extras', async () => {
+  it('the deck page does not show the table of the full Anki', async () => {
     renderApp(ASSESSMENT_PATH, { study: student(), api: slowDeck() });
     const list = await screen.findByRole('list', { name: 'Submazos' });
     expect(within(list).getByText('S1 - Semana de prueba')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Submazos' })).toBeNull();
-    expect(screen.queryByText('Extras')).toBeNull();
     expect(await screen.findByRole('switch', { name: /Activar S1/ })).not.toBeChecked();
   });
 
@@ -337,8 +489,8 @@ describe('while the data arrives, nothing that will have to change', () => {
     renderApp(ASSESSMENT_PATH, { study, api: slowDeck() });
     await screen.findByRole('list', { name: 'Submazos' });
     expect(screen.queryByRole('table', { name: 'Submazos' })).toBeNull();
-    // The week switches depend on the preferences. «Incluir extras» does not (it is the assessment's setting, with a
-    // skeleton of its size meanwhile): asking for no switch at all failed whenever that setting arrived first.
+    // The week switches depend on the preferences. The priorities do not (they are the assessment's setting): asking
+    // for no switch at all failed whenever that setting arrived first.
     expect(screen.queryByRole('switch', { name: /Activar/ })).toBeNull();
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
@@ -457,7 +609,7 @@ describe('two changes in a row', () => {
 
     renderApp(ASSESSMENT_PATH, { study });
     const week = await screen.findByRole('switch', { name: /Activar S1/ });
-    const extras = await screen.findByRole('switch', { name: 'Incluir extras' });
+    const extras = await screen.findByRole('switch', { name: 'Prioridad 3' });
     await waitFor(() => expect(week).toBeChecked());
     await userEvent.click(week);
     await userEvent.click(extras);
@@ -478,7 +630,7 @@ describe('two changes in a row', () => {
     expect(week).not.toBeChecked();
     expect(extras).toBeChecked();
     expect(await study.assessmentSettings()).toEqual([
-      { deckId: '4', includeExtras: true, newPerDay: null },
+      { deckId: '4', newPerDay: null, priorities: [1, 2, 3] },
     ]);
   });
 
@@ -506,13 +658,14 @@ describe('a page with nothing to show still says what to do', () => {
     }
   });
 
-  it('studying it, the same: not «turn the lecture on», which is on', async () => {
+  it('studying it, the same: not «turn the lecture on», which is on, but the priority not chosen', async () => {
     renderApp(`${EXTRAS_PATH}/study`, { study: await withWeekOn() });
+    expect(await screen.findByRole('heading', { name: 'Listo por hoy' })).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Las extras están apagadas' }),
+      screen.getByText(/Queda 1 tarjeta nueva de prioridades que no elegiste/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Todavía no activas/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ir a Certamen 1' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Certamen 1' })).toHaveAttribute(
       'href',
       ASSESSMENT_PATH,
     );
@@ -544,7 +697,7 @@ describe('a page with nothing to show still says what to do', () => {
 
   it('with nothing left in what is on, «Listo por hoy» and more to turn on when there is', async () => {
     const study = await withWeekOn();
-    await study.saveAssessmentSetting({ deckId: '4', includeExtras: false, newPerDay: 0 });
+    await study.saveAssessmentSetting({ deckId: '4', newPerDay: 0 });
     renderApp(`${DECK_PATH}/study`, { study });
     expect(await screen.findByRole('heading', { name: 'Listo por hoy' })).toBeInTheDocument();
     expect(screen.getByText(/subir el número/)).toBeInTheDocument();

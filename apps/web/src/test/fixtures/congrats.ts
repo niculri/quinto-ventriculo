@@ -9,6 +9,6 @@ export const CONGRATS_BASE: CongratsInfo = {
   dueTomorrow: 0,
   inactiveNew: 0,
   nothingActive: false,
-  extrasOff: false,
+  unchosenNew: 0,
   exam: null,
 };

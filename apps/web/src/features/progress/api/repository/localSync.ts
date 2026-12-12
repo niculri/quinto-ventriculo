@@ -1,4 +1,4 @@
-// The browser copy's reconciling of its cards' decks with the content's changes.
+// The browser copy's reconciling of its cards with the content's changes: their decks and their priorities.
 import { settle } from '../../../../shared/lib/settle';
 import type { LocalStore } from './localStore';
 import { same } from './localStore';
@@ -9,7 +9,7 @@ const MAX_CHANGES = 2000;
 export function localSync({
   read,
   write,
-}: LocalStore): Pick<StudyRepository, 'cardsSyncedTo' | 'reconcileCards'> {
+}: LocalStore): Pick<StudyRepository, 'cardsSyncedTo' | 'reconcileCards' | 'setCardPriorities'> {
   return {
     cardsSyncedTo: () => settle(() => read().syncedTo ?? 0),
     reconcileCards: ({ since, upTo, changes }) =>
@@ -35,6 +35,15 @@ export function localSync({
         }
         write({ ...d, syncedTo: upTo });
         return { applied: true, syncedTo: upTo, changed };
+      }),
+    setCardPriorities: (cards) =>
+      settle(() => {
+        const d = read();
+        for (const c of cards) {
+          const i = d.cards.findIndex((x) => x.noteGuid === c.noteGuid && x.ord === c.ord);
+          if (i >= 0) d.cards[i] = { ...d.cards[i]!, priority: c.priority };
+        }
+        write(d);
       }),
   };
 }

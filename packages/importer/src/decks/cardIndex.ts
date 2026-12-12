@@ -111,7 +111,11 @@ function indexNote(
     // The occlusion's shapes are coordinates: hundreds of characters a note that nobody searches.
     fields: type.fields.map((name) => (name === occlusionField ? '' : ankiPlainText(raw[name]))),
     sortField: cards[0]!.sortField,
-    cards: mine.map((c) => ({ ord: c.ord, deckId: c.deckId })),
+    cards: mine.map((c) => ({
+      ord: c.ord,
+      deckId: c.deckId,
+      ...(c.position == null ? {} : { position: c.position }),
+    })),
     kind,
     ...rowText(kind, raw),
     thumb: imageKey ? thumbKeyOf(imageKey) : null,

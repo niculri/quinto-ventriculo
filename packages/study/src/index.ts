@@ -19,10 +19,7 @@ export {
   DEFAULT_NEW_PER_DAY,
   EMPTY_PLAN,
   estimateMinutes,
-  extrasOff,
   HEAVY_LOAD_MINUTES,
-  includesExtras,
-  isExtras,
   loadText,
   todayText,
   minutesText,
@@ -30,6 +27,13 @@ export {
   UNIT_DEPTH,
 } from './simple';
 export type { StudyPlan } from './simple';
+export {
+  defaultPriorities,
+  PRIORITIES,
+  prioritiesOf,
+  prioritiesToCopy,
+  priorityOf,
+} from './priorities';
 export {
   assessmentView,
   DEFAULT_FINAL_REVIEW_DAYS,
@@ -61,8 +65,8 @@ export {
   timingFor,
   toRecord,
   toStateFields,
-  treeDecks,
 } from './scheduler';
+export { treeDecks } from './treeDecks';
 export type { PresetChoice, PresetRef, StudyData, TreeDeck } from './scheduler';
 export { browserTimeZone, defaultPreferences } from './preferences';
 export { applyPreferencesPatch, preferencesPatch } from './preferencesPatch';

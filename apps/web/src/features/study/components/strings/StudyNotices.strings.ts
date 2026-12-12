@@ -9,6 +9,11 @@ export const studyNoticesStrings = {
   },
   stopped: {
     title: 'Se detuvo la sesión',
+    notSaved: (count: number) =>
+      count === 1
+        ? 'Quedó 1 respuesta sin guardar: si vuelves a cargar, se pierde.'
+        : `Quedaron ${count.toLocaleString('es-CL')} respuestas sin guardar: si vuelves a cargar, se pierden.`,
+    retry: 'Reintentar',
     reload: 'Volver a cargar',
   },
 } as const;

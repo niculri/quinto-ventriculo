@@ -1,16 +1,17 @@
 // The study adapter's settings: preferences, presets, each deck's preset and activation, and each assessment's
 // options.
 import { databaseError } from '@qv/schema/database';
-import { STUDY_RPC, UserPreset } from '@qv/schema/user';
+import { AssessmentSetting as AssessmentSettingRow, STUDY_RPC, UserPreset } from '@qv/schema/user';
 import { applyPreferencesPatch } from '@qv/study';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
-import { DATABASE_TIME_ZONE, defaultPreferences } from './model';
-import type { PreferencesPatch, StudyPreferences } from './model';
+import { DATABASE_TIME_ZONE, PrioritiesUnavailableError, defaultPreferences } from './model';
+import type { AssessmentSetting, PreferencesPatch, StudyPreferences } from './model';
 import type { StudyRepository } from './port';
 import { flagOf, iso, listOf } from './supabaseContext';
 import type { StudyContext } from './supabaseContext';
 
 const PresetConfig = UserPreset.shape.config;
+const Priorities = AssessmentSettingRow.shape.priorities.unwrap();
 
 type PreferenceAndPresets = Pick<
   StudyRepository,
@@ -114,37 +115,8 @@ export function deckSettings(ctx: StudyContext): DeckSettings {
       );
       if (error) ctx.fail('guardar qué tienes activado', error);
     },
-    async assessmentSettings() {
-      const { data, error } = await client
-        .from('assessment_settings')
-        .select(
-          'deck_id, include_extras, new_per_day, exam_date, final_review_days, exam_date_set_at',
-        );
-      if (error) ctx.fail('leer las opciones de tus certámenes', error);
-      return data.map((r) => ({
-        deckId: r.deck_id,
-        includeExtras: r.include_extras,
-        newPerDay: r.new_per_day,
-        examDate: r.exam_date,
-        finalReviewDays: r.final_review_days,
-        examDateSetAt: iso(r.exam_date_set_at),
-      }));
-    },
-    async saveAssessmentSetting(setting) {
-      const { error } = await client.from('assessment_settings').upsert(
-        {
-          deck_id: setting.deckId,
-          include_extras: setting.includeExtras,
-          new_per_day: setting.newPerDay,
-          exam_date: setting.examDate ?? null,
-          final_review_days: setting.finalReviewDays ?? 3,
-          exam_date_set_at: setting.examDateSetAt ?? null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id,deck_id' },
-      );
-      if (error) ctx.fail('guardar las opciones del certamen', error);
-    },
+    assessmentSettings: () => readAssessmentSettings(ctx),
+    saveAssessmentSetting: (setting) => saveAssessmentSetting(ctx, setting),
   };
 }
 
@@ -217,4 +189,48 @@ async function saveWhole(ctx: StudyContext, p: StudyPreferences) {
     { onConflict: 'user_id' },
   );
   if (error) ctx.fail('guardar tus preferencias', error);
+}
+
+const SETTING_COLUMNS = 'deck_id, new_per_day, exam_date, final_review_days, exam_date_set_at';
+
+/** A users' database from before the priorities has no column for them, and a student who never chose has none. */
+async function readAssessmentSettings(ctx: StudyContext): Promise<AssessmentSetting[]> {
+  const read = await ctx.client
+    .from('assessment_settings')
+    .select(`${SETTING_COLUMNS}, priorities`);
+  const old = read.error && databaseError(read.error).hasCode('42703');
+  const { data, error } = old
+    ? await ctx.client.from('assessment_settings').select(SETTING_COLUMNS)
+    : read;
+  if (error) ctx.fail('leer las opciones de tus certámenes', error);
+  return data.map((r) => ({
+    deckId: r.deck_id,
+    newPerDay: r.new_per_day,
+    examDate: r.exam_date,
+    finalReviewDays: r.final_review_days,
+    examDateSetAt: iso(r.exam_date_set_at),
+    ...('priorities' in r && r.priorities !== null
+      ? { priorities: fromDatabase('assessment_settings', Priorities, r.priorities) }
+      : {}),
+  }));
+}
+
+/** A users' database from before the priorities refuses their key: the rest is saved without it, and the student hears it. */
+async function saveAssessmentSetting(ctx: StudyContext, setting: AssessmentSetting) {
+  const row = {
+    deck_id: setting.deckId,
+    new_per_day: setting.newPerDay,
+    exam_date: setting.examDate ?? null,
+    final_review_days: setting.finalReviewDays ?? 3,
+    exam_date_set_at: setting.examDateSetAt ?? null,
+    updated_at: new Date().toISOString(),
+  };
+  const upsert = (r: typeof row & { priorities?: number[] }) =>
+    ctx.client.from('assessment_settings').upsert(r, { onConflict: 'user_id,deck_id' });
+  const first = await upsert(setting.priorities ? { ...row, priorities: setting.priorities } : row);
+  const old =
+    !!first.error && !!setting.priorities && databaseError(first.error).hasCode('PGRST204');
+  const { error } = old ? await upsert(row) : first;
+  if (error) ctx.fail('guardar las opciones del certamen', error);
+  if (old) throw new PrioritiesUnavailableError();
 }

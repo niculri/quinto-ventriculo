@@ -232,8 +232,49 @@ describe('what the web leans on', () => {
     expect(run(revealed, { type: 'flag', value: 1 })).toBe(revealed);
     expect(run(revealed, { type: 'undo', now: AT })).toBe(revealed);
     expect(run(revealed, { type: 'showNext', now: AT }).shown).not.toBeNull();
-    const other = run(stopped, { type: 'saveFailed', failure: { kind: 'changedElsewhere' } });
-    expect(other.failure).toEqual({ kind: 'notSaved' });
+    const again = run(stopped, { type: 'saveFailed', failure: { kind: 'changedElsewhere' } });
+    expect(again.failure).toEqual({ kind: 'changedElsewhere' });
+  });
+
+  it('once «Reintentar» saved everything the session takes answers again', () => {
+    const stopped = run(opened(), reveal, answer(3), {
+      type: 'saveFailed',
+      failure: { kind: 'notSaved' },
+    });
+    const resumed = run(stopped, { type: 'saveResumed' }, reveal, answer(3));
+    expect(resumed.failure).toBeNull();
+    expect(resumed.answeredInSession).toBe(2);
+    expect(studyReducer(resumed, { type: 'saveResumed' })).toBe(resumed);
+  });
+
+  it('a card changed elsewhere leaves the session with what could undo it, and the others stay', () => {
+    const first = run(opened(), reveal, answer(3));
+    const card = first.history[0]!.card;
+    const shown = first.shown!.entry;
+    const gone = run(first, { type: 'cardChanged', card, now: AT });
+    expect(gone.toast).toMatchObject({ kind: 'cardNotSaved' });
+    expect(gone.history).toEqual([]);
+    expect(gone.data.deck.cards.some((c) => cardKey(c) === cardKey(card))).toBe(false);
+    expect(gone.data.deck.cards).toHaveLength(first.data.deck.cards.length - 1);
+    expect(cardKey(gone.shown!.entry)).toBe(cardKey(shown));
+    expect(gone.shown).toBe(first.shown);
+    expect(run(gone, { type: 'undo', now: AT }).toast).toMatchObject({ kind: 'nothingToUndo' });
+  });
+
+  it('the card shown changed elsewhere (a learning card answered before): the next one comes', () => {
+    const first = run(opened(), reveal);
+    const { noteGuid, ord, deckId } = first.shown!.entry;
+    const gone = run(first, { type: 'cardChanged', card: { noteGuid, ord, deckId }, now: AT });
+    expect(gone.shown && cardKey(gone.shown.entry)).not.toBe(cardKey({ noteGuid, ord }));
+    expect(gone.revealed).toBe(false);
+  });
+
+  it('a card changed elsewhere before anything is shown: the session looks for its first card', () => {
+    const initial = deepFreeze(START.data());
+    const unopened = createStudyState(initial, START.rootId, START.start);
+    const { noteGuid, ord, deckId } = initial.deck.cards[0]!;
+    const changed = { type: 'cardChanged', card: { noteGuid, ord, deckId }, now: AT } as const;
+    expect(run(unopened, changed).shown).not.toBeNull();
   });
 
   it('undoing takes back the answer’s row, its place in the queue and the day’s count', () => {

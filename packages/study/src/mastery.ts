@@ -5,17 +5,7 @@ import type { StoredCard } from '@qv/schema/user';
 import { retrievability } from '@qv/srs';
 import { cardKey, configsFor, deckIds } from './scheduler';
 import type { StudyData } from './scheduler';
-import { ASSESSMENT_DEPTH, ancestorName, includesExtras, isExtras } from './simple';
-
-function decksLeftOut(data: StudyData): Map<string, boolean> {
-  const idOf = new Map(data.decks.map((d) => [d.name, d.id]));
-  const leftOut = new Map<string, boolean>();
-  for (const d of data.decks) {
-    const assessment = ancestorName(d.name, ASSESSMENT_DEPTH);
-    leftOut.set(d.id, isExtras(d.name) && !includesExtras(data.plan, idOf.get(assessment!) ?? ''));
-  }
-  return leftOut;
-}
+import { chosenByDeck, priorityOf } from './priorities';
 
 function cardRetrievability(row: StoredCard, fsrsParams: readonly number[], nowMs: number): number {
   if (row.stability === null || row.lastReview === null) return 0;
@@ -35,12 +25,12 @@ function sumUp(
   valueOf: (row: StoredCard | undefined, deckId: string) => number | null,
 ) {
   const parents = new Map(data.decks.map((d) => [d.id, d.parentId]));
-  const leftOut = decksLeftOut(data);
+  const chosen = chosenByDeck(data.decks, data.plan);
   const wanted = new Set(deckIds(data.deck));
   const sum = new Map<string, number>();
   const count = new Map<string, number>();
   for (const c of data.deck.cards) {
-    if (leftOut.get(c.deckId)) continue;
+    if (chosen.get(c.deckId)?.has(priorityOf(c)) === false) continue;
     const v = valueOf(data.rows.get(cardKey(c)), c.deckId);
     if (v === null) continue;
     for (let id: string | null | undefined = c.deckId; id; id = parents.get(id)) {
@@ -54,7 +44,7 @@ function sumUp(
 
 /**
  * Only over the cards already seen, so it does not start at 0: a deck with none seen is left out. Cards under «No
- * mostrar más» do not count, nor Extras if the assessment does not include them.
+ * mostrar más» do not count, nor the priorities its assessment does not study.
  */
 export function masteryByDeck(data: StudyData, nowMs = Date.now()): Map<string, number> {
   const configs = configsFor(data, nowMs);
@@ -69,7 +59,7 @@ export function masteryByDeck(data: StudyData, nowMs = Date.now()): Map<string, 
 
 export type SeenCounts = Map<string, { seen: number; total: number }>;
 
-/** «Vistas X de Y»: the cards of each deck answered at least once, over all of them (Extras left out if off). */
+/** «Vistas X de Y»: the cards of each deck answered at least once, over all of them (of the priorities studied). */
 export function seenByDeck(data: StudyData): SeenCounts {
   const { wanted, sum, count } = sumUp(data, (row) => (seenRow(row) ? 1 : 0));
   const out = new Map<string, { seen: number; total: number }>();

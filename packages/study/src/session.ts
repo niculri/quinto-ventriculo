@@ -52,7 +52,8 @@ export interface CongratsInfo {
   dueTomorrow: number;
   inactiveNew: number;
   nothingActive: boolean;
-  extrasOff: boolean;
+  /** New cards turned on whose priority the assessment does not study. */
+  unchosenNew: number;
   exam: ExamNotes | null;
 }
 

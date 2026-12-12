@@ -27,26 +27,6 @@ export function DoneToday({
   const choosePath = node.depth <= 2 ? paths.chooseUnits(node.ref.course) : exit.to;
   const assessment = ancestry(node).find((n): n is CourseDeckNode => n.depth === 3 && hasPage(n));
   const tomorrow = <TomorrowLine count={info.dueTomorrow} />;
-  if (info.extrasOff) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 text-center">
-        <BookOpen className="size-10 text-brand" aria-hidden="true" />
-        <h1 className="mt-4 font-serif text-2xl font-semibold">
-          {doneTodayStrings.done.extrasTitle}
-        </h1>
-        <div className="mt-4 max-w-xl space-y-3 text-sm text-muted">
-          <p>{doneTodayStrings.done.extrasText(assessment ? assessment.label : null)}</p>
-          {tomorrow}
-        </div>
-        <Link
-          to={assessment ? paths.deck(assessment.ref) : exit.to}
-          className={`${button.base} ${button.primary} mt-8`}
-        >
-          {assessment ? doneTodayStrings.done.goTo(assessment.label) : exit.button}
-        </Link>
-      </div>
-    );
-  }
   if (info.nothingActive) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 text-center">
@@ -129,6 +109,16 @@ function DayDoneNotes({
       <NewCardsNote info={info} assessment={assessment} />
       {info.buried && !info.exam?.lastNewDay ? <p>{doneTodayStrings.done.buried}</p> : null}
       {tomorrow}
+      {info.unchosenNew > 0 ? (
+        <p>
+          {doneTodayStrings.done.unchosenNew(info.unchosenNew)}
+          <AssessmentLink
+            before={doneTodayStrings.done.addIn(info.unchosenNew)}
+            assessment={assessment}
+          />
+          .
+        </p>
+      ) : null}
       {info.inactiveNew > 0 ? (
         <p>
           {doneTodayStrings.done.inactiveNew}{' '}
@@ -158,16 +148,22 @@ function NewCardsNote({
   ) : info.newLimitReached ? (
     <p>
       {doneTodayStrings.done.moreTomorrowOr}
-      <RaiseNumberLink assessment={assessment} />.
+      <AssessmentLink before={doneTodayStrings.done.raiseIn} assessment={assessment} />.
     </p>
   ) : null;
 }
 
-// «, o puedes subir el número en <assessment>», where the number of new cards a day is.
-function RaiseNumberLink({ assessment }: { assessment: CourseDeckNode | undefined }) {
+// «, o puedes subir el número en <assessment>»: the number of new cards a day and the priorities are chosen there.
+function AssessmentLink({
+  before,
+  assessment,
+}: {
+  before: string;
+  assessment: CourseDeckNode | undefined;
+}) {
   return assessment ? (
     <>
-      {doneTodayStrings.done.raiseIn}{' '}
+      {before}{' '}
       <Link to={paths.deck(assessment.ref)} className="text-brand hover:underline">
         {assessment.label}
       </Link>

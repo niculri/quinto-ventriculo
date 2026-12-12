@@ -43,7 +43,7 @@ export function SimpleMenu({
       <MoreTrigger hint={hint ? materialItemsStrings.material.hint : undefined} />
       <MoreContent>
         <MaterialItems material={material} revealed={revealed} />
-        <Menu.Item className={MENU_ITEM} disabled={disabled} onSelect={() => onHide('bury_note')}>
+        <Menu.Item className={MENU_ITEM} disabled={disabled} onSelect={() => onHide('bury_card')}>
           <SkipForward className="size-4 text-muted" aria-hidden="true" />{' '}
           {simpleMenuStrings.menu.skip} {shortcut('-')}
         </Menu.Item>

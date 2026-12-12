@@ -107,3 +107,50 @@ describe('the counts', () => {
     });
   });
 });
+
+describe('the counts by priority', () => {
+  it('the home page’s: 2 and 3 as the database splits them, 1 the rest; a deck without them, all of 1', async () => {
+    const { study } = repo(() => ({
+      body: {
+        decks: [
+          ['d1', 10, 4, 2, 3, 6, null],
+          ['d2', 1, 0, 0, 0, 1, null],
+        ],
+        priorities: [
+          ['d1', 2, 3, 1, 1, 2],
+          ['d1', 3, 2, 2, 0, 1],
+        ],
+      },
+    }));
+    const [d1, d2] = (await study.homeCounts(['d1', 'd2'], UNTIL, {})).decks;
+    expect(d1!.byPriority).toEqual({
+      seen: [5, 3, 2],
+      hiddenNew: [1, 1, 2],
+      suspended: [2, 1, 0],
+      recall: [3, 2, 1],
+    });
+    expect(d2!.byPriority).toEqual({
+      seen: [1, 0, 0],
+      hiddenNew: [0, 0, 0],
+      suspended: [0, 0, 0],
+      recall: [1, 0, 0],
+    });
+  });
+
+  it('a deck’s progress, split when the database splits it and not otherwise', async () => {
+    const row = {
+      deck_id: 'd1',
+      seen: 3,
+      new_suspended: 1,
+      overdue: 0,
+      new_today: 0,
+      new_yesterday: 0,
+    };
+    const { study } = repo(() => ({
+      body: [{ ...row, seen_by_priority: [1, 2, 0], new_suspended_by_priority: [0, 0, 1] }, row],
+    }));
+    const [split, old] = await study.deckProgress(UNTIL);
+    expect(split).toMatchObject({ seenByPriority: [1, 2, 0], newSuspendedByPriority: [0, 0, 1] });
+    expect(old).not.toHaveProperty('seenByPriority');
+  });
+});

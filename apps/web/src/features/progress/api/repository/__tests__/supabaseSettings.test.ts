@@ -3,7 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { describe, expect, it } from 'vitest';
-import { supabaseStudyRepository } from '../';
+import { PrioritiesUnavailableError, supabaseStudyRepository } from '../';
 import type { StudyRepository } from '../';
 import {
   NO_AUTH,
@@ -53,7 +53,7 @@ const REFUSED: [string, (s: StudyRepository) => Promise<unknown>][] = [
   ['leer las opciones de tus certámenes', (s) => s.assessmentSettings()],
   [
     'guardar las opciones del certamen',
-    (s) => s.saveAssessmentSetting({ deckId: 'd1', includeExtras: false, newPerDay: 20 }),
+    (s) => s.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20 }),
   ],
 ];
 
@@ -224,10 +224,9 @@ describe('the deck’s preset', () => {
 describe('an assessment’s options', () => {
   it('without a date nor its review days, saves no date and three days', async () => {
     const { study, calls } = repo();
-    await study.saveAssessmentSetting({ deckId: 'd1', includeExtras: true, newPerDay: 15 });
+    await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 15 });
     expect(calls[0]!.body).toMatchObject({
       deck_id: 'd1',
-      include_extras: true,
       new_per_day: 15,
       exam_date: null,
       final_review_days: 3,
@@ -236,7 +235,7 @@ describe('an assessment’s options', () => {
   });
 
   it('reads the moment the date was set as ISO, and none as null', async () => {
-    const base = { deck_id: 'd1', include_extras: false, new_per_day: 20, final_review_days: 7 };
+    const base = { deck_id: 'd1', new_per_day: 20, final_review_days: 7, priorities: [1, 2] };
     const { study } = repo(() => ({
       body: [
         { ...base, exam_date: '2026-12-01', exam_date_set_at: '2026-11-09T12:00:00+00:00' },
@@ -247,5 +246,62 @@ describe('an assessment’s options', () => {
       '2026-11-09T12:00:00.000Z',
       null,
     ]);
+  });
+
+  it('reads and saves the priorities; one not chosen is not sent, so the database keeps what it has', async () => {
+    const row = { deck_id: 'd1', new_per_day: 20, exam_date: null, final_review_days: 3 };
+    const { study, calls } = repo((c) =>
+      c.method === 'GET'
+        ? {
+            body: [
+              { ...row, exam_date_set_at: null, priorities: [1, 3] },
+              { ...row, deck_id: 'd2', exam_date_set_at: null, priorities: null },
+            ],
+          }
+        : undefined,
+    );
+    const read = await study.assessmentSettings();
+    expect(read).toEqual([
+      expect.objectContaining({ deckId: 'd1', priorities: [1, 3] }),
+      expect.objectContaining({ deckId: 'd2' }),
+    ]);
+    // Never chosen: none, so the default follows the content.
+    expect(read[1]).not.toHaveProperty('priorities');
+    expect(calls[0]!.search.get('select')).toContain('priorities');
+    await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20, priorities: [2] });
+    await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20 });
+    expect(calls[1]!.body).toMatchObject({ priorities: [2] });
+    expect(calls[2]!.body).not.toHaveProperty('priorities');
+  });
+
+  it('a users’ database from before the priorities: reads the rest, and saves the rest', async () => {
+    const row = { deck_id: 'd1', new_per_day: 20, exam_date: null, final_review_days: 3 };
+    const { study, calls } = repo((c) => {
+      const asked = c.method === 'GET' ? (c.search.get('select') ?? '') : JSON.stringify(c.body);
+      if (asked.includes('priorities')) {
+        return c.method === 'GET'
+          ? refusal('42703', 'column assessment_settings.priorities does not exist')
+          : refusal('PGRST204', "Could not find the 'priorities' column");
+      }
+      return c.method === 'GET' ? { body: [{ ...row, exam_date_set_at: null }] } : undefined;
+    });
+    const [read] = await study.assessmentSettings();
+    expect(read).toMatchObject({ deckId: 'd1', newPerDay: 20 });
+    expect(read).not.toHaveProperty('priorities');
+    // The rest is saved, and the choice that was not is told, not lost in silence.
+    await expect(
+      study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20, priorities: [1] }),
+    ).rejects.toBeInstanceOf(PrioritiesUnavailableError);
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'GET', 'POST', 'POST']);
+    expect(calls[3]!.body).not.toHaveProperty('priorities');
+    await study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 15 });
+    expect(calls).toHaveLength(5);
+  });
+
+  it('another refusal of the save with priorities is the error the student reads', async () => {
+    const { study } = repo(() => refusal('42501', 'permission denied'));
+    await expect(
+      study.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20, priorities: [1] }),
+    ).rejects.toThrow('guardar las opciones del certamen');
   });
 });

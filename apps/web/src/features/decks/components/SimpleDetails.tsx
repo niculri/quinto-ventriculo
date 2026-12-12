@@ -46,7 +46,7 @@ export function SimpleDetails({
           <p>{minutes >= HEAVY_LOAD_MINUTES ? s.panel.heavy : s.panel.turnOn}</p>
         )}
       </Reserved>
-      {visibleChildren(node, known).length ? (
+      {visibleChildren(node).length ? (
         <div id={SUBDECKS_ANCHOR} className="mt-5 scroll-mt-24">
           <SimpleDeckTree
             root={node}

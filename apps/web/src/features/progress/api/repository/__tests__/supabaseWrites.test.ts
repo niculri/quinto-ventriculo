@@ -55,6 +55,10 @@ const REFUSED: [string, (s: StudyRepository) => Promise<unknown>][] = [
   ['guardar tu respuesta', (s) => s.recordReview(REVIEW)],
   ['leer tu avance', (s) => s.cardsSyncedTo()],
   ['poner al día tus tarjetas', (s) => s.reconcileCards({ since: 0, upTo: 1, changes: [] })],
+  [
+    'guardar las prioridades de tus tarjetas',
+    (s) => s.setCardPriorities([{ noteGuid: 'g1', ord: 0, priority: 2 }]),
+  ],
 ];
 
 describe('a refused write', () => {
@@ -261,5 +265,29 @@ describe('undo', () => {
   it('an answer gives the id the database named it with', async () => {
     const { study } = repo(() => ({ body: { actionId: 'a1', updatedAt: 't' } }));
     expect(await study.recordReview(REVIEW)).toEqual({ actionId: 'a1', updatedAt: 't' });
+  });
+});
+
+describe('the priorities copied to the rows', () => {
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ noteGuid: `g${i}`, ord: 0, priority: 3 as const }));
+
+  it('in batches of 5,000, and nothing to send is no request', async () => {
+    const { study, calls } = repo();
+    await study.setCardPriorities(many(10_001));
+    expect(calls.map((c) => [c.name, (c.body as { p: unknown[] }).p.length])).toEqual([
+      ['set_card_priorities', 5000],
+      ['set_card_priorities', 5000],
+      ['set_card_priorities', 1],
+    ]);
+    const empty = repo();
+    await empty.study.setCardPriorities([]);
+    expect(empty.calls).toHaveLength(0);
+  });
+
+  it('a users’ database from before them: nothing to copy to, and no more batches', async () => {
+    const { study, calls } = repo(() => refusal('PGRST202', 'Could not find the function'));
+    await expect(study.setCardPriorities(many(6000))).resolves.toBeUndefined();
+    expect(calls).toHaveLength(1);
   });
 });

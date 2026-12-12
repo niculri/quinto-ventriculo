@@ -38,8 +38,8 @@ AS $function$
                'version', n.version,
                'kind', case when nt.occlusion then 'occlusion'
                             when nt.kind = 'cloze' then 'cloze' else 'basic' end,
-               'text', k.sort_field)
-             order by n.code nulls last, k.note_guid, k.ord)
+               'text', k.sort_field, 'priority', k.priority, 'position', k.position)
+             order by k.position nulls last, n.code nulls last, k.note_guid, k.ord)
         from public.anki_cards k
         join public.anki_notes n on n.guid = k.note_guid
         join public.anki_note_types nt on nt.id = n.note_type_id

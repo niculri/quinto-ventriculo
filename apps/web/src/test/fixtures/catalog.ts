@@ -155,21 +155,29 @@ CATALOG.anki.decks = [
   tree('20', DECK.fullName, '5', inAssessment),
   tree('21', `${DECK.fullName}::Extras`, '20', inAssessment, 1, 'Extras'),
 ];
-// The note counts of each deck, as anki_deck_tree() gives them.
+const cardsOf = (note: string) => DECK.cards.filter((c) => c.noteGuid === note);
+const maskOf = (note: string) =>
+  cardsOf(note).reduce((m, c) => m | (1 << ((c.priority ?? 1) - 1)), 0);
+const byMask = (notes: string[]) =>
+  [1, 2, 3, 4, 5, 6, 7].map((m) => notes.filter((n) => maskOf(n) === m).length);
+// The note counts of each deck, also by priority, as anki_deck_tree() gives them.
 for (const d of CATALOG.anki.decks) {
   const notes = new Set(DECK.cards.filter((c) => c.deckId === d.id).map((c) => c.noteGuid));
-  d.ownNoteCount = notes.size;
-  d.exclusiveNoteCount = [...notes].filter((n) =>
-    DECK.cards.filter((c) => c.noteGuid === n).every((c) => c.deckId === d.id),
-  ).length;
   const below = new Set(
     CATALOG.anki.decks
       .filter((x) => x.name === d.name || x.name.startsWith(`${d.name}::`))
       .map((x) => x.id),
   );
-  d.closedNoteCount = [...notes].filter((n) =>
-    DECK.cards.filter((c) => c.noteGuid === n).every((c) => below.has(c.deckId)),
-  ).length;
+  const exclusive = [...notes].filter((n) => cardsOf(n).every((c) => c.deckId === d.id));
+  const closed = [...notes].filter((n) => cardsOf(n).every((c) => below.has(c.deckId)));
+  const inside = DECK.cards.filter((c) => below.has(c.deckId));
+  const of = (p: number) => inside.filter((c) => (c.priority ?? 1) === p).length;
+  d.ownNoteCount = notes.size;
+  d.exclusiveNoteCount = exclusive.length;
+  d.closedNoteCount = closed.length;
+  d.priorityCards = [of(1), of(2), of(3)];
+  d.exclusiveNotesByMask = byMask(exclusive);
+  d.closedNotesByMask = byMask(closed);
 }
 CATALOG.anki.presets = DECK.presets;
 CATALOG.semesters[0]!.courses[0]!.assessments[0]!.cardIndex = {

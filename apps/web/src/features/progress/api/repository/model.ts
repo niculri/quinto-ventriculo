@@ -2,6 +2,8 @@
 // @qv/schema/user), with their defaults, limits and errors, shared by the port, both repositories and the rest of the app.
 export { browserTimeZone, defaultPreferences } from '@qv/study';
 
+import type { Priority } from '@qv/schema/user';
+
 export type {
   ActionName,
   AnswerToday,
@@ -28,6 +30,13 @@ export type {
   UndoResult,
   UserPreset,
 } from '@qv/schema/user';
+
+/** A card and its priority in the content (1 for a card without one). */
+export interface CardPriority {
+  noteGuid: string;
+  ord: number;
+  priority: Priority;
+}
 
 /** The zone study_preferences gets when its first save does not bring one (its column's default). */
 export const DATABASE_TIME_ZONE = 'America/Santiago';
@@ -56,6 +65,14 @@ export class StatsUnavailableError extends Error {
   constructor() {
     super('Tus estadísticas todavía no están disponibles. Vuelve a intentarlo más tarde.');
     this.name = 'StatsUnavailableError';
+  }
+}
+
+/** The users' database has no column for the priorities chosen yet (the web was deployed before its migration). */
+export class PrioritiesUnavailableError extends Error {
+  constructor() {
+    super('Todavía no se puede guardar qué prioridades estudias.');
+    this.name = 'PrioritiesUnavailableError';
   }
 }
 

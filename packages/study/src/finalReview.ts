@@ -5,7 +5,7 @@ import { retrievability } from '@qv/srs';
 import type { CardRef, StoredCard } from '@qv/schema/user';
 import { cardKey, configsFor, toRecord } from './scheduler';
 import type { StudyData } from './scheduler';
-import { ASSESSMENT_DEPTH, ancestorName, includesExtras, isExtras } from './simple';
+import { chosenByDeck, priorityOf } from './priorities';
 
 // FSRS's difficulty goes from 1 to 10; with its defaults one failure leaves a card at 6.4–7.4 and two take it above 8.7.
 const HARD_DIFFICULTY = 8;
@@ -20,22 +20,19 @@ export interface ReviewPools {
   hard: CardRef[];
 }
 
-// Weeks or lectures turned off still come: what was seen of them is still material.
+// Weeks or lectures turned off still come: what was seen of them is still material; priorities not chosen do not.
 export function reviewPools(
   data: StudyData,
   marks: ReadonlyMap<string, number> = new Map(),
   nowMs = Date.now(),
 ): ReviewPools {
   const configs = configsFor(data, nowMs);
-  const idOf = new Map(data.decks.map((d) => [d.name, d.id]));
-  const nameOf = new Map(data.decks.map((d) => [d.id, d.name]));
+  const chosen = chosenByDeck(data.decks, data.plan);
   const seen: { ref: CardRef; row: StoredCard; r: number }[] = [];
   for (const c of data.deck.cards) {
     const row = data.rows.get(cardKey(c));
     if (!row || row.suspended || !toRecord(row, data.prefs)) continue;
-    const name = nameOf.get(c.deckId) ?? '';
-    const assessment = idOf.get(ancestorName(name, ASSESSMENT_DEPTH) ?? '') ?? '';
-    if (isExtras(name) && !includesExtras(data.plan, assessment)) continue;
+    if (chosen.get(c.deckId)?.has(priorityOf(c)) === false) continue;
     const r =
       row.stability !== null && row.lastReview !== null
         ? retrievability(

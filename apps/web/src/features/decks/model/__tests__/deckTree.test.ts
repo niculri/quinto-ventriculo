@@ -1,10 +1,9 @@
-// Tests the simple deck list: which subdecks show, which rows a fold or a depth hides, what each row's switch is and
-// what «Estudiar» turns on.
+// Tests the simple deck list: which subdecks show (an Extras too), which rows a fold or a depth hides, what each row's
+// switch is and what «Estudiar» turns on.
 
 import { describe, expect, it } from 'vitest';
 import { activation, EMPTY_PLAN } from '@qv/study';
-import type { StudyPlan } from '@qv/study';
-import type { CourseDeckNode, DeckNode } from '../../../catalog/model/tree';
+import type { DeckNode } from '../../../catalog/model/tree';
 import {
   allNodes,
   isOff,
@@ -28,75 +27,43 @@ const extras = deck('l1-x', 'Extras', lecture);
 const week2 = deck('w2', 'Semana 2', assessment);
 const lectureB = deck('l2', 'Clase B', week2);
 
-const withExtras = (deckId: string, includeExtras: boolean): StudyPlan => ({
-  ...EMPTY_PLAN,
-  assessments: [{ deckId, includeExtras, newPerDay: null }],
-});
 const ids = (nodes: DeckNode[]) => nodes.map((n) => n.id);
 
 describe('the subdecks a deck shows', () => {
-  it('an Extras shows only when its assessment includes the extras', () => {
-    expect(ids(visibleChildren(lecture, EMPTY_PLAN))).toEqual([]);
-    expect(ids(visibleChildren(lecture, withExtras('cert', true)))).toEqual(['l1-x']);
-    expect(ids(visibleChildren(lecture, withExtras('cert', false)))).toEqual([]);
-    expect(ids(visibleChildren(lecture, withExtras('other', true)))).toEqual([]);
+  it('an Extras shows like any other subdeck', () => {
+    expect(ids(visibleChildren(lecture))).toEqual(['l1-x']);
   });
 
   it('a subdeck without cards does not show: it has no page to go to', () => {
     const holder = deck('holder', 'Semana', null);
     deck('full', 'Clase', holder);
     deck('empty', 'Clase vacía', holder).cardCount = 0;
-    expect(ids(visibleChildren(holder, EMPTY_PLAN))).toEqual(['full']);
+    expect(ids(visibleChildren(holder))).toEqual(['full']);
   });
 
   it('a deck named Extras above the units is an ordinary deck', () => {
-    expect(ids(visibleChildren(course, EMPTY_PLAN))).toEqual(['course-x', 'cert']);
-  });
-
-  it('an Extras whose assessment is missing from the tree does not show', () => {
-    const holder = deck('holder', 'Suelto', null);
-    const orphan: CourseDeckNode = {
-      ...deck('orphan', 'Extras', null),
-      name: '() Raíz::Semestre::Ramo::Otro certamen::Semana::Clase::Extras',
-      depth: 6,
-    };
-    holder.children.push(orphan);
-    expect(ids(visibleChildren(holder, withExtras('cert', true)))).toEqual([]);
+    expect(ids(visibleChildren(course))).toEqual(['course-x', 'cert']);
   });
 });
 
 describe('the rows of the list', () => {
   it('walks depth first, in the order of the children', () => {
-    expect(ids(treeRows(assessment, EMPTY_PLAN, new Set(), undefined))).toEqual([
+    expect(ids(treeRows(assessment, new Set(), undefined))).toEqual([
       'w1',
       'l1',
+      'l1-x',
       'w2',
       'l2',
     ]);
   });
 
   it('a folded deck shows its row but not its subdecks', () => {
-    expect(ids(treeRows(assessment, EMPTY_PLAN, new Set(['w1']), undefined))).toEqual([
-      'w1',
-      'w2',
-      'l2',
-    ]);
+    expect(ids(treeRows(assessment, new Set(['w1']), undefined))).toEqual(['w1', 'w2', 'l2']);
   });
 
   it('stops opening decks at the given depth, which still shows', () => {
-    expect(ids(treeRows(assessment, EMPTY_PLAN, new Set(), week1.depth))).toEqual(['w1', 'w2']);
-    expect(ids(treeRows(assessment, EMPTY_PLAN, new Set(), lecture.depth))).toEqual([
-      'w1',
-      'l1',
-      'w2',
-      'l2',
-    ]);
-  });
-
-  it('includes the Extras rows when the assessment takes them', () => {
-    expect(ids(treeRows(assessment, withExtras('cert', true), new Set(), undefined))).toContain(
-      'l1-x',
-    );
+    expect(ids(treeRows(assessment, new Set(), week1.depth))).toEqual(['w1', 'w2']);
+    expect(ids(treeRows(assessment, new Set(), lecture.depth))).toEqual(['w1', 'l1', 'w2', 'l2']);
   });
 });
 

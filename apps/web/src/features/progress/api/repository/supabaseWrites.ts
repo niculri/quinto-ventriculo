@@ -2,11 +2,11 @@
 // reconciling of the cards' decks with the content's changes.
 import { databaseError } from '@qv/schema/database';
 import { STUDY_RPC } from '@qv/schema/user';
-import { fromDatabase } from '../../../../shared/lib/json';
+import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import { CardChangedError, PracticeRefusedError, UndoRefusedError } from './model';
 import type { UndoExpected, UndoResult } from './model';
 import type { StudyRepository } from './port';
-import { int8, refs } from './supabaseContext';
+import { chunks, int8, refs } from './supabaseContext';
 import type { StudyContext } from './supabaseContext';
 
 type Writes = Pick<
@@ -113,7 +113,10 @@ export function writes({ client, fail, write }: StudyContext): Writes {
   };
 }
 
-type CardSync = Pick<StudyRepository, 'cardsSyncedTo' | 'reconcileCards'>;
+type CardSync = Pick<StudyRepository, 'cardsSyncedTo' | 'reconcileCards' | 'setCardPriorities'>;
+
+/** What set_card_priorities() takes at once. */
+const PRIORITY_BATCH = 5000;
 
 export function cardSync({ client, fail, sync }: StudyContext): CardSync {
   return {
@@ -136,6 +139,15 @@ export function cardSync({ client, fail, sync }: StudyContext): CardSync {
       const syncedTo = int8(r.syncedTo);
       if (r.applied) sync.seenTo = syncedTo;
       return { applied: r.applied, syncedTo, changed: r.changed };
+    },
+    async setCardPriorities(cards) {
+      for (const part of chunks(cards, PRIORITY_BATCH)) {
+        const { error, status } = await client.rpc('set_card_priorities', { p: toJson(part) });
+        if (!error) continue;
+        // A users' database from before the priorities: nothing to copy them to.
+        if (databaseError(error).hasCode('PGRST202')) return;
+        fail('guardar las prioridades de tus tarjetas', error, status);
+      }
     },
   };
 }

@@ -44,6 +44,8 @@ export const DECK: DeckDetail = {
       version: 1,
       kind: 'cloze',
       text: 'La columna tiene 7 vértebras cervicales',
+      // What an Extras deck had is now priority 3, which the student does not study by default.
+      priority: 3,
     },
     {
       noteGuid: 'oclusion-1',

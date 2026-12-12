@@ -1,8 +1,9 @@
-// Tests simple-mode sessions: «N para hoy» from every level, going back and forth, leeches and Extras turned off.
+// Tests simple-mode sessions: «N para hoy» from every level, going back and forth, leeches and the priorities not
+// chosen (the Extras' cards are of priority 3, as the content has them now).
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CardSummary, DeckDetail } from '@qv/schema';
-import { blankRow, cardKey, deckCounts, EMPTY_PLAN, extrasOff } from '@qv/study';
+import { blankRow, cardKey, deckCounts, EMPTY_PLAN } from '@qv/study';
 import type { StudyData, StudyPlan, TreeDeck } from '@qv/study';
 import { defaultPreferences, localStudyRepository } from '../../progress/api/repository';
 import type {
@@ -56,6 +57,8 @@ function decks(): TreeDeck[] {
   return out;
 }
 
+const EXTRAS = new Set([L1_EXTRAS, WEEK_D1_EXTRAS]);
+
 const card = (noteGuid: string, ord: number, deckId: string): CardSummary => ({
   noteGuid,
   ord,
@@ -64,6 +67,7 @@ const card = (noteGuid: string, ord: number, deckId: string): CardSummary => ({
   version: null,
   kind: 'basic',
   text: '',
+  priority: EXTRAS.has(deckId) ? 3 : 1,
 });
 
 function cards(): CardSummary[] {
@@ -194,11 +198,11 @@ const SCENARIOS: [string, () => StudyData][] = [
   ['one lecture on', () => study([], { activations: on(L2) })],
   ['a week on, without its Extras', () => study([], { activations: on(WEEK) })],
   [
-    'with Extras and a number of its own, over the limit of a lecture',
+    'with priority 3 and a number of its own, over the limit of a lecture',
     () =>
       study([], {
         activations: on(L1, WEEK, OTHER_L),
-        assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: 15 }],
+        assessments: [{ deckId: ASSESSMENT, newPerDay: 15, priorities: [1, 2, 3] }],
       }),
   ],
   [
@@ -257,7 +261,7 @@ describe('«N para hoy» is what comes out, from every level', () => {
     }
   });
 
-  it('the Extras of what is on stays out of the day until it is included, with its reviews always in', () => {
+  it('priority 3 of what is on stays out of the day until it is chosen, with its reviews always in', () => {
     const list = cards();
     const seen = list.filter((c) => c.deckId === L1_EXTRAS).slice(0, 3);
     const off = study(
@@ -269,7 +273,7 @@ describe('«N para hoy» is what comes out, from every level', () => {
       seen.map((c) => review(c)),
       {
         activations: on(L1),
-        assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
+        assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [1, 3] }],
       },
     );
     expect(walk(included, L1_EXTRAS).new).toBeGreaterThan(0);
@@ -288,7 +292,7 @@ describe('going back and forth in a session', () => {
     return s;
   };
 
-  it('undoing an answer gives back the card, the count and the sibling it had buried', () => {
+  it('undoing an answer gives back the card and the count; its sibling was never buried', () => {
     const data = study([], { activations: on(L2) });
     const s = session(data, L2);
     const before = s.counts();
@@ -297,12 +301,24 @@ describe('going back and forth in a session', () => {
     s.reveal();
     s.answer(3);
     const sibling = { noteGuid: first.noteGuid, ord: 1 };
-    expect(s.row(sibling)?.buriedUntil).toBeTruthy();
+    expect(s.row(sibling)).toBeUndefined();
     expect(s.counts()).not.toEqual(before);
     s.undo();
     expect(s.shown!.entry).toMatchObject({ noteGuid: first.noteGuid, ord: 0 });
     expect(s.counts()).toEqual(before);
     expect(s.row(first)).toBeUndefined();
+    expect(s.row(sibling)).toBeUndefined();
+  });
+
+  it('in «Modo avanzado», with a preset that buries, undoing an answer gives back the sibling it had buried', () => {
+    const data = study([], { activations: on(L2) });
+    const s = session({ ...data, prefs: { ...data.prefs, fullAnki: true } }, L2);
+    const first = s.shown!.entry;
+    s.reveal();
+    s.answer(3);
+    const sibling = { noteGuid: first.noteGuid, ord: 1 };
+    expect(s.row(sibling)?.buriedUntil).toBeTruthy();
+    s.undo();
     expect(s.row(sibling)).toBeUndefined();
   });
 
@@ -334,16 +350,17 @@ describe('going back and forth in a session', () => {
     expect(s.congrats().learnMessage).toMatch(/próxima|prox/i);
   });
 
-  it('skipping a card does not use up the day: another new one takes its place', () => {
+  it('skipping a card does not use up the day, and skips only that card: its sibling still comes', () => {
     const data = study([], {
       activations: on(L2),
-      assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 3 }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: 3 }],
     });
     const s = session(data, L2);
     expect(s.counts().new).toBe(3);
     const first = s.shown!.entry;
-    s.hide('bury_note');
-    expect(s.shown!.entry.noteGuid).not.toBe(first.noteGuid);
+    s.hide('bury_card');
+    expect(s.row(first)?.buriedUntil).toBeTruthy();
+    expect(s.row({ noteGuid: first.noteGuid, ord: 1 })).toBeUndefined();
     expect(s.counts().new).toBe(3);
   });
 });
@@ -389,22 +406,8 @@ describe('a card that costs a lot (a leech)', () => {
   });
 });
 
-describe('the Extras that are off', () => {
-  const plan = (includeExtras: boolean): StudyPlan => ({
-    ...EMPTY_PLAN,
-    assessments: [{ deckId: ASSESSMENT, includeExtras, newPerDay: null }],
-  });
-
-  it('an Extras deck (at any depth) with its assessment’s switch off; nothing else', () => {
-    expect(extrasOff(decks(), EMPTY_PLAN, L1_EXTRAS)).toBe(true);
-    expect(extrasOff(decks(), EMPTY_PLAN, WEEK_D1_EXTRAS)).toBe(true);
-    expect(extrasOff(decks(), plan(true), L1_EXTRAS)).toBe(false);
-    expect(extrasOff(decks(), plan(false), L1_EXTRAS)).toBe(true);
-    expect(extrasOff(decks(), EMPTY_PLAN, L1)).toBe(false);
-    expect(extrasOff(decks(), EMPTY_PLAN, ASSESSMENT)).toBe(false);
-  });
-
-  it('studying it, the end screen says so, not that the lecture is off', () => {
+describe('the priorities not chosen', () => {
+  it('studying only them, the end screen says how many are left, not that the lecture is off', () => {
     const s = new StudyDriver(
       withRoot(study([], { activations: on(L1) }), L1_EXTRAS),
       L1_EXTRAS,
@@ -412,17 +415,17 @@ describe('the Extras that are off', () => {
     );
     s.showNext();
     expect(s.shown).toBeNull();
-    expect(s.congrats().extrasOff).toBe(true);
+    expect(s.congrats()).toMatchObject({ unchosenNew: 20, nothingActive: false, inactiveNew: 0 });
   });
 
   it('in «Modo avanzado» too', () => {
-    const data = study([], {});
+    const data = study([], { activations: on(L1) });
     const s = new StudyDriver(
       { ...withRoot(data, L1_EXTRAS), prefs: { ...data.prefs, fullAnki: true } },
       L1_EXTRAS,
       noSaving(),
     );
     s.showNext();
-    expect(s.congrats().extrasOff).toBe(true);
+    expect(s.congrats().unchosenNew).toBe(20);
   });
 });

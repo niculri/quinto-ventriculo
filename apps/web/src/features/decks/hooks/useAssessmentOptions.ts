@@ -2,11 +2,10 @@
 // when that changes), saving them, and whether the date's choices show while the plan loads.
 
 import { useEffect, useId, useState } from 'react';
-import { dayOfDate, DEFAULT_NEW_PER_DAY, includesExtras, isExtras } from '@qv/study';
+import { dayOfDate, DEFAULT_NEW_PER_DAY, prioritiesOf } from '@qv/study';
 import type { AssessmentView, StudyPlan } from '@qv/study';
 import { roughToday, useSaveAssessmentSetting } from '../../progress/queries';
 import type { AssessmentSetting } from '../../progress/api/repository';
-import { descendants } from '../../catalog/model/tree';
 import type { DeckNode } from '../../catalog/model/tree';
 import { storageKeys } from '../../../shared/lib/storage';
 import { MAX_NEW_PER_DAY, paceOf } from '../model/assessmentOptions';
@@ -20,14 +19,15 @@ export function useAssessmentOptions(
   const dateId = useId();
   const save = useSaveAssessmentSetting();
   const stored = plan?.assessments.find((a) => a.deckId === node.id);
-  const base: AssessmentSetting = stored ?? {
-    deckId: node.id,
-    includeExtras: false,
-    newPerDay: null,
-  };
+  const base: AssessmentSetting = stored ?? { deckId: node.id, newPerDay: null };
   const value = stored?.newPerDay ?? DEFAULT_NEW_PER_DAY;
-  const extras = plan ? includesExtras(plan, node.id) : false;
-  const hasExtras = descendants(node).some((n) => isExtras(n.name));
+  const priorities = plan ? prioritiesOf(plan, node.id, node.priorityCards) : null;
+  // Without a choice what comes follows the content: 3 comes while there is nothing else, and when it stops it is said.
+  const seenOff =
+    !stored?.priorities &&
+    !!priorities &&
+    !priorities.includes(3) &&
+    (view?.facts.seenByPriority?.[2] ?? 0) > 0;
   const date = stored?.examDate ?? '';
 
   const [text, setText] = useState(String(value));
@@ -69,8 +69,8 @@ export function useAssessmentOptions(
     stored,
     base,
     value,
-    extras,
-    hasExtras,
+    priorities,
+    seenOff,
     date,
     text,
     setText,

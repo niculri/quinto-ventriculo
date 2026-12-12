@@ -3,17 +3,20 @@
 
 /**
  * The SQLSTATEs the SQL raises with (invalid parameter, session closed, not allowed, raised, no data, stale, refused),
- * and PostgREST's own codes for a function and a table the database does not have.
+ * a column the database does not have yet (42703 when read, PGRST204 when written), and PostgREST's own codes for a
+ * function and a table the database does not have.
  */
 export type SqlState =
   | '22023'
   | '28000'
   | '42501'
+  | '42703'
   | 'P0001'
   | 'P0002'
   | 'P0409'
   | 'P0422'
   | 'PGRST202'
+  | 'PGRST204'
   | 'PGRST205';
 
 /**

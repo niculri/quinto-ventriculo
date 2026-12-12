@@ -9,12 +9,14 @@ create table public.assessment_settings (
   exam_date date,
   final_review_days smallint default 3 not null,
   exam_date_set_at timestamp with time zone,
+  priorities smallint[],
   constraint assessment_settings_pkey PRIMARY KEY (user_id, deck_id),
   constraint assessment_settings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint assessment_settings_deck_id_check CHECK ((deck_id ~ '^[0-9]{1,20}$'::text)),
   constraint assessment_settings_exam_date_check CHECK (((exam_date >= '2000-01-01'::date) AND (exam_date <= '2100-12-31'::date))),
   constraint assessment_settings_final_review_days_check CHECK ((final_review_days = ANY (ARRAY[1, 3, 7]))),
-  constraint assessment_settings_new_per_day_check CHECK (((new_per_day >= 0) AND (new_per_day <= 9999)))
+  constraint assessment_settings_new_per_day_check CHECK (((new_per_day >= 0) AND (new_per_day <= 9999))),
+  constraint assessment_settings_priorities_check CHECK ((((cardinality(priorities) >= 1) AND (cardinality(priorities) <= 3)) AND (priorities <@ '{1,2,3}'::smallint[])))
 );
 
 CREATE TRIGGER quota_rows AFTER INSERT ON public.assessment_settings FOR EACH ROW EXECUTE FUNCTION public.quota_rows('1000');

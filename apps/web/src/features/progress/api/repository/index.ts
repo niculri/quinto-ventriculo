@@ -8,6 +8,7 @@ export {
   PRACTICE_BATCH_MAX,
   PRACTICE_DAY_MAX,
   PracticeRefusedError,
+  PrioritiesUnavailableError,
   StatsUnavailableError,
   UndoRefusedError,
 } from './model';
@@ -17,6 +18,7 @@ export type {
   CardChange,
   CardKey,
   CardLogEntry,
+  CardPriority,
   CardRef,
   CardStateFields,
   DeckActivation,

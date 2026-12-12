@@ -36,7 +36,13 @@ const DECKS = [
   { id: '3', name: 'R::S::C', ownCards: 0 },
   { id: ASSESSMENT, name: 'R::S::C::A', ownCards: 0 },
   { id: L1, name: 'R::S::C::A::08 - L1', ownCards: 100 },
-  { id: L1_EXTRAS, name: 'R::S::C::A::08 - L1::Extras', ownCards: 40 },
+  // Its cards are all of priority 3, which the student does not study by default.
+  {
+    id: L1_EXTRAS,
+    name: 'R::S::C::A::08 - L1::Extras',
+    ownCards: 40,
+    ownByPriority: [0, 0, 40] as [number, number, number],
+  },
   { id: L2, name: 'R::S::C::A::09 - L2', ownCards: 60 },
   { id: OTHER, name: 'R::S::C::B', ownCards: 0 },
   { id: OTHER_L, name: 'R::S::C::B::01 - L', ownCards: 500 },
@@ -52,7 +58,6 @@ const plan = (over: Partial<StudyPlan> = {}): StudyPlan => ({
 });
 const dated = (days: number, over: object = {}) => ({
   deckId: ASSESSMENT,
-  includeExtras: false,
   newPerDay: 15,
   examDate: inDays(days),
   ...over,
@@ -120,7 +125,7 @@ describe('the days left', () => {
 });
 
 describe('what is in an assessment', () => {
-  it('counts what is left of what is turned on, without Extras', () => {
+  it('counts what is left of what is turned on, of the priorities studied (1 and 2 by default)', () => {
     const f = assessmentFacts(
       DECKS,
       plan(),
@@ -130,9 +135,65 @@ describe('what is in an assessment', () => {
     expect(f).toMatchObject({ newLeft: 65, seen: 30, anyOn: true, unitsOff: 1 });
   });
 
-  it('with Extras included, they count', () => {
-    const p = plan({ assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }] });
-    expect(assessmentFacts(DECKS, p, [], ASSESSMENT).newLeft).toBe(140);
+  it('with priority 3 chosen, it counts; with only 3, the rest does not', () => {
+    const all = plan({
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [1, 2, 3] }],
+    });
+    expect(assessmentFacts(DECKS, all, [], ASSESSMENT).newLeft).toBe(140);
+    const p3 = plan({ assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3] }] });
+    expect(assessmentFacts(DECKS, p3, [], ASSESSMENT)).toMatchObject({ newLeft: 40, anyOn: true });
+  });
+
+  it('an assessment with cards only of 3 counts them until the student chooses', () => {
+    const only3 = DECKS.map((d) =>
+      d.id === L1 || d.id === L2
+        ? { ...d, ownCards: 0, ownByPriority: [0, 0, 0] as [number, number, number] }
+        : d,
+    );
+    expect(assessmentFacts(only3, plan(), [], ASSESSMENT)).toMatchObject({
+      newLeft: 40,
+      anyOn: true,
+    });
+    const chosen = plan({
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [1, 2] }],
+    });
+    expect(assessmentFacts(only3, chosen, [], ASSESSMENT)).toMatchObject({
+      newLeft: 0,
+      anyOn: false,
+    });
+  });
+
+  it('a lecture on without cards of the priorities chosen is as if nothing were on, not as finished', () => {
+    const onlyL2 = plan({
+      activations: [{ deckId: L2, active: true }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3] }],
+    });
+    const f = assessmentFacts(DECKS, onlyL2, [], ASSESSMENT);
+    expect(f).toMatchObject({ newLeft: 0, anyOn: false });
+    expect(computePace({ examDate: inDays(12) }, f, TODAY, 15).kind).toBe('nothing-on');
+  });
+
+  it('what was seen counts against its own priority, when the database says which', () => {
+    const split = DECKS.map((d) =>
+      d.id === L1 ? { ...d, ownByPriority: [60, 40, 0] as [number, number, number] } : d,
+    );
+    const seen = row(L1, {
+      seen: 70,
+      newSuspended: 5,
+      seenByPriority: [60, 10, 0],
+      newSuspendedByPriority: [0, 5, 0],
+    });
+    expect(assessmentFacts(split, plan(), [seen], ASSESSMENT).newLeft).toBe(25);
+    // Without the split, all that was seen is taken as chosen.
+    const plain = row(L1, { seen: 70, newSuspended: 5 });
+    expect(assessmentFacts(split, plan(), [plain], ASSESSMENT).newLeft).toBe(25);
+    expect(assessmentFacts(split, plan(), [seen], ASSESSMENT).seenByPriority).toEqual([60, 10, 0]);
+    const both = [seen, row(L1_EXTRAS, { seen: 4, seenByPriority: [0, 0, 4] })];
+    expect(assessmentFacts(split, plan(), both, ASSESSMENT).seenByPriority).toEqual([60, 10, 4]);
+    expect(assessmentFacts(split, plan(), [plain], ASSESSMENT).seenByPriority).toBeUndefined();
+    const only2 = plan({ assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [2] }] });
+    expect(assessmentFacts(split, only2, [seen], ASSESSMENT).newLeft).toBe(25);
+    expect(assessmentFacts(split, only2, [plain], ASSESSMENT).newLeft).toBe(0);
   });
 
   it('nothing turned on', () => {
@@ -282,7 +343,7 @@ describe('the new cards a day', () => {
   });
 
   it('only assessments with a date get a pace', () => {
-    const p = plan({ assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 15 }] });
+    const p = plan({ assessments: [{ deckId: ASSESSMENT, newPerDay: 15 }] });
     expect(assessmentPaces(DECKS, p, [], TODAY).size).toBe(0);
   });
 });
@@ -387,7 +448,7 @@ describe('the time it takes', () => {
     );
     expect(view.unrealistic).toBe(true);
     expect(view.status).toMatch(/~\d+ h.* al día: con menos tiempo no alcanzas a ver todo/);
-    expect(view.status).toMatch(/apagar clases o extras, o elegir otra fecha/);
+    expect(view.status).toMatch(/apagar clases o una prioridad, o elegir otra fecha/);
   });
 
   it('too much is more than UNREALISTIC_MINUTES: a plan of exactly that is still within reach', () => {
@@ -535,6 +596,20 @@ describe('what the student reads', () => {
     expect(v.options.find((o) => o.finalDays === 3)!.newPerDay).toBe(52);
   });
 
+  it('a plan to catch up only where nothing holds a due card back: not in «Modo avanzado»', () => {
+    const behind = (fullAnki: boolean) =>
+      assessmentView({
+        decks: DECKS,
+        plan: plan({ assessments: [dated(20)] }),
+        progress: [row(L1, { seen: 300, overdue: 300 })],
+        assessmentId: ASSESSMENT,
+        today: TODAY,
+        prefs: { ...defaultPreferences(), fullAnki },
+      }).catchUp;
+    expect(behind(false)).toEqual({ overdue: 300, perDay: 60, days: 5 });
+    expect(behind(true)).toBeNull();
+  });
+
   it('knows the last day with new cards', () => {
     expect(view(plan({ assessments: [dated(4)] })).lastNewDay).toBe(true);
     expect(view(plan({ assessments: [dated(5)] })).lastNewDay).toBe(false);
@@ -636,7 +711,7 @@ describe('what is left out of the reading', () => {
         plan: {
           ...EMPTY_PLAN,
           activations: active.map((deckId) => ({ deckId, active: true })),
-          assessments: [{ deckId: 'a', includeExtras: false, newPerDay: 10, examDate: inDays(30) }],
+          assessments: [{ deckId: 'a', newPerDay: 10, examDate: inDays(30) }],
         },
         progress: [],
         assessmentId: 'a',
@@ -684,7 +759,7 @@ describe('a computed pace once the day’s new cards are answered', () => {
       plan: {
         ...EMPTY_PLAN,
         activations: [{ deckId: 'u', active: true }],
-        assessments: [{ deckId: 'a', includeExtras: false, newPerDay: 10, examDate: inDays(23) }],
+        assessments: [{ deckId: 'a', newPerDay: 10, examDate: inDays(23) }],
       },
       progress: [row('u', { seen: 40, newToday: 8 })],
       assessmentId: 'a',

@@ -1,9 +1,14 @@
-// The notices above the card: a heavy day (with «Seguir» and «Parar por hoy») and a session that stopped.
+// The notices above the card: a heavy day (with «Seguir» and «Parar por hoy») and a session that stopped (with what it
+// did not save and «Reintentar»).
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import type { Counts } from '@qv/srs';
 import { minutesText, totalCards } from '@qv/study';
+import type { SaveFailure } from '@qv/study';
 import { Notice } from '../../../shared/ui/Notice';
 import { button } from '../../../shared/ui/styles';
+import type { SaveQueue } from '../api/SaveQueue';
+import { failureText } from '../model/messages';
 import { studyNoticesStrings } from './strings/StudyNotices.strings';
 
 export function HeavyDayNotice({
@@ -44,18 +49,44 @@ export function HeavyDayNotice({
   );
 }
 
-export function SessionStopped({ failure }: { failure: string }) {
+export function SessionStopped({
+  failure,
+  saves,
+}: {
+  failure: SaveFailure;
+  saves: Pick<SaveQueue, 'subscribe' | 'notSaved' | 'retry' | 'discard'>;
+}) {
+  const notSaved = useSyncExternalStore(saves.subscribe, () => saves.notSaved);
+  // An undo the database refused for a card changed elsewhere stays refused: only loading again helps.
+  const retry = failure.kind !== 'changedElsewhere';
   return (
     <div className="pb-2">
       <Notice title={studyNoticesStrings.stopped.title}>
-        <p>{failure}</p>
-        <button
-          type="button"
-          className={`${button.base} ${button.secondary} mt-3`}
-          onClick={() => window.location.reload()}
-        >
-          {studyNoticesStrings.stopped.reload}
-        </button>
+        <p>{failureText(failure)}</p>
+        {notSaved > 0 ? (
+          <p className="mt-1">{studyNoticesStrings.stopped.notSaved(notSaved)}</p>
+        ) : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {retry ? (
+            <button
+              type="button"
+              className={`${button.base} ${button.primary}`}
+              onClick={saves.retry}
+            >
+              {studyNoticesStrings.stopped.retry}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`${button.base} ${button.secondary}`}
+            onClick={() => {
+              saves.discard();
+              window.location.reload();
+            }}
+          >
+            {studyNoticesStrings.stopped.reload}
+          </button>
+        </div>
       </Notice>
     </div>
   );

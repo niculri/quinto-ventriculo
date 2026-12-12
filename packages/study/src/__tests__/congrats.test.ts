@@ -48,7 +48,7 @@ describe('why nothing is left today', () => {
     });
   });
 
-  it('a new card of a unit that is turned off is only waiting for the unit, and Extras do not count', () => {
+  it('a new card of a unit that is turned off is only waiting for the unit, also one of its Extras', () => {
     const data = makeData({ cards: [n3o0], rows: [], active: [UNIT1] });
     expect(info(data, UNIT2)).toMatchObject({
       newLimitReached: false,
@@ -56,12 +56,12 @@ describe('why nothing is left today', () => {
       nothingActive: true,
     });
     const extras = makeData({ cards: [n4o0], rows: [], active: [] });
-    expect(info(extras, EXTRAS)).toMatchObject({ inactiveNew: 0, newLimitReached: false });
+    expect(info(extras, EXTRAS)).toMatchObject({ inactiveNew: 1, newLimitReached: false });
   });
 
-  it('only the Extras of an active unit leave «nothing active» true, since turning them on is another switch', () => {
+  it('the Extras of an active unit give new cards like the unit', () => {
     const data = makeData({ cards: [n4o0], rows: [] });
-    expect(info(data, EXTRAS).nothingActive).toBe(true);
+    expect(info(data, EXTRAS)).toMatchObject({ nothingActive: false, newLimitReached: true });
   });
 
   it('a review due today means the review limit was reached; due tomorrow is only said as tomorrow’s', () => {
@@ -122,20 +122,33 @@ describe('the next learning card', () => {
   });
 });
 
-describe('Extras', () => {
-  const included = {
-    activations: [],
-    answeredDecks: [],
-    medianAnswerMs: null,
-    assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
-  };
+describe('the priorities not chosen', () => {
+  const p3 = { ...n1o0, priority: 3 };
+  const p2 = { ...n2o0, priority: 2 };
 
-  it('are off when studying an Extras deck the assessment does not include', () => {
-    expect(info(makeData({ cards: [n4o0], rows: [] }), EXTRAS).extrasOff).toBe(true);
-    expect(
-      info(makeData({ cards: [n4o0], rows: [], over: { plan: included } }), EXTRAS).extrasOff,
-    ).toBe(false);
-    expect(info(makeData({ rows: [] }), UNIT1).extrasOff).toBe(false);
+  it('their new cards are counted apart, not as the day’s limit; a seen one still comes', () => {
+    const out = info(makeData({ cards: [p3, p2], rows: [] }));
+    expect(out).toMatchObject({ unchosenNew: 1, newLimitReached: true, inactiveNew: 0 });
+    const onlyP3 = info(makeData({ cards: [p3], rows: [] }));
+    expect(onlyP3).toMatchObject({ unchosenNew: 1, newLimitReached: false, nothingActive: false });
+    const seen = info(makeData({ cards: [p3], rows: [reviewRow(p3, { dueInDays: 0 })] }));
+    expect(seen).toMatchObject({ unchosenNew: 0, reviewLimitReached: true });
+  });
+
+  it('a unit turned off does not count them: turning it on would not bring them', () => {
+    const out = info(makeData({ cards: [p3], rows: [], active: [] }));
+    expect(out).toMatchObject({ unchosenNew: 0, inactiveNew: 0 });
+  });
+
+  it('with p3 chosen they come as any other', () => {
+    const plan = {
+      activations: [{ deckId: UNIT1, active: true }],
+      answeredDecks: [],
+      medianAnswerMs: null,
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3 as const] }],
+    };
+    const out = info(makeData({ cards: [p3, p2], rows: [], over: { plan } }));
+    expect(out).toMatchObject({ unchosenNew: 1, newLimitReached: true });
   });
 });
 
@@ -150,7 +163,6 @@ describe('the assessment’s notes', () => {
       assessments: [
         {
           deckId: ASSESSMENT,
-          includeExtras: false,
           newPerDay: 20,
           examDate: daysLeft === null ? null : dateOfDay(today + daysLeft),
           ...extra,
@@ -251,7 +263,7 @@ describe('a deck that is not in the tree', () => {
     expect(out).toMatchObject({
       exam: null,
       nothingActive: true,
-      extrasOff: false,
+      unchosenNew: 0,
       newLimitReached: false,
     });
   });

@@ -38,9 +38,13 @@ it('waits for a session left with something to write, then reads the progress ag
     },
     new Map(),
     [0],
-    () => {},
-    () => {},
-    () => {},
+    {
+      onFailure: () => {},
+      onPrefetch: () => {},
+      onUndoRefused: () => {},
+      onCardChanged: () => {},
+      onResumed: () => {},
+    },
   );
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   queue.handle({ kind: 'setFlag', id: '1.1', card, flag: 2 });

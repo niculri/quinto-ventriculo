@@ -97,7 +97,11 @@ function reduce(state: StudyState, action: StudyAction): StudyState {
     case 'toastExpired':
       return state.toast?.id === action.id ? { ...state, toast: null } : state;
     case 'saveFailed':
-      return state.failure ? state : { ...state, failure: action.failure };
+      return { ...state, failure: action.failure };
+    case 'saveResumed':
+      return state.failure ? { ...state, failure: null } : state;
+    case 'cardChanged':
+      return cardChanged(state, action.card, action.now);
     case 'undoRefused':
       return withToast(state, { kind: 'undoRefused' });
   }
@@ -344,6 +348,22 @@ function undo(state: StudyState, now: number): StudyState {
   s = emit(s, { kind: 'undo', undoes: item.id, action, card: item.card });
   s = withToast(s, { kind: 'undone', action });
   return item.kind === 'action' && item.action === 'flag' ? s : showNext(s, now);
+}
+
+// Its answer was not saved: the card leaves the session, with what could undo it, and the card shown stays shown.
+function cardChanged(state: StudyState, card: CardRef, now: number): StudyState {
+  const key = cardKey(card);
+  const { deck } = state.data;
+  const cards = deck.cards.filter((c) => cardKey(c) !== key);
+  const history = state.history.filter((item) => cardKey(item.card) !== key);
+  const s = withData(
+    withToast({ ...state, history }, { kind: 'cardNotSaved' }),
+    { ...state.data, deck: { ...deck, cards } },
+    now,
+  );
+  const shown = currentRef(state);
+  const queue = shown && cardKey(shown) !== key ? moveToFrontIn(s.queue, shown) : null;
+  return queue ? { ...s, queue } : showNext(s, now);
 }
 
 // Nothing is written: if the card comes back to the site, its progress goes on from where it was.

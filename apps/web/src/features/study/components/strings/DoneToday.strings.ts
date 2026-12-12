@@ -2,10 +2,6 @@
 
 export const doneTodayStrings = {
   done: {
-    extrasTitle: 'Las extras están apagadas',
-    extrasText: (assessment: string | null) =>
-      `Son tarjetas con más detalle. Para estudiarlas, enciende «Incluir extras»${assessment !== null ? ` en ${assessment}` : ''}.`,
-    goTo: (label: string) => `Ir a ${label}`,
     inactiveTitle: 'Todavía no activas esta materia',
     inactiveText:
       'Todo parte desactivado. Activa lo que estás viendo en clases (un tema, una semana o una clase) y empezarán a salir sus tarjetas nuevas.',
@@ -20,8 +16,11 @@ export const doneTodayStrings = {
     moreTomorrow: 'Ya viste tus tarjetas nuevas de hoy. Mañana salen más.',
     moreTomorrowOr: 'Ya viste tus tarjetas nuevas de hoy. Mañana salen más',
     raiseIn: ', o puedes subir el número en',
-    buried: 'Las tarjetas que saltaste y las de la misma nota que una de hoy salen desde mañana.',
+    buried: 'Las tarjetas que saltaste vuelven mañana.',
     inactiveNew: 'Hay más materia sin activar.',
+    unchosenNew: (n: number) =>
+      `${n === 1 ? 'Queda 1 tarjeta nueva' : `Quedan ${n.toLocaleString('es-CL')} tarjetas nuevas`} de prioridades que no elegiste`,
+    addIn: (n: number) => (n === 1 ? '. Puedes sumarla en' : '. Puedes sumarlas en'),
     tomorrow: (n: number) => `Mañana: ${n} ${n === 1 ? 'tarjeta' : 'tarjetas'} de repaso.`,
   },
 } as const;

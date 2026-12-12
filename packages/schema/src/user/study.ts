@@ -10,6 +10,14 @@ export type QueueName = z.infer<typeof QueueName>;
 
 export const Rating = z.literal([1, 2, 3, 4]);
 
+/** A card's priority: 1 is what has to be known first. A card or a row without one is of 1. */
+export const Priority = z.literal([1, 2, 3]);
+export type Priority = z.infer<typeof Priority>;
+
+/** A figure of priorities 1, 2 and 3. */
+const ByPriority = z.tuple([z.number(), z.number(), z.number()]);
+export type ByPriority = z.infer<typeof ByPriority>;
+
 export const ActionName = z.enum([
   'answer',
   'bury_card',
@@ -48,6 +56,8 @@ export const StoredCard = CardRef.extend({
   leech: z.boolean(),
   updatedAt: z.string(),
   retiredAt: z.string().nullable().optional(),
+  /** The priority the database has of the row's card, if any. */
+  priority: Priority.nullable().optional(),
 });
 export type StoredCard = z.infer<typeof StoredCard>;
 
@@ -117,7 +127,8 @@ export type DeckActivation = z.infer<typeof DeckActivation>;
 
 export const AssessmentSetting = z.object({
   deckId: z.string(),
-  includeExtras: z.boolean(),
+  /** The priorities studied; a users database from before them has none (the default). */
+  priorities: z.array(Priority).min(1).optional(),
   newPerDay: z.number().nullable(),
   examDate: z.string().nullable().optional(),
   finalReviewDays: z.number().optional(),
@@ -132,6 +143,9 @@ export const DeckProgress = z.object({
   overdue: z.number(),
   newToday: z.number(),
   newYesterday: z.number(),
+  /** A users database from before priorities does not split them. */
+  seenByPriority: ByPriority.optional(),
+  newSuspendedByPriority: ByPriority.optional(),
 });
 export type DeckProgress = z.infer<typeof DeckProgress>;
 
@@ -155,6 +169,15 @@ export const HomeDeckCounts = z.object({
   suspended: z.number(),
   recall: z.number(),
   due: z.array(HomeDueCard),
+  /** A users database from before priorities does not split them. */
+  byPriority: z
+    .object({
+      seen: ByPriority,
+      hiddenNew: ByPriority,
+      suspended: ByPriority,
+      recall: ByPriority,
+    })
+    .optional(),
 });
 export type HomeDeckCounts = z.infer<typeof HomeDeckCounts>;
 

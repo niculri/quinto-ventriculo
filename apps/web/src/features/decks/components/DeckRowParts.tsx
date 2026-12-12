@@ -68,7 +68,7 @@ export function RowToday({
 
 /**
  * What is left to see («377 sin ver», «313 sin ver de 377», «Todas vistas (377)») on one line that never wraps, and a
- * thin bar of what was seen. A week says «N de M temas activados»: beside it while only some are on, and on a phone on
+ * thin bar of what was seen; `cards` are all of the deck's, also of the priorities not studied, which do not count. A week says «N de M temas activados»: beside it while only some are on, and on a phone on
  * a line of its own, always, so that nothing moves when a topic turns on.
  */
 export function RowSeen({
@@ -76,7 +76,7 @@ export function RowSeen({
   topics,
   topicsId,
 }: {
-  seen: { seen: number; total: number } | undefined;
+  seen: { seen: number; total: number; cards?: number } | undefined;
   topics: { on: number; total: number } | null;
   topicsId: string;
 }) {
@@ -88,7 +88,7 @@ export function RowSeen({
       <span className="block h-4 truncate text-xs text-muted tabular-nums">
         {seen ? (
           <>
-            {s.tree.unseen(seen.seen, seen.total)}
+            {s.tree.unseen(seen.seen, seen.total, seen.cards ?? seen.total)}
             {partial ? (
               <span aria-hidden="true" className="hidden sm:inline">
                 {s.tree.sep}

@@ -21,6 +21,7 @@ create table public.card_states (
   leech boolean default false not null,
   updated_at timestamp with time zone default now() not null,
   retired_at timestamp with time zone,
+  priority smallint,
   constraint card_states_pkey PRIMARY KEY (user_id, note_guid, ord),
   constraint card_states_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint card_states_check CHECK (((phase = 'new'::text) OR ((due IS NOT NULL) AND (last_review IS NOT NULL)))),
@@ -33,6 +34,7 @@ create table public.card_states (
   constraint card_states_note_guid_check CHECK ((note_guid ~ '^[\x21-\x7e]{1,64}$'::text)),
   constraint card_states_ord_check CHECK (((ord >= 0) AND (ord <= 9999))),
   constraint card_states_phase_check CHECK ((phase = ANY (ARRAY['new'::text, 'learning'::text, 'review'::text, 'relearning'::text]))),
+  constraint card_states_priority_check CHECK (((priority >= 1) AND (priority <= 3))),
   constraint card_states_remaining_steps_check CHECK (((remaining_steps >= 0) AND (remaining_steps <= 9999))),
   constraint card_states_reps_check CHECK ((reps >= 0)),
   constraint card_states_stability_check CHECK (((stability > (0)::double precision) AND (stability <= (36500)::double precision)))

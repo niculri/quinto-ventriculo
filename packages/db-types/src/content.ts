@@ -82,6 +82,8 @@ export type Database = {
           front_html: string
           note_guid: string
           ord: number
+          position: number | null
+          priority: number | null
           sort_field: string
         }
         Insert: {
@@ -90,6 +92,8 @@ export type Database = {
           front_html: string
           note_guid: string
           ord: number
+          position?: number | null
+          priority?: number | null
           sort_field?: string
         }
         Update: {
@@ -98,6 +102,8 @@ export type Database = {
           front_html?: string
           note_guid?: string
           ord?: number
+          position?: number | null
+          priority?: number | null
           sort_field?: string
         }
         Relationships: [
@@ -873,14 +879,17 @@ export type Database = {
           assessment_id: string
           card_count: number
           closed_note_count: number
+          closed_notes_by_mask: number[]
           course_id: string
           exclusive_note_count: number
+          exclusive_notes_by_mask: number[]
           id: string
           name: string
           note_count: number
           own_note_count: number
           parent: string
           preset: string
+          priority_card_count: number[]
           semester: number
         }[]
       }
@@ -1101,6 +1110,8 @@ export type Database = {
           front_html: string
           note_guid: string
           ord: number
+          position: number | null
+          priority: number | null
           sort_field: string
         }
         Insert: {
@@ -1109,6 +1120,8 @@ export type Database = {
           front_html: string
           note_guid: string
           ord: number
+          position?: number | null
+          priority?: number | null
           sort_field?: string
         }
         Update: {
@@ -1117,6 +1130,8 @@ export type Database = {
           front_html?: string
           note_guid?: string
           ord?: number
+          position?: number | null
+          priority?: number | null
           sort_field?: string
         }
         Relationships: [
@@ -2280,14 +2295,17 @@ export type Database = {
           assessment_id: string
           card_count: number
           closed_note_count: number
+          closed_notes_by_mask: number[]
           course_id: string
           exclusive_note_count: number
+          exclusive_notes_by_mask: number[]
           id: string
           name: string
           note_count: number
           own_note_count: number
           parent: string
           preset: string
+          priority_card_count: number[]
           semester: number
         }[]
       }

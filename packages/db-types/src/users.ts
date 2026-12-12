@@ -90,6 +90,7 @@ export type Database = {
           final_review_days: number
           include_extras: boolean
           new_per_day: number | null
+          priorities: number[] | null
           updated_at: string
           user_id: string
         }
@@ -100,6 +101,7 @@ export type Database = {
           final_review_days?: number
           include_extras?: boolean
           new_per_day?: number | null
+          priorities?: number[] | null
           updated_at?: string
           user_id?: string
         }
@@ -110,6 +112,7 @@ export type Database = {
           final_review_days?: number
           include_extras?: boolean
           new_per_day?: number | null
+          priorities?: number[] | null
           updated_at?: string
           user_id?: string
         }
@@ -247,6 +250,7 @@ export type Database = {
           note_guid: string
           ord: number
           phase: string
+          priority: number | null
           remaining_steps: number
           reps: number
           retired_at: string | null
@@ -269,6 +273,7 @@ export type Database = {
           note_guid: string
           ord: number
           phase?: string
+          priority?: number | null
           remaining_steps?: number
           reps?: number
           retired_at?: string | null
@@ -291,6 +296,7 @@ export type Database = {
           note_guid?: string
           ord?: number
           phase?: string
+          priority?: number | null
           remaining_steps?: number
           reps?: number
           retired_at?: string | null
@@ -1053,10 +1059,12 @@ export type Database = {
         Returns: {
           deck_id: string
           new_suspended: number
+          new_suspended_by_priority: number[]
           new_today: number
           new_yesterday: number
           overdue: number
           seen: number
+          seen_by_priority: number[]
         }[]
       }
       export_my_data: { Args: never; Returns: Json }
@@ -1099,6 +1107,7 @@ export type Database = {
           note_guid: string
           ord: number
           phase: string
+          priority: number | null
           remaining_steps: number
           reps: number
           retired_at: string | null
@@ -1155,6 +1164,7 @@ export type Database = {
       }
       save_quiz_progress: { Args: { p: Json }; Returns: undefined }
       save_study_preferences: { Args: { p: Json }; Returns: Json }
+      set_card_priorities: { Args: { p: Json }; Returns: number }
       set_flag: { Args: { card: Json; flag: number }; Returns: undefined }
       set_flags: { Args: { cards: Json; flag: number }; Returns: number }
       site_day: { Args: { t: string }; Returns: string }

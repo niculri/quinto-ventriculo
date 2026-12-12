@@ -1,42 +1,25 @@
-// The simple deck list as a list of rows: which subdecks show (an Extras only when its assessment includes them),
-// which are folded, and what each row's switch is: a topic or lecture, a week of topics, or none.
+// The simple deck list as a list of rows: which subdecks show (those with cards), which are folded, and what each
+// row's switch is: a topic or lecture, a week of topics, or none.
 
-import {
-  activation,
-  includesExtras,
-  isExtras,
-  switchesUnder,
-  topicRows,
-  unitRows,
-  unitState,
-  UNIT_DEPTH,
-} from '@qv/study';
+import { activation, switchesUnder, topicRows, unitRows, unitState, UNIT_DEPTH } from '@qv/study';
 import type { Activation, StudyPlan } from '@qv/study';
 import type { DeckActivation } from '@qv/schema/user';
-import { ancestry, hasPage } from '../../catalog/model/tree';
+import { hasPage } from '../../catalog/model/tree';
 import type { CourseDeckNode, DeckNode } from '../../catalog/model/tree';
 
-function assessmentOf(node: DeckNode): DeckNode | null {
-  return ancestry(node).find((n) => n.depth === 3) ?? null;
-}
-
 /** A subdeck without cards has no page, so it is not listed either. */
-export function visibleChildren(node: DeckNode, plan: StudyPlan): CourseDeckNode[] {
-  return node.children.filter(
-    (c): c is CourseDeckNode =>
-      hasPage(c) && (!isExtras(c.name) || includesExtras(plan, assessmentOf(c)?.id ?? '')),
-  );
+export function visibleChildren(node: DeckNode): CourseDeckNode[] {
+  return node.children.filter((c): c is CourseDeckNode => hasPage(c));
 }
 
 export function treeRows(
   root: CourseDeckNode,
-  plan: StudyPlan,
   collapsed: Set<string>,
   upTo: number | undefined,
 ): CourseDeckNode[] {
   const rows: CourseDeckNode[] = [];
   const walk = (n: DeckNode) => {
-    for (const c of visibleChildren(n, plan)) {
+    for (const c of visibleChildren(n)) {
       rows.push(c);
       if (!collapsed.has(c.id) && (upTo === undefined || c.depth < upTo)) walk(c);
     }

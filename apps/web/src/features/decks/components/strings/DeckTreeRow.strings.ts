@@ -18,8 +18,8 @@ export const deckTreeRowStrings = {
     news: (x: number) => (x === 1 ? ' nueva' : ' nuevas'),
     reviews: (x: number) => (x === 1 ? ' repaso' : ' repasos'),
     longestToday: 'Hoy: 99 nuevas · 99 repasos · ~99 min',
-    unseen: (seen: number, total: number) => {
-      if (total === 0) return 'Sin tarjetas';
+    unseen: (seen: number, total: number, cards: number) => {
+      if (total === 0) return cards > 0 ? 'Fuera de tus prioridades' : 'Sin tarjetas';
       if (seen === 0) return `${n(total)} sin ver`;
       if (seen < total) return `${n(total - seen)} sin ver de ${n(total)}`;
       return total === 1 ? 'Vista (1)' : `Todas vistas (${n(total)})`;

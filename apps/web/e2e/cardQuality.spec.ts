@@ -10,7 +10,9 @@ async function watchPlaces(page: Page, selectors: string[]) {
   await page.addInitScript((sels) => {
     const w = window as unknown as { places_: Record<string, string[]> };
     w.places_ = Object.fromEntries(sels.map((s) => [s, []]));
+    // A family split by unicode-range is «in» with one face, while the face a title needs may still be coming.
     const fontsIn = () =>
+      document.fonts.status === 'loaded' &&
       ['Inter Variable', 'Source Serif 4 Variable'].every((family) =>
         [...document.fonts].some(
           (f) => f.family.replace(/["']/g, '') === family && f.status === 'loaded',

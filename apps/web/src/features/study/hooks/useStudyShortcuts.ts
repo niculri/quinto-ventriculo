@@ -13,7 +13,7 @@ const HIDE_KEYS: Record<string, HideAction> = {
   '!': 'suspend_note',
 };
 
-const SIMPLE_HIDE_KEYS: Record<string, HideAction> = { '-': 'bury_note', '@': 'suspend_card' };
+const SIMPLE_HIDE_KEYS: Record<string, HideAction> = { '-': 'bury_card', '@': 'suspend_card' };
 
 // Undo, a flag, or burying and suspending: whether the key was one of them.
 function command(e: KeyboardEvent, act: StudyActions, full: boolean): boolean {

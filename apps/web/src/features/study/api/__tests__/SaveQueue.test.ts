@@ -14,10 +14,20 @@ import type { ReviewInput, StoredCard, StudyRepository } from '../../../progress
 import { blankRow, cardKey, EMPTY_PLAN, treeDecks } from '@qv/study';
 import { StudyDriver } from '../../../../test/StudyDriver';
 import { SaveQueue } from '../SaveQueue';
+import type { SaveEvents } from '../SaveQueue';
 import type { SaveFailure } from '@qv/study';
 
 const NETWORK = () => new ConnectionError('guardar tu respuesta');
 const REFUSED = () => new Error('No se pudo guardar tu respuesta: internal error');
+
+const events = (over: Partial<SaveEvents> = {}): SaveEvents => ({
+  onFailure: () => {},
+  onPrefetch: () => {},
+  onUndoRefused: () => {},
+  onCardChanged: () => {},
+  onResumed: () => {},
+  ...over,
+});
 
 /** Long enough that only `retryNow` makes a waiting write go again. */
 const NEVER = [3_600_000];
@@ -89,7 +99,7 @@ describe('saving the answers when the connection fails', () => {
     expect(await local.answersSince(new Date(0))).toHaveLength(2);
   });
 
-  it('a refusal stops the session at once, and nothing after it is written', async () => {
+  it('a refusal stops the session at once, nothing after it is written, and it says how many answers wait', async () => {
     const local = localStudyRepository(null);
     let calls = 0;
     const s = session({
@@ -106,8 +116,141 @@ describe('saving the answers when the connection fails', () => {
     await s.saved();
     expect(calls).toBe(1);
     expect(s.failure).toBe('No se pudo guardar tu respuesta: internal error');
-    expect([s.pending, s.unsaved]).toEqual([0, 0]);
+    expect([s.pending, s.unsaved, s.notSaved]).toEqual([0, 0, 1]);
     expect(await local.cards(['20', '21'])).toEqual([]);
+  });
+
+  it('what a refusal holds keeps the queue unfinished until «Reintentar» saves it or «Volver a cargar» gives it up', async () => {
+    const local = localStudyRepository(null);
+    let refuse = true;
+    const s = session({
+      ...local,
+      recordReview: (input) => (refuse ? Promise.reject(REFUSED()) : local.recordReview(input)),
+    });
+    expect(s.unfinished).toBe(false);
+    s.showNext();
+    answer(s);
+    expect(s.unfinished).toBe(true);
+    await s.saved();
+    expect([s.pending, s.unfinished]).toEqual([0, true]);
+    refuse = false;
+    s.retry();
+    await s.saved();
+    expect(s.unfinished).toBe(false);
+    refuse = true;
+    answer(s);
+    s.flag(2);
+    await s.saved();
+    expect([s.unfinished, s.notSaved]).toEqual([true, 1]);
+    s.discard();
+    expect([s.unfinished, s.notSaved]).toEqual([false, 0]);
+  });
+
+  it('«Reintentar» writes what was held, in order, and the session goes on', async () => {
+    const local = localStudyRepository(null);
+    let refuse = true;
+    const calls: string[] = [];
+    const s = session({
+      ...local,
+      recordReview: (input) => {
+        calls.push(`answer ${input.card.noteGuid}`);
+        return refuse ? Promise.reject(REFUSED()) : local.recordReview(input);
+      },
+      setFlag: (card, flag) => {
+        calls.push(`flag ${card.noteGuid}`);
+        return local.setFlag(card, flag);
+      },
+    });
+    s.showNext();
+    const first = s.shown!.entry.noteGuid;
+    answer(s);
+    const second = s.shown!.entry.noteGuid;
+    answer(s);
+    const third = s.shown!.entry.noteGuid;
+    s.flag(2);
+    await s.saved();
+    expect([s.failure, s.notSaved]).toEqual([REFUSED().message, 2]);
+    refuse = false;
+    s.retry();
+    s.retry();
+    await s.saved();
+    await s.saved();
+    expect(s.failure).toBeNull();
+    expect(s.notSaved).toBe(0);
+    expect(calls).toEqual([
+      `answer ${first}`,
+      `answer ${first}`,
+      `answer ${second}`,
+      `flag ${third}`,
+    ]);
+    expect(await local.answersSince(new Date(0))).toHaveLength(2);
+    answer(s);
+    await s.saved();
+    expect(await local.answersSince(new Date(0))).toHaveLength(3);
+  });
+
+  it('an answer the database took before the refusal of what came after it is not saved twice', async () => {
+    const local = localStudyRepository(null);
+    let reads = 0;
+    let refuse = true;
+    const s = session(
+      {
+        ...local,
+        cards: (ids) => (refuse && reads++ === 0 ? Promise.reject(REFUSED()) : local.cards(ids)),
+      },
+      DECK.id,
+      [],
+    );
+    s.showNext();
+    s.reveal();
+    // «Otra vez» on a new card buries nothing, «Fácil» on the next one buries its sibling: its marks are read again.
+    const buries = () =>
+      s.state.outbox.some((c) => c.kind === 'saveAnswer' && c.review.bury.length);
+    for (let i = 0; i < 6 && !buries(); i++) answer(s, 4);
+    expect(buries()).toBe(true);
+    await s.saved();
+    expect(s.failure).toBe(REFUSED().message);
+    const saved = (await local.answersSince(new Date(0))).length;
+    refuse = false;
+    s.retry();
+    await s.saved();
+    expect(s.failure).toBeNull();
+    expect(await local.answersSince(new Date(0))).toHaveLength(saved + s.notSaved);
+    expect(s.notSaved).toBe(0);
+  });
+
+  it('an answer the database took though it answered with a refusal counts as saved after «Reintentar»', async () => {
+    const local = localStudyRepository(null);
+    let refuse = true;
+    const s = session({
+      ...local,
+      recordReview: async (input) => {
+        const saved = await local.recordReview(input);
+        if (refuse) {
+          refuse = false;
+          throw REFUSED();
+        }
+        return saved;
+      },
+    });
+    s.showNext();
+    answer(s);
+    await s.saved();
+    s.retry();
+    await s.saved();
+    expect([s.failure, s.toast, s.notSaved]).toEqual([null, null, 0]);
+    expect(await local.answersSince(new Date(0))).toHaveLength(1);
+  });
+
+  it('a refusal again after «Reintentar» keeps everything held', async () => {
+    const local = localStudyRepository(null);
+    const s = session({ ...local, recordReview: () => Promise.reject(REFUSED()) });
+    s.showNext();
+    answer(s);
+    await s.saved();
+    s.retry();
+    await s.saved();
+    expect([s.failure, s.notSaved]).toEqual([REFUSED().message, 1]);
   });
 
   it('without a connection the session goes on, and everything is saved in order once it is back', async () => {
@@ -257,7 +400,7 @@ describe('saving the answers when the connection fails', () => {
     expect(await local.answersSince(new Date(0))).toHaveLength(1);
   });
 
-  it('a retry that finds the card changed by something else stops the session', async () => {
+  it('a retry that finds the card changed by something else leaves that answer out and goes on', async () => {
     const local = localStudyRepository(null);
     let calls = 0;
     const s = session({
@@ -277,27 +420,70 @@ describe('saving the answers when the connection fails', () => {
     answer(s);
     await s.saved();
     expect(calls).toBe(2);
-    expect(s.failure).toMatch(/cambió en otra pestaña/);
+    expect(s.failure).toBeNull();
+    expect(s.toast).toMatch(/no se guardó/);
+    expect(s.notSaved).toBe(0);
   });
 
-  it('a card changed in another tab is not retried', async () => {
+  it('a card changed in another tab is not retried: that answer is left out, and the others are saved', async () => {
     const local = localStudyRepository(null);
+    const first = DECK.cards[0]!;
     let calls = 0;
     const s = session({
       ...local,
-      recordReview: () => {
+      recordReview: (input) => {
         calls++;
-        return Promise.reject(new CardChangedError());
+        return input.card.noteGuid === first.noteGuid && input.card.ord === first.ord
+          ? Promise.reject(new CardChangedError())
+          : local.recordReview(input);
       },
     });
     s.showNext();
+    const changed = s.shown!.entry;
+    answer(s, 1);
+    answer(s);
     answer(s);
     await s.saved();
-    expect(calls).toBe(1);
-    expect(s.failure).toMatch(/cambió en otra pestaña/);
+    expect(changed).toMatchObject({ noteGuid: first.noteGuid, ord: first.ord });
+    expect(calls).toBe(3);
+    expect(s.failure).toBeNull();
+    expect(s.toast).toMatch(/no se guardó/);
+    expect(await local.answersSince(new Date(0))).toHaveLength(2);
+    expect(s.notSaved).toBe(0);
   });
 
-  it('a card changed in another tab stops the session at once, even when it already holds this very answer', async () => {
+  it('the answers to a card changed elsewhere that were already waiting are left out without asking, and so is their undo', async () => {
+    const local = localStudyRepository(null);
+    const asked: string[] = [];
+    const s = session(
+      {
+        ...local,
+        recordReview: (input) => {
+          asked.push(`answer ${input.card.ord}`);
+          return Promise.reject(new CardChangedError());
+        },
+        undo: (expected) => {
+          asked.push(`undo ${String(expected?.ord)}`);
+          return local.undo(expected);
+        },
+      },
+      DECK.id,
+      [],
+    );
+    s.showNext();
+    const card = s.shown!.entry;
+    answer(s, 1);
+    // The same card again, before the refusal of the first answer comes back.
+    s.undo();
+    answer(s, 1);
+    s.undo();
+    await s.saved();
+    expect(card.ord).toBe(0);
+    expect(asked).toEqual(['answer 0']);
+    expect(s.failure).toBeNull();
+  });
+
+  it('a card changed in another tab leaves its answer out at once, even when it already holds this very answer', async () => {
     const local = localStudyRepository(null);
     let calls = 0;
     const s = session({
@@ -312,7 +498,8 @@ describe('saving the answers when the connection fails', () => {
     answer(s);
     await s.saved();
     expect(calls).toBe(1);
-    expect(s.failure).toMatch(/cambió en otra pestaña/);
+    expect(s.failure).toBeNull();
+    expect(s.toast).toMatch(/no se guardó/);
   });
 });
 
@@ -482,9 +669,7 @@ it('an undo asked again of something this queue never wrote is refused, as the f
     },
     new Map(),
     [0],
-    () => {},
-    () => {},
-    () => refused++,
+    events({ onUndoRefused: () => refused++ }),
   );
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   queue.handle({ kind: 'undo', id: '1.2', undoes: '1.1', action: 'answer', card });
@@ -500,9 +685,7 @@ it('an undo of something this queue never wrote is refused, without an id and wi
     local,
     new Map(),
     [0, 0],
-    (f) => failures.push(f),
-    () => {},
-    () => refused++,
+    events({ onFailure: (f) => failures.push(f), onUndoRefused: () => refused++ }),
   );
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   queue.handle({ kind: 'undo', id: '1.2', undoes: '1.1', action: 'answer', card });
@@ -513,14 +696,7 @@ it('an undo of something this queue never wrote is refused, without an id and wi
 it('an undo of another card of the same note is refused: the one that came before stays', async () => {
   const local = localStudyRepository(null);
   let refused = 0;
-  const queue = new SaveQueue(
-    local,
-    new Map(),
-    [0, 0],
-    () => {},
-    () => {},
-    () => refused++,
-  );
+  const queue = new SaveQueue(local, new Map(), [0, 0], events({ onUndoRefused: () => refused++ }));
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   await local.setFlag(card, 2);
   queue.handle({
@@ -539,14 +715,7 @@ it('an undo the database takes for a command this queue did not write leaves the
   const local = localStudyRepository(null);
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   await local.setFlag(card, 2);
-  const queue = new SaveQueue(
-    local,
-    new Map(),
-    [0, 0],
-    () => {},
-    () => {},
-    () => {},
-  );
+  const queue = new SaveQueue(local, new Map(), [0, 0], events());
   queue.handle({ kind: 'undo', id: '1.2', undoes: '1.1', action: 'flag', card });
   await queue.saved();
   expect(queue.failure).toBeNull();
@@ -559,9 +728,7 @@ it('a failed undo for another reason stops the session', async () => {
     { ...localStudyRepository(null), undo: () => Promise.reject(REFUSED()) },
     new Map(),
     [0, 0],
-    (f) => failures.push(f),
-    () => {},
-    () => {},
+    events({ onFailure: (f) => failures.push(f) }),
   );
   const card = { noteGuid: DECK.cards[0]!.noteGuid, ord: 0, deckId: '20' };
   queue.handle({ kind: 'undo', id: '1.2', undoes: '1.1', action: 'answer', card });

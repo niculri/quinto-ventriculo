@@ -44,19 +44,38 @@ const subtree = (index: DeckIndex, id: string): { id: string; depth: number }[] 
   return out;
 };
 
+type BundleNote = BundleCard['note'];
+
+const priorityOf = (c: { priority?: number | null | undefined }) => c.priority ?? 1;
+
 const stats = (index: DeckIndex, id: string) => {
   const ids = new Set(subtree(index, id).map((x) => x.id));
   const inside = index.cards.filter((c) => ids.has(c.card.deckId));
-  return { noteCount: new Set(inside.map((c) => c.note.guid)).size, cardCount: inside.length };
+  const of = (p: number) => inside.filter((c) => priorityOf(c.card) === p).length;
+  return {
+    noteCount: new Set(inside.map((c) => c.note.guid)).size,
+    cardCount: inside.length,
+    priorityCards: [of(1), of(2), of(3)] as [number, number, number],
+  };
 };
+
+/** The note's priorities as a mask: bit 1 for p1, 2 for p2, 4 for p3. */
+const maskOf = (n: BundleNote) => n.cards.reduce((m, c) => m | (1 << (priorityOf(c) - 1)), 0);
+
+const byMask = (notes: BundleNote[]) =>
+  [1, 2, 3, 4, 5, 6, 7].map((m) => notes.filter((n) => maskOf(n) === m).length);
 
 const own = (index: DeckIndex, id: string) => {
   const notes = new Set(index.cards.filter((c) => c.card.deckId === id).map((c) => c.note));
   const below = new Set(subtree(index, id).map((x) => x.id));
+  const exclusive = [...notes].filter((n) => n.cards.every((c) => c.deckId === id));
+  const closed = [...notes].filter((n) => n.cards.every((c) => below.has(c.deckId)));
   return {
     ownNoteCount: notes.size,
-    exclusiveNoteCount: [...notes].filter((n) => n.cards.every((c) => c.deckId === id)).length,
-    closedNoteCount: [...notes].filter((n) => n.cards.every((c) => below.has(c.deckId))).length,
+    exclusiveNoteCount: exclusive.length,
+    closedNoteCount: closed.length,
+    exclusiveNotesByMask: byMask(exclusive),
+    closedNotesByMask: byMask(closed),
   };
 };
 
@@ -108,6 +127,7 @@ function deckOf(bundle: ContentBundle, index: DeckIndex, id: string): DeckDetail
     .filter((c) => ids.has(c.card.deckId))
     .sort(
       (a, b) =>
+        comparePositions(a.card.position ?? null, b.card.position ?? null) ||
         compareCodes(a.note.code, b.note.code) ||
         compare(a.note.guid, b.note.guid) ||
         a.card.ord - b.card.ord,
@@ -120,6 +140,8 @@ function deckOf(bundle: ContentBundle, index: DeckIndex, id: string): DeckDetail
       version: note.version,
       kind: kindOf(type),
       text: card.sortField,
+      priority: card.priority ?? null,
+      position: card.position ?? null,
     }));
   return {
     id: d.id,
@@ -170,6 +192,9 @@ function kindOf(type: Pick<AnkiNoteTypeRecord, 'kind' | 'occlusion'> | undefined
 
 /** Byte order, like Postgres' «C» collation. */
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+const comparePositions = (a: number | null, b: number | null) =>
+  a === b ? 0 : a === null ? 1 : b === null ? -1 : a - b;
 
 const compareCodes = (a: string | null, b: string | null) =>
   a === b ? 0 : a === null ? 1 : b === null ? -1 : compare(a, b);

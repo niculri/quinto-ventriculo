@@ -230,7 +230,6 @@ describe('with a date, everything still comes out in time after the author moves
       assessments: [
         {
           deckId: ASSESSMENT,
-          includeExtras: false,
           newPerDay: 15,
           examDate: dateOfDay(TODAY + 10),
           finalReviewDays: 3,

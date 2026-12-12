@@ -227,9 +227,14 @@ describe('users database: the calls of each adapter', () => {
       ['deckActivations', () => repo.deckActivations()],
       ['setDeckActivations', () => repo.setDeckActivations([{ deckId: 'd1', active: true }])],
       ['assessmentSettings', () => repo.assessmentSettings()],
+      ['saveAssessmentSetting', () => repo.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20 })],
       [
-        'saveAssessmentSetting',
-        () => repo.saveAssessmentSetting({ deckId: 'd1', includeExtras: true, newPerDay: 20 }),
+        'saveAssessmentSetting, priorities',
+        () => repo.saveAssessmentSetting({ deckId: 'd1', newPerDay: 20, priorities: [1, 3] }),
+      ],
+      [
+        'setCardPriorities',
+        () => repo.setCardPriorities([{ noteGuid: 'g1', ord: 0, priority: 2 }]),
       ],
       ['answeredDecks', () => repo.answeredDecks()],
       ['medianAnswerMs', () => repo.medianAnswerMs()],

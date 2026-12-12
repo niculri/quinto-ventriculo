@@ -8,7 +8,11 @@ import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { DECK_PATH } from '../../../test/fixtures/deck';
 import { cardText } from '../../../test/dom';
 import { renderApp } from '../../../test/render';
-import { ConnectionError, localStudyRepository } from '../../progress/api/repository';
+import {
+  CardChangedError,
+  ConnectionError,
+  localStudyRepository,
+} from '../../progress/api/repository';
 import type { StudyRepository } from '../../progress/api/repository';
 
 async function simpleStudent(): Promise<StudyRepository> {
@@ -97,6 +101,7 @@ describe('a session that stopped because a save failed', () => {
     expect(await screen.findByText('Se detuvo la sesión')).toBeInTheDocument();
     expect(screen.getByText('No se pudo guardar tu respuesta: red')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: ' ' });
     await cardText(/Reverso de la tarjeta/);
@@ -107,6 +112,73 @@ describe('a session that stopped because a save failed', () => {
     }
     fireEvent.keyDown(window, { key: '3' });
     expect(screen.getByRole('region', { name: /Reverso de la tarjeta/ })).toBeInTheDocument();
+  });
+
+  it('«Reintentar» saves what was waiting and the session takes answers again', async () => {
+    const local = fullAnkiStudy();
+    let refuse = true;
+    const failing: StudyRepository = {
+      ...local,
+      recordReview: (input) =>
+        refuse
+          ? Promise.reject(new Error('No se pudo guardar tu respuesta: red'))
+          : local.recordReview(input),
+    };
+    renderApp(`${DECK_PATH}/study`, { study: failing });
+    await cardText(/Frente de la tarjeta/);
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: '3' });
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    refuse = false;
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.queryByText('Se detuvo la sesión')).toBeNull());
+    expect(await local.answersSince(new Date(0))).toHaveLength(1);
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: '3' });
+    await waitFor(async () => expect(await local.answersSince(new Date(0))).toHaveLength(2));
+  });
+
+  it('a card changed in another tab: that answer is left out, it says so, and the session goes on', async () => {
+    const local = fullAnkiStudy();
+    let first = true;
+    const changing: StudyRepository = {
+      ...local,
+      recordReview: (input) => {
+        if (!first) return local.recordReview(input);
+        first = false;
+        return Promise.reject(new CardChangedError());
+      },
+    };
+    renderApp(`${DECK_PATH}/study`, { study: changing });
+    await cardText(/Frente de la tarjeta/);
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: '3' });
+    expect(
+      await screen.findByText(
+        'Una respuesta no se guardó: esa tarjeta cambió en otra pestaña o dispositivo. Las demás siguen guardándose.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Se detuvo la sesión')).toBeNull();
+  });
+});
+
+describe('an undo refused for a card changed elsewhere (an older database)', () => {
+  it('stops the session with only «Volver a cargar»', async () => {
+    const local = fullAnkiStudy();
+    const old: StudyRepository = { ...local, undo: () => Promise.reject(new CardChangedError()) };
+    renderApp(`${DECK_PATH}/study`, { study: old });
+    await cardText(/Frente de la tarjeta/);
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: '3' });
+    await waitFor(async () => expect(await local.answersSince(new Date(0))).toHaveLength(1));
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(await screen.findByText('Se detuvo la sesión')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 });
 

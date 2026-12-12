@@ -83,13 +83,11 @@ describe('the new cards a day of a course', () => {
     const past = dateOfDay(roughToday() - 2);
     await study.saveAssessmentSetting({
       deckId: '4',
-      includeExtras: false,
       newPerDay: null,
       examDate: future,
     });
     await study.saveAssessmentSetting({
       deckId: '30',
-      includeExtras: false,
       newPerDay: 12,
       examDate: past,
     });

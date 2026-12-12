@@ -17,8 +17,10 @@ export const messagesStrings = {
     nothingToUndo: 'No hay nada que deshacer',
     undoRefused:
       'No se deshizo: después estudiaste en otra pestaña o dispositivo, y lo que hiciste quedó guardado.',
+    cardNotSaved:
+      'Una respuesta no se guardó: esa tarjeta cambió en otra pestaña o dispositivo. Las demás siguen guardándose.',
     changedElsewhere:
       'Esta tarjeta cambió en otra pestaña o dispositivo. Vuelve a cargar para seguir estudiando.',
-    notSaved: 'No se pudo guardar tu avance. Revisa tu conexión y vuelve a cargar.',
+    notSaved: 'No se pudo guardar tu avance. Revisa tu conexión e inténtalo de nuevo.',
   },
 } as const;

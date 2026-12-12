@@ -4,7 +4,7 @@ import { dayStartsAt, fillParameters } from '@qv/srs';
 import type { SearchCard } from '@qv/anki-search';
 import type { BrowseNote, CardKind, NoteTypeSummary } from '@qv/schema';
 import type { StoredCard, StudyPreferences } from '@qv/schema/user';
-import { cardKey, isHidden, toRecord } from '@qv/study';
+import { ASSESSMENT_DEPTH, ancestorName, cardKey, isHidden, toRecord } from '@qv/study';
 import type { DeckNode } from '../../catalog/model/tree';
 import { columnsStrings } from './strings/columns.strings';
 
@@ -15,6 +15,7 @@ export interface BrowseCard extends SearchCard {
   kind: CardKind;
   deck: DeckNode | undefined;
   template: string;
+  /** «Nueva #N»: the place it comes out among the new ones of its assessment. */
   position: number;
   row: StoredCard | undefined;
   dueAt: number | null;
@@ -116,9 +117,45 @@ export function buildBrowseCards(
 ): BrowseCard[] {
   const types = new Map(noteTypes.map((t) => [t.id, t]));
   const sources: CardSources = { rows, decks, prefs, decayOf, nowMs, draftOnly };
-  return notes.flatMap((note, index) =>
+  const positions = new Map<string, number>();
+  for (const note of notes) {
+    for (const c of note.cards) {
+      if (c.position !== undefined)
+        positions.set(cardKey({ noteGuid: note.guid, ord: c.ord }), c.position);
+    }
+  }
+  const cards = notes.flatMap((note, index) =>
     note.cards.map((c) => browseCard(note, index, types.get(note.noteTypeId), c, sources)),
   );
+  return positions.size ? placesByPosition(cards, positions) : cards;
+}
+
+const assessmentOf = (c: BrowseCard) =>
+  (c.deck && ancestorName(c.deck.name, ASSESSMENT_DEPTH)) ?? c.deckId;
+
+/**
+ * Numbers the cards of each assessment in the order the author's positions give them, as they come out new. A card of
+ * an index from before positions keeps the note's place in the list, after those that have one.
+ */
+function placesByPosition(cards: BrowseCard[], positions: ReadonlyMap<string, number>) {
+  const placed = new Map<string, BrowseCard[]>();
+  for (const c of cards) {
+    if (!positions.has(c.key)) continue;
+    const group = assessmentOf(c);
+    const list = placed.get(group) ?? [];
+    list.push(c);
+    placed.set(group, list);
+  }
+  const place = new Map<string, number>();
+  for (const list of placed.values()) {
+    list
+      .sort((a, b) => positions.get(a.key)! - positions.get(b.key)! || a.position - b.position)
+      .forEach((c, i) => place.set(c.key, i + 1));
+  }
+  return cards.map((c) => ({
+    ...c,
+    position: place.get(c.key) ?? (placed.get(assessmentOf(c))?.length ?? 0) + c.position,
+  }));
 }
 
 /** As Anki's «Notas» mode: repetitions and lapses add up, interval, difficulty and stability average, due is the earliest. */

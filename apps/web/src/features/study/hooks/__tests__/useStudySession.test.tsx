@@ -27,8 +27,8 @@ import {
   useStudySession,
 } from '../useStudySession';
 
-const data = (): StudyData => ({
-  deck: DECK,
+const data = (deck = DECK): StudyData => ({
+  deck,
   decks: treeDecks(CATALOG.anki.decks),
   authorPresets: DECK.presets,
   rows: new Map(),
@@ -43,6 +43,7 @@ function mount(
   repository: StudyRepository,
   strict = true,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  deck = DECK,
 ) {
   const wrapper = ({ children }: { children: ReactNode }) => {
     const tree = (
@@ -56,8 +57,8 @@ function mount(
   };
   const hook = renderHook(
     () => {
-      const session = useStudySession(data(), DECK.id);
-      useSessionLifecycle(session.act, session.saves);
+      const session = useStudySession(data(deck), DECK.id);
+      useSessionLifecycle(session.act, session.saves, session.state.data);
       return session;
     },
     { wrapper },
@@ -135,6 +136,43 @@ describe('the study session hook in StrictMode', () => {
     act(() => result.current.act.answer(3));
     unmount();
     await settle();
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it('copies the priority of the cards it answered new before reading the figures again', async () => {
+    const local = localStudyRepository(null);
+    const deck = { ...DECK, cards: DECK.cards.map((c) => ({ ...c, priority: 2 as const })) };
+    const { result, unmount, client } = mount(local, true, undefined, deck);
+    await settle();
+    const order: string[] = [];
+    const copy = vi.spyOn(local, 'setCardPriorities').mockImplementation(async (cards) => {
+      order.push(`copy ${cards.map((c) => `${c.noteGuid}:${c.priority}`).join(' ')}`);
+    });
+    vi.spyOn(client, 'invalidateQueries').mockImplementation(async () => {
+      order.push('read again');
+    });
+    const first = result.current.state.shown!.entry;
+    act(() => result.current.act.reveal());
+    act(() => result.current.act.answer(3));
+    unmount();
+    await settle();
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(order).toEqual([`copy ${first.noteGuid}:2`, 'read again']);
+  });
+
+  it('a copy that fails still reads the figures again: the next deck read copies them', async () => {
+    const local = localStudyRepository(null);
+    const deck = { ...DECK, cards: DECK.cards.map((c) => ({ ...c, priority: 2 as const })) };
+    const { result, unmount, client } = mount(local, true, undefined, deck);
+    await settle();
+    const copy = vi.spyOn(local, 'setCardPriorities').mockRejectedValue(new Error('offline'));
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    expect(result.current.state.shown).not.toBeNull();
+    act(() => result.current.act.reveal());
+    act(() => result.current.act.answer(3));
+    unmount();
+    await settle();
+    expect(copy).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
   });
 });
@@ -320,6 +358,31 @@ describe('leaving while something is being saved', () => {
     expect(leaving()).toBe(true);
     release();
     await act(() => result.current.saves.saved());
+    await settle();
+    expect(leaving()).toBe(false);
+  });
+
+  it('asks too while a refusal holds answers, until «Volver a cargar» gives them up', async () => {
+    const local = localStudyRepository(null);
+    const refusing: StudyRepository = {
+      ...local,
+      recordReview: () => Promise.reject(new Error('No se pudo guardar tu respuesta: red')),
+    };
+    const { result } = mount(refusing);
+    await settle();
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    act(() => result.current.act.reveal());
+    act(() => result.current.act.answer(3));
+    await act(() => result.current.saves.saved());
+    await settle();
+    expect([result.current.saves.pending, result.current.saves.notSaved]).toEqual([0, 1]);
+    expect(leaving()).toBe(true);
+    result.current.saves.discard();
+    expect(leaving()).toBe(false);
     await settle();
     expect(leaving()).toBe(false);
   });

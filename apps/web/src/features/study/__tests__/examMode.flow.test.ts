@@ -33,7 +33,6 @@ async function student() {
 async function withDate(study: StudyRepository, days: number, over: object = {}) {
   await study.saveAssessmentSetting({
     deckId: ASSESSMENT_ID,
-    includeExtras: false,
     newPerDay: null,
     examDate: inDays(days),
     ...over,
@@ -101,7 +100,6 @@ describe('the date of a test, on the assessment’s page', () => {
     const study = await student();
     await study.saveAssessmentSetting({
       deckId: ASSESSMENT_ID,
-      includeExtras: false,
       newPerDay: 35,
     });
     renderApp(ASSESSMENT_PATH, { study });
@@ -332,7 +330,6 @@ describe('«Modo avanzado»', () => {
     const study = fullAnkiStudy();
     await study.saveAssessmentSetting({
       deckId: ASSESSMENT_ID,
-      includeExtras: false,
       newPerDay: null,
       examDate: inDays(5),
     });

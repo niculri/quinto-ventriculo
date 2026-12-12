@@ -122,6 +122,28 @@ describe('readCatalog', () => {
     expect(old).not.toHaveProperty('exclusiveNoteCount');
     expect(old).not.toHaveProperty('closedNoteCount');
     expect(current).toMatchObject({ ownNoteCount: 0, exclusiveNoteCount: 1, closedNoteCount: 2 });
+    expect(current).not.toHaveProperty('priorityCards');
+  });
+
+  it('the counts by priority go to the catalog when the database sends them', async () => {
+    const masks = { exclusive: [1, 0, 0, 2, 0, 0, 0], closed: [1, 0, 1, 2, 0, 0, 0] };
+    const { db: client } = fakeContentClient(
+      answers(
+        ok([
+          deck(1, {
+            priority_card_count: [3, 1, 2],
+            exclusive_notes_by_mask: masks.exclusive,
+            closed_notes_by_mask: masks.closed,
+          }),
+        ]),
+      ),
+    );
+    const [one] = (await readCatalog(client)).anki.decks;
+    expect(one).toMatchObject({
+      priorityCards: [3, 1, 2],
+      exclusiveNotesByMask: masks.exclusive,
+      closedNotesByMask: masks.closed,
+    });
   });
 
   it('a database without the indexes function still has a catalog, and says so in the log', async () => {

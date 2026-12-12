@@ -45,6 +45,9 @@ describe('«Ayuda»', () => {
     for (const term of ['Dos botones', 'La fecha de la prueba', 'Deshacer', 'Modo avanzado']) {
       expect(within(cards).getByText(term).tagName).toBe('DT');
     }
+    expect(
+      within(cards).getByText(/las demás de la misma nota siguen saliendo/),
+    ).toBeInTheDocument();
     expect(within(cards).getByRole('link', { name: 'Mis reportes' })).toHaveAttribute(
       'href',
       '/settings/reports',

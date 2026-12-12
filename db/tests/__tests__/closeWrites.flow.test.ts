@@ -151,6 +151,7 @@ describe('writes only through the functions', () => {
       'resume_account',
       'save_quiz_progress',
       'save_study_preferences',
+      'set_card_priorities',
       'set_flag',
       'set_flags',
       'study_heatmap',

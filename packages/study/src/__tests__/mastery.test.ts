@@ -81,18 +81,19 @@ describe('masteryByDeck', () => {
     expect(only(noDifficulty)).toBe(only(same));
   });
 
-  it('Extras count only when the assessment includes them', () => {
-    const rows = [atNinety(n4o0)];
-    const without = masteryByDeck(makeData({ rows }), NOON);
+  it('counts only the priorities the assessment studies', () => {
+    const p3 = { ...n4o0, priority: 3 };
+    const rows = [atNinety(p3)];
+    const without = masteryByDeck(makeData({ cards: [p3], rows }), NOON);
     expect(without.has(EXTRAS)).toBe(false);
     expect(without.has(ASSESSMENT)).toBe(false);
     const plan = {
       activations: [],
       answeredDecks: [],
       medianAnswerMs: null,
-      assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [1 as const, 3 as const] }],
     };
-    const included = masteryByDeck(makeData({ rows, over: { plan } }), NOON);
+    const included = masteryByDeck(makeData({ cards: [p3], rows, over: { plan } }), NOON);
     expect(included.get(EXTRAS)).toBeCloseTo(0.9, 6);
     expect(included.get(ASSESSMENT)).toBeCloseTo(0.9, 6);
   });
@@ -152,10 +153,15 @@ describe('masteryByDeck at the edges of the tree', () => {
     expect(seenByDeck(data).get(ROOT)).toEqual({ seen: 0, total: 0 });
   });
 
-  it('an Extras deck whose assessment is not in the list counts as left out', () => {
-    const data = makeData({ rows: [atNinety(n4o0)] });
+  it('a deck whose assessment is not in the list studies the default priorities', () => {
+    const p2 = { ...n4o0, priority: 2 };
+    const p3 = { ...n1o0, priority: 3 };
+    const data = makeData({ cards: [p2, p3], rows: [atNinety(p2), atNinety(p3)] });
     const decks = data.decks.filter((d) => d.id !== ASSESSMENT);
-    expect(masteryByDeck({ ...data, decks }, NOON).has(EXTRAS)).toBe(false);
+    const m = masteryByDeck({ ...data, decks }, NOON);
+    expect(m.get(EXTRAS)).toBeCloseTo(0.9, 6);
+    expect(m.has(UNIT1)).toBe(true);
+    expect(seenByDeck({ ...data, decks }).get(UNIT1)).toEqual({ seen: 1, total: 1 });
   });
 });
 
@@ -165,14 +171,15 @@ describe('seenByDeck', () => {
     const seen = seenByDeck(
       makeData({ rows: [atNinety(n1o0), forgotten, atNinety(n3o0, { suspended: true })] }),
     );
-    expect(seen.get(UNIT1)).toEqual({ seen: 1, total: 3 });
+    expect(seen.get(UNIT1)).toEqual({ seen: 1, total: 4 });
     expect(seen.get(UNIT2)).toEqual({ seen: 1, total: 1 });
-    expect(seen.get(ASSESSMENT)).toEqual({ seen: 2, total: 4 });
+    expect(seen.get(ASSESSMENT)).toEqual({ seen: 2, total: 5 });
   });
 
-  it('leaves out the Extras of an assessment that does not include them', () => {
-    const seen = seenByDeck(makeData({ rows: [atNinety(n4o0)] }));
+  it('leaves out the priorities the assessment does not study', () => {
+    const p3 = { ...n4o0, priority: 3 };
+    const seen = seenByDeck(makeData({ cards: [n1o0, p3], rows: [atNinety(p3)] }));
     expect(seen.get(EXTRAS)).toEqual({ seen: 0, total: 0 });
-    expect(seen.get(ROOT)).toEqual({ seen: 0, total: 4 });
+    expect(seen.get(ROOT)).toEqual({ seen: 0, total: 1 });
   });
 });

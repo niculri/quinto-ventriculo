@@ -17,6 +17,7 @@ export {
   ListPatch,
   PracticeCount,
   PreferencesPatch,
+  Priority,
   QueueName,
   RatedAnswer,
   ReconcileResult,
@@ -27,10 +28,12 @@ export {
   UndoResult,
   UserPreset,
 } from './study';
+export type { ByPriority } from './study';
 export { AnswerTodayRow, CardLogRow, CardStateRow, RatedInDeckRow, RatedRow } from './studyRows';
 export { STUDY_RPC } from './studyRpc';
 export {
   AnswerInfo,
+  MovedAnswers,
   OpenRound,
   PastAnswer,
   PastRound,

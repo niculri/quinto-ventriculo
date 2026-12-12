@@ -1,7 +1,6 @@
 // The bridge between the database’s rows and the scheduler: which settings apply in each mode, how a stored card
 // becomes a record and back, which presets a deck uses, what the queue sees and which siblings are buried.
 import { dayOfStart, dayStartsAt, defaultConfig, newCard } from '@qv/srs';
-import type { AnkiTreeDeck } from '@qv/schema/anki';
 import { describe, expect, it } from 'vitest';
 import { defaultPreferences } from '../preferences';
 import {
@@ -24,7 +23,6 @@ import {
   timingFor,
   toRecord,
   toStateFields,
-  treeDecks,
 } from '../scheduler';
 import {
   ASSESSMENT,
@@ -270,27 +268,6 @@ describe('presets', () => {
 });
 
 describe('the deck tree', () => {
-  const tree = (
-    id: string,
-    name: string,
-    parentId: string | null,
-    cardCount: number,
-  ): AnkiTreeDeck => ({ id, name, parentId, cardCount, preset: 'Default' }) as AnkiTreeDeck;
-
-  it('a deck’s own cards are its count minus its subdecks’, which already hold theirs', () => {
-    const out = treeDecks([
-      tree('a', 'R', null, 10),
-      tree('b', 'R::X', 'a', 4),
-      tree('c', 'R::Y', 'a', 3),
-    ]);
-    expect(out.map((d) => [d.label, d.ownCards])).toEqual([
-      ['R', 3],
-      ['X', 4],
-      ['Y', 3],
-    ]);
-    expect(out[1]).toMatchObject({ parentId: 'a', authorPreset: 'Default' });
-  });
-
   it('lists the ids of a deck and its subdecks, root first', () => {
     expect(deckIds(makeData().deck)).toEqual(['1', '2', '3', ASSESSMENT, UNIT1, UNIT2, EXTRAS]);
   });
@@ -306,7 +283,7 @@ describe('the deck tree', () => {
 });
 
 describe('the queue the scheduler sees', () => {
-  it('hides what is suspended or buried, and new cards of decks that are not giving new ones', () => {
+  it('hides what is suspended or buried, and new cards of decks that are not giving new ones (an Extras gives them with its unit)', () => {
     const data = makeData({
       active: [UNIT1],
       rows: [
@@ -321,8 +298,28 @@ describe('the queue the scheduler sees', () => {
       [cardKey(n1o1)]: true,
       [cardKey(n2o0)]: false,
       [cardKey(n3o0)]: false,
-      [cardKey(n4o0)]: true,
+      [cardKey(n4o0)]: false,
     });
+  });
+
+  it('hides the new cards of the priorities not chosen, also a forgotten one, but not their reviews', () => {
+    const p3 = (c: typeof n1o0) => ({ ...c, priority: 3 });
+    const data = makeData({
+      cards: [p3(n1o0), p3(n1o1), p3(n2o0), { ...n3o0, priority: 2 }],
+      rows: [reviewRow(p3(n1o0), { dueInDays: 0 }), rowFor(p3(n1o1))],
+    });
+    const hidden = queueCards(data, NOON).map((c) => c.hidden);
+    expect(hidden).toEqual([false, true, true, false]);
+    const plan = {
+      ...data.plan,
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3 as const] }],
+    };
+    expect(queueCards({ ...data, plan }, NOON).map((c) => c.hidden)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('numbers the cards in the deck’s order', () => {
@@ -336,7 +333,7 @@ describe('the queue the scheduler sees', () => {
           activations: [{ deckId: UNIT1, active: true }],
           answeredDecks: [],
           medianAnswerMs: null,
-          assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 2 }],
+          assessments: [{ deckId: ASSESSMENT, newPerDay: 2 }],
         },
       },
     });
@@ -364,7 +361,7 @@ describe('the queue the scheduler sees', () => {
           activations: [{ deckId: UNIT1, active: true }],
           answeredDecks: [],
           medianAnswerMs: null,
-          assessments: [{ deckId: ASSESSMENT, includeExtras: false, newPerDay: 3 }],
+          assessments: [{ deckId: ASSESSMENT, newPerDay: 3 }],
         },
       },
     });

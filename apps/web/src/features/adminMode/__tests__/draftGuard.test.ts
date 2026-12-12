@@ -58,7 +58,7 @@ describe('the guard of the study repository', () => {
     await study.unsuspend([real]);
     await study.unbury([real]);
     await study.setDeckPreset('20', null);
-    await study.saveAssessmentSetting({ deckId: '20', includeExtras: false, newPerDay: 5 });
+    await study.saveAssessmentSetting({ deckId: '20', newPerDay: 5 });
     expect(calls).toEqual([
       'recordReview',
       'setDeckActivations',
@@ -81,7 +81,7 @@ describe('the guard of the study repository', () => {
     expect(await study.recordReview(review(draft))).toHaveProperty('updatedAt');
     await study.setDeckActivations([{ deckId: DRAFT.deck, active: true }]);
     await study.setDeckPreset(DRAFT.deck, null);
-    await study.saveAssessmentSetting({ deckId: DRAFT.deck, includeExtras: false, newPerDay: 5 });
+    await study.saveAssessmentSetting({ deckId: DRAFT.deck, newPerDay: 5 });
     await study.bury([draft], new Date(), false);
     await study.suspend([draft], true);
     await study.unsuspend([draft]);
@@ -90,6 +90,8 @@ describe('the guard of the study repository', () => {
     await study.setFlags([draft], 2);
     await study.forget([draft], true);
     await study.recordPractice([{ deckId: DRAFT.deck, n: 4 }]);
+    // Neither the priorities: a draft's may not be the students' ones.
+    await study.setCardPriorities([{ noteGuid: real.noteGuid, ord: 0, priority: 3 }]);
     expect(calls).toEqual([]);
   });
 

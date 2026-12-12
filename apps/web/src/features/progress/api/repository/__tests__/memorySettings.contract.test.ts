@@ -123,18 +123,16 @@ describe('preferences and presets', () => {
         (r) => r.setDeckActivations([{ deckId: OTHER_DECK, active: true }]),
         (r) => r.setDeckActivations([{ deckId: DECK, active: false }]),
         async (r) => sorted(await r.deckActivations()),
-        (r) => r.saveAssessmentSetting({ ...noDate(DECK), includeExtras: true, newPerDay: 20 }),
+        (r) => r.saveAssessmentSetting({ ...noDate(DECK), newPerDay: 20 }),
         (r) =>
           r.saveAssessmentSetting({
             deckId: OTHER_DECK,
-            includeExtras: false,
             newPerDay: null,
             examDate: '2026-12-01',
             finalReviewDays: 7,
             examDateSetAt: setAt,
           }),
-        (r) =>
-          r.saveAssessmentSetting({ ...noDate(OTHER_DECK), includeExtras: false, newPerDay: 5 }),
+        (r) => r.saveAssessmentSetting({ ...noDate(OTHER_DECK), newPerDay: 5 }),
         async (r) => sorted(await r.assessmentSettings()),
       ],
       inShape,
@@ -194,7 +192,7 @@ const noDate = (deckId: string) => ({
 it.fails('an assessment saved without its date nor days is read back with the defaults', async () => {
   const { sql, memory } = await pair();
   const got = await onBoth(sql, memory, [
-    (r) => r.saveAssessmentSetting({ deckId: DECK, includeExtras: true, newPerDay: null }),
+    (r) => r.saveAssessmentSetting({ deckId: DECK, newPerDay: null }),
     (r) => r.assessmentSettings(),
   ]);
   expect(got.memory).toEqual(got.sql);

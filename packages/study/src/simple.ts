@@ -1,5 +1,5 @@
-// Simple Anki: the options the web gives the scheduler from what the student chose (an assessment's new cards a day,
-// its date and Extras), and the load texts; @qv/srs only sees ordinary limits.
+// Simple Anki: the options the web gives the scheduler from what the student chose (an assessment's new cards a day
+// and its date), and the load texts; @qv/srs only sees ordinary limits.
 
 import type { Counts, DeckConfig } from '@qv/srs';
 import type { AssessmentSetting, DeckActivation } from '@qv/schema/user';
@@ -49,19 +49,8 @@ export function newPerDayOf(plan: StudyPlan, assessmentDeckId: string): number {
   return settingOf(plan, assessmentDeckId)?.newPerDay ?? DEFAULT_NEW_PER_DAY;
 }
 
-export function includesExtras(plan: StudyPlan, assessmentDeckId: string): boolean {
-  return settingOf(plan, assessmentDeckId)?.includeExtras ?? false;
-}
-
-export function extrasOff(decks: readonly NamedDeck[], plan: StudyPlan, deckId: string): boolean {
-  const name = decks.find((d) => d.id === deckId)?.name;
-  if (name === undefined || !isExtras(name)) return false;
-  const assessment = ancestorName(name, ASSESSMENT_DEPTH);
-  return !includesExtras(plan, decks.find((d) => d.name === assessment)?.id ?? '');
-}
-
-// The assessment's number goes on every deck of it and the decks above have no limit (limits add up through the tree);
-// with `deadlines`, all of it comes out every day even taking cards of the same note.
+// The assessment's number goes on every deck of it and the decks above have no limit (limits add up through the tree).
+// In the advanced mode, with `deadlines`, all of it comes out every day even taking cards of the same note.
 export function simpleConfigs(
   decks: readonly NamedDeck[],
   configs: ReadonlyMap<string, DeckConfig>,
@@ -99,10 +88,12 @@ export function simpleConfigs(
           : (paces.get(assessmentId) ?? newPerDayOf(plan, assessmentId)),
       reviewsPerDay: NO_LIMIT,
       leechAction: 'tagOnly',
-      buryNew: true,
-      buryReviews: true,
-      buryInterdayLearning: true,
-      fillNewWithSiblings: deadline,
+      // No sibling is buried: a note of many cards (an occlusion's masks, a cloze's holes) comes out whole, and a
+      // buried review would come back alone the next day and fall behind. With nothing buried there is nothing to fill.
+      buryNew: false,
+      buryReviews: false,
+      buryInterdayLearning: false,
+      fillNewWithSiblings: false,
     });
   }
   return out;

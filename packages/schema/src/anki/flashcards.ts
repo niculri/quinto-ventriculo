@@ -40,6 +40,8 @@ const RESERVED = new Set(['study', 'browse', 'options', 'anki', 'cards']);
 
 export const ROOT_DECK_NAME = '() Medicina UCH';
 
+const count = z.number().int().nonnegative();
+
 export const AnkiTreeDeck = z.object({
   id: DeckId,
   name: z.string().min(1),
@@ -55,6 +57,11 @@ export const AnkiTreeDeck = z.object({
   ownNoteCount: z.number().int().nonnegative().optional(),
   exclusiveNoteCount: z.number().int().nonnegative().optional(),
   closedNoteCount: z.number().int().nonnegative().optional(),
+  // The subtree's cards of priority 1, 2 and 3 (one without a priority is of 1); and the exclusive and closed notes by
+  // the priorities of their cards, as a mask: element N - 1 is the notes with mask N (1 p1, 2 p2, 4 p3).
+  priorityCards: z.tuple([count, count, count]).optional(),
+  exclusiveNotesByMask: z.array(count).length(7).optional(),
+  closedNotesByMask: z.array(count).length(7).optional(),
 });
 export type AnkiTreeDeck = z.infer<typeof AnkiTreeDeck>;
 
@@ -78,6 +85,15 @@ const SubdeckSummary = z.object({
 });
 type SubdeckSummary = z.infer<typeof SubdeckSummary>;
 
+/** The author's priority of a card: 1 is what has to be known first. */
+const CardPriority = z.number().int().min(1).max(3);
+
+/**
+ * Where a new card comes out among those of its assessment: lower first, with gaps. Without it (content imported before
+ * it existed) the cards come in the order of their codes.
+ */
+const CardPosition = z.number().int().nonnegative();
+
 export const CardSummary = z.object({
   noteGuid: NoteGuid,
   ord: z.number().int().nonnegative(),
@@ -86,6 +102,8 @@ export const CardSummary = z.object({
   version: z.number().int().positive().nullable(),
   kind: CardKind,
   text: z.string(),
+  priority: CardPriority.nullable().optional(),
+  position: CardPosition.nullable().optional(),
 });
 export type CardSummary = z.infer<typeof CardSummary>;
 
@@ -162,6 +180,8 @@ export const ImportedAnkiCard = z.object({
   frontHtml: z.string(),
   backHtml: z.string(),
   sortField: z.string(),
+  priority: CardPriority.nullable().optional(),
+  position: CardPosition.nullable().optional(),
 });
 export type ImportedAnkiCard = z.infer<typeof ImportedAnkiCard>;
 
@@ -194,7 +214,14 @@ export const BrowseNote = z.object({
   createdAt: z.iso.datetime({ offset: true }).nullable(),
   fields: z.array(z.string()),
   sortField: z.string(),
-  cards: z.array(z.object({ ord: z.number().int().nonnegative(), deckId: DeckId })),
+  /** `position` is the card's place among the new ones of its assessment; an index of before has none. */
+  cards: z.array(
+    z.object({
+      ord: z.number().int().nonnegative(),
+      deckId: DeckId,
+      position: CardPosition.optional(),
+    }),
+  ),
 });
 export type BrowseNote = z.infer<typeof BrowseNote>;
 

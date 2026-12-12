@@ -435,6 +435,9 @@ describe('decks and cards', () => {
         ownNoteCount: 1,
         exclusiveNoteCount: 1,
         closedNoteCount: 1,
+        priorityCards: [3, 0, 0],
+        exclusiveNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [1, 0, 0, 0, 0, 0, 0],
       },
       {
         id: '21',
@@ -449,6 +452,9 @@ describe('decks and cards', () => {
         ownNoteCount: 1,
         exclusiveNoteCount: 1,
         closedNoteCount: 1,
+        priorityCards: [1, 0, 0],
+        exclusiveNotesByMask: [1, 0, 0, 0, 0, 0, 0],
+        closedNotesByMask: [1, 0, 0, 0, 0, 0, 0],
       },
     ]);
     expect(c.anki.presets).toEqual([{ name: 'Default', config: { new: { perDay: 20 } } }]);

@@ -5,6 +5,7 @@ import { dayNumber } from '@qv/study';
 import type { HeatmapData } from '@qv/study';
 import type { LocalData, LogRow } from './localStore';
 import { dayRule, studyDay } from './localStore';
+import type { ByPriority, Priority } from '@qv/schema/user';
 import type { DeckProgress, HomeCounts, HomeDeckCounts, StoredCard } from './model';
 
 const MIN_ANSWERS_FOR_MEDIAN = 20;
@@ -40,12 +41,24 @@ export function checkDecks(
   return bad ? 'invalid_decay' : null;
 }
 
-function tallyCard(p: DeckProgress, c: StoredCard, start: number) {
+type Tally = Record<Priority, number>;
+type Progress = DeckProgress & { seenBy: Tally; newSuspendedBy: Tally };
+
+/** A card without a priority is of 1. */
+const slot = (c: StoredCard): Priority => c.priority ?? 1;
+const zeros = (): Tally => ({ 1: 0, 2: 0, 3: 0 });
+const tuple = (t: Tally): ByPriority => [t[1], t[2], t[3]];
+
+function tallyCard(p: Progress, c: StoredCard, start: number) {
   if (c.phase === 'new') {
-    if (c.suspended) p.newSuspended++;
+    if (c.suspended) {
+      p.newSuspended++;
+      p.newSuspendedBy[slot(c)]++;
+    }
     return;
   }
   p.seen++;
+  p.seenBy[slot(c)]++;
   const buried = c.buriedUntil !== null && Date.parse(c.buriedUntil) >= start - HALF_DAY_MS;
   if (
     c.interday &&
@@ -60,11 +73,15 @@ function tallyCard(p: DeckProgress, c: StoredCard, start: number) {
 
 export function deckProgressOf(d: LocalData, dayStart: Date): DeckProgress[] {
   const start = dayStart.getTime();
-  const out = new Map<string, DeckProgress>();
+  const out = new Map<string, Progress>();
   const of = (deckId: string) => {
     let p = out.get(deckId);
     if (!p) {
-      p = { deckId, seen: 0, newSuspended: 0, overdue: 0, newToday: 0, newYesterday: 0 };
+      p = {
+        ...{ deckId, seen: 0, newSuspended: 0, overdue: 0, newToday: 0, newYesterday: 0 },
+        seenBy: zeros(),
+        newSuspendedBy: zeros(),
+      };
       out.set(deckId, p);
     }
     return p;
@@ -78,7 +95,11 @@ export function deckProgressOf(d: LocalData, dayStart: Date): DeckProgress[] {
     if (at >= start) of(l.deckId).newToday++;
     else if (at >= start - DAY_MS) of(l.deckId).newYesterday++;
   }
-  return [...out.values()];
+  return [...out.values()].map(({ seenBy, newSuspendedBy, ...p }) => ({
+    ...p,
+    seenByPriority: tuple(seenBy),
+    newSuspendedByPriority: tuple(newSuspendedBy),
+  }));
 }
 
 function studiedDays(d: LocalData, only: Set<string> | null): HeatmapData['days'] {
@@ -149,7 +170,43 @@ export function heatmapOf(
   };
 }
 
-type DeckCounts = HomeDeckCounts & { notes: Set<string> };
+interface Figures {
+  seen: number;
+  hiddenNew: number;
+  suspended: number;
+  recall: number;
+}
+type DeckCounts = HomeDeckCounts & { notes: Set<string>; split: Record<2 | 3, Figures> };
+
+const noFigures = (): Figures => ({ seen: 0, hiddenNew: 0, suspended: 0, recall: 0 });
+
+function addFigures(to: Figures, f: Figures) {
+  to.seen += f.seen;
+  to.hiddenNew += f.hiddenNew;
+  to.suspended += f.suspended;
+  to.recall += f.recall;
+}
+
+function figuresOf(
+  c: StoredCard,
+  hidden: boolean,
+  at: { nowMs: number; decay: Record<string, number> },
+) {
+  const seen = c.phase !== 'new';
+  return {
+    seen: seen ? 1 : 0,
+    hiddenNew: !seen && hidden ? 1 : 0,
+    suspended: c.suspended ? 1 : 0,
+    recall:
+      seen && !c.suspended && c.stability !== null && c.lastReview !== null
+        ? retrievability(
+            [...Array<number>(20).fill(0), at.decay[c.deckId] ?? 0.5],
+            { stability: c.stability, difficulty: c.difficulty ?? 5 },
+            Math.max(0, at.nowMs - Date.parse(c.lastReview)) / DAY_MS,
+          )
+        : 0,
+  };
+}
 
 function tallyHome(
   deck: DeckCounts,
@@ -158,20 +215,11 @@ function tallyHome(
 ) {
   const hidden = c.suspended || (c.buriedUntil !== null && Date.parse(c.buriedUntil) > at.nowMs);
   deck.notes.add(c.noteGuid);
-  if (c.suspended) deck.suspended++;
-  if (c.phase === 'new') {
-    if (hidden) deck.hiddenNew++;
-    return;
-  }
-  deck.seen++;
-  if (!c.suspended && c.stability !== null && c.lastReview !== null) {
-    const days = Math.max(0, at.nowMs - Date.parse(c.lastReview)) / DAY_MS;
-    deck.recall += retrievability(
-      [...Array<number>(20).fill(0), at.decay[c.deckId] ?? 0.5],
-      { stability: c.stability, difficulty: c.difficulty ?? 5 },
-      days,
-    );
-  }
+  const f = figuresOf(c, hidden, at);
+  addFigures(deck, f);
+  const p = slot(c);
+  if (p !== 1) addFigures(deck.split[p], f);
+  if (c.phase === 'new') return;
   if (c.due === null || hidden || (c.interday && Date.parse(c.due) >= at.until.getTime())) return;
   deck.due.push({
     noteGuid: c.noteGuid,
@@ -179,6 +227,21 @@ function tallyHome(
     queue: c.phase === 'review' ? 'r' : c.interday ? 'd' : 'l',
     due: Math.floor(Date.parse(c.due) / 1000),
   });
+}
+
+/** As home_counts(): priority 1 is the deck's figures less those of 2 and 3. */
+function byPriority(d: Figures, split: Record<2 | 3, Figures>) {
+  const of = (k: keyof Figures): ByPriority => [
+    d[k] - split[2][k] - split[3][k],
+    split[2][k],
+    split[3][k],
+  ];
+  return {
+    seen: of('seen'),
+    hiddenNew: of('hiddenNew'),
+    suspended: of('suspended'),
+    recall: of('recall'),
+  };
 }
 
 export function homeCountsOf(
@@ -203,6 +266,7 @@ export function homeCountsOf(
         recall: 0,
         due: [],
         notes: new Set(),
+        split: { 2: noFigures(), 3: noFigures() },
       };
       out.set(c.deckId, deck);
     }
@@ -216,9 +280,10 @@ export function homeCountsOf(
     decks: [...out.values()]
       // The decks are a map's keys: never two equal.
       .sort((a, b) => (a.deckId < b.deckId ? -1 : 1))
-      .map(({ notes, ...d }) => ({
+      .map(({ notes, split, ...d }) => ({
         ...d,
         touched: notes.size,
+        byPriority: byPriority(d, split),
         due: d.due.sort((a, b) =>
           a.noteGuid < b.noteGuid ? -1 : a.noteGuid > b.noteGuid ? 1 : a.ord - b.ord,
         ),

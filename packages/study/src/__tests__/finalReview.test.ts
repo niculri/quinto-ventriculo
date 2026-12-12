@@ -73,18 +73,20 @@ describe('reviewPools', () => {
     expect(keys(reviewPools(data, new Map(), NOON).all)).toEqual(['n3/0']);
   });
 
-  it('Extras come only when the assessment includes them', () => {
-    const rows = [reviewRow(n4o0)];
-    expect(reviewPools(makeData({ rows }), new Map(), NOON).all).toEqual([]);
+  it('only the priorities the assessment studies come; a card without one is of priority 1', () => {
+    const p3 = { ...n4o0, priority: 3 };
+    const cards = [n1o0, p3];
+    const rows = [reviewRow(n1o0), reviewRow(p3)];
+    expect(keys(reviewPools(makeData({ cards, rows }), new Map(), NOON).all)).toEqual(['n1/0']);
     const plan = {
       activations: [],
       answeredDecks: [],
       medianAnswerMs: null,
-      assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
+      assessments: [{ deckId: ASSESSMENT, newPerDay: null, priorities: [3 as const] }],
     };
-    expect(keys(reviewPools(makeData({ rows, over: { plan } }), new Map(), NOON).all)).toEqual([
-      'n4/0',
-    ]);
+    expect(
+      keys(reviewPools(makeData({ cards, rows, over: { plan } }), new Map(), NOON).all),
+    ).toEqual(['n4/0']);
   });
 
   it('the hard ones are the flagged, the leeches, the lapsed and the difficult', () => {
@@ -101,7 +103,7 @@ describe('reviewPools', () => {
           activations: [],
           answeredDecks: [],
           medianAnswerMs: null,
-          assessments: [{ deckId: ASSESSMENT, includeExtras: true, newPerDay: null }],
+          assessments: [{ deckId: ASSESSMENT, newPerDay: null }],
         },
       },
     });

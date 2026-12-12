@@ -1,5 +1,5 @@
 // What the student chooses for an assessment: new cards a day, or the test's date and the days left for reviewing,
-// which compute them, and whether its Extras count.
+// which compute them, and which of the author's priorities are studied.
 
 import { X } from 'lucide-react';
 import {
@@ -13,16 +13,17 @@ import {
   switchKind,
 } from '@qv/study';
 import type { AssessmentView, StudyPlan } from '@qv/study';
+import { PrioritiesUnavailableError } from '../../progress/api/repository';
 import { roughToday } from '../../progress/queries';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { Reserved } from '../../../shared/ui/Reserved';
 import { card } from '../../../shared/ui/styles';
-import { Switch } from '../../../shared/ui/Switch';
 import { descendants } from '../../catalog/model/tree';
 import type { DeckNode } from '../../catalog/model/tree';
 import { useAssessmentOptions } from '../hooks/useAssessmentOptions';
 import { MAX_NEW_PER_DAY } from '../model/assessmentOptions';
 import { FinalDaysChoice } from './FinalDaysChoice';
+import { PriorityChoice } from './PriorityChoice';
 import { assessmentOptionsStrings as s } from './strings/AssessmentOptions.strings';
 
 type Options = ReturnType<typeof useAssessmentOptions>;
@@ -46,10 +47,17 @@ export function AssessmentOptions({
 
       {o.showsDate ? <FinalReviewDays o={o} view={view} /> : null}
 
-      {o.hasExtras ? <ExtrasRow o={o} plan={plan} /> : null}
+      <PriorityChoice
+        node={node}
+        chosen={o.priorities}
+        seenOff={o.seenOff}
+        onChange={(priorities) => o.save.mutate({ ...o.base, priorities })}
+      />
       {o.save.isError ? (
         <p role="alert" className="mt-3 text-sm text-state-learn">
-          {s.assessment.failed}
+          {o.save.error instanceof PrioritiesUnavailableError
+            ? s.assessment.prioritiesUnavailable
+            : s.assessment.failed}
         </p>
       ) : null}
     </section>
@@ -177,27 +185,6 @@ function FinalReviewDays({ o, view }: { o: Options; view: AssessmentView | null 
       <Reserved longest={LONGEST_STATUS} className="mt-3 text-sm text-muted">
         {view ? <p role="status">{view.status}</p> : <Skeleton className="h-5 w-3/4" />}
       </Reserved>
-    </div>
-  );
-}
-
-function ExtrasRow({ o, plan }: { o: Options; plan: StudyPlan | undefined }) {
-  return (
-    <div className="relative isolate mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{s.assessment.extras}</p>
-        <p className="mt-0.5 text-xs text-muted">{s.assessment.extrasHelp}</p>
-      </div>
-      {plan ? (
-        <Switch
-          label={s.assessment.extras}
-          checked={o.extras}
-          wholeRow
-          onChange={(on) => o.save.mutate({ ...o.base, includeExtras: on })}
-        />
-      ) : (
-        <Skeleton className="h-6 w-10 rounded-full" />
-      )}
     </div>
   );
 }

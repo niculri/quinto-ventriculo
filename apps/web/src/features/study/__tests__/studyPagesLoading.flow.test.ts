@@ -9,7 +9,6 @@ import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { renderApp } from '../../../test/render';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { cardText } from '../../../test/dom';
-import { CardChangedError } from '../../progress/api/repository';
 
 const ASSESSMENT = '/semesters/1/courses/anatomia-1/anki/certamen-1';
 const PAGES = [
@@ -110,13 +109,16 @@ describe('a session that stopped', () => {
     const reload = vi.fn();
     vi.stubGlobal('location', { href: window.location.href, reload });
     const study = fullAnkiStudy();
-    study.recordReview = () => Promise.reject(new CardChangedError());
+    study.recordReview = () => Promise.reject(new Error('No se pudo guardar tu respuesta: x'));
     renderApp(`${ASSESSMENT}/study`, { study });
     await cardText(/Frente/);
     await userEvent.click(screen.getByRole('button', { name: /Mostrar respuesta/ }));
     await userEvent.click(await screen.findByRole('button', { name: /^Bien/ }));
     const button = await screen.findByRole('button', { name: 'Volver a cargar' });
     expect(screen.getByText('Se detuvo la sesión')).toBeInTheDocument();
+    expect(
+      screen.getByText('Quedó 1 respuesta sin guardar: si vuelves a cargar, se pierde.'),
+    ).toBeInTheDocument();
     await userEvent.click(button);
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });

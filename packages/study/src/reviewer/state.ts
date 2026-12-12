@@ -15,7 +15,9 @@ export type ToastKind =
   | { readonly kind: 'undone'; readonly action: ActionName }
   | { readonly kind: 'nothingToUndo' }
   /** The database did not take back the last undo: another tab or device acted after it; what is saved stays. */
-  | { readonly kind: 'undoRefused' };
+  | { readonly kind: 'undoRefused' }
+  /** An answer was not saved: the card changed in another tab or device, and it leaves this session. */
+  | { readonly kind: 'cardNotSaved' };
 
 /** A toast has a number: `toastExpired` only takes away the one it names, not a newer one. */
 export type Toast = ToastKind & { readonly id: number };
@@ -86,6 +88,8 @@ type StudyIntent =
     }
   | { readonly type: 'toastExpired'; readonly id: number }
   | { readonly type: 'saveFailed'; readonly failure: SaveFailure }
+  | { readonly type: 'saveResumed' }
+  | { readonly type: 'cardChanged'; readonly card: CardRef; readonly now: number }
   | { readonly type: 'undoRefused' };
 
 /**

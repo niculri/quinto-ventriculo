@@ -33,8 +33,7 @@ export function DeckStudyPanel({
   const { prefs } = usePreferences();
   const plan = useStudyPlan();
   const own = counts?.get(node.id);
-  const choose =
-    !!plan.data && nothingOnToStudy(node, plan.data, visibleChildren(node, plan.data).length > 0);
+  const choose = !!plan.data && nothingOnToStudy(node, plan.data, visibleChildren(node).length > 0);
   const studyClass = `${button.base} ${button.primary} order-1 flex-1 py-3 text-base sm:flex-none sm:px-10`;
   return (
     <section aria-label={s.panel.study} className={`${card} mt-6 p-4 sm:p-6`}>

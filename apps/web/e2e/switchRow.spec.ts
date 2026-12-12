@@ -37,12 +37,14 @@ test('an option of «Anki general»: the whole row turns it, and «Restablecer»
   await expect(four).not.toBeChecked();
 });
 
-test('«Incluir extras» of an assessment: the whole row turns it', async ({ page }) => {
+test('a priority of an assessment: the whole row turns it', async ({ page }) => {
   await signIn(page);
   await page.goto('/semesters/1/courses/anatomia-1/anki/certamen-1');
-  const extras = page.getByRole('switch', { name: 'Incluir extras' });
-  await clickRowFarFromSwitch(page, extras);
-  await clickRowFarFromSwitch(page, extras);
+  const third = page.getByRole('switch', { name: 'Prioridad 3' });
+  // While the plan loads it is there, still: the row is clicked once it can turn.
+  await expect(third).toBeEnabled();
+  await clickRowFarFromSwitch(page, third);
+  await clickRowFarFromSwitch(page, third);
 });
 
 test('the site settings and the marks by hand of a draft: the whole row turns them', async ({

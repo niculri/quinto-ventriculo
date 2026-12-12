@@ -233,7 +233,8 @@ function StudySection() {
           <dt className="font-semibold">«Saltar por hoy» y «No mostrar más»</dt>
           <dd className="text-muted">
             Reemplazan a enterrar y suspender: con la primera, la tarjeta vuelve mañana; con la
-            segunda, no vuelve a salir.
+            segunda, no vuelve a salir. Las dos valen solo para esa tarjeta: las demás de la misma
+            nota siguen saliendo (los otros huecos de un cloze, las otras máscaras de una imagen).
           </dd>
         </div>
         <div>

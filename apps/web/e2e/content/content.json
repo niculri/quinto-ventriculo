@@ -676,6 +676,7 @@
         {
           "ord": 0,
           "deckId": "2059400111",
+          "priority": 3,
           "frontHtml": "\n<div class=\"tema\">Extras · Prueba · Básica · Directa</div>\n<div class=\"pregunta\">Frente con espacios duros</div>\n\n<div class=\"sin-extra\">sin extra</div>\n",
           "backHtml": "\n<div class=\"tema\">Extras · Prueba · Básica · Directa</div>\n<div class=\"pregunta\">Frente con espacios duros</div>\n\n<div class=\"sin-extra\">sin extra</div>\n\n\n<hr id=\"answer\" />\n\n<div class=\"respuesta\">Detrás</div>\n\n\n<div class=\"texto\">Frente con espacios duros</div>\n<div class=\"etiquetas\"> · () Medicina UCH::1° Semestre::🦴 Anatomía I::Certamen 1::S1 - Semana de prueba::Mazo de prueba::Extras</div>",
           "sortField": "Frente con espacios duros"
@@ -701,6 +702,7 @@
         {
           "ord": 0,
           "deckId": "2059400111",
+          "priority": 3,
           "frontHtml": "<div class=\"texto-cloze\">Anidado: <span class=\"cloze\" data-cloze=\"uno &lt;span class=&quot;cloze-inactive&quot; data-ordinal=&quot;2&quot;&gt;dos&lt;/span&gt; tres\" data-ordinal=\"1\">[pista]</span> y <span class=\"cloze-inactive\" data-ordinal=\"3\"><b>negrita</b></span>.</div>\n",
           "backHtml": "<div class=\"texto-cloze\">Anidado: <span class=\"cloze\" data-ordinal=\"1\">uno <span class=\"cloze-inactive\" data-ordinal=\"2\">dos</span> tres</span> y <span class=\"cloze-inactive\" data-ordinal=\"3\"><b>negrita</b></span>.</div>\n\n\n",
           "sortField": "Anidado: uno {{c2 tres::pista}} y negrita."
@@ -708,6 +710,7 @@
         {
           "ord": 2,
           "deckId": "2059400111",
+          "priority": 3,
           "frontHtml": "<div class=\"texto-cloze\">Anidado: <span class=\"cloze-inactive\" data-ordinal=\"1\">uno <span class=\"cloze-inactive\" data-ordinal=\"2\">dos</span> tres</span> y <span class=\"cloze\" data-cloze=\"&lt;b&gt;negrita&lt;/b&gt;\" data-ordinal=\"3\">[...]</span>.</div>\n",
           "backHtml": "<div class=\"texto-cloze\">Anidado: <span class=\"cloze-inactive\" data-ordinal=\"1\">uno <span class=\"cloze-inactive\" data-ordinal=\"2\">dos</span> tres</span> y <span class=\"cloze\" data-ordinal=\"3\"><b>negrita</b></span>.</div>\n\n\n",
           "sortField": "Anidado: uno {{c2 tres::pista}} y negrita."
@@ -735,6 +738,7 @@
         {
           "ord": 0,
           "deckId": "2059400111",
+          "priority": 3,
           "frontHtml": "\n<div style=\"display:none\"><div class=\"cloze\" data-ordinal=\"1\" data-shape=\"rect\" data-left=\".45\" data-top=\".1\" data-width=\".1\" data-height=\".8\"></div></div>\n<div id=\"err\"></div>\n<div id=\"image-occlusion-container\">\n    <img data-media=\"cards/67ceea88be75a8bbe271da358969f336.webp\" />\n    <canvas id=\"image-occlusion-canvas\"></canvas>\n</div>\n\n",
           "backHtml": "\n<div style=\"display:none\"><div class=\"cloze-highlight\" data-ordinal=\"1\" data-shape=\"rect\" data-left=\".45\" data-top=\".1\" data-width=\".1\" data-height=\".8\"></div></div>\n<div id=\"err\"></div>\n<div id=\"image-occlusion-container\">\n    <img data-media=\"cards/67ceea88be75a8bbe271da358969f336.webp\" />\n    <canvas id=\"image-occlusion-canvas\"></canvas>\n</div>\n\n\n<div><button id=\"toggle\">Mostrar / ocultar máscaras</button></div>\n\n",
           "sortField": ""

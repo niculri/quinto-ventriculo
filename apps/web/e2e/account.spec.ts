@@ -117,6 +117,53 @@ test.describe('the first time', () => {
   });
 });
 
+test.describe('a new privacy policy', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('is asked again on entering, and nothing of the usage is kept until it is accepted', async ({
+    page,
+  }) => {
+    const before = JSON.stringify({
+      accepted: {
+        terms: LEGAL_VERSIONS.terms.version,
+        privacy: String(Number(LEGAL_VERSIONS.privacy.version) - 1),
+        acceptedAt: '2026-11-08T12:00:00.000Z',
+      },
+      deletion: null,
+    });
+    await page.addInitScript((value) => {
+      if (!window.localStorage.getItem('qv-demo-account')) {
+        window.localStorage.setItem('qv-demo-account', value);
+      }
+    }, before);
+    const hideAndRead = () =>
+      page.evaluate(async () => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise((r) => setTimeout(r, 300));
+        return window.localStorage.getItem('qv-demo-activity');
+      });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Entrar con Google' }).first().click();
+    const dialog = page.getByRole('dialog', {
+      name: 'Cambiaron los términos o la política de privacidad',
+    });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Hola/ })).toHaveCount(0);
+    expect(await hideAndRead()).toBeNull();
+    await page.reload();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Acepto' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Hola/ })).toBeVisible();
+    const kept = JSON.parse((await hideAndRead()) ?? '[]') as { kind: string; path?: string }[];
+    expect(kept).toContainEqual(expect.objectContaining({ kind: 'page_view', path: '/home' }));
+
+    await page.goto('/privacy');
+    await expect(page.getByText(`Versión ${LEGAL_VERSIONS.privacy.version} ·`)).toBeVisible();
+    await expect(page.getByRole('main').getByText('Cómo usas el sitio.')).toBeVisible();
+  });
+});
+
 test('«Descargar mis datos» saves a JSON file with the account', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/account');

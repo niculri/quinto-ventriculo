@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACCESS_RPC } from '../access';
 import { ACCOUNT_RPC } from '../account';
+import { ACTIVITY_RPC } from '../activity';
 import { QUIZ_RPC } from '../quizProgress';
 import { REPORTS_RPC } from '../reportsRpc';
 import { USERS_RPC } from '../rpc';
@@ -9,7 +10,7 @@ import { STUDY_RPC } from '../studyRpc';
 
 describe('USERS_RPC', () => {
   it('has every contract of its parts, once: no function is named twice', () => {
-    const parts = [STUDY_RPC, QUIZ_RPC, ACCOUNT_RPC, ACCESS_RPC, REPORTS_RPC];
+    const parts = [STUDY_RPC, QUIZ_RPC, ACCOUNT_RPC, ACCESS_RPC, REPORTS_RPC, ACTIVITY_RPC];
     const names = parts.flatMap((p) => Object.keys(p));
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(USERS_RPC).sort()).toEqual([...names, 'admin_usage'].sort());

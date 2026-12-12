@@ -84,4 +84,5 @@ export {
   ResolveInput,
 } from './reports';
 export { GroupRow, REPORTS_RPC, ResolutionRow } from './reportsRpc';
+export { ACTIVITY_RPC, ActivityBatch, ActivityEvent } from './activity';
 export { USERS_RPC } from './rpc';

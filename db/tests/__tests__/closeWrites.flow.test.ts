@@ -146,6 +146,7 @@ describe('writes only through the functions', () => {
       'my_card_stats',
       'my_reports',
       'reconcile_cards',
+      'record_activity',
       'record_practice',
       'record_review',
       'report_content',

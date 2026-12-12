@@ -58,6 +58,51 @@ export type Database = {
         }
         Relationships: []
       }
+      activity_events: {
+        Row: {
+          books: string[] | null
+          cards: number | null
+          device: string
+          id: number
+          kind: string
+          occurred_at: string
+          path: string | null
+          results: number | null
+          seconds: number | null
+          target: string | null
+          user_id: string
+          visit: string | null
+        }
+        Insert: {
+          books?: string[] | null
+          cards?: number | null
+          device: string
+          id?: never
+          kind: string
+          occurred_at: string
+          path?: string | null
+          results?: number | null
+          seconds?: number | null
+          target?: string | null
+          user_id: string
+          visit?: string | null
+        }
+        Update: {
+          books?: string[] | null
+          cards?: number | null
+          device?: string
+          id?: never
+          kind?: string
+          occurred_at?: string
+          path?: string | null
+          results?: number | null
+          seconds?: number | null
+          target?: string | null
+          user_id?: string
+          visit?: string | null
+        }
+        Relationships: []
+      }
       admin_emails: {
         Row: {
           added_at: string
@@ -992,6 +1037,7 @@ export type Database = {
         Args: { privacy_version?: string; terms_version?: string }
         Returns: string
       }
+      activity_limits: { Args: never; Returns: Json }
       admin_access_report: { Args: never; Returns: Json }
       admin_account_labels: {
         Args: { ids: string[] }
@@ -1172,6 +1218,7 @@ export type Database = {
       purge_deleted_accounts: { Args: never; Returns: Json }
       quiz_question_status: { Args: { p_quiz_id: string }; Returns: Json }
       reconcile_cards: { Args: { p: Json }; Returns: Json }
+      record_activity: { Args: { p: Json }; Returns: number }
       record_practice: { Args: { p: Json }; Returns: Json }
       record_review: { Args: { a: Json }; Returns: Json }
       refresh_card_quality: { Args: never; Returns: Json }

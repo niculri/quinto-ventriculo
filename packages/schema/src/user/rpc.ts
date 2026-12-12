@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { rpcContract } from '../database/contract';
 import { AdminUsageRow } from '../http/usage';
 import { ACCESS_RPC } from './access';
+import { ACTIVITY_RPC } from './activity';
 import { ACCOUNT_RPC } from './account';
 import type { UsersContracts } from './functions';
 import { QUIZ_RPC } from './quizProgress';
@@ -35,4 +36,5 @@ export const USERS_RPC = {
   ...ACCESS_RPC,
   ...REPORTS_RPC,
   ...USAGE_RPC,
+  ...ACTIVITY_RPC,
 } satisfies UsersContracts;

@@ -38,6 +38,10 @@ const USERS: Record<string, Domain> = {
       admin_set_report_block anonymize_old_reports check_new_report my_reports report_content report_limits`,
   },
   news: { table: 'news_reads', function: 'mark_news_seen' },
+  activity: {
+    table: 'activity_events',
+    function: 'activity_limits record_activity',
+  },
   admin: {
     function:
       'admin_account_labels admin_deck_impact admin_studied_notes admin_usage health site_day site_day_start storage_health studied_notes',

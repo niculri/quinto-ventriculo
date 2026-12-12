@@ -152,3 +152,27 @@ test('«Atlas anatomía» in the menu, under «Inicio»', async ({ page, isMobil
   await expect(page).toHaveURL(/\/plates$/);
   await expect(main(page).getByRole('heading', { level: 1, name: 'Atlas anatomía' })).toBeVisible();
 });
+
+test('a search is kept as a usage event without its text, and so is the plate opened', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/plates');
+  await box(page).fill('nervio frenco');
+  await expect(cards(page)).toHaveCount(3);
+  await cards(page).first().click();
+  await expect(viewer(page)).toBeVisible();
+  const kept = await page.evaluate(async () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 300));
+    return window.localStorage.getItem('qv-demo-activity') ?? '[]';
+  });
+  expect(kept).not.toContain('nervio');
+  expect(kept).not.toContain('frenco');
+  const events = JSON.parse(kept) as { kind: string; books?: string[]; results?: number }[];
+  expect(events).toContainEqual(
+    expect.objectContaining({ kind: 'atlas_search', books: [], results: 3 }),
+  );
+  expect(events).toContainEqual(expect.objectContaining({ kind: 'plate_open' }));
+});

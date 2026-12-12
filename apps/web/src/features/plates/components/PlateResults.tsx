@@ -2,6 +2,7 @@
 // grid, with the viewer of the plate opened.
 import { useState } from 'react';
 import type { PlateBook } from '@qv/schema/plates';
+import { useActivityRecorder } from '../../usage/api/context';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { ErrorWithRetry, Notice } from '../../../shared/ui/Notice';
 import { Loading } from '../../../shared/ui/Loading';
@@ -58,6 +59,7 @@ export function PlateResults({
   onChange: (next: PlateQuery) => void;
 }) {
   const [open, setOpen] = useState<OpenPlate | null>(null);
+  const recorder = useActivityRecorder();
   const data = search.first.data;
   if (!data) return <Waiting search={search} />;
   const shown = data.corrected ?? data.query;
@@ -117,9 +119,10 @@ export function PlateResults({
         hasMore={search.next !== null || search.loadingMore}
         loadingMore={search.loadingMore}
         onMore={search.loadMore}
-        onOpen={(plate) =>
-          setOpen({ plate, source: plateCardStrings.source(label(plate.bookId), plateRef(plate)) })
-        }
+        onOpen={(plate) => {
+          recorder?.push({ kind: 'plate_open', plate: plate.id });
+          setOpen({ plate, source: plateCardStrings.source(label(plate.bookId), plateRef(plate)) });
+        }}
       />
       <PlateViewer open={open} query={shown} view={view} onClose={() => setOpen(null)} />
     </>

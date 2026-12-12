@@ -384,6 +384,31 @@ describe('access and usage', () => {
   });
 });
 
+describe('activity', () => {
+  it('the events, once the privacy policy that announces them is accepted', async () => {
+    const at = new Date().toISOString();
+    const visit = '22222222-2222-4222-8222-222222222222';
+    expect(
+      await rpc(ana, 'record_activity', {
+        p: { events: [{ kind: 'page_view', at, device: 'phone', path: '/' }] },
+      }),
+    ).toBe(0);
+    await rpc(ana, 'accept_legal', { terms_version: '4', privacy_version: '7' });
+    const kept = await rpc(ana, 'record_activity', {
+      p: {
+        events: [
+          { kind: 'page_view', at, device: 'phone', path: '/plates' },
+          { kind: 'note_read', at, device: 'computer', note: 'nota-uno', visit, seconds: 30 },
+          { kind: 'study_session', at, device: 'tablet', deck: DECK, visit, cards: 4, seconds: 90 },
+          { kind: 'atlas_search', at, device: 'computer', books: [], results: 3 },
+          { kind: 'plate_open', at, device: 'computer', plate: 'libro:lamina-1' },
+        ],
+      },
+    });
+    expect(kept).toBe(5);
+  });
+});
+
 describe('account', () => {
   it('accepting, entering, the data and the deletion', async () => {
     const versions = { terms_version: '3', privacy_version: '4' };

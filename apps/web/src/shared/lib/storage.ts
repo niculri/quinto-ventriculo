@@ -31,5 +31,6 @@ export const storageKeys = {
     heatmap: 'qv-demo-heatmap',
     google: 'qv-demo-google',
     news: 'qv-demo-news',
+    activity: 'qv-demo-activity',
   },
 } as const;

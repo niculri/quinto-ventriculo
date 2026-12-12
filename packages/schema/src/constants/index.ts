@@ -6,6 +6,8 @@ export {
   isAllowedEmail,
   SITE_URL,
 } from './domain';
+export { ACTIVITY_LIMITS, DEVICES } from './activity';
+export type { Device } from './activity';
 export { CALLOUT_LABELS, calloutLabel } from './callouts';
 export {
   ACCOUNT_DELETION_DAYS,

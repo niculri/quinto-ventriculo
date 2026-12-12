@@ -86,7 +86,9 @@ begin
       'report_blocks', coalesce((select json_agg(t) from public.report_blocks t where t.user_id = v_user), '[]'::json),
       'user_quotas', coalesce((select json_agg(t) from public.user_quotas t where t.user_id = v_user), '[]'::json),
       'news_reads', coalesce((select json_agg(t) from public.news_reads t where t.user_id = v_user), '[]'::json),
-      'blocked_emails', coalesce((select json_agg(t) from public.blocked_emails t where t.email = v_email), '[]'::json)));
+      'blocked_emails', coalesce((select json_agg(t) from public.blocked_emails t where t.email = v_email), '[]'::json),
+      'activity_events', coalesce((select json_agg(t order by t.id)
+        from public.activity_events t where t.user_id = v_user), '[]'::json)));
 end;
 $function$;
 

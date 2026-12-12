@@ -7,6 +7,8 @@ import { WRITE_DEFAULTS } from '../app/queryClient';
 import { routes } from '../app/routes';
 import { localNewsRepository } from '../features/news/api/repository';
 import type { NewsRepository } from '../features/news/api/repository';
+import { localActivityRepository } from '../features/usage/api/repository';
+import type { ActivityRepository } from '../features/usage/api/repository';
 import type { Services } from '../app/ServicesProvider';
 import type { AccountRepository } from '../features/account/api/repository';
 import { localAdminRepository } from '../features/admin/api/repository';
@@ -35,6 +37,7 @@ export function renderApp(
     reports?: ReportsRepository;
     account?: AccountRepository;
     news?: NewsRepository;
+    activity?: ActivityRepository;
     adminApi?: ApiClient;
     google?: GoogleIdentityLoader;
     /** Instead of one that never retries. */
@@ -51,6 +54,7 @@ export function renderApp(
     reports: op.reports ?? localReportsRepository({ admin: true }),
     account: op.account ?? acceptedAccount(),
     news: op.news ?? localNewsRepository(),
+    activity: op.activity ?? localActivityRepository(),
     ...(op.adminApi ? { adminApi: op.adminApi } : {}),
     ...(op.google ? { google: op.google } : {}),
   };

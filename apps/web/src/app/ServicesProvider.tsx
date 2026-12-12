@@ -27,6 +27,12 @@ import type { AccountRepository } from '../features/account/api/repository';
 import { localNewsRepository, supabaseNewsRepository } from '../features/news/api/repository';
 import type { NewsRepository } from '../features/news/api/repository';
 import { NewsRepositoryContext } from '../features/news/api/context';
+import {
+  localActivityRepository,
+  supabaseActivityRepository,
+} from '../features/usage/api/repository';
+import type { ActivityRepository } from '../features/usage/api/repository';
+import { ActivityRepositoryContext } from '../features/usage/api/context';
 import { DEMO_EMAIL, demoSessionService } from '../features/session/api/demo';
 import { supabaseSessionService } from '../features/session/api/service';
 import type { SessionService } from '../features/session/api/service';
@@ -51,6 +57,7 @@ export interface Services {
   reports: ReportsRepository;
   account: AccountRepository;
   news: NewsRepository;
+  activity: ActivityRepository;
   adminApi?: ApiClient;
   /** Google's sign-in button; without it the landing page signs in by redirect only. */
   google?: GoogleIdentityLoader;
@@ -91,6 +98,7 @@ export function createServices(): Services {
         exported: demoData,
       }),
       news: localNewsRepository({ storage: window.localStorage }),
+      activity: localActivityRepository({ storage: window.localStorage }),
     };
   }
   const url = import.meta.env.VITE_USERS_SUPABASE_URL;
@@ -122,6 +130,7 @@ export function createServices(): Services {
     reports: supabaseReportsRepository(client),
     account: supabaseAccountRepository(client, { url, key }),
     news: supabaseNewsRepository(client),
+    activity: supabaseActivityRepository(client, { url, key }),
   };
 }
 
@@ -165,7 +174,11 @@ export function ServicesProvider({
               <AdminRepositoryContext value={services.admin}>
                 <ReportsRepositoryContext value={services.reports}>
                   <AccountRepositoryContext value={services.account}>
-                    <NewsRepositoryContext value={services.news}>{children}</NewsRepositoryContext>
+                    <NewsRepositoryContext value={services.news}>
+                      <ActivityRepositoryContext value={services.activity}>
+                        {children}
+                      </ActivityRepositoryContext>
+                    </NewsRepositoryContext>
                   </AccountRepositoryContext>
                 </ReportsRepositoryContext>
               </AdminRepositoryContext>

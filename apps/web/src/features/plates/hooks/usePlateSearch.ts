@@ -1,7 +1,8 @@
 // A search of «Atlas anatomía»: its first page and the ones «Mostrar más» added, and, when it was searched as typed, the
-// correction it would have had (for «¿Quisiste decir …?»).
+// correction it would have had (for «¿Quisiste decir …?»). Each search that arrives is a usage event, without its text.
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useActivityRecorder } from '../../usage/api/context';
 import { useApi } from '../../../shared/hooks/useApi';
 import { plateSearchQuery } from '../api/queries';
 import { MIN_QUERY } from '../model/searchState';
@@ -19,6 +20,11 @@ export function usePlateSearch(query: PlateQuery) {
   const rest = useQueries({
     queries: cursors.map((cursor) => ({ ...plateSearchQuery(api, key, cursor), enabled: active })),
   });
+  useSearchActivity(
+    id,
+    active && !first.isPlaceholderData ? (first.data?.total ?? null) : null,
+    key.books,
+  );
   const typed = useQuery({
     ...plateSearchQuery(api, { ...key, literal: false }, 0),
     enabled: active && key.literal,
@@ -37,6 +43,20 @@ export function usePlateSearch(query: PlateQuery) {
     /** What the typed text would have been corrected to, while it is searched as typed. */
     suggestion: key.literal ? (typed.data?.corrected ?? null) : null,
   };
+}
+
+/** Once per search (its text, books and «as typed»): the books it was narrowed to and how many plates it found. */
+function useSearchActivity(id: string, total: number | null, books: string[]) {
+  const recorder = useActivityRecorder();
+  const recordedRef = useRef<string | null>(null);
+  const record = useEffectEvent((results: number) => {
+    recorder?.push({ kind: 'atlas_search', books, results });
+  });
+  useEffect(() => {
+    if (total === null || recordedRef.current === id) return;
+    recordedRef.current = id;
+    record(total);
+  }, [id, total]);
 }
 
 export type PlateSearchState = ReturnType<typeof usePlateSearch>;

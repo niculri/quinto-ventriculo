@@ -23,6 +23,7 @@ const GRANTED_LATER = [
   'mark_news_seen(timestamp with time zone)',
   'my_card_stats(text[])',
   'quiz_question_status(text)',
+  'record_activity(jsonb)',
   'save_study_preferences(jsonb)',
   'set_card_priorities(jsonb)',
   'storage_health()',

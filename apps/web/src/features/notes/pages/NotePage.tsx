@@ -10,6 +10,7 @@ import { useReadingFonts } from '../../../shared/lib/useReadingFonts';
 import { locateNote } from '../../catalog/model/catalog';
 import { useCatalog, useNote } from '../../catalog/hooks/useCatalog';
 import { useCountOpen } from '../../usage/api/count';
+import { useActivitySpan } from '../../usage/hooks/useActivitySpan';
 import { NoteView } from '../components/NoteView';
 import { NoteSkeleton } from '../components/NoteSkeleton';
 
@@ -18,6 +19,9 @@ export function NotePage() {
   const note = useNote(slug);
   // Only this page counts as opening a note.
   useCountOpen('note', note.data ? slug : null);
+  useActivitySpan(note.data ? slug : null, (id, seconds, visit) =>
+    seconds > 0 ? { kind: 'note_read', note: id, visit, seconds } : null,
+  );
   const catalog = useCatalog();
   const fonts = useReadingFonts('article');
   const location = catalog.data ? locateNote(catalog.data, 'slug', slug) : null;

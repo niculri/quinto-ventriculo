@@ -4,7 +4,7 @@
 // joined by a dot: the database takes nothing else.
 export const LEGAL_VERSIONS = {
   terms: { version: '4', date: '2026-11-28' },
-  privacy: { version: '6', date: '2026-11-28' },
+  privacy: { version: '7', date: '2026-12-12' },
 } as const;
 
 export const ACCOUNT_DELETION_DAYS = 7;

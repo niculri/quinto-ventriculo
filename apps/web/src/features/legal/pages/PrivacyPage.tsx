@@ -7,6 +7,7 @@ import {
   LEGAL_VERSIONS,
   REPORT_LIMITS,
 } from '@qv/schema';
+import { ACTIVITY_LIMITS } from '@qv/schema/constants';
 import { paths } from '../../../shared/lib/paths';
 import { ContactLink } from '../../../shared/ui/ContactLink';
 import { LegalPage, Part } from '../components/LegalPage';
@@ -66,6 +67,16 @@ export function PrivacyPage() {
           <li>
             <strong>Tus tests.</strong> Cada ronda que empezaste, cada respuesta (qué alternativa
             elegiste y si estaba bien) y lo que llevas en cada test, para seguir donde quedaste.
+          </li>
+          <li>
+            <strong>Cómo usas el sitio.</strong> Las páginas que abres; cuánto tiempo lees cada
+            apunte y estudias cada mazo con la pestaña a la vista, y cuántas tarjetas respondes en
+            ese rato; cuándo buscas en el atlas, en qué libros y cuántas láminas encontró la
+            búsqueda (nunca lo que escribiste), y las láminas que abres. Cada uno va con su fecha y
+            hora, y con el tipo de aparato que usaste (teléfono, tableta o computador), que se
+            deduce del tamaño de la pantalla y de si se usa con el dedo o con un mouse, sin anotar
+            el navegador. Se anota desde que aceptas esta versión de la política, hasta{' '}
+            {ACTIVITY_LIMITS.perDay} al día.
           </li>
           <li>
             <strong>Tus reportes de errores.</strong> Lo que escribiste sobre una tarjeta, un apunte
@@ -140,6 +151,11 @@ export function PrivacyPage() {
             mostrártelo en cualquier dispositivo.
           </li>
           <li>Para corregir el material con los errores que reportas.</li>
+          <li>
+            Para mejorar el sitio y estudiar cómo se usa, siempre en conjunto: qué partes se usan
+            más, cuánto tiempo y en qué aparatos (con lo que anota el punto 2 sobre cómo usas el
+            sitio).
+          </li>
           <li>Para encontrar y arreglar las páginas que fallan.</li>
           <li>Para poner límites que eviten abusos y mantener el sitio funcionando.</li>
           <li>Para saber qué versión de estos textos aceptaste.</li>
@@ -180,12 +196,13 @@ export function PrivacyPage() {
             (correo, lista, nota, fecha, si ya tienes cuenta y tu último ingreso), las cuentas
             bloqueadas (correo, motivo, quién la bloqueó y cuándo), los reportes de errores con el
             nombre y el correo de quien los escribió (ocultos hasta que los pide), y cifras que
-            suman a muchos estudiantes sin decir quiénes (por ejemplo, cuántos estudiaron un mazo).
-            También ve las fallas de páginas de los últimos 30 días, con el correo y el nombre de la
-            cuenta a la que le pasaron. Qué parte de tus reportes resultaron ser errores no lo ve:
-            el sitio solo lo usa para ordenar los reportes que revisa primero. Como administra la
-            base de datos, también puede ver lo guardado: solo lo usa para mantener el sitio y
-            responder tus pedidos.
+            suman a muchos estudiantes sin decir quiénes (por ejemplo, cuántos estudiaron un mazo o
+            cuántas búsquedas se hicieron en el atlas). De cómo usas el sitio solo ve esas cifras
+            totales en el panel. También ve las fallas de páginas de los últimos 30 días, con el
+            correo y el nombre de la cuenta a la que le pasaron. Qué parte de tus reportes
+            resultaron ser errores no lo ve: el sitio solo lo usa para ordenar los reportes que
+            revisa primero. Como administra la base de datos, también puede ver lo guardado: solo lo
+            usa para mantener el sitio y responder tus pedidos.
           </li>
           <li>
             <strong>Si escribes al correo de contacto</strong>, tu mensaje llega a la casilla de
@@ -256,13 +273,16 @@ export function PrivacyPage() {
 
       <Part id="plazos" title="9. Cuánto tiempo los guardamos">
         <ul>
-          <li>Mientras tu cuenta exista.</li>
+          <li>
+            Mientras tu cuenta exista, también el registro de cómo usas el sitio: se borra con ella.
+          </li>
           <li>
             <strong>Si pides eliminarla,</strong> tienes {ACCOUNT_DELETION_DAYS} días para
             arrepentirte: si vuelves a entrar antes, se cancela. Pasados esos días (a lo más una
             hora después), se borra todo lo tuyo: tu cuenta, tus sesiones, tu avance, tus tests, tus
-            opciones, tu invitación (si la tienes) y tus aceptaciones. Tus reportes de errores
-            quedan sin tu nombre ni tu correo, porque sirven para corregir el material.
+            opciones, el registro de cómo usaste el sitio, tu invitación (si la tienes) y tus
+            aceptaciones. Tus reportes de errores quedan sin tu nombre ni tu correo, porque sirven
+            para corregir el material.
           </li>
           <li>
             <strong>Tus reportes de errores,</strong> con tu nombre mientras se revisan y hasta 12
@@ -314,9 +334,10 @@ export function PrivacyPage() {
               Opciones → Datos de usuario
             </Link>
             , «Descargar mis datos» te entrega un archivo JSON con todo lo tuyo que está en la base
-            de datos, que puedes abrir o llevar a otro programa. Las fallas de páginas no van en ese
-            archivo, porque no están en la base de datos: si quieres saber cuáles quedaron anotadas
-            con tu cuenta, escribe a <ContactLink />.
+            de datos, incluido el registro de cómo usas el sitio, que puedes abrir o llevar a otro
+            programa. Las fallas de páginas no van en ese archivo, porque no están en la base de
+            datos: si quieres saber cuáles quedaron anotadas con tu cuenta, escribe a{' '}
+            <ContactLink />.
           </li>
           <li>
             <strong>Rectificación:</strong> tu nombre y tu foto vienen de Google: si los cambias

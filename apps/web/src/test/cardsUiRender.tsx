@@ -1,5 +1,6 @@
 // renderWithServices(): one piece of the cards page inside the site's providers and a router, with fake services.
 import { localNewsRepository } from '../features/news/api/repository';
+import { localActivityRepository } from '../features/usage/api/repository';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { QueryClient } from '@tanstack/react-query';
@@ -40,6 +41,7 @@ export function renderWithServices(
         reports: op.reports ?? localReportsRepository({ admin: true }),
         account: acceptedAccount(),
         news: localNewsRepository(),
+        activity: localActivityRepository(),
       }}
       queryClient={client}
     >

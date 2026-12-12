@@ -5,16 +5,7 @@ import { useDarkMode } from '../../../shared/hooks/useDarkMode';
 import { deckTitle } from '../../catalog/model/tree';
 import { descendants } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
-import {
-  answeredToday,
-  canUndo,
-  cardKey,
-  congrats,
-  countsOf,
-  flagOf,
-  hasSeen,
-  isDone,
-} from '@qv/study';
+import { answeredToday, canUndo, cardKey, congrats, countsOf, flagOf, hasSeen } from '@qv/study';
 import type { StudyData } from '@qv/study';
 import { DaySummary } from './DaySummary';
 import { LiveToast } from '../../../shared/ui/Toast';
@@ -38,6 +29,7 @@ import { StudyEnd } from './StudyEnd';
 import { HeavyDayNotice, SessionStopped } from './StudyNotices';
 import { StudyTopBar } from './StudyTopBar';
 import { Welcome } from './Welcome';
+import { useStudyActivity } from '../hooks/useStudyActivity';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
 import { reviewerStrings } from './strings/Reviewer.strings';
 
@@ -68,7 +60,7 @@ export function Reviewer({
   useSessionLifecycle(act, saves, state.data);
   useStudyShortcuts(act, revealed, full, fourButtons);
 
-  const done = isDone(state);
+  const done = useStudyActivity(rootId, state);
   const withSummary = useDoneSummary(done, () => answeredToday(state, scopeDecks));
   const summary = withSummary ? (
     <DaySummary node={node} prefs={initial.prefs} saved={() => saves.saved()} />

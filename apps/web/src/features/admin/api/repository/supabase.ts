@@ -98,6 +98,13 @@ export function supabaseAdminRepository(client: SupabaseClient<Database>): Admin
         studentsActive: r.students_active,
       }));
     },
+    async studiedNotes(noteGuids) {
+      const { data, error } = await client.rpc('admin_studied_notes', {
+        note_guids: [...noteGuids],
+      });
+      if (error) throw error;
+      return data.map((r) => r.note_guid);
+    },
     async accessReport() {
       const { data, error } = await client.rpc('admin_access_report');
       if (error) throw accessError(error);

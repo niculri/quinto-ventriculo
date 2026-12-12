@@ -192,12 +192,87 @@ describe('«Publicaciones», piece by piece', () => {
     );
     expect(
       await screen.findByText(
-        /No se pudieron revisar las imágenes o los textos/,
+        /No se pudieron revisar las imágenes, los textos o el avance/,
         {},
         { timeout: 5000 },
       ),
     ).toHaveAttribute('role', 'alert');
     expect(text(screen.getByRole('region', { name: 'Lista de revisión' }))).toMatchSnapshot();
+  });
+
+  it('a renumbered note blocks only when some student studied it; while that is read, it waits', async () => {
+    const cloze = (key: string, code: string) => ({
+      rule: 'cloze_signatures',
+      assessmentId: 'anatomia-1/certamen-1',
+      key,
+      detail: { code, before: { 0: 'a', 1: 'b' }, after: { 0: 'b', 1: 'a' } },
+    });
+    const overview: ReleaseOverview = {
+      ...RELEASE_OVERVIEW,
+      summary: {
+        ...RELEASE_SUMMARY,
+        findings: [cloze('g1', 'T-PR-01-001'), cloze('g2', 'T-PR-01-002')],
+      },
+    };
+    const api = adminApi({ releaseOverview: async () => overview });
+    const asked: string[][] = [];
+    let answer = (_: string[]) => {};
+    const admin = localAdminRepository({ admin: true });
+    open(api, {
+      ...admin,
+      studiedNotes: (guids) => {
+        asked.push([...guids]);
+        return new Promise((resolve) => (answer = resolve));
+      },
+    });
+    const rule = (id: string) => document.querySelector(`[data-rule="${id}"]`);
+    // While the progress is read, both wait as blocking.
+    await waitFor(() => expect(rule('ord_meaning')).toHaveTextContent('Revisando…'));
+    expect(rule('ord_meaning')).toHaveTextContent('T-PR-01-002');
+    answer(['g1']);
+    await waitFor(() => expect(rule('ord_meaning')).not.toHaveTextContent('T-PR-01-002'), {
+      timeout: 5000,
+    });
+    expect(rule('ord_meaning')).toHaveTextContent('T-PR-01-001');
+    expect(rule('ord_meaning_unstudied')).toHaveTextContent(
+      'T-PR-01-002: los huecos c1, c2 preguntan ahora lo que preguntaba otro número; nadie la ha estudiado, así que nadie pierde avance.',
+    );
+    expect(asked).toEqual([['g1', 'g2']]);
+  });
+
+  it('progress that could not be read leaves its rules waiting, and says so', async () => {
+    const overview: ReleaseOverview = {
+      ...RELEASE_OVERVIEW,
+      summary: {
+        ...RELEASE_SUMMARY,
+        findings: [
+          {
+            rule: 'guid_same_code',
+            assessmentId: 'anatomia-1/certamen-1',
+            key: 'a>x',
+            detail: { removed: 'a', added: 'x', codeBefore: 'T-PR-01-001', code: 'T-PR-01-001' },
+          },
+        ],
+      },
+    };
+    const admin = localAdminRepository({ admin: true });
+    open(adminApi({ releaseOverview: async () => overview }), {
+      ...admin,
+      studiedNotes: async () => {
+        throw new Error('offline');
+      },
+    });
+    expect(
+      await screen.findByText(
+        /No se pudieron revisar las imágenes, los textos o el avance/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toHaveAttribute('role', 'alert');
+    const row = document.querySelector('[data-rule="guid_changed"]')!;
+    expect(row).toHaveTextContent('Revisando…');
+    expect(row).toHaveTextContent('T-PR-01-001 sale y entra T-PR-01-001');
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled();
   });
 
   it('the record and the last publication, published and undone, with who and when', async () => {

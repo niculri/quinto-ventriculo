@@ -4,7 +4,7 @@ export const reviewSectionStrings = {
   review: {
     title: 'Lista de revisión',
     failed:
-      'No se pudieron revisar las imágenes o los textos. Recarga la página para intentarlo de nuevo.',
+      'No se pudieron revisar las imágenes, los textos o el avance de los alumnos. Recarga la página para intentarlo de nuevo.',
     blocks: 'Impiden publicar',
     warns: 'Avisos',
     manual: 'A mano, para este borrador',

@@ -362,6 +362,18 @@ describe('supabaseAdminRepository: the impact of a release', () => {
     expect((spy.mock.calls[0]![1] as { deck_ids: string[] }).deck_ids).not.toBe(ids);
   });
 
+  it('asks admin_studied_notes() with a copy of the notes and gives their guids', async () => {
+    const spy = vi.fn(async (_fn: string, _args?: unknown) => ({
+      data: [{ note_guid: 'g1' }],
+      error: null,
+    }));
+    const client = { rpc: spy } as unknown as SupabaseClient<Database>;
+    const guids = ['g1', 'g2'];
+    expect(await supabaseAdminRepository(client).studiedNotes(guids)).toEqual(['g1']);
+    expect(spy).toHaveBeenCalledWith('admin_studied_notes', { note_guids: ['g1', 'g2'] });
+    expect((spy.mock.calls[0]![1] as { note_guids: string[] }).note_guids).not.toBe(guids);
+  });
+
   it('asks admin_account_labels() with a copy of the ids and gives who each one is', async () => {
     const spy = vi.fn(async (_fn: string, _args?: unknown) => ({
       data: [{ id: 'a', email: 'ana@ug.uchile.cl', name: null }],
@@ -381,6 +393,7 @@ describe('supabaseAdminRepository: the impact of a release', () => {
     const rpc = async () => ({ data: null, error });
     const repo = supabaseAdminRepository({ rpc } as unknown as SupabaseClient<Database>);
     await expect(repo.deckImpact(['1'])).rejects.toBe(error);
+    await expect(repo.studiedNotes(['1'])).rejects.toBe(error);
     await expect(repo.accountLabels(['1'])).rejects.toBe(error);
     await expect(repo.isAdmin()).rejects.toBe(error);
   });

@@ -2,12 +2,19 @@
 // and the record.
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { buildReview } from '@qv/release-review';
+import { buildReview, progressGuids } from '@qv/release-review';
 import type { ReviewList } from '@qv/release-review';
 import type { ReleaseOverview } from '@qv/schema';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useAdminRepository } from '../api/context';
-import { checksQuery, impactQuery, itemsQuery, logQuery, overviewQuery } from '../api/releases';
+import {
+  checksQuery,
+  impactQuery,
+  itemsQuery,
+  logQuery,
+  overviewQuery,
+  studiedQuery,
+} from '../api/releases';
 import { santiagoToday } from '../model/releases';
 
 export function useReleaseOverview(enabled: boolean) {
@@ -28,12 +35,19 @@ export function useReleaseImpact(overview: ReleaseOverview) {
   return useQuery(impactQuery(admin, overview, ids));
 }
 
+function useStudiedNotes(overview: ReleaseOverview) {
+  const admin = useAdminRepository();
+  const { summary } = overview;
+  return useQuery(studiedQuery(admin, summary.fingerprint, progressGuids(summary)));
+}
+
 export function useReleaseReview(overview: ReleaseOverview): {
   review: ReviewList;
   errors: unknown[];
 } {
   const fp = overview.summary.fingerprint;
   const checks = useReleaseChecks(fp);
+  const studied = useStudiedNotes(overview);
   const review = buildReview({
     summary: overview.summary,
     browseIndexes: overview.browseIndexes,
@@ -41,9 +55,10 @@ export function useReleaseReview(overview: ReleaseOverview): {
     supportedSchemaVersion: overview.supportedSchemaVersion,
     missingImages: checks.data?.missingImages ?? null,
     phrases: checks.data?.phrases ?? null,
+    studiedNotes: studied.data ?? null,
     today: santiagoToday(),
   });
-  return { review, errors: [checks.error].filter(Boolean) };
+  return { review, errors: [checks.error, studied.error].filter(Boolean) };
 }
 
 export function useReleaseItems(

@@ -5,6 +5,7 @@ import type { AccessBlocked, AccessInvite, AccessReport, AccountLabel } from './
 import {
   addInvites,
   deckImpactOf,
+  studiedNotesOf,
   moveInInvites,
   removeFromInvites,
   withAdminSet,
@@ -94,6 +95,11 @@ export function localAdminRepository(
   const onlyAdmin = () => {
     if (!admin) throw new AccessError('Solo para administradores.');
   };
+  const forAdmin = <T>(read: () => T) =>
+    settle(() => {
+      onlyAdmin();
+      return read();
+    });
   const me = options.email ?? 'demo@ug.uchile.cl';
   const youAreOwner = admin && (options.owner ?? true);
   // The site owner is the administrator, if they are; if not, somebody outside these invitations.
@@ -146,14 +152,8 @@ export function localAdminRepository(
     block: blocks.block,
     unblock: blocks.unblock,
     accountLabels: (ids) =>
-      settle(() => {
-        onlyAdmin();
-        return (options.accounts ?? DEMO_ACCOUNTS).filter((a) => ids.includes(a.id));
-      }),
-    deckImpact: (deckIds) =>
-      settle(() => {
-        onlyAdmin();
-        return deckImpactOf(deckIds);
-      }),
+      forAdmin(() => (options.accounts ?? DEMO_ACCOUNTS).filter((a) => ids.includes(a.id))),
+    deckImpact: (deckIds) => forAdmin(() => deckImpactOf(deckIds)),
+    studiedNotes: (noteGuids) => forAdmin(() => studiedNotesOf(noteGuids)),
   };
 }

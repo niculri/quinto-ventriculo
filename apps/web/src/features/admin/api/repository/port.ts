@@ -16,6 +16,8 @@ export interface AdminRepository {
   isAdmin(): Promise<boolean>;
   /** Only for an administrator; at most 300 decks. */
   deckImpact(deckIds: readonly string[]): Promise<DeckImpact[]>;
+  /** Only for an administrator; at most 1000 notes (what PostgREST gives back at once). The ones some student has progress on, once each, in order. */
+  studiedNotes(noteGuids: readonly string[]): Promise<string[]>;
   accessReport(): Promise<AccessReport>;
   invite(input: { emails: string[]; list: string; note: string | null }): Promise<InviteResult>;
   /** Their sessions close; an administrator is never removed. */

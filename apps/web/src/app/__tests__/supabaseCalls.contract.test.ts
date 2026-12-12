@@ -340,6 +340,7 @@ describe('users database: the calls of each adapter', () => {
       [
         ['isAdmin', () => repo.isAdmin()],
         ['deckImpact', () => repo.deckImpact(['d1'])],
+        ['studiedNotes', () => repo.studiedNotes(['g1'])],
         ['accessReport', () => repo.accessReport()],
         ['invite', () => repo.invite({ emails: ['a@ug.uchile.cl'], list: 'L', note: null })],
         ['invite with a note', () => repo.invite({ emails: [], list: 'L', note: 'n' })],

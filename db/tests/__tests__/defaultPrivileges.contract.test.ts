@@ -17,6 +17,7 @@ const GRANTED_LATER = [
   'admin_block_emails(jsonb)',
   'admin_card_quality(jsonb)',
   'admin_move_invites(jsonb)',
+  'admin_studied_notes(text[])',
   'admin_unblock_emails(jsonb)',
   'mark_news_seen(timestamp with time zone)',
   'my_card_stats(text[])',

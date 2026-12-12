@@ -6,7 +6,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CloudTarget } from '@qv/importer';
 import type { MediaStore } from '@qv/importer';
-import { buildReview } from '@qv/release-review';
+import { buildReview, progressGuids } from '@qv/release-review';
 import { ContentBundle, ReleaseSummary } from '@qv/schema';
 import {
   AN,
@@ -229,6 +229,7 @@ describe('what the draft changes', () => {
         supportedSchemaVersion: 1,
         missingImages: [],
         phrases: [],
+        studiedNotes: progressGuids(s),
         today: '2026-11-07',
       }).empty,
     ).toBe(true);
@@ -680,6 +681,7 @@ describe('the fingerprint and the marks by hand', () => {
       supportedSchemaVersion: 1,
       missingImages: [],
       phrases: [],
+      studiedNotes: progressGuids(s),
       today: '2026-11-07',
     });
     expect(r.empty).toBe(false);
@@ -897,11 +899,14 @@ describe('what the review list needs from the database', () => {
     ]).toEqual([300, 300, 311, 311]);
     // 003 is the last of the added (by GUID): not among the 300 candidates, but found by its code.
     expect((await rules('guid_same_code')).map((g) => g.key)).toEqual(['003>zzzz-003']);
+    const draft = await summary();
+    // Somebody studied every note whose GUID changed: they block.
     const review = buildReview({
-      summary: await summary(),
+      summary: draft,
       supportedSchemaVersion: 1,
       missingImages: [],
       phrases: [],
+      studiedNotes: progressGuids(draft),
       today: '2026-11-07',
     });
     const items = (rule: string) => review.checks.find((c) => c.rule === rule)!.items;

@@ -228,6 +228,7 @@ describe('administrators', () => {
       (r) => r.invite({ emails: [mail(9)], list: 'Curso A', note: null }),
       (r) => r.removeInvites({ emails: [mail(9)] }),
       (r) => r.deckImpact(['1']),
+      (r) => r.studiedNotes(['g']),
     ];
     for (const { sql, memory } of [asAdmin, asStudent]) {
       const got = await onBoth(sql, memory, steps);
@@ -250,6 +251,16 @@ describe('the impact of a release', () => {
       (r) => r.deckImpact(['20', '3', '20', 'no', '']),
       (r) => r.deckImpact([]),
       (r) => r.deckImpact(Array.from({ length: 301 }, (_, i) => String(i))),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+  });
+
+  it('studied notes: only an administrator; nobody has studied anything yet; at most 1000', async () => {
+    const { sql, memory } = await pair(owner, { admin: true, owner: true });
+    const got = await onBoth(sql, memory, [
+      (r) => r.studiedNotes(['g', 'h', 'g']),
+      (r) => r.studiedNotes([]),
+      (r) => r.studiedNotes(Array.from({ length: 1001 }, (_, i) => `g${i}`)),
     ]);
     expect(got.memory).toEqual(got.sql);
   });

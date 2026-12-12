@@ -24,8 +24,10 @@
       "entry": ["scripts/*.ts"],
     },
     "packages/ops": {
-      // The command-line programs behind npm run deploy, smoke, suppressions and deps (root package.json).
+      // The command-line programs behind npm run deploy, smoke, release:check, suppressions and deps (root package.json).
       "entry": ["src/*Cli.ts"],
+      // release:check reads both databases with psql (src/psql.ts).
+      "ignoreBinaries": ["psql"],
     },
   },
 }

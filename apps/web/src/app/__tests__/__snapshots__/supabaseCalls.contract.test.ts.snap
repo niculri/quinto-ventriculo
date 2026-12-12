@@ -131,6 +131,27 @@ exports[`users database: the calls of each adapter > admin 1`] = `
   {
     "calls": [
       {
+        "body": {
+          "note_guids": [
+            "g1",
+          ],
+        },
+        "headers": {
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/admin_studied_notes",
+      },
+    ],
+    "result": [],
+    "step": "studiedNotes",
+  },
+  {
+    "calls": [
+      {
         "body": {},
         "headers": {
           "apikey": "publishable-test-key",

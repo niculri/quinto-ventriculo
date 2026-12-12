@@ -9,7 +9,7 @@ const verb = (op: 'added' | 'removed' | 'changed', isNew: string) =>
 
 export const releasesStrings = {
   review: {
-    pending: 'Revisando las imágenes y los textos…',
+    pending: 'Revisando imágenes, textos y avance…',
     blocking: (n: number) =>
       n === 1 ? 'Hay 1 regla que impide publicar.' : `Hay ${n} reglas que impiden publicar.`,
     nothing: 'Nada impide publicar.',

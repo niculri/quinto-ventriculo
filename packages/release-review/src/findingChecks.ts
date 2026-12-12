@@ -10,7 +10,14 @@ interface Context {
   add: AddCheck;
   /** The pairs of removed and added notes already told, whichever finding found them. */
   guidPairs: Set<string>;
+  /** Whether some student has progress on the note (a note it cannot name counts as studied). */
+  studied: StudiedNote;
 }
+
+/** Whether some student has progress on a note. */
+export type StudiedNote = (noteGuid: string) => boolean;
+
+const NOBODY_LOSES = 'nadie la ha estudiado, así que nadie pierde avance.';
 
 type Handler = (f: ReleaseFinding, c: Context) => void;
 
@@ -82,24 +89,43 @@ const questionIdShifted: Handler = (f, { add }) => {
   });
 };
 
+/** A changed GUID blocks while its old note has progress (or is unknown); otherwise nobody loses anything. */
+const guidChanged = (
+  { add, studied }: Context,
+  item: { key: string; assessmentId: string | null; oldGuid: string | null; pair: string },
+) => {
+  const lost = item.oldGuid === null || studied(item.oldGuid);
+  add(lost ? 'guid_changed' : 'guid_changed_unstudied', {
+    key: item.key,
+    assessmentId: item.assessmentId,
+    text: `${item.pair}: ${
+      lost
+        ? 'el avance de los alumnos quedaría en la vieja.'
+        : 'nadie estudió la vieja, así que nadie pierde avance.'
+    }`,
+  });
+};
+
 // Same-code pairs first (the database finds them in any assessment, without the limit of 300 candidates), then
 // the ones with almost the same text among the candidates.
-const guidSameCode: Handler = (f, { add, guidPairs }) => {
-  if (guidPairs.has(f.key)) return;
-  guidPairs.add(f.key);
-  add('guid_changed', {
+const guidSameCode: Handler = (f, context) => {
+  if (context.guidPairs.has(f.key)) return;
+  context.guidPairs.add(f.key);
+  guidChanged(context, {
     key: f.key,
     assessmentId: f.assessmentId,
-    text: `${detail(f, 'codeBefore') ?? detail(f, 'removed') ?? '?'} sale y entra ${
+    oldGuid: detail(f, 'removed'),
+    pair: `${detail(f, 'codeBefore') ?? detail(f, 'removed') ?? '?'} sale y entra ${
       detail(f, 'code') ?? detail(f, 'added') ?? '?'
-    }, con el mismo código: el avance de los alumnos quedaría en la vieja.`,
+    }, con el mismo código`,
   });
 };
 
 const countsText = (removed: number, added: number): string =>
   `${removed === 1 ? 'sale 1 nota' : `salen ${removed} notas`} y ${added === 1 ? 'entra 1' : `entran ${added}`}`;
 
-const guidCandidates: Handler = (f, { s, add, guidPairs }) => {
+const guidCandidates: Handler = (f, context) => {
+  const { s, add, guidPairs } = context;
   const removed = (f.detail.removed as Candidate[] | undefined) ?? [];
   const added = (f.detail.added as Candidate[] | undefined) ?? [];
   const pairs = changedGuids(removed, added);
@@ -107,12 +133,13 @@ const guidCandidates: Handler = (f, { s, add, guidPairs }) => {
     const key = `${p.removed.guid}>${p.added.guid}`;
     if (guidPairs.has(key)) continue;
     guidPairs.add(key);
-    add('guid_changed', {
+    guidChanged(context, {
       key,
       assessmentId: f.assessmentId,
-      text: `${p.removed.code ?? p.removed.guid} sale y entra ${p.added.code ?? p.added.guid}, ${
+      oldGuid: p.removed.guid,
+      pair: `${p.removed.code ?? p.removed.guid} sale y entra ${p.added.code ?? p.added.guid}, ${
         p.why === 'code' ? 'con el mismo código' : 'casi igual'
-      }: el avance de los alumnos quedaría en la vieja.`,
+      }`,
     });
   }
   const removedTotal = Number(f.detail.removedTotal ?? removed.length);
@@ -133,7 +160,7 @@ const guidCandidates: Handler = (f, { s, add, guidPairs }) => {
   }
 };
 
-const clozeSignatures: Handler = (f, { add }) => {
+const clozeSignatures: Handler = (f, { add, studied }) => {
   const before = (f.detail.before as Record<string, string> | undefined) ?? {};
   const after = (f.detail.after as Record<string, string> | undefined) ?? {};
   const occlusion = f.detail.occlusion === true;
@@ -141,10 +168,11 @@ const clozeSignatures: Handler = (f, { add }) => {
   const code = detail(f, 'code') ?? f.key;
   const n = (ords: number[]) => ords.map((o) => `c${o + 1}`).join(', ');
   if (r.renumbered.length) {
-    add('ord_meaning', {
+    const lost = studied(f.key);
+    add(lost ? 'ord_meaning' : 'ord_meaning_unstudied', {
       key: f.key,
       assessmentId: f.assessmentId,
-      text: `${code}: ${occlusion ? 'las máscaras' : 'los huecos'} ${n(r.renumbered)} preguntan ahora lo que preguntaba otro número.`,
+      text: `${code}: ${occlusion ? 'las máscaras' : 'los huecos'} ${n(r.renumbered)} preguntan ahora lo que preguntaba otro número${lost ? '.' : `; ${NOBODY_LOSES}`}`,
     });
   }
   if (r.moved.length) {
@@ -168,9 +196,26 @@ const HANDLERS: readonly (readonly [string, Handler])[] = [
   ['cloze_signatures', clozeSignatures],
 ];
 
-export function findingChecks(s: ReleaseSummary, add: AddCheck): void {
-  const context: Context = { s, add, guidPairs: new Set() };
+export function findingChecks(s: ReleaseSummary, add: AddCheck, studied: StudiedNote): void {
+  const context: Context = { s, add, guidPairs: new Set(), studied };
   for (const [rule, handler] of HANDLERS) {
     for (const f of s.findings) if (f.rule === rule) handler(f, context);
   }
+}
+
+/**
+ * The old notes whose progress decides whether a changed GUID or a renumbered cloze blocks the release: what to ask
+ * the users' database before building the review.
+ */
+export function progressGuids(s: ReleaseSummary): string[] {
+  const guids = new Set<string>();
+  findingChecks(
+    s,
+    () => undefined,
+    (guid) => {
+      guids.add(guid);
+      return true;
+    },
+  );
+  return [...guids].sort();
 }

@@ -1005,6 +1005,12 @@ export type Database = {
       admin_resolve_reports: { Args: { p: Json }; Returns: Json }
       admin_set_admin: { Args: { p: Json }; Returns: Json }
       admin_set_report_block: { Args: { p: Json }; Returns: Json }
+      admin_studied_notes: {
+        Args: { note_guids: string[] }
+        Returns: {
+          note_guid: string
+        }[]
+      }
       admin_unblock_emails: { Args: { p: Json }; Returns: Json }
       admin_usage: { Args: { p?: Json }; Returns: Json }
       anonymize_old_reports: { Args: never; Returns: Json }
@@ -1170,6 +1176,12 @@ export type Database = {
       site_day: { Args: { t: string }; Returns: string }
       site_day_start: { Args: { d: string }; Returns: string }
       storage_health: { Args: never; Returns: boolean }
+      studied_notes: {
+        Args: { note_guids: string[] }
+        Returns: {
+          note_guid: string
+        }[]
+      }
       study_day_of: { Args: { p_at: string; p_user: string }; Returns: string }
       study_day_of_start: {
         Args: { p_at: string; p_user: string }

@@ -9,7 +9,7 @@ import type {
 } from '@qv/schema/release';
 import { deckChecks } from './deckChecks';
 import { findingChecks } from './findingChecks';
-import { CHECK_RULES } from './reviewTypes';
+import { CHECK_RULES, PROGRESS_RULES } from './reviewTypes';
 import type {
   AddCheck,
   Check,
@@ -82,7 +82,8 @@ export function buildReview(input: ReleaseReviewInput): ReviewList {
   const add: AddCheck = (rule, item) => items.get(rule)!.push(item);
   const empty = isEmptyRelease(s) && !input.browseIndexes?.length && !platesChange(input.plates);
 
-  findingChecks(s, add);
+  const studied = input.studiedNotes === null ? null : new Set(input.studiedNotes);
+  findingChecks(s, add, (guid) => studied === null || studied.has(guid));
   if (!empty) schemaVersionCheck(s, input.supportedSchemaVersion, add);
   deckChecks(s, input.today, add);
   platesPendingCheck(input.plates, add);
@@ -106,10 +107,14 @@ export function buildReview(input: ReleaseReviewInput): ReviewList {
     items: items.get(r.rule)!,
     pending:
       (r.rule === 'missing_image' && input.missingImages === null) ||
-      (r.rule === 'process_phrase' && input.phrases === null),
+      (r.rule === 'process_phrase' && input.phrases === null) ||
+      // Only a note that changed waits for the progress: a rule with none has nothing to ask.
+      (PROGRESS_RULES.includes(r.rule) && studied === null && items.get(r.rule)!.length > 0),
   }));
   const manual = manualMarks(s, input.marks ?? ['phone', 'answers']);
-  const blocking = checks.filter((c) => c.severity === 'block' && c.items.length).length;
+  const blocking = checks.filter(
+    (c) => c.severity === 'block' && !c.pending && c.items.length,
+  ).length;
   const pending = checks.filter((c) => c.pending).length;
   return {
     checks,

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { releasePlainText as plainText } from '@qv/html/text';
 import type { ReleaseAssessment, ReleaseFinding, ReleaseSummary } from '@qv/schema/release';
+import { progressGuids } from '../findingChecks';
 import { buildReview, onlyInCatalog, releaseTitle, reviewChecks } from '../review';
 import { CHECK_RULES } from '../reviewTypes';
 import type { CheckRule, ReleaseReviewInput } from '../reviewTypes';
@@ -51,12 +52,14 @@ const finding = (rule: string, key: string, detail: Record<string, unknown>): Re
   key,
   detail,
 });
+/** By default every note the review asks about has been studied, so its rules block as before. */
 const review = (o: Partial<ReleaseReviewInput> = {}) =>
   buildReview({
     summary: summary(),
     supportedSchemaVersion: 1,
     missingImages: [],
     phrases: [],
+    studiedNotes: progressGuids(o.summary ?? summary()),
     today: '2026-11-07',
     ...o,
   });
@@ -274,6 +277,82 @@ describe('the review list', () => {
       'T-X-1: las máscaras c1, c2 preguntan ahora lo que preguntaba otro número.',
     ]);
     expect(only(masks, 'mask_moved')).toEqual(['T-X-1: c1 tapan ahora otro lugar de la imagen.']);
+  });
+
+  it('a changed GUID or a renumbered cloze nobody has studied only warns, and says nobody loses progress', () => {
+    const findings = [
+      finding('guid_same_code', 'a>x', {
+        removed: 'a',
+        added: 'x',
+        codeBefore: 'T-1',
+        code: 'T-1',
+      }),
+      finding('guid_candidates', 'biologia-celular/certamen-2', {
+        removed: [{ guid: 'b', code: null, text: '¿Qué enzima carga el aminoácido en el tRNA?' }],
+        added: [{ guid: 'y', code: null, text: '¿Qué enzima carga el aminoácido en el tRNA? ' }],
+      }),
+      finding('guid_same_code', 'k', {}),
+      finding('cloze_signatures', 'g', {
+        code: 'T-2',
+        occlusion: true,
+        before: {
+          0: 'rect:left=.1:top=.1:width=.1:height=.05',
+          1: 'rect:left=.5:top=.5:width=.1:height=.05',
+        },
+        after: {
+          0: 'rect:left=.5:top=.5:width=.1:height=.05',
+          1: 'rect:left=.1:top=.1:width=.1:height=.05',
+        },
+      }),
+      finding('cloze_signatures', 'h', {
+        code: 'T-3',
+        before: { 0: 'a', 1: 'b' },
+        after: { 0: 'b', 1: 'a' },
+      }),
+    ];
+    const s = summary({ findings });
+    expect(progressGuids(s)).toEqual(['a', 'b', 'g', 'h']);
+    const r = review({ summary: s, studiedNotes: ['h', 'zzz'] });
+    expect(only(r, 'guid_changed')).toEqual([
+      '? sale y entra ?, con el mismo código: el avance de los alumnos quedaría en la vieja.',
+    ]);
+    expect(only(r, 'guid_changed_unstudied')).toEqual([
+      'T-1 sale y entra T-1, con el mismo código: nadie estudió la vieja, así que nadie pierde avance.',
+      'b sale y entra y, casi igual: nadie estudió la vieja, así que nadie pierde avance.',
+    ]);
+    expect(only(r, 'ord_meaning')).toEqual([
+      'T-3: los huecos c1, c2 preguntan ahora lo que preguntaba otro número.',
+    ]);
+    expect(only(r, 'ord_meaning_unstudied')).toEqual([
+      'T-2: las máscaras c1, c2 preguntan ahora lo que preguntaba otro número; nadie la ha estudiado, así que nadie pierde avance.',
+    ]);
+    expect(r.blocking).toBe(2);
+    const nobody = review({
+      summary: summary({ findings: findings.slice(0, 2) }),
+      studiedNotes: [],
+    });
+    expect(nobody).toMatchObject({ blocking: 0, pending: 0 });
+    expect(reviewChecks(nobody).warnings.map((w) => [w.rule, w.count])).toEqual([
+      ['guid_changed_unstudied', 2],
+    ]);
+  });
+
+  it('while the progress is being read, the rules with a changed note wait as blocking; the rest still counts', () => {
+    const r = review({
+      summary: summary({
+        findings: [
+          finding('guid_same_code', 'a>x', { removed: 'a', added: 'x' }),
+          finding('key_out_of_range', 'p1', { correct: 4, options: 4 }),
+        ],
+      }),
+      studiedNotes: null,
+    });
+    const rule = (name: CheckRule) => r.checks.find((c) => c.rule === name)!;
+    // ord_meaning has no renumbered note to ask about: nothing to wait for.
+    expect([rule('guid_changed').pending, rule('ord_meaning').pending]).toEqual([true, false]);
+    expect(rule('guid_changed_unstudied').pending).toBe(false);
+    expect(only(r, 'guid_changed')).toHaveLength(1);
+    expect(r).toMatchObject({ blocking: 1, pending: 1, ready: false });
   });
 
   it('question_id_shifted, both kinds', () => {

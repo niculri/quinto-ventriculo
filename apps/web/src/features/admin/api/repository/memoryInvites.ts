@@ -147,6 +147,12 @@ export function deckImpactOf(deckIds: readonly string[]): DeckImpact[] {
   return ids.map((deckId) => ({ deckId, studentsSeen: 0, cardsSeen: 0, studentsActive: 0 }));
 }
 
+/** The demo does not read its own study progress: nobody has studied any note. */
+export function studiedNotesOf(noteGuids: readonly string[]): string[] {
+  if (noteGuids.length > 1000) throw new AccessError('studied_notes: at most 1000 notes');
+  return [];
+}
+
 /** The invitations with one more or one less administrator, and what changed; only the site owner can do it. */
 export function withAdminSet(
   invites: AccessInvite[],

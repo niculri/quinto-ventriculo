@@ -25,7 +25,9 @@ export type CheckRule =
   | 'near_test_date'
   | 'preset_changed'
   | 'guid_maybe'
-  | 'mask_moved';
+  | 'mask_moved'
+  | 'guid_changed_unstudied'
+  | 'ord_meaning_unstudied';
 
 /** In the panel's order. */
 export const CHECK_RULES: readonly { rule: CheckRule; severity: CheckSeverity; title: string }[] = [
@@ -50,7 +52,20 @@ export const CHECK_RULES: readonly { rule: CheckRule; severity: CheckSeverity; t
     title: 'Tarjetas quitadas y nuevas en la misma evaluación',
   },
   { rule: 'mask_moved', severity: 'warn', title: 'Máscaras que cambiaron de lugar' },
+  {
+    rule: 'guid_changed_unstudied',
+    severity: 'warn',
+    title: 'Tarjetas con el GUID cambiado que nadie ha estudiado',
+  },
+  {
+    rule: 'ord_meaning_unstudied',
+    severity: 'warn',
+    title: 'Huecos o máscaras renumerados que nadie ha estudiado',
+  },
 ];
+
+/** The rules that block only when some student has progress on the old note. */
+export const PROGRESS_RULES: readonly CheckRule[] = ['guid_changed', 'ord_meaning'];
 
 export interface CheckItem {
   key: string;
@@ -91,6 +106,11 @@ export interface ReleaseReviewInput {
   missingImages: readonly string[] | null;
   /** null while the new texts are being read. */
   phrases: readonly ReleasePhraseHit[] | null;
+  /**
+   * The notes of `progressGuids(summary)` some student has progress on; null while the users' database is read
+   * (their changed GUIDs and renumbered clozes count as blocking, pending).
+   */
+  studiedNotes: readonly string[] | null;
   /** In Santiago. */
   today: string;
   marks?: readonly ReleaseMarkId[];

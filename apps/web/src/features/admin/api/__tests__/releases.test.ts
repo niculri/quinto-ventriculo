@@ -1,12 +1,12 @@
 // Tests what «Publicaciones» reads: the checks of the texts and images come in one call, the impact goes 300 decks per
-// call, and nothing is asked before there is a draft.
+// call, the students' progress 1000 notes per call, and nothing is asked before there is a draft.
 import { QueryClient } from '@tanstack/react-query';
 import type { DeckImpact } from '@qv/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../../../test/fakes/api';
 import { RELEASE_OVERVIEW } from '../../../../test/releases';
 import { localAdminRepository } from '../repository';
-import { checksQuery, impactQuery } from '../releases';
+import { checksQuery, impactQuery, studiedQuery } from '../releases';
 
 describe('the checks of the draft', () => {
   it('come in one call, as the Worker gives them', async () => {
@@ -58,5 +58,25 @@ describe('the impact of the decks', () => {
     expect(impactQuery(admin, undefined, ['1']).enabled).toBe(false);
     expect(impactQuery(admin, RELEASE_OVERVIEW, []).enabled).toBe(false);
     expect(impactQuery(admin, RELEASE_OVERVIEW, ['1']).enabled).toBe(true);
+  });
+});
+
+describe('the progress on the old notes', () => {
+  it('asks 1000 notes at a time and joins the answers', async () => {
+    const admin = localAdminRepository({ admin: true });
+    const studied = vi
+      .spyOn(admin, 'studiedNotes')
+      .mockImplementation(async (guids) => guids.filter((g) => g.endsWith('0')));
+    const guids = Array.from({ length: 2001 }, (_, i) => `g${i}`);
+    const out = await new QueryClient().query(studiedQuery(admin, 'fp', guids));
+    expect(studied.mock.calls.map(([batch]) => batch.length)).toEqual([1000, 1000, 1]);
+    expect(out).toHaveLength(201);
+  });
+
+  it('without notes to ask about, asks nothing', async () => {
+    const admin = localAdminRepository({ admin: true });
+    const studied = vi.spyOn(admin, 'studiedNotes');
+    expect(await new QueryClient().query(studiedQuery(admin, 'fp', []))).toEqual([]);
+    expect(studied).not.toHaveBeenCalled();
   });
 });

@@ -19,6 +19,7 @@ export const releaseKeys = {
   running: ['release', 'running'] as const,
   checks: (fp: string) => ['release', 'checks', fp] as const,
   impact: (fp: string) => ['release', 'impact', fp] as const,
+  studied: (fp: string) => ['release', 'studied', fp] as const,
   items: (fp: string, assessment: string, kind: string) =>
     ['release', 'items', fp, assessment, kind] as const,
 };
@@ -55,6 +56,23 @@ export const impactQuery = (
       const out = new Map<string, DeckImpact>();
       for (let i = 0; i < ids.length; i += 300) {
         for (const d of await admin.deckImpact(ids.slice(i, i + 300))) out.set(d.deckId, d);
+      }
+      return out;
+    },
+  });
+
+/**
+ * Which of these old notes (a changed GUID, a renumbered cloze) some student has progress on, 1000 per call: the
+ * review blocks only those. Without notes to ask about there is nothing to read.
+ */
+export const studiedQuery = (admin: AdminRepository, fingerprint: string, guids: string[]) =>
+  queryOptions({
+    queryKey: releaseKeys.studied(fingerprint),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const out: string[] = [];
+      for (let i = 0; i < guids.length; i += 1000) {
+        out.push(...(await admin.studiedNotes(guids.slice(i, i + 1000))));
       }
       return out;
     },

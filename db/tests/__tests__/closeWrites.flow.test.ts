@@ -133,6 +133,7 @@ describe('writes only through the functions', () => {
       'admin_resolve_reports',
       'admin_set_admin',
       'admin_set_report_block',
+      'admin_studied_notes',
       'admin_unblock_emails',
       'admin_usage',
       'bury_cards',

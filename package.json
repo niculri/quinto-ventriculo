@@ -37,6 +37,7 @@
     "db:schema:compare": "tsx db/scripts/schemaCompare.ts",
     "check": "npm run typecheck && npm run lint && npm run suppressions && npm run deps && npm run test-names && npm run knip && npm run format:check && npm test",
     "deploy": "tsx packages/ops/src/deployCli.ts",
+    "release:check": "tsx packages/ops/src/releaseCheckCli.ts",
     "smoke": "tsx packages/ops/src/smokeCli.ts",
     "prepare": "sh .githooks/install.sh"
   },

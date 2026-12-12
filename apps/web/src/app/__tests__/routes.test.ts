@@ -45,10 +45,12 @@ describe('the routes', () => {
     else {
       await screen.findAllByRole('heading', { level: 1 });
       expect(robots()).toBeNull();
-      const canonical = document.head.querySelector('link[rel="canonical"]');
-      expect(canonical).toHaveAttribute(
-        'href',
-        `https://www.quintoventriculo.cl${route.replace(/(.)\/+$/, '$1')}`,
+      const canonical = () => document.head.querySelector('link[rel="canonical"]');
+      await waitFor(() =>
+        expect(canonical()).toHaveAttribute(
+          'href',
+          `https://www.quintoventriculo.cl${route.replace(/(.)\/+$/, '$1')}`,
+        ),
       );
     }
   });

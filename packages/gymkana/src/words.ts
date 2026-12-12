@@ -18,6 +18,44 @@ export const ABBREVIATIONS = new Map([
   ['art', 'articulacion'],
   ['r', 'ramo'],
 ]);
+/**
+ * Cuts and acronyms written for whole words, with or without a dot and anywhere in the answer: «ganglio cervical
+ * sup», «musc trapecio», «ECM». Only the ones with a single meaning.
+ */
+export const SHORT_FORMS = new Map([
+  ['sup', 'superior'],
+  ['inf', 'inferior'],
+  ['ant', 'anterior'],
+  ['post', 'posterior'],
+  ['lat', 'lateral'],
+  ['ext', 'externo'],
+  ['int', 'interno'],
+  ['prof', 'profundo'],
+  ['izq', 'izquierdo'],
+  ['der', 'derecho'],
+  ['musc', 'musculo'],
+  ['nerv', 'nervio'],
+  ['tend', 'tendon'],
+  ['lig', 'ligamento'],
+  ['ligam', 'ligamento'],
+  ['gangl', 'ganglio'],
+  ['ggl', 'ganglio'],
+  ['gl', 'glandula'],
+  ['fasc', 'fascia'],
+  ['artic', 'articulacion'],
+  ['proc', 'proceso'],
+  ['ecm', 'musculo esternocleidomastoideo'],
+  ['scm', 'musculo esternocleidomastoideo'],
+  ['atm', 'articulacion temporomandibular'],
+  ['acc', 'arteria carotida comun'],
+  ['ace', 'arteria carotida externa'],
+  ['vyi', 'vena yugular interna'],
+  ['vye', 'vena yugular externa'],
+  ['vci', 'vena cava inferior'],
+  ['vcs', 'vena cava superior'],
+]);
+/** The little words a fast thumb mistypes or glues to the next one: «dle», «dela», «tendondel». */
+export const LITTLE_WORDS = ['del', 'de', 'las', 'la', 'los', 'el', 'en'];
 export const STOP_WORDS = new Set([
   'de',
   'del',
@@ -127,4 +165,6 @@ export const KEY_WORDS = new Set([
   'terciari',
   'masculin',
   'femenin',
+  'aductor',
+  'abductor',
 ]);

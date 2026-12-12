@@ -1,6 +1,7 @@
 // The texts of CaResults.
 
 import { pluralGrouped } from '../../../../shared/lib/plural';
+import { caVerdictStrings } from './CaVerdict.strings';
 
 export const caResultsStrings = {
   title: (right: number, total: number) => `${right} de ${total} buenas`,
@@ -14,6 +15,7 @@ export const caResultsStrings = {
   wrote: 'Escribiste: ',
   nothing: 'Sin respuesta',
   mine: ' · corrección tuya',
+  missingKind: caVerdictStrings.missingKind,
   station: (i: number) => `Estación ${i}`,
   checkNote:
     'La corrección es automática: acepta faltas chicas, tildes y «m.», «a.», «n.». Si una quedó mal corregida, cámbiala.',

@@ -6,7 +6,7 @@ import {
   alternatives,
   checkAnswer,
   isCorrect,
-  levenshtein,
+  judgeAnswer,
   normalize,
 } from '../answer';
 
@@ -54,7 +54,6 @@ const CASES: [string, string, number][] = [
   ['n facial', 'Nervio facial', 1],
   ['facial', 'Nervio facial', 1],
   ['fascial', 'Nervio facial', 0.95],
-  ['nervio facila', 'Nervio facial', 0],
   ['arteria facial', 'Nervio facial', 0],
   ['vena facial', 'Nervio facial', 0],
   ['Ligamento esfenomandibular', 'Ligamento esfenomandibular', 1],
@@ -162,7 +161,6 @@ const CASES: [string, string, number][] = [
   ['submandibular', 'Glándula sublingual', 0],
   ['Ganglio cervical superior', 'Ganglio cervical superior', 1],
   ['ganglio cervical medio', 'Ganglio cervical superior', 0],
-  ['ganglio cervical sup', 'Ganglio cervical superior', 0],
   ['Hueso cigomático', 'Hueso cigomático', 1],
   ['zigomatico', 'Hueso cigomático', 0.95],
   ['cigomatico', 'Hueso cigomático', 1],
@@ -221,6 +219,151 @@ describe('checkAnswer', () => {
   });
 });
 
+describe('slips a student makes writing fast', () => {
+  it.each([
+    ['nervio facila', 'Nervio facial', 0.95],
+    ['radail', 'Nervio radial', 0.95],
+    ['nervoi radial', 'Nervio radial', 0.95],
+    ['arteria crotaida interna', 'Arteria carótida interna', 0.95],
+    ['riaz superior del asa cervical', 'Raíz superior del asa cervical', 0.95],
+    ['ra superior del asa cervical', 'Raíz superior del asa cervical', 0],
+    ['fosa del cdoo', 'Fosa del codo', 0.95],
+    ['fosa del codi', 'Fosa del codo', 0.95],
+    ['arco del pei', 'Arco del pie', 0],
+    ['raiz del plexo braquial', 'Raíces del plexo braquial', 1],
+    ['raices superiores del asa cervical', 'Raíz superior del asa cervical', 1],
+    ['nc vii', 'Nervio vestibulococlear, NC VIII', 0],
+    ['nervio espinal c6', 'Nervio espinal C7', 0],
+  ])('«%s» for «%s» scores %s', (written, name, score) => {
+    expect(checkAnswer(written, name)).toBe(score);
+  });
+
+  it.each([
+    ['ganglio cervical sup', 'Ganglio cervical superior'],
+    ['n laringeo sup.', 'Nervio laríngeo superior'],
+    ['a. circunfleja humeral post', 'Arteria circunfleja humeral posterior'],
+    ['nervio pectoral lat', 'Nervio pectoral lateral'],
+    ['a. carotida ext', 'Arteria carótida externa'],
+    ['musc trapecio', 'Músculo trapecio'],
+    ['lig coracoacromial', 'Ligamento coracoacromial'],
+    ['ECM', 'Músculo esternocleidomastoideo'],
+    ['vyi', 'Vena yugular interna'],
+    ['esterno cleidomastoideo', 'Músculo esternocleidomastoideo'],
+    ['esterno-cleido-mastoideo', 'Músculo esternocleidomastoideo'],
+    ['tiro hioideo', 'Músculo tirohioideo'],
+    ['nervio supra escapular', 'Nervio supraescapular'],
+    ['arteriaaxilar', 'Arteria axilar'],
+    ['rectolateral', 'Músculo recto lateral'],
+    ['m. recto lateral ', 'Músculo recto lateral'],
+  ])('takes the cut or the spacing of «%s» for «%s»', (written, name) => {
+    expect(isCorrect(checkAnswer(written, name))).toBe(true);
+  });
+
+  it.each([
+    ['ganglio cervical inf', 'Ganglio cervical superior'],
+    ['vye', 'Vena yugular interna'],
+    ['ecm', 'Arteria esternocleidomastoidea'],
+    ['carotidaexterna', 'Arteria carótida interna'],
+    ['carotida ex terna', 'Arteria carótida interna'],
+    ['venaaxilar', 'Arteria axilar'],
+    ['rectomedial', 'Músculo recto lateral'],
+  ])('still turns down «%s» for «%s»', (written, name) => {
+    expect(checkAnswer(written, name)).toBe(0);
+  });
+
+  it('keeps every station of the gymkana apart', () => {
+    const names = [
+      'Arteria radial',
+      'Nervio radial',
+      'Músculo subclavio',
+      'Arteria subclavia',
+      'Músculo esternotiroideo',
+      'Músculo esternohioideo',
+      'Músculo infraespinoso',
+      'Músculo supraespinoso',
+    ];
+    const judge = (written: string, name: string) => judgeAnswer(written, name, names);
+    expect(judge('arteria radail', 'Arteria radial').score).toBe(0.95);
+    expect(judge('radail', 'Arteria radial')).toEqual({ score: 0, kinds: ['arteria', 'nervio'] });
+    expect(judge('nervoi radial', 'Arteria radial').score).toBe(0);
+    expect(judge('subclvaia', 'Músculo subclavio').score).toBe(0);
+    expect(judge('esterno hioideo', 'Músculo esternotiroideo').score).toBe(0);
+    expect(judge('esterno hioideo', 'Músculo esternohioideo').score).toBe(1);
+    expect(judge('infra espinoso', 'Músculo supraespinoso').score).toBe(0);
+    expect(judge('supra espinoso', 'Músculo supraespinoso').score).toBe(1);
+    expect(checkAnswer('células no ciliadas', 'Células ciliadas', ['Células no ciliadas'])).toBe(0);
+  });
+
+  it('takes no figure’s letters for a word of the names', () => {
+    const names = ['Seno medular (MS)', 'Núcleos de células sustentaculares (Sn)'];
+    expect(checkAnswer('sno medular', names[0]!, names)).toBe(0.95);
+  });
+
+  it('takes no slip just as near a word that names another structure', () => {
+    const names = [
+      'Músculo abductor largo del pulgar',
+      'Músculo aductor del pulgar',
+      'Arteria faríngea ascendente',
+      'Porción descendente del músculo trapecio',
+      'Ulna',
+      'Nervio ulnar',
+      'Arteria ulnar',
+    ];
+    const judge = (written: string, name: string) => judgeAnswer(written, name, names);
+    expect(judge('musculo adductor largo del pulgar', names[0]!).score).toBe(0);
+    expect(judge('abuctor largo del pulgar', names[0]!).score).toBe(0);
+    expect(judge('abductro largo del pulgar', names[0]!).score).toBe(0.95);
+    expect(judge('arteria faringea escendente', names[2]!).score).toBe(0);
+    expect(judge('arteria faringea ascendete', names[2]!).score).toBe(0.95);
+    expect(judge('ulnr', 'Ulna')).toEqual({ score: 0, kinds: [] });
+    expect(judge('ulma', 'Ulna').score).toBe(0.95);
+    expect(judge('ulnr', 'Nervio ulnar')).toEqual({ score: 0, kinds: ['nervio', 'arteria'] });
+    expect(judge('nervio ulnr', 'Nervio ulnar').score).toBe(0.95);
+    expect(checkAnswer('medulaq', 'Médula', ['Médula', 'Seno medular'])).toBe(0.95);
+  });
+});
+
+describe('the little words, written fast', () => {
+  it.each([
+    ['tendon dle musculo supraespinoso', 'Tendón del músculo supraespinoso'],
+    ['cuello dee la escapula', 'Cuello de la escápula'],
+    ['cara posterior de ls escapula', 'Cara posterior de la escápula'],
+    ['cara posterior dela escapula', 'Cara posterior de la escápula'],
+    ['tendondel musculo supraespinoso', 'Tendón del músculo supraespinoso'],
+    ['cabeza delradio', 'Cabeza del radio'],
+    ['flexor superficial delos dedos', 'Músculo flexor superficial de los dedos'],
+    ['cuerpodela clavicula', 'Cuerpo de la clavícula'],
+  ])('takes «%s» for «%s»', (written, name) => {
+    expect(checkAnswer(written, name)).toBe(1);
+  });
+
+  it('takes out no word of the names, nor one at the start or the end', () => {
+    expect(checkAnswer('cuello ala escapula', 'Cuello de la escápula')).toBe(1);
+    expect(
+      checkAnswer('cuello ala escapula', 'Cuello de la escápula', ['Ala de la escápula']),
+    ).toBe(0);
+    expect(checkAnswer('ala sacro', 'Sacro')).toBe(0);
+    expect(checkAnswer('sacro ala', 'Sacro')).toBe(0);
+    expect(checkAnswer('derecho', 'Recto')).toBe(0);
+    expect(checkAnswer('nervio vago nc xi', 'Nervio vago, NC X')).toBe(0);
+  });
+
+  it('takes out no slip of a word of the names, however short, nor of «vena» or «seno»', () => {
+    const artery = 'Rama superficial de la arteria cervical transversa';
+    expect(checkAnswer('rama superficial de la ven cervical transversa', artery)).toBe(0);
+    expect(checkAnswer('rama superficial de la ena cervical transversa', artery)).toBe(0);
+    expect(checkAnswer('nervio del eno carotideo', 'Nervio del seno carotídeo')).toBe(0.95);
+    const names = ['Células ciliadas', 'Células no ciliadas'];
+    expect(checkAnswer('celulas nl ciliadas', names[0]!, names)).toBe(0);
+    expect(checkAnswer('celulas on ciliadas', names[0]!, names)).toBe(0);
+  });
+
+  it('takes out «ed» even when a name has «red»: a word of three letters takes no slip', () => {
+    const names = ['Red testicular', 'Músculo elevador de la escápula'];
+    expect(checkAnswer('musculo elevador ed la escapula', names[1]!, names)).toBe(1);
+  });
+});
+
 describe('the parts of a name', () => {
   it('keeps each part together, so the words of two structures cannot trade places', () => {
     const name = 'Proceso temporal del hueso cigomático';
@@ -231,6 +374,18 @@ describe('the parts of a name', () => {
     expect(checkAnswer('proceso cigomático del hueso temporal', name)).toBe(0);
     expect(checkAnswer('hueso temporal, proceso cigomático', name)).toBe(0);
     expect(checkAnswer('proceso cigomatico temporal', name)).toBe(0);
+  });
+
+  it('matches a word repeated in two parts to the first one, whatever its number', () => {
+    const name = 'Nervios digitales dorsales del nervio radial';
+    expect(checkAnswer('nervio digital dorsal del nervio radial', name)).toBe(1);
+    expect(
+      checkAnswer(
+        'arteria digital palmar de la arteria radial',
+        'Arterias digitales palmares de la arteria radial',
+      ),
+    ).toBe(1);
+    expect(checkAnswer('nervios digitales dorsales del nervio radial', name)).toBe(1);
   });
 });
 
@@ -313,6 +468,12 @@ describe('the other stations', () => {
     ['esternotiroideo', 'Músculo esternohioideo'],
     ['músculo esternotiroideo', 'Músculo esternohioideo'],
     ['coroides', 'Glándula tiroides'],
+  ])('«%s» names another structure than «%s», with or without its station', (written, name) => {
+    expect(checkAnswer(written, name)).toBe(0);
+    expect(checkAnswer(written, name, others)).toBe(0);
+  });
+
+  it.each([
     ['maxilar', 'Seno maxilar'],
     ['maxilar', 'Arteria maxilar'],
     ['mandíbula', 'Rama de la mandíbula'],
@@ -328,12 +489,268 @@ describe('the other stations', () => {
     ['a. maxilar', 'Arteria maxilar', 1],
     ['a maxilar', 'Arteria maxilar', 1],
     ['rama mandibula', 'Rama de la mandíbula', 1],
-    ['facial', 'Arteria facial', 1],
-    ['facial', 'Nervio facial', 1],
+    ['arteria facial', 'Arteria facial', 1],
+    ['n. facial', 'Nervio facial', 1],
     ['huesos nasales', 'Hueso nasal', 1],
     ['recto lateral', 'Músculo recto lateral, seccionado', 1],
   ])('still takes «%s» for «%s», which no other station names better', (written, name, score) => {
     expect(checkAnswer(written, name, others)).toBe(score);
+  });
+
+  it('wants the generic word when another station has the same name without it', () => {
+    expect(checkAnswer('facial', 'Arteria facial')).toBe(1);
+    expect(checkAnswer('facial', 'Arteria facial', others)).toBe(0);
+    expect(checkAnswer('facial', 'Nervio facial', others)).toBe(0);
+  });
+});
+
+describe('another structure of the gymkana', () => {
+  const others = [
+    'Músculo subclavio',
+    'Músculo subclavio, reclinado',
+    'Arteria subclavia',
+    'Vena subclavia',
+    'Vena subclavia, seccionada',
+    'Tibia',
+    'Músculo tibial anterior',
+    'Nervio tibial',
+    'Cabeza de la tibia',
+    'Músculo esternotiroideo',
+    'Músculo esternohioideo',
+    'Hueso piramidal',
+    'Músculo piramidal',
+    'Músculo esternocleidomastoideo, reclinado',
+    'Músculo esternocleidomastoideo, seccionado y reclinado',
+    'Arteria esternocleidomastoidea',
+    'Músculo supraespinoso',
+    'Tendón del músculo supraespinoso',
+    'Vaina carotídea',
+    'Arteria carótida común',
+    'Hueso cigomático (hueso malar)',
+    'Hueso malar',
+  ];
+
+  it.each([
+    ['subclavia', 'Músculo subclavio'],
+    ['subclavia', 'Músculo subclavio, reclinado'],
+    ['subclavio', 'Arteria subclavia'],
+    ['subclavia', 'Arteria subclavia'],
+    ['subclavia', 'Vena subclavia'],
+    ['sbclavia', 'Arteria subclavia'],
+    ['tibial', 'Tibia'],
+    ['esternohioideo', 'Músculo esternotiroideo'],
+    ['esternotiroideo', 'Músculo esternohioideo'],
+    ['piramidal', 'Músculo piramidal'],
+    ['piramidal', 'Hueso piramidal'],
+    ['esternocleidomastoideo', 'Arteria esternocleidomastoidea'],
+    ['supraespinoso', 'Tendón del músculo supraespinoso'],
+  ])('turns down «%s» for «%s»: it names another station as well or better', (written, name) => {
+    expect(checkAnswer(written, name, others)).toBe(0);
+  });
+
+  it.each([
+    ['subclavio', 'Músculo subclavio', 1],
+    ['músculo subclavio', 'Músculo subclavio, reclinado', 1],
+    ['arteria subclavia', 'Arteria subclavia', 1],
+    ['v. subclavia', 'Vena subclavia, seccionada', 1],
+    ['tibia', 'Tibia', 1],
+    ['nervio tibial', 'Nervio tibial', 1],
+    ['cabeza tibial', 'Cabeza de la tibia', 0.95],
+    ['hueso piramidal', 'Hueso piramidal', 1],
+    ['músculo piramidal', 'Músculo piramidal', 1],
+    ['esternocleidomastoideo', 'Músculo esternocleidomastoideo, reclinado', 1],
+    ['eternocleidomastoideo', 'Músculo esternocleidomastoideo, reclinado', 0.95],
+    ['arteria esternocleidomastoidea', 'Arteria esternocleidomastoidea', 1],
+    ['supraespinoso', 'Músculo supraespinoso', 1],
+    ['tendón del supraespinoso', 'Tendón del músculo supraespinoso', 1],
+    ['vaina carotida', 'Vaina carotídea', 0.95],
+    ['malar', 'Hueso cigomático (hueso malar)', 1],
+  ])('takes «%s» for «%s»', (written, name, score) => {
+    expect(checkAnswer(written, name, others)).toBe(score);
+  });
+
+  it('takes no word of another name as a slip, unless it is of the same root among other words', () => {
+    const muscle = [
+      'Músculo esternotiroideo',
+      'Ramo del asa cervical para el músculo esternohioideo',
+    ];
+    expect(checkAnswer('esternohioideo', 'Músculo esternotiroideo')).toBe(0);
+    expect(checkAnswer('esternohioideo', 'Músculo esternotiroideo', muscle)).toBe(0);
+    expect(checkAnswer('tibial', 'Tibia', ['Tibia', 'Músculo tibial anterior'])).toBe(0);
+    expect(
+      checkAnswer('croides', 'Glándula tiroides', ['Glándula tiroides', 'Arteria de la coroides']),
+    ).toBe(0);
+    expect(checkAnswer('aductor largo del pulgar', 'Músculo abductor largo del pulgar')).toBe(0);
+  });
+});
+
+describe('an anatomical word that no station has', () => {
+  const others = [
+    'Arteria axilar',
+    'Vena axilar',
+    'Músculo braquial',
+    'Nervio hipogloso',
+    'Ligamento conoideo',
+  ];
+
+  it.each([
+    ['arteria maxilar', 'Arteria axilar'],
+    ['vena maxilar', 'Vena axilar'],
+    ['músculo traqueal', 'Músculo braquial'],
+    ['nervio hiogloso', 'Nervio hipogloso'],
+    ['ligamento coroides', 'Ligamento conoideo'],
+    ['coroides', 'Ligamento conoideo'],
+    ['coroideo', 'Coroides'],
+    ['piramide', 'Hueso piramidal'],
+  ])('is no slip: «%s» is not «%s»', (written, name) => {
+    expect(checkAnswer(written, name, others)).toBe(0);
+  });
+
+  it('still takes a word of another station for that one when the anatomical words do not know it', () => {
+    expect(checkAnswer('nervio korto', 'Nervio korvo')).toBe(0.95);
+    expect(checkAnswer('nervio korto', 'Nervio korvo', ['Nervio korvo', 'Nervio korto'])).toBe(0);
+  });
+
+  it.each([
+    ['arteria axiliar', 'Arteria axilar', 0.95],
+    ['arteria radical', 'Arteria radial', 0.95],
+    ['vaina carotida', 'Vaina carotídea', 0.95],
+    ['glandula lagrimal', 'Glándula lacrimal', 0.95],
+    ['musculo pectoral major', 'Músculo pectoral mayor', 0.95],
+    ['musculo adductor largo', 'Músculo aductor largo', 0.95],
+    ['nervio abducens', 'Nervio abducente', 0.95],
+    ['sella turca', 'Silla turca', 0.95],
+    ['tejido conectivo aerolar', 'Tejido conectivo areolar', 0.95],
+    ['hasta anterior', 'Asta anterior', 0.95],
+    ['musculo extensor lago del pulgar', 'Músculo extensor largo del pulgar', 0.95],
+    ['menisco mesial', 'Menisco medial', 0.95],
+    ['sesamoide', 'Hueso sesamoideo', 0.95],
+  ])('leaves a slip or another spelling as it was: «%s» for «%s»', (written, name, score) => {
+    expect(checkAnswer(written, name, others)).toBe(score);
+  });
+});
+
+describe('an answer that does not say what it is', () => {
+  const NAMES = [
+    'Arteria axilar',
+    'Vena axilar',
+    'Nervio axilar',
+    'Músculo subclavio',
+    'Arteria subclavia',
+    'Vena subclavia',
+    'Músculo flexor radial del carpo',
+    'Tendón del músculo flexor radial del carpo',
+    'Músculo piramidal',
+    'Hueso piramidal (hueso triquetro)',
+    'Rama profunda del nervio radial',
+    'Rama profunda de la arteria radial',
+    'Tibia',
+    'Músculo tibial anterior',
+    'Músculo esternotiroideo',
+    'Músculo esternohioideo',
+  ];
+  const judge = (written: string, name: string) => judgeAnswer(written, name, NAMES);
+
+  it('is wrong, and says the kinds it could be, the station’s first', () => {
+    expect(judge('axilar', 'Arteria axilar')).toEqual({
+      score: 0,
+      kinds: ['arteria', 'vena', 'nervio'],
+    });
+    expect(judge('axilar', 'Nervio axilar').kinds).toEqual(['nervio', 'arteria', 'vena']);
+    expect(judge('subclavia', 'Vena subclavia').kinds).toEqual(['vena', 'arteria']);
+    expect(judge('piramidal', 'Hueso piramidal (hueso triquetro)').kinds).toEqual([
+      'hueso',
+      'músculo',
+    ]);
+    expect(judge('axilr', 'Arteria axilar').kinds).toEqual(['arteria', 'vena', 'nervio']);
+  });
+
+  it('says the word that tells the stations apart, not one they share', () => {
+    expect(judge('flexor radial del carpo', 'Tendón del músculo flexor radial del carpo')).toEqual({
+      score: 0,
+      kinds: ['tendón', 'músculo'],
+    });
+    expect(judge('rama profunda radial', 'Rama profunda del nervio radial').kinds).toEqual([
+      'nervio',
+      'arteria',
+    ]);
+  });
+
+  it('says nothing when the answer is right, or names another structure', () => {
+    expect(judge('arteria axilar', 'Arteria axilar')).toEqual({ score: 1, kinds: [] });
+    expect(judge('flexor radial del carpo', 'Músculo flexor radial del carpo').kinds).toEqual([]);
+    expect(judge('subclavia', 'Músculo subclavio')).toEqual({ score: 0, kinds: [] });
+    expect(judge('subclavio', 'Arteria subclavia')).toEqual({ score: 0, kinds: [] });
+    expect(judge('vena axilar', 'Arteria axilar')).toEqual({ score: 0, kinds: [] });
+    expect(judge('tibial', 'Tibia')).toEqual({ score: 0, kinds: [] });
+    expect(judge('esternohioideo', 'Músculo esternotiroideo')).toEqual({ score: 0, kinds: [] });
+    expect(judge('', 'Arteria axilar')).toEqual({ score: 0, kinds: [] });
+    expect(judgeAnswer('axilar', 'Arteria axilar')).toEqual({ score: 1, kinds: [] });
+  });
+
+  it('names a kind once, and only the ones the stations need', () => {
+    const names = [
+      'Arteria y vena faciales',
+      'Arteria facial',
+      'Venas faciales',
+      'Nervio facial',
+      'Tendón del músculo lumbrical',
+      'Músculo lumbrical',
+      'Músculos lumbricales',
+      'Arteria lumbrical (arteria lumbrical)',
+      'Músculo trapecio',
+      'Trapecio',
+      'M. romboides',
+      'Romboides',
+    ];
+    const kinds = (written: string, name: string) => judgeAnswer(written, name, names).kinds;
+    expect(kinds('faciales', 'Arteria y vena faciales')).toEqual(['arteria y vena', 'nervio']);
+    expect(kinds('lumbrical', 'Tendón del músculo lumbrical')).toEqual([
+      'tendón',
+      'músculo',
+      'arteria',
+    ]);
+    expect(kinds('trapecio', 'Músculo trapecio')).toEqual(['músculo']);
+    expect(kinds('romboides', 'M. romboides')).toEqual(['músculo']);
+    expect(judgeAnswer('piramidal', 'Hueso piramidal', ['M. piramidal']).kinds).toEqual([
+      'hueso',
+      'músculo',
+    ]);
+    expect(judgeAnswer('axilar', 'A. axilar', ['V. axilar']).kinds).toEqual(['arteria', 'vena']);
+    expect(judgeAnswer('romboides', 'M romboides', ['Romboides']).kinds).toEqual(['músculo']);
+  });
+
+  it('says nothing when the answer names another station whole, its kind included', () => {
+    const names = [
+      'Tendón del músculo flexor radial del carpo',
+      'Músculo flexor radial del carpo',
+      'Nervio del seno carotídeo',
+      'Seno carotídeo',
+      'Arteria y vena faciales',
+      'Venas faciales',
+    ];
+    const judged = (written: string, name: string) => judgeAnswer(written, name, names);
+    expect(judged('músculo flexor radial del carpo', names[0]!)).toEqual({ score: 0, kinds: [] });
+    expect(judged('seno carotídeo', names[2]!)).toEqual({ score: 0, kinds: [] });
+    expect(judged('vena facial', names[4]!)).toEqual({ score: 0, kinds: [] });
+    expect(judged('flexor radial del carpo', names[0]!).kinds).toEqual(['tendón', 'músculo']);
+  });
+
+  it('says nothing when the answer ties another station without leaving a word out', () => {
+    const names = ['Surco carpal', 'Surco tarpal'];
+    expect(judgeAnswer('surco sarpal', 'Surco carpal', names)).toEqual({ score: 0, kinds: [] });
+  });
+
+  it('with a leading «a», tells the reading that fits', () => {
+    expect(judge('a axilar', 'Arteria axilar')).toEqual({ score: 1, kinds: [] });
+    expect(judge('a subclavia', 'Vena subclavia').kinds).toEqual([]);
+    expect(judge('a. axilar', 'Vena axilar').kinds).toEqual([]);
+    expect(judge('a axilar', 'Vena axilar').kinds).toEqual([]);
+    expect(judge('a tibial', 'Músculo tibial anterior').kinds).toEqual([]);
+    expect(judgeAnswer('a axilar', 'Vena axilar', ['Nervio axilar']).kinds).toEqual([
+      'vena',
+      'nervio',
+    ]);
   });
 });
 
@@ -385,15 +802,5 @@ describe('alternatives', () => {
     expect(alternatives('Bulbo ocular, esclera y retina')).toEqual([
       ['bulbo', 'ocular', 'esclera', 'retina'],
     ]);
-  });
-});
-
-describe('levenshtein', () => {
-  it('counts insertions, deletions and changes', () => {
-    expect(levenshtein('', 'abc')).toBe(3);
-    expect(levenshtein('abc', '')).toBe(3);
-    expect(levenshtein('recto', 'recto')).toBe(0);
-    expect(levenshtein('lateal', 'lateral')).toBe(1);
-    expect(levenshtein('kitten', 'sitting')).toBe(3);
   });
 });

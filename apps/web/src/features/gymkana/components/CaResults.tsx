@@ -118,6 +118,9 @@ function ResultRow({
           )}
           {result?.manual ? s.mine : ''}
         </span>
+        {result && !result.correct && result.kinds ? (
+          <span className="block">{s.missingKind(result.kinds)}</span>
+        ) : null}
         <span className="block text-xs text-muted">
           {s.station(i + 1)}
           {station.code ? ` · ${station.code}.${String(station.version ?? 1)}` : ''}

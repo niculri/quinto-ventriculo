@@ -26,6 +26,12 @@ export function CaVerdict({
         {title(result)}
         {result.manual ? s.mine : ''}
       </p>
+      {!result.correct && result.kinds ? (
+        // One line, as the others: the box under the card does not grow (on a phone, the station's kind still shows).
+        <p className="mt-0.5 truncate" title={s.missingKind(result.kinds)}>
+          {s.missingKind(result.kinds)}
+        </p>
+      ) : null}
       <p className="mt-0.5 truncate text-muted">
         {s.wrote}
         {written ? result.correct ? written : <del>{written}</del> : <i>{s.nothing}</i>}

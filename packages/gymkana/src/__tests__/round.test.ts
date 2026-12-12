@@ -94,6 +94,25 @@ describe('restoreRound', () => {
     expect(restoreRound(JSON.parse(JSON.stringify(r)), known)).toEqual(r);
   });
 
+  it('keeps the kinds a wrong answer did not tell apart, and only strings of them', () => {
+    const r = answer(start(), {
+      text: 'axilar',
+      score: 0,
+      correct: false,
+      timedOut: false,
+      now: NOW,
+      kinds: ['arteria', 'vena'],
+    });
+    expect(r.results[0]).toMatchObject({ kinds: ['arteria', 'vena'] });
+    expect(reply(start(), false).results[0]).not.toHaveProperty('kinds');
+    expect(restoreRound(JSON.parse(JSON.stringify(r)), known)).toEqual(r);
+    const odd = (kinds: unknown) =>
+      restoreRound({ ...r, results: [{ ...r.results[0], kinds }, null, null] }, known)!.results[0];
+    expect(odd(['vena', 2])).toMatchObject({ kinds: ['vena'] });
+    expect(odd([3])).not.toHaveProperty('kinds');
+    expect(odd('vena')).not.toHaveProperty('kinds');
+  });
+
   it('turns down what is not a round', () => {
     const r = start();
     for (const bad of [

@@ -71,6 +71,10 @@ function Round({
           {s.retry}
         </button>
       </p>
+    ) : ca.saving === 'refused' ? (
+      <p role="alert" className="mb-2 text-sm">
+        {s.saveRefused}
+      </p>
     ) : null;
   if (round.finished || !current) {
     return (

@@ -24,6 +24,20 @@ async function watchShifts(page: Page, within?: string) {
 const shifts = (page: Page) =>
   page.evaluate(() => (window as unknown as { __shift: number }).__shift);
 
+/**
+ * Until the title's font is drawn. On a busy machine a reload can draw the title in the fallback font and move its
+ * letters a few pixels when its own comes in: that move is the browser's, not the page's.
+ */
+const fontsIn = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document.fonts.status === 'loaded' &&
+      [...document.fonts].some(
+        (f) => f.family.replace(/["']/g, '') === 'Source Serif 4 Variable' && f.status === 'loaded',
+      ) &&
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))),
+  );
+
 /** «Estación 1 de 2» on a computer, «1 / 2» on a phone. */
 const station = (page: Page, i: number, n: number) =>
   page.getByText(new RegExp(`^(Estación ${i} de ${n}|${i} / ${n})$`)).filter({ visible: true });
@@ -95,6 +109,7 @@ test('the gymkana from the course: its card, its page and a round written, reloa
   await page.getByRole('link', { name: 'Estadísticas' }).click();
   await expect(page).toHaveURL(`${GYMKANA}/stats`);
   await page.reload();
+  await fontsIn(page);
   await watchShifts(page, 'main');
   const figures = page.getByRole('region', { name: 'Tus resultados en el Modo CA' });
   await expect(figures.getByText('Rondas terminadas')).toBeVisible();

@@ -14,6 +14,8 @@ export interface CaResult {
   /** The student turned the verdict around. */
   manual: boolean;
   at: string;
+  /** Wrong only for not saying what it is: the kinds it could be, the station's first (see `judgeAnswer`). */
+  kinds?: string[];
 }
 
 export interface CaRound {
@@ -82,7 +84,14 @@ export function next(round: CaRound): CaRound {
 /** The verdict of the station on screen; corrected at the end, the next one comes at once. */
 export function answer(
   round: CaRound,
-  given: { text: string; score: number; correct: boolean; timedOut: boolean; now: Date },
+  given: {
+    text: string;
+    score: number;
+    correct: boolean;
+    timedOut: boolean;
+    now: Date;
+    kinds?: readonly string[];
+  },
 ): CaRound {
   if (round.finished || currentResult(round)) return round;
   const results = [...round.results];
@@ -93,6 +102,7 @@ export function answer(
     timedOut: given.timedOut,
     manual: false,
     at: given.now.toISOString(),
+    ...(given.kinds?.length ? { kinds: [...given.kinds] } : {}),
   };
   const answered = { ...round, results };
   return round.correction === 'end' ? next(answered) : answered;
@@ -124,10 +134,12 @@ const isRecord = (x: unknown): x is Record<string, unknown> =>
 
 function readResult(raw: unknown): CaResult | null {
   if (!isRecord(raw)) return null;
-  const { text, score: s, correct, timedOut, manual, at } = raw;
+  const { text, score: s, correct, timedOut, manual, at, kinds } = raw;
   if (typeof text !== 'string' || typeof s !== 'number' || typeof at !== 'string') return null;
   if (typeof correct !== 'boolean' || typeof timedOut !== 'boolean') return null;
-  return { text, score: s, correct, timedOut, manual: manual === true, at };
+  const result = { text, score: s, correct, timedOut, manual: manual === true, at };
+  const named = Array.isArray(kinds) ? kinds.filter((k): k is string => typeof k === 'string') : [];
+  return named.length ? { ...result, kinds: named } : result;
 }
 
 function shapeOf(raw: unknown): CaRound | null {

@@ -4,9 +4,11 @@ export {
   alternatives,
   checkAnswer,
   isCorrect,
-  levenshtein,
+  judgeAnswer,
   normalize,
 } from './answer';
+export { editDistance } from './distance';
+export type { Judgement } from './answer';
 export {
   answer,
   currentResult,

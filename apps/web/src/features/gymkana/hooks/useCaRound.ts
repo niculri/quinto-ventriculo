@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   answer,
-  checkAnswer,
   isCorrect,
+  judgeAnswer,
   next,
   restorePreferences,
   restoreRound,
@@ -101,9 +101,10 @@ export function useCaRound({
     // The screens that call these show a round (and a station, to answer it).
     repeatWrong: () => begin(wrongStations(round!), 'repeat_wrong', preferences),
     submit: (text: string, timedOut = false) => {
-      const score = checkAnswer(text, current!.name, names);
+      const { score, kinds } = judgeAnswer(text, current!.name, names);
       const now = new Date();
-      const updated = answer(round!, { text, score, correct: isCorrect(score), timedOut, now });
+      const correct = isCorrect(score);
+      const updated = answer(round!, { text, score, correct, timedOut, now, kinds });
       commit(updated, { answer: answerInfo(updated, round!.index, current!) });
     },
     // The answer goes again with its new verdict, so the history counts the turn after this round too.

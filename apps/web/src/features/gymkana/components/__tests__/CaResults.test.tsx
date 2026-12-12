@@ -20,7 +20,15 @@ const ROUND: CaRound = {
   results: [
     { text: 'recto lateral', score: 1, correct: true, timedOut: false, manual: false, at },
     null,
-    { text: 'parótida', score: 0, correct: false, timedOut: true, manual: false, at },
+    {
+      text: 'parótida',
+      score: 0,
+      correct: false,
+      timedOut: true,
+      manual: false,
+      at,
+      kinds: ['glándula', 'conducto'],
+    },
   ],
   index: 3,
   seconds: 0,
@@ -59,6 +67,8 @@ describe('CaResults', () => {
       expect.stringContaining('parótida'),
     ]);
     expect(within(rows[1]!).queryByRole('button')).toBeNull();
+    expect(rows[2]).toHaveTextContent('Faltó decir qué es: glándula o conducto.');
+    expect(rows[0]).not.toHaveTextContent('Faltó decir');
     expect(rows[0]).toHaveTextContent('Estación 1 · T-PR-G2-1.1');
     expect(rows[2]).not.toHaveTextContent('T-PR-G2');
     await user.click(within(rows[2]!).getByRole('button', { name: 'Contarla como buena' }));

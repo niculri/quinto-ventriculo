@@ -18,7 +18,7 @@ import {
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../../admin/api/repository';
 import { localStudyRepository } from '../../progress/api/repository';
-import { localQuizRepository } from '../../quiz/api/repository';
+import { StepRefusedError, localQuizRepository } from '../../quiz/api/repository';
 import type { QuizRepository, QuizStep } from '../../quiz/api/repository';
 
 function recording() {
@@ -133,7 +133,7 @@ describe('the gymkana’s page', () => {
   it('off, today promises what studying it gives: the assessment’s new cards a day, in the simple mode', async () => {
     const user = userEvent.setup();
     const study = localStudyRepository(null, { welcomeSeen: true });
-    await study.saveAssessmentSetting({ deckId: '31', includeExtras: false, newPerDay: 2 });
+    await study.saveAssessmentSetting({ deckId: '31', newPerDay: 2 });
     renderApp(GYM_PAGE, { api: gymkanaApi(), study });
     const today = await screen.findByRole('group', { name: 'Hoy en la gymkana' });
     await waitFor(() => expect(today).toHaveTextContent(/Hoy: 2 nuevas/));
@@ -451,5 +451,33 @@ describe('a round of writing the name', () => {
     fail = false;
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('says when the database refused a step, without «Reintentar», and the next steps still save', async () => {
+    const user = userEvent.setup();
+    const inner = localQuizRepository(null);
+    const saved: QuizStep[] = [];
+    let refuse = true;
+    const repo: QuizRepository = {
+      ...inner,
+      save: async (s) => {
+        if (refuse && s.answer) {
+          refuse = false;
+          throw new StepRefusedError('demasiado grande');
+        }
+        saved.push(s);
+        await inner.save(s);
+      },
+    };
+    renderApp(GYM_CA, { api: gymkanaApi(), quiz: repo });
+    await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
+    await answer(user, 'recto lateral');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Parte de tu ronda no se pudo guardar');
+    expect(within(alert).queryByRole('button')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Siguiente estación' }));
+    await answer(user, 'carótida externa');
+    await waitFor(() => expect(saved.map((s) => s.answer?.questionId)).toContain('T-PR-G2-2'));
+    expect(saved.some((s) => s.answer?.questionId === 'T-PR-G2-1')).toBe(false);
   });
 });

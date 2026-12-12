@@ -15,6 +15,17 @@ describe('the helpers', () => {
     ).toEqual([expect.objectContaining({ why: 'code' })]);
   });
 
+  it('two image occlusions are never paired by their text: their first field is only the masks', () => {
+    const occ = (left: string) =>
+      `{{c1::image-occlusion:rect:left=${left}:top=.6156:width=.1946:height=.0617:oi=1}} {{c2::image-occlusion:rect:left=.7857:top=.4959:width=.1991:height=.0617:oi=1}}`;
+    expect(
+      changedGuids(
+        [{ guid: 'a', code: 'T-A2-S9-02-123', text: occ('.8153') }],
+        [{ guid: 'b', code: 'T-A2-S9-03-006', text: occ('.7857') }],
+      ),
+    ).toEqual([]);
+  });
+
   it('mask overlap, and renumbered or moved', () => {
     const a = 'rect:left=0.1:top=0.1:width=0.1:height=0.1';
     expect(maskOverlap(a, a)).toBe(1);

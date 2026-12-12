@@ -25,6 +25,9 @@ export function similarity(a: string, b: string): number {
 const codeBase = (code: string | null | undefined) =>
   code ? code.replace(/^T-/, '').replace(/\.\d+$/, '') : null;
 
+// The first field of an image occlusion holds only the masks' geometry, which looks alike in any two of them.
+const comparable = (text: string) => text.length >= 8 && !text.includes('image-occlusion:');
+
 export interface Candidate {
   guid: string;
   code: string | null;
@@ -41,8 +44,8 @@ export function changedGuids(removed: readonly Candidate[], added: readonly Cand
       pairs.push({ removed: r, added: byCode, why: 'code' });
       continue;
     }
-    if (r.text.length < 8) continue;
-    const byText = added.find((a) => a.text.length >= 8 && similarity(r.text, a.text) >= 0.8);
+    if (!comparable(r.text)) continue;
+    const byText = added.find((a) => comparable(a.text) && similarity(r.text, a.text) >= 0.8);
     if (byText) pairs.push({ removed: r, added: byText, why: 'text' });
   }
   return pairs;

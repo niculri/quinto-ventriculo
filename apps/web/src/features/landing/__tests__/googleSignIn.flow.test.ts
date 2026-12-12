@@ -11,6 +11,8 @@ import { SESSION_ANA } from '../../../test/fixtures/session';
 function fakeGoogle() {
   let settle: { resolve: (g: GoogleIdentity) => void; reject: (e: Error) => void } | null = null;
   const loaded = new Promise<GoogleIdentity>((resolve, reject) => (settle = { resolve, reject }));
+  // A refusal before the page asks for Google is not an unhandled rejection.
+  loaded.catch(() => undefined);
   const starts: string[] = [];
   const themes: string[] = [];
   let give: (token: string) => void = () => undefined;

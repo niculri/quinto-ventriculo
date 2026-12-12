@@ -39,6 +39,24 @@ describe('validateTest', () => {
     expect(r.test?.groups[0]?.questions).toHaveLength(2);
   });
 
+  it('a «conjunto» is named as a question id is, and its questions go one after another', () => {
+    expect(
+      errorsOf({}, [
+        group([
+          { q: 'a', r: 'x', conjunto: 'un conjunto' },
+          { q: 'b', r: 'x', conjunto: 3 },
+          { q: 'c', r: 'x', conjunto: 'p' },
+          { q: 'd', r: 'x' },
+          { q: 'e', r: 'x', conjunto: 'p' },
+        ]),
+      ]),
+    ).toEqual([
+      'preguntas/01.json #1: «conjunto» inválido (letras, números, «.», «_», «-»)',
+      'preguntas/01.json #2: «conjunto» inválido (letras, números, «.», «_», «-»)',
+      'preguntas/01.json #5: las preguntas del conjunto «p» van seguidas',
+    ]);
+  });
+
   it('a test without title or questions', () => {
     expect(validateTest({}, [], '/tmp/test').errors).toEqual([
       'test.json: falta «titulo» (el nombre del test)',

@@ -14,6 +14,7 @@ import { loadTest } from './load';
 import { applyManifestOverrides, applyManifestQuestions } from './overrides';
 import { validateTest } from './schema';
 import { convertSections } from './sections';
+import { failOnSplitSets } from './sets';
 import { QUIZ_THEMES, customTheme } from './themes';
 
 export type { QuizEntry } from './entry';
@@ -120,6 +121,7 @@ export async function convertQuiz(
   applyManifestOverrides(state, entry, sections);
   failOnRepeatedQuestions(state, sections);
   applyManifestQuestions(state, entry, sections);
+  failOnSplitSets(state, sections);
   const theme = themeOf(state, cfg.tema);
 
   const chrome = (value: string | null | undefined, fallback: unknown) =>

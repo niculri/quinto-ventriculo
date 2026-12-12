@@ -51,6 +51,18 @@ export const AnswerInfo = z
   });
 export type AnswerInfo = z.infer<typeof AnswerInfo>;
 
+/**
+ * The answers a round restored with a new id brings from the round it was (a question of the test was removed and
+ * the later places moved): [its place there, its place in the new round] for each one.
+ */
+export const MovedAnswers = z.object({
+  fromRound: z.string(),
+  positions: z
+    .array(z.tuple([z.number().int().min(0).max(9999), z.number().int().min(0).max(9999)]))
+    .max(10000),
+});
+export type MovedAnswers = z.infer<typeof MovedAnswers>;
+
 export const QuizStep = z.object({
   quizId: z.string(),
   sectionId: z.string(),
@@ -58,6 +70,8 @@ export const QuizStep = z.object({
   round: z.unknown(),
   roundInfo: RoundInfo.optional(),
   answer: AnswerInfo.optional(),
+  /** Goes with the new round's `roundInfo`; a database of before ignores it. */
+  moved: MovedAnswers.optional(),
 });
 export type QuizStep = z.infer<typeof QuizStep>;
 

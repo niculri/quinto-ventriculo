@@ -1,6 +1,7 @@
 // What one can do in a section of a test (start, answer, skip, repeat…): each one is a step of @qv/quiz, committed.
 import {
   answerChoice,
+  canSkip,
   finish,
   isAnswered,
   next,
@@ -14,6 +15,7 @@ import {
   startRound,
   timeOut,
   toCover,
+  withSets,
 } from '@qv/quiz';
 import type { Preferences, QuestionInfo, Round } from '@qv/quiz';
 import type { QuizSectionDetail } from '@qv/schema';
@@ -25,6 +27,13 @@ import { essayActions } from './essayActions';
 import type { Commit } from './essayActions';
 
 export type { Commit } from './essayActions';
+
+/** A round of these questions with the cover's choices of order and time. */
+const begin = (infos: Map<string, QuestionInfo>, ids: readonly string[], p: Preferences) =>
+  startRound(
+    ids.map((id) => infos.get(id)!),
+    { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions, seconds: p.seconds },
+  );
 
 export function roundActions(o: {
   commit: Commit;
@@ -40,25 +49,26 @@ export function roundActions(o: {
 }) {
   const { commit, current, infos, shuffle, round, saver, section, records } = o;
   return {
-    // With fewer than all, a sample at random of the chosen ones; without «Mezclar», in the order of the test.
+    // With fewer than all, a sample at random of the chosen ones (a set whole); without «Mezclar», in the test's order.
     start: (p: Preferences) => {
-      const ids = sample(chosenIds(section, p, records), p.count, o.random);
-      if (!ids.length) return;
-      const r = startRound(
-        ids.map((id) => infos.get(id)!),
-        { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions, seconds: p.seconds },
+      const ids = sample(
+        chosenIds(section, p, records),
+        p.count,
+        o.random,
+        (id) => infos.get(id)?.set,
       );
-      commit(r, { preferences: p });
+      if (ids.length) commit(begin(infos, ids, p), { preferences: p });
     },
-    /** A round of just these (the ones missed most, the ones not seen), with the cover's choices of order and time. */
+    /**
+     * A round of just these (the ones missed most, the ones not seen) and the rest of their sets, with the cover's
+     * choices of order and time.
+     */
     practice: (ids: readonly string[], p: Preferences) => {
-      const known = ids.filter((id) => infos.has(id));
-      if (!known.length) return;
-      const r = startRound(
-        known.map((id) => infos.get(id)!),
-        { shuffle: p.shuffle, shuffleOptions: p.shuffleOptions, seconds: p.seconds },
+      const known = withSets(
+        ids.filter((id) => infos.has(id)),
+        [...infos.values()],
       );
-      commit(r);
+      if (known.length) commit(begin(infos, known, p));
     },
     choose: o.choose,
     resume: () => {
@@ -86,8 +96,10 @@ export function roundActions(o: {
     next: () => {
       if (round) commit(next(round));
     },
+    /** «Saltar» is offered: not halfway through a set, and something is left after it. */
+    skippable: !!round && canSkip(round, infos),
     skip: () => {
-      if (round) commit(skip(round));
+      if (round) commit(skip(round, infos));
     },
     finishNow: () => {
       if (round) commit(finish(round));

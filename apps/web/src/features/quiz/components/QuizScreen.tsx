@@ -25,14 +25,24 @@ import { RoundDialog } from './RoundDialog';
 import { roundDialogStrings } from './strings/RoundDialog.strings';
 import { Results } from './Results';
 
-function SaveWarning({ wide, onRetry }: { wide: boolean; onRetry: () => void }) {
+function SaveWarning({
+  wide,
+  refused,
+  onRetry,
+}: {
+  wide: boolean;
+  refused: boolean;
+  onRetry: () => void;
+}) {
   return (
     <div className={wide ? 'wrap wide' : 'wrap'}>
       <div className="qz-warn" role="alert">
-        <span>{s.saving.failed}</span>
-        <button type="button" className="btn2" onClick={onRetry}>
-          {s.saving.retry}
-        </button>
+        <span>{refused ? s.saving.refused : s.saving.failed}</span>
+        {refused ? null : (
+          <button type="button" className="btn2" onClick={onRetry}>
+            {s.saving.retry}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -187,8 +197,12 @@ export function QuizScreen(props: {
         />
       ) : null}
 
-      {session.saving === 'failed' ? (
-        <SaveWarning wide={screen !== 'question'} onRetry={actions.retrySaving} />
+      {session.saving === 'failed' || session.saving === 'refused' ? (
+        <SaveWarning
+          wide={screen !== 'question'}
+          refused={session.saving === 'refused'}
+          onRetry={actions.retrySaving}
+        />
       ) : null}
 
       {screen === 'cover' ? <CoverScreen {...props} view={view} /> : null}
@@ -204,6 +218,7 @@ export function QuizScreen(props: {
             sectionIndex={view.sectionIndex}
             units={section.units}
             revealed={view.revealed}
+            skippable={actions.skippable}
             onReveal={view.reveal}
             onAnswer={actions.answer}
             onSelfAssess={actions.selfAssess}

@@ -1,9 +1,10 @@
 // Tests of what each key does on a question of a test.
-import { answerChoice, answerEssay, skip, startRound } from '@qv/quiz';
+import { answerChoice, answerEssay, canSkip, skip, startRound } from '@qv/quiz';
 import type { QuestionInfo } from '@qv/quiz';
 import type { QuizQuestion } from '@qv/schema';
 import { describe, expect, it } from 'vitest';
-import { keyAction } from '../keys';
+import { keyAction as keyActionOf } from '../keys';
+import type { QuestionState } from '../keys';
 
 const choice: QuizQuestion = {
   id: 'a',
@@ -26,6 +27,9 @@ const short: QuizQuestion = {
 const infos: QuestionInfo[] = [{ id: 'a', options: 3, correct: 0, fixedOrder: false }, { id: 'b' }];
 const round = () => startRound(infos, { shuffle: false, shuffleOptions: false });
 const key = (k: string, onButton = false) => ({ key: k, onButton });
+/** «Saltar» as the screen offers it in a test without sets. */
+const keyAction = (press: ReturnType<typeof key>, state: Omit<QuestionState, 'skippable'>) =>
+  keyActionOf(press, { skippable: canSkip(state.round), ...state });
 
 describe('the keys of a question', () => {
   it('numbers answer in the order on screen, only up to the alternatives', () => {
@@ -50,6 +54,11 @@ describe('the keys of a question', () => {
     expect(keyAction(key('Enter', true), done)).toEqual({ kind: 'next' });
     expect(keyAction(key('2'), done)).toBeNull();
     expect(keyAction(key('s'), done)).toBeNull();
+  });
+
+  it('S does nothing when «Saltar» is not offered (halfway through a set)', () => {
+    const state = { round: round(), question: choice, revealed: false, skippable: false };
+    expect(keyActionOf(key('s'), state)).toBeNull();
   });
 
   it('a short answer: Space or Enter show it, then 1 or 2 say whether it was known', () => {

@@ -1,6 +1,7 @@
 // Tests of a test's statistics page: no rounds yet, a round played, its figures and the ones missed most, the tabs,
 // the address, a test of one tab with weeks, and what fails to load.
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, QuizDetail } from '@qv/schema';
@@ -87,6 +88,66 @@ describe('a test’s statistics', () => {
       await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Pregunta actual')).toHaveTextContent('1 / 2');
+  });
+
+  it('offers a round only once the round saved is read again, so the test opens the round practiced', async () => {
+    const user = userEvent.setup();
+    const inner = localQuizRepository(null);
+    let held: Promise<void> | null = null;
+    let release: () => void = () => {};
+    const quiz: QuizRepository = {
+      ...inner,
+      // As a slow network: what the database had when asked, arriving later.
+      load: async (id) => {
+        const read = await inner.load(id);
+        if (held) await held;
+        return read;
+      },
+    };
+    const { router } = renderApp(`${BASE}/pautas`, { quiz });
+    await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
+    for (const [name, next] of [
+      [/Splicing alternativo/, 'Siguiente'],
+      [/Al ribosoma/, 'Siguiente'],
+      [/Microtúbulos/, 'Ver resultado'],
+    ] as const) {
+      await user.click(await screen.findByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name: next }));
+    }
+    held = new Promise((r) => (release = r));
+    await user.click(await screen.findByRole('link', { name: 'Estadísticas' }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryByRole('button', { name: 'Practicar estas 2' })).toBeNull();
+    held = null;
+    release();
+    await user.click(await screen.findByRole('button', { name: 'Practicar estas 2' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${BASE}/pautas`));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Pregunta actual')).toHaveTextContent('1 / 2');
+  });
+
+  it('a reading of the round saved once the page is open does not take the page away', async () => {
+    const inner = localQuizRepository(null);
+    let held: Promise<void> | null = null;
+    let release: () => void = () => {};
+    const quiz: QuizRepository = {
+      ...inner,
+      load: async (id) => {
+        const read = await inner.load(id);
+        if (held) await held;
+        return read;
+      },
+    };
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(`${BASE}/stats?section=nuevas`, { quiz, queryClient });
+    expect(await screen.findByText('Todavía no haces rondas en esta pestaña')).toBeInTheDocument();
+    held = new Promise((r) => (release = r));
+    void queryClient.refetchQueries({ queryKey: ['quiz-progress'] });
+    await waitFor(() => expect(queryClient.isFetching({ queryKey: ['quiz-progress'] })).toBe(1));
+    expect(screen.getByText('Todavía no haces rondas en esta pestaña')).toBeInTheDocument();
+    release();
   });
 
   it('another tab keeps the page, and its address says which', async () => {
@@ -183,6 +244,34 @@ describe('what fails to load', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Estadísticas');
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Todavía no haces rondas en esta pestaña')).toBeInTheDocument();
+  });
+
+  it('what the student did, kept from before the page and failing to be read again: what was kept is shown', async () => {
+    const user = userEvent.setup();
+    const inner = localQuizRepository(null);
+    let failing = false;
+    const quiz: QuizRepository = {
+      ...inner,
+      questionStatus: async (id) => {
+        if (failing) throw new Error('No se pudo leer tus preguntas (caída).');
+        return inner.questionStatus(id);
+      },
+    };
+    renderApp(`${BASE}/pautas`, { quiz });
+    await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
+    await user.click(await screen.findByRole('button', { name: /Splicing alternativo/ }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' });
+    await user.click(option(/Al ribosoma/));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await screen.findByRole('heading', { level: 2, name: '¿Qué es la lámina?' });
+    await user.click(option(/Microtúbulos/));
+    await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
+    failing = true;
+    await user.click(await screen.findByRole('link', { name: 'Estadísticas' }));
+    expect(await screen.findByRole('region', { name: 'Tus resultados' })).toHaveTextContent(
+      'Rondas terminadas1Preguntas respondidas3',
+    );
   });
 
   it('a test outside the assessment the catalog lists it in is not found', async () => {

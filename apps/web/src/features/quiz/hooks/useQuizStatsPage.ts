@@ -77,7 +77,11 @@ export function useQuizStatsPage(): QuizStatsView {
   if (failedPage) return { kind: 'error', query: failedPage };
   if (!catalog.data) return { kind: 'loading' };
   if (!found || !summary) return { kind: 'notFound' };
-  if (!quiz.data || !saved.data || !active) return { kind: 'loading' };
+  // As the test's page: the round saved is read again before its tab and its round are taken, so neither changes on
+  // screen, and a round practiced from here is not lost under a reading that left before it.
+  if (!quiz.data || !saved.data || !active || (saved.isFetching && !saved.isFetchedAfterMount)) {
+    return { kind: 'loading' };
+  }
   const { semester, course } = found;
   const inAssessment = course.assessments.find((a) => a.id === quiz.data.assessmentId);
   if (!inAssessment) return { kind: 'notFound' };

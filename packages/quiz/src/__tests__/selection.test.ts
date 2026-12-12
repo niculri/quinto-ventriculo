@@ -1,6 +1,6 @@
 // Tests of which questions go into a round: «Cuáles preguntas» and the sample at random.
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '../round';
+import { seededRandom, shuffled } from '../round';
 import { passesOnly, sample } from '../selection';
 
 describe('«Cuáles preguntas»', () => {
@@ -50,5 +50,44 @@ describe('a sample of the chosen ones', () => {
   it('all of them with 0 or with more than there are', () => {
     expect(sample(items, 0)).toEqual(items);
     expect(sample(items, 50)).toEqual(items);
+  });
+});
+
+describe('a sample with sets', () => {
+  const ids = ['a', 'p1', 'p2', 'b', 'c', 'm1', 'm2', 'm3', 'd', 'e'];
+  const setOf = (id: string) => (id.length > 1 ? id[0] : undefined);
+  const whole = (s: string[]) =>
+    ['p', 'm'].every((set) => {
+      const mine = s.filter((id) => setOf(id) === set);
+      return !mine.length || mine.length === ids.filter((id) => setOf(id) === set).length;
+    });
+
+  it('takes a set whole or not at all, never more than asked and at most a set short of it', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const s = sample(ids, 6, seededRandom(seed), setOf);
+      expect(whole(s)).toBe(true);
+      expect(s.length).toBeLessThanOrEqual(6);
+      expect(s.length).toBeGreaterThanOrEqual(4);
+      expect(s).toEqual(ids.filter((id) => s.includes(id)));
+    }
+  });
+
+  it('a round of sets alone is never empty, even when one is bigger than the number asked', () => {
+    const sets = ['m1', 'm2', 'm3', 'p1', 'p2'];
+    for (let seed = 0; seed < 10; seed++) {
+      const s = sample(sets, 1, seededRandom(seed), setOf);
+      expect(s.length).toBeGreaterThan(0);
+      expect(whole(s)).toBe(true);
+    }
+  });
+
+  it('without sets, the same sample as before: the first `count` of the items shuffled, in their order', () => {
+    const items = Array.from({ length: 30 }, (_, i) => String(i));
+    for (let seed = 0; seed < 10; seed++) {
+      const picked = new Set(shuffled(items, seededRandom(seed)).slice(0, 10));
+      const before = items.filter((id) => picked.has(id));
+      expect(sample(items, 10, seededRandom(seed))).toEqual(before);
+      expect(sample(items, 10, seededRandom(seed), () => undefined)).toEqual(before);
+    }
   });
 });

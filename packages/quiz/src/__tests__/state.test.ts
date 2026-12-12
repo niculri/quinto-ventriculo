@@ -170,12 +170,21 @@ describe('saving and continuing a round', () => {
     expect(restoreRound(roundTrip(r), more)).toEqual(r);
   });
 
-  it('the key fixed by the author: the saved answer is judged with today’s key', () => {
+  it('the key fixed by the author: the saved answer keeps the verdict it got, as the database counted it', () => {
     let r = startRound(Q, { shuffle: false, shuffleOptions: false, id: 'r', now: T0 });
     r = answerChoice(r, Q[0]!, 1, T0);
     expect(r.answers[0]!.correct).toBe(false);
     const fixed = new Map(BY_ID).set('a', { id: 'a', options: 4, correct: 1 });
-    expect(restoreRound(roundTrip(r), fixed)!.answers[0]!.correct).toBe(true);
+    expect(restoreRound(roundTrip(r), fixed)!.answers[0]!.correct).toBe(false);
+  });
+
+  it('a saved choice without its verdict is judged with today’s key', () => {
+    let r = startRound(Q, { shuffle: false, shuffleOptions: false, id: 'r', now: T0 });
+    r = answerChoice(r, Q[0]!, 1, T0);
+    const raw = roundTrip(r) as { answers: Record<string, unknown>[] };
+    delete raw.answers[0]!.correct;
+    const fixed = new Map(BY_ID).set('a', { id: 'a', options: 4, correct: 1 });
+    expect(restoreRound(raw, fixed)!.answers[0]!.correct).toBe(true);
   });
 
   it('a question with fewer alternatives now: its order goes back to the original, a chosen one out of range goes', () => {

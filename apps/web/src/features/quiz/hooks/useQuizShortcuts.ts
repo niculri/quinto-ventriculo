@@ -37,7 +37,7 @@ export function useQuizShortcuts(o: {
       if (e.target instanceof HTMLElement && e.target.closest(field)) return;
       const a = keyAction(
         { key: e.key, onButton: e.target instanceof HTMLButtonElement },
-        { round, question: current.question, revealed },
+        { round, question: current.question, revealed, skippable: actions.skippable },
       );
       if (!a) return;
       run(a);

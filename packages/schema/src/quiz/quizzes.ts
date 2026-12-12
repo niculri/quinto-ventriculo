@@ -19,6 +19,9 @@ export const QuizQuestionId = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, 'id de pregunta inválido');
 
+/** The questions that go together («responda las próximas dos preguntas»), consecutive in one group of a section. */
+const QuizSetId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, 'id de conjunto inválido');
+
 /** HTML already converted and safe; the web sanitizes it again before showing it. */
 const Html = z.string();
 
@@ -86,6 +89,8 @@ const QuestionBase = z.object({
   change: Html.optional(),
   /** The id of its unit (a week): one of its section's `units`. */
   unit: QuizUnitId.optional(),
+  /** Its set: a round takes, mixes and filters the set's questions together and in order, each one counted apart. */
+  set: QuizSetId.optional(),
   /** Given by the content database as it reads a section; a question never carries them in its document. */
   version: z.number().int().positive().optional(),
   /** The version since which its answer is the same: only answers given to one from it to `version` count. */

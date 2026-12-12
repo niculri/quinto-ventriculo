@@ -102,7 +102,10 @@ export function useQuizPage(): QuizPageView {
   if (failed) return { kind: 'error', query: failed };
   if (!catalog.data) return { kind: 'loading' };
   if (!found || !summary) return { kind: 'notFound' };
-  if (!quiz.data || !saved.data) return { kind: 'loading' };
+  // What another tab or device saved since is read before the round opens: the page starts from it, once.
+  if (!quiz.data || !saved.data || (saved.isFetching && !saved.isFetchedAfterMount)) {
+    return { kind: 'loading' };
+  }
   const data = quiz.data;
   const { semester, course } = found;
   if (String(semester.number) !== number) {

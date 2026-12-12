@@ -114,6 +114,33 @@ function turnsAround(kept: LocalData['answers'][number], step: QuizStep): boolea
 }
 
 /**
+ * As save_quiz_progress(): a restored round's answers go to their new places, if each holds the same question, and
+ * never from a round already finished.
+ */
+function moveAnswers(d: LocalData, step: QuizStep, at: string) {
+  const { moved, roundInfo: info } = step;
+  const round = step.round as { id?: unknown; queue?: unknown } | null;
+  if (!moved || !info || round?.id !== info.id || moved.fromRound === info.id) return;
+  if (d.rounds.some((r) => r.id === moved.fromRound && r.status === 'finished')) return;
+  const queue = Array.isArray(round.queue) ? (round.queue as unknown[]) : [];
+  const mine = (a: LocalData['answers'][number]) =>
+    a.quizId === step.quizId && a.sectionId === step.sectionId;
+  let count = 0;
+  for (const [from, to] of moved.positions) {
+    const a = d.answers.find(
+      (x) => mine(x) && x.roundId === moved.fromRound && x.position === from,
+    );
+    const taken = d.answers.some((x) => x.roundId === info.id && x.position === to);
+    if (!a || taken || a.questionId !== queue[to]) continue;
+    a.roundId = info.id;
+    a.position = to;
+    count++;
+  }
+  if (!count) return;
+  for (const r of d.rounds) if (r.id === info.id || r.id === moved.fromRound) r.updatedAt = at;
+}
+
+/**
  * A new round, and an answer once (a gymkana's turned verdict changes it). Each save of one marks its round as
  * changed, as quiz_rounds.updated_at.
  */
@@ -128,6 +155,7 @@ function keepRoundAndAnswer(d: LocalData, step: QuizStep, at: string) {
       updatedAt: at,
     });
   }
+  moveAnswers(d, step, at);
   const ans = step.answer;
   if (!ans) return;
   const kept = d.answers.find((a) => a.roundId === ans.roundId && a.position === ans.position);

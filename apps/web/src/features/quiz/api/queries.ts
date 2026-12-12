@@ -3,7 +3,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { ApiClient } from '../../../shared/lib/api';
 import { CONTENT_QUERY } from '../../../shared/lib/contentQuery';
-import type { QuizRepository } from './repository';
+import type { QuizRepository, SavedQuiz } from './repository';
+import { StepSaver } from './StepSaver';
 
 export const quizKeys = {
   detail: (id: string | null, published = false) =>
@@ -45,11 +46,16 @@ export const quizSectionQuery = (
     gcTime: 45 * 60_000,
   });
 
-// Read once: the page keeps the cache current as it saves.
+// The page keeps the cache current as it saves. A read waits for the steps still being saved, also by a page already
+// left, so it does not bring back a round older than the one on screen; if some could not be saved, the cache stays.
 export const savedQuizQuery = (quiz: QuizRepository, quizId: string | null) =>
   queryOptions({
     queryKey: quizKeys.saved(quizId ?? ''),
-    queryFn: () => quiz.load(quizId!),
+    queryFn: async ({ client, queryKey }): Promise<SavedQuiz> => {
+      const unsaved = await StepSaver.settle(quiz, quizId!);
+      const cached = unsaved ? client.getQueryData<SavedQuiz>(queryKey) : undefined;
+      return cached ?? quiz.load(quizId!);
+    },
     enabled: !!quizId,
     staleTime: Infinity,
     refetchOnWindowFocus: false,

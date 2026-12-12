@@ -1,5 +1,6 @@
 // A practice-test round: one question at a time, verdicts, skip, back, results and repeats. The round is plain
 // JSON and every change returns a new one, so it can be saved as it is and continued after reloading.
+import { runAt, runsOf, withSets } from './sets';
 
 /** An essay's worth and its criteria with their points: it is answered by marking the ones met. */
 export interface EssayInfo {
@@ -23,7 +24,12 @@ export interface QuestionInfo {
   /** The alternatives name each other («a y c», «todas las anteriores»), so they never shuffle. */
   fixedOrder?: boolean;
   essay?: EssayInfo;
+  /** The questions of a set stay together and in order: when mixing, skipping and repeating. */
+  set?: string;
 }
+
+/** The questions by id, which say what set each one is of. */
+type Questions = ReadonlyMap<string, QuestionInfo>;
 
 export type Random = () => number;
 
@@ -126,7 +132,12 @@ function orderFor(q: QuestionInfo, shuffleOptions: boolean, random: Random): num
 export function startRound(questions: readonly QuestionInfo[], options: StartOptions): Round {
   if (!questions.length) throw new Error('Una ronda necesita al menos una pregunta.');
   const random = options.random ?? Math.random;
-  const list = options.shuffle ? shuffled(questions, random) : questions.slice();
+  const list = options.shuffle
+    ? shuffled(
+        runsOf(questions, (q) => q.set),
+        random,
+      ).flat()
+    : questions.slice();
   return {
     version: 1,
     id: options.id ?? newRoundId(),
@@ -246,19 +257,32 @@ export function next(round: Round): Round {
   return finish(round);
 }
 
-/** Moves the question on screen to the end; only the ones after it move, so answers keep their positions. */
-export function skip(round: Round): Round {
-  if (!canSkip(round)) return round;
+const setIn = (questions: Questions | undefined) => (id: string) => questions?.get(id)?.set;
+
+/**
+ * Moves the question on screen to the end, with the rest of its set; only the ones after them move, so answers keep
+ * their positions.
+ */
+export function skip(round: Round, questions?: Questions): Round {
+  if (!canSkip(round, questions)) return round;
   const i = round.index;
-  const move = <T>(items: readonly T[]) => [...items.slice(0, i), ...items.slice(i + 1), items[i]!];
+  const n = runAt(round.queue, i, setIn(questions)).length;
+  const move = <T>(items: readonly T[]) => [
+    ...items.slice(0, i),
+    ...items.slice(i + n),
+    ...items.slice(i, i + n),
+  ];
   return { ...round, queue: move(round.queue), orders: move(round.orders) };
 }
 
-export function canSkip(round: Round): boolean {
+/** Not in the middle of a set (its first question answered), and something is left after the set. */
+export function canSkip(round: Round, questions?: Questions): boolean {
+  const run = runAt(round.queue, round.index, setIn(questions));
   return (
     round.screen === 'question' &&
     round.index === round.top &&
-    round.index + 1 < round.queue.length &&
+    run.opens &&
+    round.index + run.length < round.queue.length &&
     !isAnswered(round) &&
     // A round answers in order up to `top`; this keeps it so.
     round.answers.every((a) => a.position < round.index)
@@ -328,7 +352,9 @@ export function repeatWrong(
 ): Round | null {
   const wrong = wrongAnswers(round).map((a) => a.questionId);
   if (!wrong.length) return null;
-  return startRound(resolve(wrong, questions), {
+  // A set comes back whole: its other questions are part of what was missed.
+  const inRound = round.queue.flatMap((id) => questions.get(id) ?? []);
+  return startRound(resolve(withSets(wrong, inRound), questions), {
     ...options,
     origin: 'repeat_wrong',
     seconds: round.seconds,

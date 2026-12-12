@@ -51,6 +51,7 @@ async function convertQuestion(
     ...(q.exp ? { explanation: inlineHtml(q.exp) } : {}),
     ...(q.origen ? { origin: inlineHtml(q.origen) } : {}),
     ...(state.changes && q.cambio ? { change: inlineHtml(q.cambio) } : {}),
+    ...(q.conjunto ? { set: q.conjunto } : {}),
   };
   if (q.o !== undefined) {
     const options = q.o.map(inlineHtml);

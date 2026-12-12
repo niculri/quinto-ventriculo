@@ -45,6 +45,13 @@ describe('a choice question', () => {
     expect(QuizQuestion.safeParse(choice({ optionExplanations: [] })).success).toBe(false);
   });
 
+  it('may belong to a set, named as a question is', () => {
+    expect(QuizQuestion.parse(choice({ set: 'esquema-1' }))).toMatchObject({ set: 'esquema-1' });
+    expect(QuizQuestion.parse(choice())).not.toHaveProperty('set');
+    expect(QuizQuestion.safeParse(choice({ set: '' })).success).toBe(false);
+    expect(QuizQuestion.safeParse(choice({ set: 'un conjunto' })).success).toBe(false);
+  });
+
   it('fills what is left out: no figures, none beside the options, and its alternatives may shuffle', () => {
     const parsed = QuizQuestion.parse(choice());
     expect(parsed).toMatchObject({ figures: [], figureBeside: false, fixedOrder: false });

@@ -18,6 +18,7 @@ import { keepDrafts, readDrafts } from '../api/drafts';
 import { quizKeys } from '../api/queries';
 import type { AnswerInfo, SavedQuiz, SavedSection } from '../api/repository';
 import { questionIndex, roundInfo } from '../model/entries';
+import { movedAnswers } from '../model/movedAnswers';
 import { questionRecords } from '../model/records';
 import type { QuestionEntry } from '../model/entries';
 import { roundActions } from '../model/roundActions';
@@ -45,11 +46,14 @@ function initialState(
   if (chosen.length) preferences = { ...preferences, groups: chosen };
   const infos = infosOf(questionIndex(section));
   let round = restoreRound(saved?.round, infos);
+  // A round restored with a new id takes its answers with it, along with its first step saved.
+  const moved = movedAnswers(saved?.round, round);
+  const moving = round && moved ? { roundId: round.id, moved } : null;
   if (round) round = restoreDrafts(round, readDrafts(quizId, section.sectionId), infos);
   if (round && (showCover || chosen.length) && round.screen !== 'cover') {
     round = toCover(round);
   }
-  return { preferences, round };
+  return { preferences, round, moving };
 }
 
 export function useQuizSession(options: {
@@ -81,7 +85,14 @@ export function useQuizSession(options: {
       draft?: boolean;
     } = {},
   ) => {
-    setState((s) => ({ preferences: extra.preferences ?? s.preferences, round }));
+    const info = round && !extra.choice && !extra.draft ? roundInfo(round) : null;
+    const moving = state.moving;
+    const moved = moving && info?.id === moving.roundId ? moving.moved : undefined;
+    setState((s) => ({
+      preferences: extra.preferences ?? s.preferences,
+      round,
+      moving: moved ? null : s.moving,
+    }));
     keepDrafts(quizId, section.sectionId, round);
     if (extra.draft) return;
     // What the student writes never leaves this browser.
@@ -91,8 +102,9 @@ export function useQuizSession(options: {
       sectionId: section.sectionId,
       round: saved,
       ...(extra.preferences ? { preferences: extra.preferences } : {}),
-      ...(round && !extra.choice ? { roundInfo: roundInfo(round) } : {}),
+      ...(info ? { roundInfo: info } : {}),
       ...(extra.answer ? { answer: extra.answer } : {}),
+      ...(moved ? { moved } : {}),
     });
     // Once saved, what reads it again: «Días de estudio» and each question's record after an answer, and the
     // section's history (the cover's last finished round) when the round ends.

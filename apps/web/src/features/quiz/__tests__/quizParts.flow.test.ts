@@ -12,7 +12,7 @@ import { QUIZ } from '../../../test/fixtures/quiz';
 import { renderApp } from '../../../test/render';
 import { localReportsRepository } from '../../reports/api/repository';
 import type { NewReport } from '../../reports/api/repository';
-import { localQuizRepository } from '../api/repository';
+import { StepRefusedError, localQuizRepository } from '../api/repository';
 import type { QuizRepository, QuizStep } from '../api/repository';
 import { memoryStorage } from '../../../test/storage';
 
@@ -970,6 +970,24 @@ describe('saving', () => {
     await userEvent.click(within(alert).getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(steps).toHaveLength(4);
+  });
+
+  it('a step the database refuses is said without «Reintentar», and the steps after it still save', async () => {
+    let refuse = true;
+    const { repo, steps } = recording(async () => {
+      if (refuse) {
+        refuse = false;
+        throw new StepRefusedError('demasiado grande');
+      }
+    });
+    renderApp(`${BASE}/pautas`, { quiz: repo });
+    await start();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Parte de tu avance no se pudo guardar');
+    expect(within(alert).queryByRole('button')).toBeNull();
+    await userEvent.click(option(/Splicing alternativo/));
+    await waitFor(() => expect(steps.some((s) => s.answer)).toBe(true));
+    expect(screen.getByRole('alert')).toHaveTextContent('Parte de tu avance no se pudo guardar');
   });
 
   it('leaving the page while a step is saving asks first', async () => {

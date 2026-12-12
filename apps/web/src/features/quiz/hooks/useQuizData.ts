@@ -23,8 +23,9 @@ export function useQuizSection(id: string | null, sectionId: string | null) {
   return useQuery(quizSectionQuery(useApi(), id, sectionId, asStudents));
 }
 
+/** Read again each time a test page opens: the round may have gone on in another tab or device. */
 export function useSavedQuiz(quizId: string | null) {
-  return useQuery(savedQuizQuery(useQuizRepository(), quizId));
+  return useQuery({ ...savedQuizQuery(useQuizRepository(), quizId), refetchOnMount: 'always' });
 }
 
 export function useQuestionStatus(quizId: string | null) {

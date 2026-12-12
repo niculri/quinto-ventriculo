@@ -13,7 +13,9 @@ declare
   info jsonb := p -> 'roundInfo';
   ans jsonb := p -> 'answer';
   new_round jsonb := case when jsonb_typeof(p -> 'round') = 'object' then p -> 'round' end;
+  moved jsonb := p -> 'moved';
   previous_id uuid;
+  moved_count integer;
 begin
   if me is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -37,6 +39,33 @@ begin
             (info ->> 'shuffled')::boolean, (info ->> 'shuffleOptions')::boolean,
             (info ->> 'startedAt')::timestamptz)
     on conflict (user_id, id) do nothing;
+  end if;
+
+  if moved is not null and info is not null and jsonb_typeof(moved -> 'positions') = 'array'
+     and new_round ->> 'id' = info ->> 'id'
+     and (moved ->> 'fromRound')::uuid is distinct from (info ->> 'id')::uuid then
+    update public.quiz_answers a
+       set round_id = (info ->> 'id')::uuid, position = (m.pair ->> 1)::integer
+      from jsonb_array_elements(moved -> 'positions') as m (pair)
+     where a.user_id = me and a.round_id = (moved ->> 'fromRound')::uuid
+       and a.quiz_id = quiz and a.section_id = section
+       and a.position = (m.pair ->> 0)::integer
+       and a.question_id = new_round -> 'queue' ->> (m.pair ->> 1)::integer
+       and not exists (select from public.quiz_answers b
+                        where b.user_id = me and b.round_id = (info ->> 'id')::uuid
+                          and b.position = (m.pair ->> 1)::integer)
+       and exists (select from public.quiz_rounds o
+                    where o.user_id = me and o.id = a.round_id and o.status <> 'finished');
+    get diagnostics moved_count = row_count;
+    if moved_count > 0 then
+      update public.quiz_rounds r set
+        answered = (select count(*)::integer from public.quiz_answers a
+                     where a.user_id = me and a.round_id = r.id),
+        correct = (select (count(*) filter (where a.correct))::integer from public.quiz_answers a
+                    where a.user_id = me and a.round_id = r.id),
+        updated_at = now()
+       where r.user_id = me and r.id in ((info ->> 'id')::uuid, (moved ->> 'fromRound')::uuid);
+    end if;
   end if;
 
   if ans is not null then

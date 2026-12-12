@@ -1,9 +1,9 @@
 // Tests the test progress read from and saved to the users database: the rows as the app's, and each failure in words.
 import { describe, expect, it } from 'vitest';
-import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from '../model';
+import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, StepRefusedError } from '../model';
 import { supabaseQuizRepository } from '../supabase';
 
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { message: string } | null; status?: number };
 
 function fakeClient(result: Result) {
   const calls: unknown[][] = [];
@@ -72,6 +72,26 @@ describe('supabaseQuizRepository', () => {
     expect(calls).toEqual([
       ['rpc', 'save_quiz_progress', { p: { quizId: 'q', sectionId: 's', round: null } }],
     ]);
+  });
+
+  it.each([
+    [400, true],
+    [403, true],
+    [413, true],
+    [401, false],
+    [408, false],
+    [429, false],
+    [503, false],
+    [0, false],
+  ])('a save the database answers with %i is refused for good: %s', async (status, forGood) => {
+    const { client } = fakeClient({ data: null, error: { message: 'no' }, status });
+    const saving = supabaseQuizRepository(client).save({
+      quizId: 'q',
+      sectionId: 's',
+      round: null,
+    });
+    await expect(saving).rejects.toThrow('No se pudo guardar tu avance (no).');
+    expect(await saving.catch((e: unknown) => e instanceof StepRefusedError)).toBe(forGood);
   });
 
   it('the open rounds: active, with an answer, the latest first, as the app names them', async () => {

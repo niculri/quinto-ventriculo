@@ -1,5 +1,8 @@
 // The ids of a test and of its questions: the skill's own, else the note's source tag, else the place in the group.
 
+/** What a question's `id` and a set's name may be. */
+export const QUESTION_ID = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+
 export function defaultQuizId(assessmentId: string, slug: string): string {
   return `${assessmentId.replace(/\//g, '-')}-${slug}`;
 }

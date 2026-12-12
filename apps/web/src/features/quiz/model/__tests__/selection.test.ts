@@ -1,6 +1,7 @@
 // Tests of the cover's arithmetic: the questions that pass every filter and what each switch adds.
 import { describe, expect, it } from 'vitest';
 import { restorePreferences } from '@qv/quiz';
+import { SETS_DETAIL } from '../../../../test/fixtures/quizSets';
 import { WEEKS_DETAIL } from '../../../../test/fixtures/quizWeeks';
 import { chosenIds, countable, groupCounts, unitCounts } from '../selection';
 
@@ -61,5 +62,39 @@ describe('the questions of the cover', () => {
     expect(countable(all, null)).toBe(true);
     expect(countable({ ...all, only: 'unseen' }, null)).toBe(false);
     expect(countable({ ...all, only: 'unseen' }, seen)).toBe(true);
+  });
+});
+
+describe('questions in a set on the cover', () => {
+  const p = restorePreferences(null, ['g1', 'g2'], ['s01', 's02']);
+
+  it('a set enters whole when one of its questions passes, in the order of the test', () => {
+    expect(chosenIds(SETS_DETAIL, { ...p, units: ['s02'] }, null)).toEqual([
+      'x2',
+      't1',
+      't2',
+      't3',
+      'y1',
+    ]);
+    const answered = new Map([['p1', { seen: true, everWrong: false, lastWrong: false }]]);
+    expect(chosenIds(SETS_DETAIL, { ...p, only: 'unseen' }, answered)).toEqual(
+      chosenIds(SETS_DETAIL, p, null),
+    );
+  });
+
+  it('the switches count a set whole too', () => {
+    const q = { ...p, units: ['s01'] };
+    expect(groupCounts(SETS_DETAIL, q, null)).toEqual(
+      new Map([
+        ['g1', 3],
+        ['g2', 3],
+      ]),
+    );
+    expect(unitCounts(SETS_DETAIL, { ...p, groups: ['g2'] }, null).within).toEqual(
+      new Map([
+        ['s01', 1],
+        ['s02', 3],
+      ]),
+    );
   });
 });

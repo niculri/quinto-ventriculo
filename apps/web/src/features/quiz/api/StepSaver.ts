@@ -1,12 +1,33 @@
-// Saves a test's steps in order and in the background: a move joins the step waiting of the same round (an answer is
-// never dropped), and after two retries it stops and keeps the steps for «Reintentar».
+// Saves a test's steps in order and in the background: a move joins the step waiting of the same round, a failure
+// stops it after two retries until «Reintentar», and a step the database refuses is dropped while the rest go on.
+import { StepRefusedError } from './repository';
 import type { QuizRepository, QuizStep } from './repository';
 
 export class StepSaver {
+  /** The savers with steps not saved yet, also of a page already left: reading a test again waits for them. */
+  private static unsettled = new Set<StepSaver>();
+
+  /**
+   * Waits for the steps of a test still waiting anywhere to be saved in that repository, trying again those that
+   * failed; true if some could not be saved even so.
+   */
+  static async settle(repository: QuizRepository, quizId: string): Promise<boolean> {
+    const waiting = () =>
+      [...StepSaver.unsettled].filter(
+        (s) => s.repository === repository && s.queue.some((step) => step.quizId === quizId),
+      );
+    const savers = waiting();
+    for (const saver of savers) if (saver.failed) saver.retry();
+    await Promise.all(savers.map((saver) => saver.flush()));
+    return waiting().length > 0;
+  }
+
   private queue: QuizStep[] = [];
   private running = false;
   private listeners = new Set<() => void>();
   failed: Error | null = null;
+  /** The last step the database refused; it stays said, as what it brought was not saved. */
+  refused: Error | null = null;
 
   constructor(
     private readonly repository: QuizRepository,
@@ -40,6 +61,7 @@ export class StepSaver {
     } else {
       this.queue.push(step);
     }
+    StepSaver.unsettled.add(this);
     this.emit();
     void this.run();
   }
@@ -61,6 +83,7 @@ export class StepSaver {
         return null;
       } catch (e) {
         error = e instanceof Error ? e : new Error(String(e));
+        if (error instanceof StepRefusedError) return error;
         if (attempt < this.delays.length) {
           await new Promise((r) => setTimeout(r, this.delays[attempt]));
         }
@@ -78,7 +101,8 @@ export class StepSaver {
       while (this.queue.length) {
         const step = this.queue[0]!;
         const error = await this.saveWithRetries(step);
-        if (error) {
+        if (error instanceof StepRefusedError) this.refused = error;
+        else if (error) {
           this.failed = error;
           return;
         }
@@ -87,6 +111,7 @@ export class StepSaver {
       }
     } finally {
       this.running = false;
+      if (!this.queue.length) StepSaver.unsettled.delete(this);
       this.emit();
     }
   }

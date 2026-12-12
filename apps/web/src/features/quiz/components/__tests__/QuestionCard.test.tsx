@@ -2,7 +2,7 @@
 // week goes among its tags.
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { skip, startRound, timeOut } from '@qv/quiz';
+import { canSkip, skip, startRound, timeOut } from '@qv/quiz';
 import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../../test/fixtures/quizWeeks';
 import { questionIndex } from '../../model/entries';
 import { QuestionCard } from '../QuestionCard';
@@ -25,6 +25,7 @@ function card(r: typeof round, onTimeout: () => void, e = entry) {
       sectionIndex={0}
       units={WEEKS_SECTION.units}
       revealed={false}
+      skippable={canSkip(r)}
       onReveal={() => undefined}
       onAnswer={() => undefined}
       onSelfAssess={() => undefined}

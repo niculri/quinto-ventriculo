@@ -1,5 +1,5 @@
 // The practice test progress: its domain, the port, the Supabase adapter and the in-memory repository.
-export { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
+export { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, StepRefusedError } from './model';
 export type {
   AnswerInfo,
   QuizHistory,

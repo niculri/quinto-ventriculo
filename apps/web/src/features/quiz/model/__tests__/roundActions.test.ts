@@ -1,8 +1,10 @@
 // Tests what each action of a test's section commits: a step of the round with what it saves, or nothing when it does
 // not apply (no round, no question, an answer already given, no questions or no wrong ones).
 import { describe, expect, it, vi } from 'vitest';
+import { answerChoice, next } from '@qv/quiz';
 import type { Preferences, Round } from '@qv/quiz';
 import { QUIZ_SECTIONS } from '../../../../test/fixtures/quiz';
+import { SETS_DETAIL } from '../../../../test/fixtures/quizSets';
 import { questionIndex } from '../entries';
 import { roundActions } from '../roundActions';
 import type { Commit } from '../roundActions';
@@ -219,5 +221,70 @@ describe('roundActions', () => {
       ['question', 'repeat_all', 'D-p01-03'],
       ['question', 'cover', 'D-p01-03'],
     ]);
+  });
+});
+
+/** A repeatable random for the samples: each seed a different one. */
+function seededRandom(seed: number) {
+  let x = seed + 1;
+  return () => {
+    x = (x * 16807) % 2147483647;
+    return (x - 1) / 2147483646;
+  };
+}
+
+describe('roundActions with questions in a set', () => {
+  const setIndex = questionIndex(SETS_DETAIL);
+  const setInfos = new Map([...setIndex].map(([id, e]) => [id, e.info]));
+  const p: Preferences = { ...all, groups: ['g1', 'g2'], units: ['s01', 's02'] };
+
+  function setActions(round: Round | null, random = seededRandom(1)) {
+    const commit = vi.fn<Commit>();
+    const a = roundActions({
+      commit,
+      choose: () => undefined,
+      current: round ? setIndex.get(round.queue[round.index]!) : null,
+      infos: setInfos,
+      shuffle: false,
+      round,
+      saver: { retry: vi.fn() },
+      section: SETS_DETAIL,
+      records: null,
+      random,
+    });
+    return { a, commit };
+  }
+  const firstOf = (commit: ReturnType<typeof setActions>['commit']) => commit.mock.calls[0]![0]!;
+
+  it('a sample takes each set whole', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const { a, commit } = setActions(null, seededRandom(seed));
+      a.start({ ...p, count: 4 });
+      const queue = firstOf(commit).queue.join();
+      expect(queue.includes('p') ? queue.includes('p1,p2') : true).toBe(true);
+      expect(queue.includes('t') ? queue.includes('t1,t2,t3') : true).toBe(true);
+    }
+  });
+
+  it('a round of some questions brings the rest of their sets', () => {
+    const { a, commit } = setActions(null);
+    a.practice(['y1', 't2'], p);
+    expect(firstOf(commit).queue).toEqual(['y1', 't1', 't2', 't3']);
+  });
+
+  it('«Saltar» is offered at a set’s start and moves the whole set; not halfway through it', () => {
+    const start = setActions(null);
+    start.a.start(p);
+    const round = next(answerChoice(firstOf(start.commit), setInfos.get('x1')!, 0));
+    const atPair = setActions(round);
+    expect(atPair.a.skippable).toBe(true);
+    atPair.a.skip();
+    expect(firstOf(atPair.commit).queue).toEqual(['x1', 'x2', 't1', 't2', 't3', 'y1', 'p1', 'p2']);
+    const atP2 = next(answerChoice(round, setInfos.get('p1')!, 0));
+    const halfway = setActions(atP2);
+    expect(halfway.a.skippable).toBe(false);
+    halfway.a.skip();
+    expect(firstOf(halfway.commit)).toBe(atP2);
+    expect(setActions(null).a.skippable).toBe(false);
   });
 });

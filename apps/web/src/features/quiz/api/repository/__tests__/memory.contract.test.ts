@@ -250,6 +250,123 @@ describe('practice tests', () => {
     expect(test!.answers.map((a) => a.correct)).toEqual([true]);
   });
 
+  it('a round restored with a new id takes the answers it kept to their new places; nothing else moves', async () => {
+    const { sql, memory } = await pair();
+    const at = (m: number) => `2026-03-10T10:0${m}:00.000Z`;
+    const old = { id: id(40), queue: ['p0', 'p1', 'p2', 'p3'] };
+    const restored = { id: id(41), queue: ['p0', 'p2', 'p3'] };
+    const given = (position: number) =>
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: old,
+        roundInfo: info(40),
+        answer: answer(40, position, at(position)),
+      });
+    const move = (positions: [number, number][], round: unknown = restored) =>
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round,
+        roundInfo: info(41),
+        moved: { fromRound: id(40), positions },
+      });
+    const got = await onBoth(sql, memory, [
+      // Another test's answer, at the same place.
+      save({
+        quizId: 'n',
+        sectionId: 's',
+        round: null,
+        roundInfo: info(44),
+        answer: answer(44, 0, at(0)),
+      }),
+      given(0),
+      given(1),
+      given(2),
+      // The same round, no round, no round's info, a round without its queue, not the same question at that place,
+      // a round whose id is not its info's: nothing moves.
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: old,
+        roundInfo: info(40),
+        moved: { fromRound: id(40), positions: [[2, 1]] },
+      }),
+      move([[0, 0]], null),
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: restored,
+        moved: { fromRound: id(40), positions: [[0, 0]] },
+      }),
+      move([[0, 0]], { id: id(41) }),
+      move([[0, 1]]),
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: restored,
+        roundInfo: info(42),
+        moved: { fromRound: id(40), positions: [[0, 0]] },
+      }),
+      // p2 already answered in the new round: it stays where it was.
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: restored,
+        roundInfo: info(41),
+        answer: { ...answer(41, 1, at(5)), questionId: 'p2' },
+      }),
+      move([
+        [0, 0],
+        [2, 1],
+      ]),
+      move([[0, 0]]),
+      (r) => r.history('m', 's'),
+      (r) => r.questionStatus('m'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    const history = QuizHistory.parse(got.raw.sql.at(-2));
+    // The round of the step whose round was not its info's has no answer: not in the history.
+    expect(history.rounds.map((r) => [r.id, r.answered])).toEqual([
+      [id(40), 2],
+      [id(41), 2],
+    ]);
+    expect(history.answers.map((a) => [a.roundId, a.position, a.questionId])).toEqual([
+      [id(41), 1, 'p2'],
+      [id(40), 2, 'p2'],
+      [id(40), 1, 'p1'],
+      [id(41), 0, 'p0'],
+    ]);
+  });
+
+  it('a round finished meanwhile keeps its answers when another restores it with a new id', async () => {
+    const { sql, memory } = await pair();
+    const old = { id: id(50), queue: ['p0', 'p1'] };
+    const got = await onBoth(sql, memory, [
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: old,
+        roundInfo: info(50),
+        answer: answer(50, 0, '2026-03-10T10:00:00.000Z'),
+      }),
+      save({ quizId: 'm', sectionId: 's', round: old, roundInfo: info(50, { finished: true }) }),
+      save({
+        quizId: 'm',
+        sectionId: 's',
+        round: { id: id(51), queue: ['p0'] },
+        roundInfo: info(51),
+        moved: { fromRound: id(50), positions: [[0, 0]] },
+      }),
+      (r) => r.history('m', 's'),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    const history = QuizHistory.parse(got.raw.sql.at(-1));
+    expect(history.rounds.map((r) => [r.id, r.answered, r.status])).toEqual([
+      [id(50), 1, 'finished'],
+    ]);
+  });
+
   it('the state of a test’s questions: per question and version, first and last by the moment, only of that test', async () => {
     const { sql, memory } = await pair();
     const at = (m: number) => `2026-03-10T12:${String(m).padStart(2, '0')}:00.000Z`;

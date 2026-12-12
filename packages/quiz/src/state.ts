@@ -61,7 +61,7 @@ function restoreOrders(
 
 type Verdict = Pick<RoundAnswer, 'chosen' | 'correct' | 'timedOut' | 'criteria' | 'score'>;
 
-/** What was chosen and whether it is right by today's key, or null when the saved answer does not fit the question. */
+/** What was chosen and its verdict, or null when the saved answer does not fit the question. */
 function restoreVerdict(a: Record<string, unknown>, q: QuestionInfo): Verdict | null {
   // The time ran out: nothing chosen, and it counts as wrong.
   if (a.timedOut === true && a.chosen === null && !q.essay)
@@ -75,8 +75,12 @@ function restoreVerdict(a: Record<string, unknown>, q: QuestionInfo): Verdict | 
   if ((q.options ?? 0) >= 2) {
     if (typeof a.chosen !== 'number' || !Number.isInteger(a.chosen)) return null;
     if (a.chosen < 0 || a.chosen >= q.options!) return null;
-    // Today's key, in case the author fixed it.
-    return { chosen: a.chosen, correct: a.chosen === q.correct };
+    // The verdict it got when answered, as the users database counted it, even if the author fixed the key since;
+    // today's key only for a round saved without one.
+    return {
+      chosen: a.chosen,
+      correct: typeof a.correct === 'boolean' ? a.correct : a.chosen === q.correct,
+    };
   }
   if (a.chosen !== null || typeof a.correct !== 'boolean') return null;
   return { chosen: null, correct: a.correct };

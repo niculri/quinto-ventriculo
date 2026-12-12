@@ -4,7 +4,7 @@ import type { Database } from '@qv/db-types/users';
 import { QUIZ_RPC, QuizAnswerRow, QuizRoundRow } from '@qv/schema/user';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import type { QuizRepository } from './port';
-import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
+import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, StepRefusedError } from './model';
 import type { QuestionStatus, QuizHistory, SavedQuiz } from './model';
 
 type Client = SupabaseClient<Database>;
@@ -12,6 +12,10 @@ type Client = SupabaseClient<Database>;
 const RoundRows = QuizRoundRow.array();
 const AnswerRows = QuizAnswerRow.array();
 const iso = (at: string) => new Date(at).toISOString();
+
+/** A reply about the request itself; a 401 (a token that could not be renewed), 408 or 429 can go well later. */
+const refused = (status: number) =>
+  status >= 400 && status < 500 && ![401, 408, 429].includes(status);
 
 /** The rows of a read: PostgREST sends `[]` when nothing matched, and a response with no body reads the same. */
 const rowsOf = <T>(data: T[] | null): T[] => data ?? [];
@@ -37,7 +41,9 @@ export function supabaseQuizRepository(client: Client): QuizRepository {
     async save(step) {
       // The round and the cover's choices are opaque to the code (unknown): the database checks their size.
       const r = await client.rpc('save_quiz_progress', { p: toJson(step) });
-      if (r.error) throw new Error(`No se pudo guardar tu avance (${r.error.message}).`);
+      if (!r.error) return;
+      const message = `No se pudo guardar tu avance (${r.error.message}).`;
+      throw refused(r.status) ? new StepRefusedError(message) : new Error(message);
     },
     async openRounds() {
       const r = await client

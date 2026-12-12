@@ -1,6 +1,6 @@
-// The cover's arithmetic: which questions of a section pass the chosen groups, weeks, «Cuáles preguntas» and kind, and
-// how many each switch adds with the other filters as they are.
-import { passesOnly } from '@qv/quiz';
+// The cover's arithmetic: which questions of a section pass the chosen groups, weeks, «Cuáles preguntas» and kind (a
+// set enters whole if one of its questions does), and how many each switch adds with the other filters as they are.
+import { passesOnly, withSets } from '@qv/quiz';
 import type { Preferences, QuestionRecord } from '@qv/quiz';
 import type { QuizQuestion, QuizSectionDetail } from '@qv/schema';
 
@@ -14,6 +14,14 @@ interface Item {
 
 const itemsOf = (detail: QuizSectionDetail): Item[] =>
   detail.groups.flatMap((g) => g.questions.map((question) => ({ question, group: g.id })));
+
+/** The items that pass, with the rest of each one's set, a set at the place of its first one. */
+function passing(items: readonly Item[], passes: (item: Item) => boolean): Item[] {
+  const byId = new Map(items.map((i) => [i.question.id, i]));
+  const ids = items.filter(passes).map((i) => i.question.id);
+  const all = items.map(({ question: q }) => ({ id: q.id, set: q.set }));
+  return withSets(ids, all).map((id) => byId.get(id)!);
+}
 
 /** Whether the filter can be counted now: «Cuáles preguntas» needs what the student did. */
 export const countable = (p: Preferences, records: Records) => p.only === 'all' || records !== null;
@@ -40,12 +48,11 @@ const passesOnlyOf = (q: QuizQuestion, p: Preferences, records: Records, mixed: 
 /** The ids of the questions that pass every filter, in the order of the test. */
 export function chosenIds(detail: QuizSectionDetail, p: Preferences, records: Records): string[] {
   const mixed = mixedKinds(detail);
-  return itemsOf(detail)
-    .filter(
-      ({ question: q, group }) =>
-        p.groups.includes(group) && passesUnit(q, p) && passesOnlyOf(q, p, records, mixed),
-    )
-    .map(({ question }) => question.id);
+  return passing(
+    itemsOf(detail),
+    ({ question: q, group }) =>
+      p.groups.includes(group) && passesUnit(q, p) && passesOnlyOf(q, p, records, mixed),
+  ).map(({ question }) => question.id);
 }
 
 const tally = (keys: readonly (string | undefined)[]) => {
@@ -58,9 +65,10 @@ const tally = (keys: readonly (string | undefined)[]) => {
 export function groupCounts(detail: QuizSectionDetail, p: Preferences, records: Records) {
   const mixed = mixedKinds(detail);
   return tally(
-    itemsOf(detail)
-      .filter(({ question: q }) => passesUnit(q, p) && passesOnlyOf(q, p, records, mixed))
-      .map(({ group }) => group),
+    passing(
+      itemsOf(detail),
+      ({ question: q }) => passesUnit(q, p) && passesOnlyOf(q, p, records, mixed),
+    ).map(({ group }) => group),
   );
 }
 
@@ -70,12 +78,10 @@ export function unitCounts(detail: QuizSectionDetail, p: Preferences, records: R
   const mixed = mixedKinds(detail);
   return {
     within: tally(
-      items
-        .filter(
-          ({ question: q, group }) =>
-            p.groups.includes(group) && passesOnlyOf(q, p, records, mixed),
-        )
-        .map(({ question }) => question.unit),
+      passing(
+        items,
+        ({ question: q, group }) => p.groups.includes(group) && passesOnlyOf(q, p, records, mixed),
+      ).map(({ question }) => question.unit),
     ),
     totals: tally(items.map(({ question }) => question.unit)),
   };

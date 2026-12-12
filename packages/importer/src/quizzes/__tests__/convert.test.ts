@@ -659,4 +659,43 @@ describe('a synthetic test in the skill’s format', () => {
       false,
     ]);
   });
+
+  it('a «conjunto» becomes the question’s set; one split between two weeks stops the import', async () => {
+    const t = join(root, 'Test - Conjuntos');
+    await mkdir(join(t, 'preguntas'), { recursive: true });
+    await writeFile(join(t, 'test.json'), JSON.stringify({ titulo: 'Conjuntos' }));
+    await writeFile(
+      join(t, 'preguntas', '01.json'),
+      JSON.stringify({
+        preguntas: [
+          { id: 'a', q: 'x', o: ['1', '2'], ok: 'A' },
+          { id: 'b', q: 'x', o: ['1', '2'], ok: 'A', conjunto: 'par' },
+          { id: 'c', q: 'x', r: 'y', conjunto: 'par' },
+        ],
+      }),
+    );
+    const entry = { slug: 'conjuntos', position: 1, folder: 'Test - Conjuntos' };
+    const r = await convertQuiz(entry, ASSESSMENT, root, recordingProcessor().process);
+    expect(r.quiz.sections[0]!.groups[0]!.questions.map((q) => q.set)).toEqual([
+      undefined,
+      'par',
+      'par',
+    ]);
+    const units = [
+      { id: 's01', title: 'S1' },
+      { id: 's02', title: 'S2' },
+    ];
+    await expect(
+      convertQuiz(
+        {
+          ...entry,
+          units,
+          questions: { a: { unit: 's01' }, b: { unit: 's01' }, c: { unit: 's02' } },
+        },
+        ASSESSMENT,
+        root,
+        recordingProcessor().process,
+      ),
+    ).rejects.toThrow(/conjunto «par» son de semanas distintas \(s01 y s02\)/);
+  });
 });

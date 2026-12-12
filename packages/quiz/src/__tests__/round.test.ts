@@ -484,3 +484,85 @@ describe('the percentage of a round', () => {
     expect(score(answered(1, 8)).percent).toBe(13);
   });
 });
+
+describe('questions in a set («responda las próximas dos preguntas»)', () => {
+  const S: QuestionInfo[] = [
+    { id: 'a', options: 4, correct: 0 },
+    { id: 'p1', options: 4, correct: 1, set: 'p' },
+    { id: 'p2', options: 4, correct: 2, set: 'p' },
+    { id: 'b', options: 4, correct: 3 },
+    { id: 'c', options: 4, correct: 0 },
+    { id: 'm1', options: 4, correct: 0, set: 'm' },
+    { id: 'm2', options: 4, correct: 1, set: 'm' },
+    { id: 'm3', options: 4, correct: 2, set: 'm' },
+  ];
+  const SETS = new Map(S.map((x) => [x.id, x]));
+  const together = (queue: readonly string[]) =>
+    queue.join().includes('p1,p2') && queue.join().includes('m1,m2,m3');
+  const begin = (seed: number, shuffle = true) =>
+    startRound(S, { shuffle, shuffleOptions: false, random: seededRandom(seed), id: 'r' });
+  const answer = (r: Round, right: boolean) => {
+    const info = SETS.get(currentQuestionId(r))!;
+    return next(answerChoice(r, info, right ? info.correct! : (info.correct! + 1) % 4, T0));
+  };
+
+  it('mixing the order keeps each set together and in its order', () => {
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const r = begin(seed);
+      expect(together(r.queue)).toBe(true);
+      orders.add(r.queue.join());
+    }
+    expect(orders.size).toBeGreaterThan(10);
+  });
+
+  it('without sets, mixing gives the same order as before', () => {
+    expect(start(true, false, 7).queue).toEqual(shuffled(Q, seededRandom(7)).map((x) => x.id));
+  });
+
+  it('«Repetir todo» and «Reiniciar» mix the sets whole too', () => {
+    const r = finish(begin(1));
+    for (let seed = 0; seed < 20; seed++) {
+      expect(
+        together(repeatAll(r, SETS, { shuffle: true, random: seededRandom(seed) }).queue),
+      ).toBe(true);
+      expect(together(restart(r, SETS, { random: seededRandom(seed) }).queue)).toBe(true);
+    }
+  });
+
+  it('«Saltar» on a set’s first question sends the whole set to the end', () => {
+    let r = begin(0, false);
+    r = answer(r, true);
+    expect(currentQuestionId(r)).toBe('p1');
+    expect(canSkip(r, SETS)).toBe(true);
+    const s = skip(r, SETS);
+    expect(s.queue).toEqual(['a', 'b', 'c', 'm1', 'm2', 'm3', 'p1', 'p2']);
+    expect(currentQuestionId(s)).toBe('b');
+  });
+
+  it('a set is not skipped halfway, nor when nothing is left after it', () => {
+    let r = begin(0, false);
+    r = answer(answer(r, true), true);
+    expect(currentQuestionId(r)).toBe('p2');
+    expect(canSkip(r, SETS)).toBe(false);
+    expect(skip(r, SETS)).toBe(r);
+    // Without the sets, as before: one question alone.
+    expect(canSkip(r)).toBe(true);
+    for (let i = 0; i < 3; i++) r = answer(r, true);
+    expect(currentQuestionId(r)).toBe('m1');
+    expect(canSkip(r, SETS)).toBe(false);
+  });
+
+  it('«Repetir solo las malas» brings back the whole set of a wrong question, in its order', () => {
+    let r = begin(0, false);
+    for (const right of [true, true, false, true, true, true, true, false]) r = answer(r, right);
+    expect(r.finished).toBe(true);
+    expect(repeatWrong(r, SETS)!.queue).toEqual(['p1', 'p2', 'm1', 'm2', 'm3']);
+  });
+
+  it('each question of a set counts apart in the score', () => {
+    let r = begin(0, false);
+    for (const right of [true, true, false]) r = answer(r, right);
+    expect(score(r)).toMatchObject({ total: 8, answered: 3, correct: 2, wrong: 1 });
+  });
+});

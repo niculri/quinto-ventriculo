@@ -47,6 +47,7 @@ export {
 } from './essay';
 export type { EssayTotals } from './essay';
 export { passesOnly, sample } from './selection';
+export { withSets } from './sets';
 export type { QuestionRecord } from './selection';
 export { restoreRound } from './state';
 export { timeOut } from './timeout';

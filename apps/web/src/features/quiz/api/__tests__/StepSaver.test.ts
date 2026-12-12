@@ -1,5 +1,6 @@
 // Tests of saving a test's steps in order and in the background, with its retries.
 import { describe, expect, it } from 'vitest';
+import { StepRefusedError } from '../repository';
 import type { QuizStep } from '../repository';
 import { StepSaver } from '../StepSaver';
 
@@ -80,6 +81,58 @@ describe('saving the steps', () => {
     await saver.flush();
     expect(saver.failed).toBeNull();
     expect(saved).toEqual(['x']);
+  });
+
+  it('settling a test tries again its failed steps, only those saved to the same repository', async () => {
+    let down = true;
+    let tries = 0;
+    const repository = () => ({
+      load: async () => ({}),
+      openRounds: async () => [],
+      history: async () => ({ rounds: [], answers: [] }),
+      questionStatus: async () => [],
+      save: async () => {
+        tries++;
+        if (down) throw new Error('sin conexión');
+      },
+    });
+    const here = repository();
+    const elsewhere = new StepSaver(repository(), []);
+    const saver = new StepSaver(here, []);
+    for (const s of [elsewhere, saver]) {
+      s.push({ quizId: 'q', sectionId: 's', round: 'x' });
+      await s.flush();
+    }
+    expect(await StepSaver.settle(here, 'q')).toBe(true);
+    expect(tries).toBe(3);
+    down = false;
+    expect(await StepSaver.settle(here, 'q')).toBe(false);
+    expect(tries).toBe(4);
+    expect([saver.pending, elsewhere.pending]).toEqual([0, 1]);
+  });
+
+  it('a step the database refuses is dropped at once, said, and the steps after it are saved', async () => {
+    const tried: unknown[] = [];
+    const saver = new StepSaver(
+      {
+        load: async () => ({}),
+        openRounds: async () => [],
+        history: async () => ({ rounds: [], answers: [] }),
+        questionStatus: async () => [],
+        save: async (s) => {
+          tried.push(s.round);
+          if (s.round === 'x') throw new StepRefusedError('demasiado grande');
+        },
+      },
+      [1, 1],
+    );
+    saver.push({ quizId: 'q', sectionId: 's', round: 'x' });
+    saver.push({ quizId: 'q', sectionId: 't', round: 'y' });
+    await saver.flush();
+    expect(tried).toEqual(['x', 'y']);
+    expect(saver.refused?.message).toBe('demasiado grande');
+    expect(saver.failed).toBeNull();
+    expect(saver.pending).toBe(0);
   });
 
   it('a step joining one that waits keeps what it does not say: its preferences, its round and the answer waiting', async () => {

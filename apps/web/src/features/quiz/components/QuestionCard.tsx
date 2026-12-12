@@ -1,6 +1,6 @@
 // One test question on screen: statement, figures, alternatives, a short answer or an essay, the verdict and the
 // explanations.
-import { answerAt, canSkip, displayOrder, draftOf } from '@qv/quiz';
+import { answerAt, displayOrder, draftOf } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuizQuestion, QuizUnit } from '@qv/schema';
 import { CountdownBar } from '../../../shared/ui/CountdownBar';
@@ -201,6 +201,7 @@ export function QuestionCard({
   sectionIndex,
   units,
   revealed,
+  skippable,
   onReveal,
   onAnswer,
   onSelfAssess,
@@ -217,6 +218,8 @@ export function QuestionCard({
   sectionIndex: number;
   units?: readonly QuizUnit[] | undefined;
   revealed: boolean;
+  /** «Saltar» is offered: not halfway through a set of questions. */
+  skippable: boolean;
   onReveal: () => void;
   onAnswer: (original: number) => void;
   onSelfAssess: (knewIt: boolean) => void;
@@ -258,7 +261,7 @@ export function QuestionCard({
           kind={question.kind}
           options={question.kind === 'choice' ? question.options.length : 0}
           done={done}
-          skippable={canSkip(round)}
+          skippable={skippable}
           last={round.index + 1 === round.queue.length}
           nextRef={nextRef}
           onSkip={onSkip}

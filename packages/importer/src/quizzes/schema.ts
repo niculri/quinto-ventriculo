@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { ImportError } from '../ImportError';
 import { FIGURE_REQUIRED, FigureSpec } from './chartSpecs';
 import { asText, textOk } from './inline';
+import { QUESTION_ID } from './ids';
+import { setErrors } from './sets';
 import { rubricRules } from './rubric';
 
 const LETTERS = 'ABCDEF';
@@ -45,7 +47,7 @@ const text = (message: string) => z.string({ error: message }).refine(textOk, { 
 const optionalText = (key: string) => text(`«${key}» está vacío o no es texto`).optional();
 const flag = (key: string) => z.boolean({ error: `«${key}» debe ser true o false` }).optional();
 
-const QUESTION_ID = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+const SET_ERROR = '«conjunto» inválido (letras, números, «.», «_», «-»)';
 
 type Cell =
   | string
@@ -141,6 +143,7 @@ function questionShape(folder: string) {
       nota: optionalText('nota'),
       origen: optionalText('origen'),
       cambio: optionalText('cambio'),
+      conjunto: z.string({ error: SET_ERROR }).regex(QUESTION_ID, { error: SET_ERROR }).optional(),
     },
     { error: objectErrors },
   );
@@ -339,7 +342,7 @@ function groupErrors(groups: LoadedGroup[], folder: string): string[] {
         E.push(...issuesOf(questionRules, q, where));
     });
   }
-  return E;
+  return [...E, ...setErrors(groups)];
 }
 
 /** Every problem of the test, as the skill's validation words them; null `test` when there is any. */

@@ -182,7 +182,6 @@ test('a day of the heatmap: «Ver esas tarjetas» opens those answered, with the
     'Pregunta sin extra ni pista',
   );
   await page.goto('/semesters/1/courses/anatomia-1');
-  await page.getByRole('button', { name: 'Ver el mapa' }).click();
   await page.getByRole('gridcell', { name: /\(hoy\)/ }).click();
   const day = page.getByRole('dialog');
   await expect(day).toContainText('1 respuesta');

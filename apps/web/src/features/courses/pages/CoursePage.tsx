@@ -81,7 +81,6 @@ function CourseView({
           groupBy="assessment"
           courseId={course.id}
           className="mt-8"
-          compact
         />
       ) : null}
 

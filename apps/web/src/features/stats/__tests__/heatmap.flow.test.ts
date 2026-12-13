@@ -44,17 +44,7 @@ function withHeatmap(heatmap: StudyRepository['heatmap']) {
   return { study, calls, quizCalls };
 }
 
-/** The grid; on a course's page it waits folded in one line until «Ver el mapa». */
-const grid = async () => {
-  const name = /^Días de estudio de/;
-  const first = await Promise.any([
-    screen.findByRole('grid', { name }),
-    screen.findByRole('button', { name: 'Ver el mapa' }),
-  ]);
-  if (first.getAttribute('role') === 'grid') return first;
-  await userEvent.click(first);
-  return screen.findByRole('grid', { name });
-};
+const grid = () => screen.findByRole('grid', { name: /^Días de estudio de/ });
 const cell = (name: RegExp) => screen.getByRole('gridcell', { name });
 
 beforeEach(() => {

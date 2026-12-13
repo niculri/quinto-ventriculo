@@ -179,7 +179,7 @@ describe('«Hoy»', () => {
     expect(study).toHaveAttribute('href', '/semesters/1/courses/anatomia-1/anki/study');
     const course = within(today).getByRole('link', { name: /Anatomía I/ });
     expect(course).toHaveAttribute('href', '/semesters/1/courses/anatomia-1');
-    expect(text(course)).toBe('🦴 Anatomía I');
+    expect(text(course)).toBe('Anatomía I');
     expect(within(today).getAllByRole('listitem')).toHaveLength(1);
     expect(within(today).getByRole('button', { name: /para hoy/ })).toBeInTheDocument();
   });
@@ -331,7 +331,7 @@ describe('«Tus ramos»', () => {
     );
     await chooseIn(
       within(mine).getByRole('button', { name: /Agregar un ramo de otro semestre/ }),
-      '🦴 Anatomía I · 1° Semestre',
+      'Anatomía I · 1° Semestre',
     );
     await waitFor(() => expect(within(mine).getAllByRole('listitem')).toHaveLength(2));
     expect(saved.at(-1)).toMatchObject({ semester: 2, addedCourses: ['anatomia-1'] });

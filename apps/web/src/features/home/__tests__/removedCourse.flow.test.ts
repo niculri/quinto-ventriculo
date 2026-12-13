@@ -42,7 +42,7 @@ describe('a course taken out of «Tus ramos»', () => {
       within(screen.getByRole('region', { name: 'Tus ramos' })).getByRole('button', {
         name: /Agregar un ramo de otro semestre/,
       }),
-      '🦴 Anatomía I · 1° Semestre',
+      'Anatomía I · 1° Semestre',
     );
     expect(await within(again).findByRole('link', { name: /Anatomía I/ })).toBeInTheDocument();
   });

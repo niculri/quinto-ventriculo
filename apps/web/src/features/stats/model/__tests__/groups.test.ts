@@ -33,12 +33,12 @@ const catalog: Catalog = {
 describe('on the home page, by course', () => {
   const groups = heatmapGroups(catalog, 'course');
 
-  it('puts every deck of a course under the course, with its emoji', () => {
-    expect(['3', '4', '20', '21'].map(groups.groupOf)).toEqual(Array(4).fill('🦴 Anatomía I'));
+  it('puts every deck of a course under the course, by its name', () => {
+    expect(['3', '4', '20', '21'].map(groups.groupOf)).toEqual(Array(4).fill('Anatomía I'));
   });
 
   it('links the course to its own deck page', () => {
-    expect(groups.placeOf('🦴 Anatomía I')?.id).toBe('3');
+    expect(groups.placeOf('Anatomía I')?.id).toBe('3');
   });
 
   it('puts the decks without a known course under «Otros mazos», which is no link', () => {
@@ -49,8 +49,8 @@ describe('on the home page, by course', () => {
   });
 
   it('shows a course without a deck page as a group, but not as a link', () => {
-    expect(groups.groupOf('40')).toBe('🧲 Física');
-    expect(groups.placeOf('🧲 Física')).toBeNull();
+    expect(groups.groupOf('40')).toBe('Física');
+    expect(groups.placeOf('Física')).toBeNull();
   });
 
   it('has no whole course without one', () => {

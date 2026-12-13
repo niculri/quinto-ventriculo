@@ -44,7 +44,17 @@ function withHeatmap(heatmap: StudyRepository['heatmap']) {
   return { study, calls, quizCalls };
 }
 
-const grid = () => screen.findByRole('grid', { name: /^Días de estudio de/ });
+/** The grid; on a course's page it waits folded in one line until «Ver el mapa». */
+const grid = async () => {
+  const name = /^Días de estudio de/;
+  const first = await Promise.any([
+    screen.findByRole('grid', { name }),
+    screen.findByRole('button', { name: 'Ver el mapa' }),
+  ]);
+  if (first.getAttribute('role') === 'grid') return first;
+  await userEvent.click(first);
+  return screen.findByRole('grid', { name });
+};
 const cell = (name: RegExp) => screen.getByRole('gridcell', { name });
 
 beforeEach(() => {
@@ -93,7 +103,7 @@ describe('the heatmap on the home page', () => {
     const parts = within(box)
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(parts).toEqual(['🦴 Anatomía I25', 'Otros mazos7']);
+    expect(parts).toEqual(['Anatomía I25', 'Otros mazos7']);
     expect(
       within(box)
         .getAllByRole('link')
@@ -203,7 +213,7 @@ describe('the heatmap on a course’s page', () => {
       due: [],
     }));
     renderApp('/semesters/1/courses/anatomia-1', { study });
-    await screen.findByRole('grid', { name: /^Días de estudio de/ });
+    await grid();
     expect(screen.getByRole('region', { name: 'Días de estudio' })).toBeInTheDocument();
     expect(calls[0]).toEqual(['3', '4', '5', '20', '21']);
     await waitFor(() => expect(cell(/^8 de noviembre de 2026: 25/)).toBeInTheDocument());
@@ -248,7 +258,7 @@ describe('the questions of tests in the heatmap', () => {
       within(box)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['🦴 Anatomía I25', 'Otros mazos7', '🧬 Biología celular6 en tests']);
+    ).toEqual(['Anatomía I25', 'Otros mazos7', 'Biología celular6 en tests']);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(cell(/^10 de noviembre de 2026/));
     const today = await screen.findByRole('dialog');
@@ -257,7 +267,7 @@ describe('the questions of tests in the heatmap', () => {
       within(today)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['🧬 Biología celular4 en tests', 'Otros tests1 en tests']);
+    ).toEqual(['Biología celular4 en tests', 'Otros tests1 en tests']);
     expect(within(today).queryByRole('link')).toBeNull();
   });
 
@@ -334,7 +344,7 @@ describe('a group with cards and tests', () => {
     await userEvent.click(cell(/^8 de noviembre de 2026/));
     const box = await screen.findByRole('dialog');
     expect(box).toHaveTextContent('1.203 respuestas: 1.200 en Anki y 3 en tests');
-    expect(within(box).getByRole('listitem')).toHaveTextContent('🦴 Anatomía I1.200 + 3 en tests');
+    expect(within(box).getByRole('listitem')).toHaveTextContent('Anatomía I1.200 + 3 en tests');
     expect(within(box).getAllByRole('link')).toHaveLength(2);
   });
 });

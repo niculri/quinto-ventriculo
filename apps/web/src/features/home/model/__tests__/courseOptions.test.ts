@@ -33,8 +33,8 @@ describe('the lists of «Tus ramos»', () => {
   it('names each course to add with its semester, or without it when the catalog lacks it', () => {
     const courses = { addable: [course(1), course(7)] } as unknown as MyCourses;
     expect(addableOptions(CATALOG, courses)).toEqual([
-      { value: 'ramo-1', label: '📘 Ramo 1 · 1° Semestre' },
-      { value: 'ramo-7', label: '📘 Ramo 7 · ' },
+      { value: 'ramo-1', label: 'Ramo 1 · 1° Semestre' },
+      { value: 'ramo-7', label: 'Ramo 7 · ' },
     ]);
   });
 });

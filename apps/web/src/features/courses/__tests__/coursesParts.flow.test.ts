@@ -95,13 +95,9 @@ describe('the career', () => {
     ).toBeInTheDocument();
     expect(main().getByRole('heading', { level: 2, name: 'Segundo año' })).toBeInTheDocument();
     const second = main().getByRole('link', { name: /2° Semestre/ });
-    expect(within(second).getByText('🧬 Biología celular')).toBeInTheDocument();
+    expect(within(second).getByText('Biología celular')).toBeInTheDocument();
     expect(within(second).getByText('5 apuntes · 2 tests')).toBeInTheDocument();
-    expect(textNodes(within(second).getAllByRole('listitem')[0]!)).toEqual([
-      '🧬',
-      ' ',
-      'Biología celular',
-    ]);
+    expect(textNodes(within(second).getAllByRole('listitem')[0]!)).toEqual(['Biología celular']);
     expect(
       within(main().getByRole('link', { name: /1° Semestre/ })).getByText('1 mazo'),
     ).toBeInTheDocument();
@@ -169,11 +165,7 @@ describe('a course', () => {
     expect(
       await within(await screen.findByRole('main')).findByText('5 apuntes · 2 tests'),
     ).toBeInTheDocument();
-    expect(textNodes(main().getByRole('heading', { level: 1 }))).toEqual([
-      '🧬',
-      ' ',
-      'Biología celular',
-    ]);
+    expect(textNodes(main().getByRole('heading', { level: 1 }))).toEqual(['Biología celular']);
     const c2 = main().getByRole('region', { name: 'Certamen 2' });
     const notes = within(c2).getByRole('link', { name: /^Apuntes/ });
     expect(notes).toHaveAttribute(

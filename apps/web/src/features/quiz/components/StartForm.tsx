@@ -59,7 +59,7 @@ export function StartForm({
         <button
           type="submit"
           disabled={!passing}
-          className={`${button.base} ${button.primary} flex-1 py-3 text-base disabled:opacity-50 sm:flex-none sm:px-10`}
+          className={`${button.base} ${button.primary} flex-1 sm:flex-none sm:px-10`}
         >
           <Play className="size-4" aria-hidden="true" />
           {` ${replacing ? s.cover.startOther : s.cover.start}`}

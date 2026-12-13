@@ -193,7 +193,7 @@ describe('a short answer', () => {
     renderApp(`${BASE}/nuevas`);
     await start();
     await user.click(await screen.findByRole('button', { name: 'Mostrar respuesta' }));
-    await user.click(screen.getByRole('button', { name: '✓ La sabía' }));
+    await user.click(screen.getByRole('button', { name: 'La sabía' }));
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     expect(
       await screen.findByText('Sin errores. Todas las respuestas fueron correctas.'),

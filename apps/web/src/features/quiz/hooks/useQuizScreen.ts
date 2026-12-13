@@ -109,7 +109,6 @@ export function useQuizScreen(o: {
     restartRef,
     finishRef,
     askFinish,
-    sectionIndex: quiz.sections.findIndex((x) => x.id === section.id),
     target: (e: QuestionEntry) => reportTarget(quiz, course, section, e),
     tab: (id: string) => {
       rememberTab(quiz.id, id);

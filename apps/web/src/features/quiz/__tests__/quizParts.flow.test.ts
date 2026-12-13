@@ -331,7 +331,7 @@ describe('the bar while answering', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await question('¿Dónde se une TBP?');
     expect(bar.querySelector('.pb i')!.getAttribute('style')).toBe(`width: ${(1 / 3) * 100}%;`);
-    expect(screen.getByLabelText('0 buenas y 1 malas')).toHaveTextContent('✓ 0✗ 1');
+    expect(screen.getByLabelText('0 buenas y 1 malas')).toHaveTextContent(/^0\s*1$/);
     const finish = screen.getByRole('button', { name: 'Terminar ahora' });
     expect(finish).toHaveAttribute('title', 'Terminar ahora y ver el resultado de las respondidas');
     const restart = screen.getByRole('button', { name: 'Reiniciar la ronda' });
@@ -502,8 +502,8 @@ describe('the keys', () => {
     expect(screen.queryByRole('button', { name: 'Mostrar respuesta' })).toBeNull();
     await user.keyboard('3');
     await user.keyboard('1');
-    expect(screen.getByRole('status')).toHaveTextContent('✓La sabías');
-    expect(screen.queryByRole('button', { name: '✓ La sabía' })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('La sabías');
+    expect(screen.queryByRole('button', { name: 'La sabía' })).toBeNull();
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
       'Muy bien preparado',
@@ -570,8 +570,8 @@ describe('a question', () => {
     await start();
     await question('¿Qué muestra el gel?');
     expect(screen.getByText('Un gel de RT-PCR.')).toHaveClass('enun');
-    expect(screen.getByText('Pauta original')).toHaveClass('tag', 'tsec', 's0');
-    expect(screen.getByText('Transcripción')).toHaveClass('tag');
+    expect(screen.getByText('Pauta original').closest('.qorigen')).not.toBeNull();
+    expect(screen.getByText('Transcripción').parentElement).toHaveClass('rounded-full');
     expect(screen.getByRole('status')).toHaveTextContent('');
     expect(screen.getByRole('status')).not.toHaveClass('veredicto');
     expect(screen.getByRole('button', { name: 'Saltar' })).not.toHaveAttribute('aria-hidden');
@@ -584,7 +584,7 @@ describe('a question', () => {
     const verdict = screen.getByRole('status');
     expect(verdict).toHaveClass('veredicto', 'mal');
     expect(verdict.parentElement).toHaveClass('vfila');
-    const skip = document.querySelector<HTMLButtonElement>('.pacc .btn2')!;
+    const skip = document.querySelector<HTMLButtonElement>('.pacc button')!;
     expect(skip).toHaveTextContent('Saltar');
     expect(skip).toHaveAttribute('aria-hidden', 'true');
     expect(skip).toHaveStyle({ visibility: 'hidden' });
@@ -743,8 +743,8 @@ describe('a question', () => {
 
     await question('¿Y esto?');
     await user.click(screen.getByRole('button', { name: 'Mostrar respuesta' }));
-    await user.click(screen.getByRole('button', { name: '✗ No la sabía' }));
-    expect(screen.getByRole('status')).toHaveTextContent('✗Para repasar');
+    await user.click(screen.getByRole('button', { name: 'No la sabía' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Para repasar');
     expect(screen.getByText('Explicación').nextElementSibling).toHaveTextContent('Porque sí.');
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     const wrong = await screen.findByText('Para repasar (2)');

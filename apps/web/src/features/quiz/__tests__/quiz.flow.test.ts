@@ -95,8 +95,8 @@ describe('a practice test', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Un gel de RT-PCR.')).toBeInTheDocument();
     expect(screen.getByText('Pauta original')).toBeInTheDocument();
-    expect(screen.getByText(/^Pregunta 1/).closest('.tag')).toHaveTextContent(
-      'Pregunta 1 · Certamen 2021',
+    expect(document.querySelector('.qorigen')).toHaveTextContent(
+      'Pauta original · Pregunta 1 · Certamen 2021',
     );
     expect(screen.getByRole('img', { name: 'Gel' })).toBeInTheDocument();
     expect(screen.getByText('Imagen recreada a partir de la original.')).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe('a practice test', () => {
     expect(screen.queryByText('La molde')).toBeNull();
     await user.keyboard(' ');
     expect(screen.getByText('La molde')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '✗ No la sabía' }));
+    await user.click(screen.getByRole('button', { name: 'No la sabía' }));
     expect(screen.getByText('Para repasar')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     expect(await screen.findByText('0%')).toBeInTheDocument();

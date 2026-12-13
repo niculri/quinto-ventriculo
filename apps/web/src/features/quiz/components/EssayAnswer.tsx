@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { essayScore } from '@qv/quiz';
 import type { EssayDraft } from '@qv/quiz';
 import type { EssayQuestion } from '@qv/schema/quiz';
+import { button } from '../../../shared/ui/styles';
 import { Switch } from '../../../shared/ui/Switch';
 import { plainText } from '../model/cover';
 import { rubricParts } from '../model/rubric';
@@ -43,7 +44,7 @@ export function EssayDraftBox({
       />
       <button
         type="button"
-        className="btn2 mt-3"
+        className={`${button.base} ${button.secondary} mt-3`}
         style={shown ? { visibility: 'hidden' } : undefined}
         aria-hidden={shown || undefined}
         tabIndex={shown ? -1 : undefined}
@@ -104,7 +105,7 @@ export function EssayRubric({
           <span aria-live="polite">{s.marked(score, question.points)}</span>
           <button
             type="button"
-            className="btn"
+            className={`${button.base} ${button.primary}`}
             style={done ? { visibility: 'hidden' } : undefined}
             aria-hidden={done || undefined}
             tabIndex={done ? -1 : undefined}

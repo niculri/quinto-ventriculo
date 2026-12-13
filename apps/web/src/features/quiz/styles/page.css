@@ -1,7 +1,7 @@
 /* Around the screens: the test's footer, the crumbs and the warning when saving fails. */
 .quiz .qz-foot {
-  padding-block: 6px 30px;
-  color: var(--mute);
+  padding-block: 8px 32px;
+  color: var(--muted);
   font-size: 13px;
   text-align: center;
 }
@@ -10,11 +10,11 @@
 }
 .quiz .qz-warn {
   margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
   font-size: 14px;
-  background: var(--mal-b);
-  color: var(--mal);
+  background: var(--danger-soft);
+  color: var(--danger);
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;

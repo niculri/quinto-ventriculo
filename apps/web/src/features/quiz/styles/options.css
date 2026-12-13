@@ -1,25 +1,25 @@
 /* The alternatives, before and after answering, and why each one is right or wrong. */
 .quiz .opts {
   list-style: none;
-  margin: 26px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 .quiz .opt {
   display: flex;
-  gap: 11px;
+  gap: 12px;
   align-items: flex-start;
   width: 100%;
   text-align: left;
-  background: var(--surf);
-  border: 1.5px solid var(--line);
-  border-radius: 11px;
-  padding: 12px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 12px;
   color: var(--ink);
-  font-size: 15.5px;
-  line-height: 1.4;
+  font-size: 16px;
+  line-height: 1.45;
   transition:
     border-color 0.13s,
     background 0.13s;
@@ -28,26 +28,26 @@
    tapped, and a question that appears under a still pointer would light up the one under it; both look like a hint. */
 @media (hover: hover) and (pointer: fine) {
   .quiz .opts.puntero button.opt:hover:not(:disabled) {
-    border-color: var(--ac);
-    background: var(--surf2);
+    border-color: var(--brand);
+    background: var(--surface-2);
   }
 }
 .quiz .opt:disabled {
   cursor: default;
 }
-.quiz .opt .lt {
+/* The letter, a circle the height of the option's first line. */
+.quiz .opt .lt,
+.quiz .xalt .xl {
   flex: none;
-  width: 23px;
-  height: 23px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--border-strong);
   display: grid;
   place-items: center;
-  font-family: var(--fmono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--mute);
-  margin-top: 1px;
+  color: var(--muted);
 }
 .quiz .opt.buena {
   border-color: var(--ok-l);
@@ -56,7 +56,7 @@
 .quiz .opt.buena .lt {
   border-color: var(--ok);
   color: var(--ok);
-  background: var(--surf);
+  background: var(--surface);
 }
 .quiz .opt.mala {
   border-color: var(--mal-l);
@@ -65,7 +65,7 @@
 .quiz .opt.mala .lt {
   border-color: var(--mal);
   color: var(--mal);
-  background: var(--surf);
+  background: var(--surface);
 }
 .quiz .opt.tenue {
   opacity: 0.62;
@@ -75,7 +75,7 @@
 }
 .quiz .xalt {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -83,32 +83,23 @@
 }
 .quiz .xalt li {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: var(--surf);
-  border: 1px solid var(--line2);
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
   color: var(--ink2);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .quiz .xalt li b {
   color: var(--ink);
 }
 .quiz .xalt .xl {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  display: grid;
-  place-items: center;
-  font-family: var(--fmono);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--mute);
-  margin-top: 1px;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
 }
 .quiz .xalt .xt {
   min-width: 0;

@@ -1,7 +1,7 @@
 // The end of a writing-mode round: how many were right, «Repetir las malas», and each station with what was written
 // and the button to turn its verdict around (the wrong ones first, unless it was corrected at the end).
 import { Link } from 'react-router';
-import { RotateCcw } from 'lucide-react';
+import { Check, RotateCcw, X } from 'lucide-react';
 import { score, wrongStations } from '@qv/gymkana';
 import type { CaResult, CaRound } from '@qv/gymkana';
 import { button, card } from '../../../shared/ui/styles';
@@ -99,12 +99,11 @@ function ResultRow({
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-      <span
-        className={`flex-none font-semibold ${result?.correct ? RIGHT : WRONG}`}
-        aria-hidden="true"
-      >
-        {result?.correct ? '✓' : '✗'}
-      </span>
+      {result?.correct ? (
+        <Check className={`size-4 flex-none ${RIGHT}`} strokeWidth={2.5} aria-hidden="true" />
+      ) : (
+        <X className={`size-4 flex-none ${WRONG}`} strokeWidth={2.5} aria-hidden="true" />
+      )}
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{station.name}</span>
         <span className="block truncate text-muted">

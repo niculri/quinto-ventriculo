@@ -11,19 +11,19 @@
 .quiz .dlg {
   width: 100%;
   max-width: 420px;
-  background: var(--surf);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  box-shadow: var(--sh);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
   padding: 20px;
 }
 .quiz .dlg h2 {
-  font-size: 19px;
+  font-size: 20px;
 }
 .quiz .dlg p {
   margin: 8px 0 0;
   color: var(--ink2);
 }
 .quiz .dlg .acciones {
-  margin-top: 18px;
+  margin-top: 16px;
 }

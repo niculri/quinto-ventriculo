@@ -72,7 +72,7 @@ test('a test: the question takes the focus, the verdict is announced and the alt
 
   const options = question.getByRole('list', { name: 'Alternativas' }).getByRole('button');
   await options.first().click();
-  await expect(verdict).toHaveText(/^(✓|✗)(Correcta|Incorrecta\. La correcta es la [A-E])$/);
+  await expect(verdict).toHaveText(/^(Correcta|Incorrecta\. La correcta es la [A-E])$/);
   await expect.poll(() => focused(page)).toMatch(/Siguiente|Ver resultado/);
   await expect(
     question.getByRole('button', { name: /la correcta$|tu respuesta, correcta$/ }),

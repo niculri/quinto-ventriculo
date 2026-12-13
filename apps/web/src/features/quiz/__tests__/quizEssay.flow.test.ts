@@ -95,7 +95,7 @@ describe('answering essays', () => {
     await chooseEssays(user);
     await user.click(screen.getByRole('button', { name: 'Comenzar' }));
 
-    expect(await screen.findByText('Vale 1,5 puntos')).toHaveClass('tag');
+    expect(await screen.findByText('Vale 1,5 puntos')).toHaveClass('rounded-full');
     const box = screen.getByRole('textbox', { name: 'Tu respuesta' });
     await user.type(box, 'Gasta energía');
     expect(screen.queryByRole('switch')).toBeNull();

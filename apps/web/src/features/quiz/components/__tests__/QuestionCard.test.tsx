@@ -22,7 +22,6 @@ function card(r: typeof round, onTimeout: () => void, e = entry) {
     <QuestionCard
       round={r}
       entry={e}
-      sectionIndex={0}
       units={WEEKS_SECTION.units}
       revealed={false}
       skippable={canSkip(r)}
@@ -49,7 +48,7 @@ describe('a question with a time', () => {
 
   it('runs out its time, and its week is one of its tags', async () => {
     const onTimeout = show(round);
-    expect(screen.getByText('S10 · Hombro')).toHaveClass('tag');
+    expect(screen.getByText('S10 · Hombro').closest('.meta')).not.toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(61_000));
     expect(onTimeout).toHaveBeenCalledTimes(1);
   });

@@ -1,8 +1,11 @@
 // The verdict of a station: right or wrong (and why), what was written, the name, and the button to turn it around.
+import { Check, X } from 'lucide-react';
 import type { CaResult } from '@qv/gymkana';
 import { button } from '../../../shared/ui/styles';
 import { RIGHT, WRONG } from '../model/verdict';
 import { caVerdictStrings as s } from './strings/CaVerdict.strings';
+
+const ICON = { className: 'size-4 flex-none', strokeWidth: 2.5, 'aria-hidden': true } as const;
 
 function title(r: CaResult): string {
   if (r.correct) return r.manual || r.score >= 1 ? s.right : s.rightTypo;
@@ -21,8 +24,8 @@ export function CaVerdict({
   const written = result.text.trim();
   return (
     <div className="min-w-0 flex-1 text-sm" role="status">
-      <p className={`font-semibold ${result.correct ? RIGHT : WRONG}`}>
-        {result.correct ? '✓ ' : '✗ '}
+      <p className={`flex items-center gap-1 font-semibold ${result.correct ? RIGHT : WRONG}`}>
+        {result.correct ? <Check {...ICON} /> : <X {...ICON} />}
         {title(result)}
         {result.manual ? s.mine : ''}
       </p>

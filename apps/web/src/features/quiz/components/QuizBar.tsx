@@ -2,18 +2,12 @@
 import type { Ref } from 'react';
 import { progress, score } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
+import { Check, Flag, RotateCcw, X } from 'lucide-react';
 import { BackButton } from '../../../shared/ui/BackButton';
+import { button } from '../../../shared/ui/styles';
 import { quizBarStrings as s } from './strings/QuizBar.strings';
 
-const ICON = {
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: '2.2',
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': 'true',
-} as const;
+const HBTN = `hbtn ${button.base} ${button.small}`;
 
 function Counts({
   round,
@@ -36,39 +30,35 @@ function Counts({
       </span>
       <span className="marca" aria-label={s.bar.score(result.correct, result.wrong)}>
         <span className="vb">
-          ✓&nbsp;<b>{result.correct}</b>
+          <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+          <b>{result.correct}</b>
         </span>
         <span className="vm">
-          ✗&nbsp;<b>{result.wrong}</b>
+          <X className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+          <b>{result.wrong}</b>
         </span>
       </span>
       <span className="hacc">
         <button
           ref={restartRef}
           type="button"
-          className="hbtn"
+          className={HBTN}
           title={s.bar.restart}
           aria-label={s.bar.restart}
           onClick={onRestart}
         >
-          <svg {...ICON}>
-            <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3" />
-            <path d="M3 3v5.3h5.3" />
-          </svg>
+          <RotateCcw className="size-4" aria-hidden="true" />
           <span>{s.bar.restartShort}</span>
         </button>
         <button
           ref={finishRef}
           type="button"
-          className="hbtn"
+          className={HBTN}
           title={s.bar.finishHint}
           aria-label={s.bar.finish}
           onClick={onFinish}
         >
-          <svg {...ICON}>
-            <path d="M5 21V4" />
-            <path d="M5 4h11l-2 4 2 4H5" />
-          </svg>
+          <Flag className="size-4" aria-hidden="true" />
           <span>{s.bar.finishShort}</span>
         </button>
       </span>
@@ -96,7 +86,7 @@ export function QuizBar({
   return (
     <div className="qz-bar">
       <div className="wrap hrow">
-        <BackButton className="qz-back" label={backLabel} onClick={onBack} />
+        <BackButton label={backLabel} onClick={onBack} />
         <span className="hgrow" />
         <Counts
           round={round}

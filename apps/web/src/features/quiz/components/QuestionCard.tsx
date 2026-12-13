@@ -3,6 +3,7 @@
 import { answerAt, displayOrder, draftOf } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuizQuestion, QuizUnit } from '@qv/schema';
+import { Badge, badgeClass } from '../../../shared/ui/Badge';
 import { CountdownBar } from '../../../shared/ui/CountdownBar';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
 import { useQuestionFocus } from '../hooks/useQuestionFocus';
@@ -19,30 +20,40 @@ import { QuestionFooter } from './QuestionFooter';
 import { RevealButton, ShortAnswer } from './ShortAnswer';
 import { Verdict } from './Verdict';
 
+/** The question's topic (a neutral label that never wraps past the column) and, as text, where it comes from. */
+const TOPIC = `${badgeClass('neutral')} max-w-full`;
+
 function QuestionMeta({
   entry,
   sectionLabel,
-  sectionIndex,
   units,
 }: {
   entry: QuestionEntry;
   sectionLabel?: string | undefined;
-  sectionIndex: number;
   units?: readonly QuizUnit[] | undefined;
 }) {
   const { question, group, number } = entry;
   const unit = units?.find((u) => u.id === question.unit);
   return (
     <div className="meta">
-      {sectionLabel ? (
-        <Html className={`tag tsec s${sectionIndex % 2}`} html={sectionLabel} />
+      <span className={TOPIC}>
+        <Html className="min-w-0 truncate" html={group.name} />
+      </span>
+      {unit ? (
+        <span className={TOPIC}>
+          <span className="min-w-0 truncate">{unit.title}</span>
+        </span>
       ) : null}
-      <Html className="tag" html={group.name} />
-      {unit ? <span className="tag">{unit.title}</span> : null}
       {question.kind === 'essay' ? (
-        <span className="tag">{essayAnswerStrings.worth(question.points)}</span>
+        <Badge tone="brand">{essayAnswerStrings.worth(question.points)}</Badge>
       ) : null}
-      <span className="tag t2">
+      <span className="qorigen">
+        {sectionLabel ? (
+          <>
+            <Html className="tsec" html={sectionLabel} />
+            {' · '}
+          </>
+        ) : null}
         {s.question.tag}
         {number}
         {question.origin ? (
@@ -198,7 +209,6 @@ export function QuestionCard({
   round,
   entry,
   sectionLabel,
-  sectionIndex,
   units,
   revealed,
   skippable,
@@ -215,7 +225,6 @@ export function QuestionCard({
   round: Round;
   entry: QuestionEntry;
   sectionLabel?: string | undefined;
-  sectionIndex: number;
   units?: readonly QuizUnit[] | undefined;
   revealed: boolean;
   /** «Saltar» is offered: not halfway through a set of questions. */
@@ -238,12 +247,7 @@ export function QuestionCard({
 
   return (
     <section ref={sectionRef} className="wrap quizq" aria-label={s.question.region}>
-      <QuestionMeta
-        entry={entry}
-        sectionLabel={sectionLabel}
-        sectionIndex={sectionIndex}
-        units={units}
-      />
+      <QuestionMeta entry={entry} sectionLabel={sectionLabel} units={units} />
       <QuestionTimer round={round} question={question} done={done} onTimeout={onTimeout} />
       <div className="qcard">
         <QuestionBody question={question} onZoom={onZoom} />

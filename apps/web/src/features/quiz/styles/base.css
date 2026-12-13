@@ -1,4 +1,5 @@
-/* What every part of a test page shares: hidden, images, headings, the column, buttons and the focus. */
+/* What every part of a test page shares: hidden, images, headings and the column. Buttons and the focus ring are the
+   site's. */
 .quiz [hidden] {
   display: none !important;
 }
@@ -8,7 +9,6 @@
 .quiz h1,
 .quiz h2,
 .quiz h3 {
-  font-family: var(--fdisp);
   font-weight: 600;
   text-wrap: balance;
   margin: 0;
@@ -31,14 +31,7 @@
   }
 }
 .quiz button {
-  font-family: var(--fbody);
-  font-size: 15px;
   cursor: pointer;
-}
-.quiz :focus-visible {
-  outline: 2.5px solid var(--ac);
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 /* The question's text takes the focus only for screen readers. */
 .quiz .quizq [tabindex='-1']:focus-visible {

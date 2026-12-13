@@ -1,6 +1,7 @@
 // One wrong answer in the results: the question, the answer given and the right one with their reasons (an essay's
 // points and its model answer), and «Reportar error».
 import { MessageSquareWarning } from 'lucide-react';
+import { button } from '../../../shared/ui/styles';
 import type { QuestionEntry } from '../model/entries';
 import { wrongAnswerStrings as s } from './strings/WrongAnswer.strings';
 import { verdictOf } from '../model/verdict';
@@ -33,7 +34,11 @@ export function WrongAnswer({
           {s.results.question}
           {e.number}
         </span>
-        <button type="button" className="qz-report" onClick={() => onReport(e)}>
+        <button
+          type="button"
+          className={`qz-report ${button.base} ${button.ghost}`}
+          onClick={() => onReport(e)}
+        >
           <MessageSquareWarning className="size-4" aria-hidden="true" />
           {` ${verdictStrings.question.report}`}
         </button>

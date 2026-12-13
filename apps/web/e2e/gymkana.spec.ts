@@ -83,7 +83,7 @@ test('the gymkana from the course: its card, its page and a round written, reloa
   await watchShifts(page);
   await box.fill('algo que no es');
   await box.press('Enter');
-  await expect(page.getByText('✗ Mala')).toBeVisible();
+  await expect(page.getByText('Mala', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Siguiente estación' })).toBeFocused();
   expect(await shifts(page)).toBe(0);
   await page.getByRole('button', { name: 'Contarla como buena' }).click();

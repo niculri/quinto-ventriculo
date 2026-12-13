@@ -1,6 +1,7 @@
 // Under a question: its keys, «Saltar» (hidden once answered, so «Siguiente» does not move) and «Siguiente».
 import type { RefObject } from 'react';
 import type { QuizQuestion } from '@qv/schema';
+import { button } from '../../../shared/ui/styles';
 import { keys } from '../../../shared/ui/keys';
 import { questionFooterStrings } from './strings/QuestionFooter.strings';
 
@@ -69,7 +70,7 @@ export function QuestionFooter({
       <span className="pacc">
         <button
           type="button"
-          className="btn2"
+          className={`${button.base} ${button.secondary}`}
           style={done ? { visibility: 'hidden' } : undefined}
           aria-hidden={done || undefined}
           tabIndex={done ? -1 : undefined}
@@ -83,7 +84,13 @@ export function QuestionFooter({
         >
           {questionFooterStrings.question.skip}
         </button>
-        <button ref={nextRef} type="button" className="btn" disabled={!done} onClick={onNext}>
+        <button
+          ref={nextRef}
+          type="button"
+          className={`${button.base} ${button.primary}`}
+          disabled={!done}
+          onClick={onNext}
+        >
           {last ? questionFooterStrings.question.seeResult : questionFooterStrings.question.next}
         </button>
       </span>

@@ -1,5 +1,5 @@
-/* The test's names for the site's tokens (--surf, --ink2, --line, --g1…), used by its published figures, on `.quiz`; the
-   page sets the course's chart colors in --t-<token>-l and -d. Its paper, right and wrong tones are site tokens. */
+/* The names the published figures read (--ink2, --surf, --line, --g1…), kept on `.quiz` for them; the test's own
+   styles use the site's tokens. The page sets the course's chart colors in --t-<token>-l and -d. */
 .quiz {
   --surf: var(--surface);
   --surf2: var(--surface-2);
@@ -10,16 +10,12 @@
   --fdisp: var(--font-sans);
   --fbody: var(--font-sans);
   --fmono: var(--font-sans);
-  --sh: var(--shadow);
-  --ac: var(--brand);
   --ac-b: var(--brand-soft);
-  --ac2: var(--brand-2);
   --ac2-b: color-mix(in srgb, var(--brand) 18%, var(--surface));
   --g1: var(--t-g1-l);
   --g2: var(--t-g2-l);
   --g3: var(--t-g3-l);
   color: var(--ink);
-  font-family: var(--fbody);
   font-size: 16px;
   line-height: 1.5;
 }

@@ -1,6 +1,7 @@
 // «¿Reiniciar la ronda?» and «¿Terminar la ronda?»: the action takes the focus, which Tab keeps on the two buttons;
 // Escape, «Cancelar» or a click outside close it.
 import { useEffect, useId, useRef } from 'react';
+import { button } from '../../../shared/ui/styles';
 import { roundDialogStrings as s } from './strings/RoundDialog.strings';
 
 export function RoundDialog({
@@ -43,10 +44,20 @@ export function RoundDialog({
         <h2 id={`${id}-title`}>{s[kind].title}</h2>
         <p id={`${id}-text`}>{text}</p>
         <div className="acciones">
-          <button ref={yesRef} type="button" className="btn" onClick={onConfirm}>
+          <button
+            ref={yesRef}
+            type="button"
+            className={`${button.base} ${button.primary}`}
+            onClick={onConfirm}
+          >
             {s[kind].yes}
           </button>
-          <button ref={noRef} type="button" className="btn2" onClick={onCancel}>
+          <button
+            ref={noRef}
+            type="button"
+            className={`${button.base} ${button.secondary}`}
+            onClick={onCancel}
+          >
             {s.cancel}
           </button>
         </div>

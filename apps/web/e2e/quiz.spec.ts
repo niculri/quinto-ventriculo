@@ -139,7 +139,7 @@ test('the other tab: its own cover, a short answer, and the tab remembered', asy
   await expect(page.getByText('La hebra molde')).toBeVisible();
   // The answer shows under the footer, which does not move.
   expect(await footer()).toBe(before);
-  await page.getByRole('button', { name: '✓ La sabía' }).click();
+  await page.getByRole('button', { name: 'La sabía', exact: true }).click();
   await expect(page.getByText('La sabías')).toBeVisible();
   await page.goto(TEST_URL);
   await expect(page).toHaveURL(new RegExp(`${TEST_URL}/nuevas$`));

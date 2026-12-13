@@ -90,7 +90,7 @@ describe('the day box', () => {
     fireEvent.mouseEnter(cell(/^8 de noviembre de 2026/));
     const tip = await screen.findByRole('tooltip', { name: /8 de noviembre/i });
     expect(tip.textContent).toMatchInlineSnapshot(
-      `"domingo 8 de noviembre de 202632 respuestas🦴 Anatomía I25Otros mazos7"`,
+      `"domingo 8 de noviembre de 202632 respuestasAnatomía I25Otros mazos7"`,
     );
     expect(within(tip).queryByRole('link')).toBeNull();
     expect(within(tip).queryByRole('button')).toBeNull();
@@ -108,7 +108,7 @@ describe('the day box', () => {
     await userEvent.click(cell(/\(hoy\)/));
     const box = await screen.findByRole('dialog');
     expect(box.textContent).toMatchInlineSnapshot(
-      `"martes 10 de noviembre de 2026 · hoy4 respuestas🦴 Anatomía I4 Ver esas tarjetas"`,
+      `"martes 10 de noviembre de 2026 · hoy4 respuestasAnatomía I4 Ver esas tarjetas"`,
     );
     expect(
       within(box)
@@ -117,7 +117,7 @@ describe('the day box', () => {
     ).toMatchInlineSnapshot(`
       [
         [
-          "🦴 Anatomía I4",
+          "Anatomía I4",
           "/semesters/1/courses/anatomia-1/anki/cards?day=2026-11-10",
         ],
         [

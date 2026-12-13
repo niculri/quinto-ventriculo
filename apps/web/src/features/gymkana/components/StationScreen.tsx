@@ -2,6 +2,7 @@
 // answer's photo. The bar on top says where the round is; nothing moves when the verdict comes.
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Check, X } from 'lucide-react';
 import { useApi } from '../../../shared/hooks/useApi';
 import { prefetchCards } from '../../study/api/prefetchCards';
 import { score } from '@qv/gymkana';
@@ -112,9 +113,18 @@ function StationBar({
       </p>
       <div className="flex min-w-0 items-center justify-end gap-3">
         {round.correction === 'instant' ? (
-          <span className="text-sm tabular-nums" aria-label={s.score(right, answered - right)}>
-            <span className={RIGHT}>✓ {right}</span>{' '}
-            <span className={WRONG}>✗ {answered - right}</span>
+          <span
+            className="inline-flex items-center gap-2 text-sm tabular-nums"
+            aria-label={s.score(right, answered - right)}
+          >
+            <span className={`inline-flex items-center gap-0.5 ${RIGHT}`}>
+              <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              {right}
+            </span>
+            <span className={`inline-flex items-center gap-0.5 ${WRONG}`}>
+              <X className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              {answered - right}
+            </span>
           </span>
         ) : null}
         <ReviewMenu

@@ -23,7 +23,7 @@ export function NoteLists({
   return (
     <>
       {noteBlocks(assessment.notes).map((block) => {
-        const numbered = block.notes.some((n) => n.header?.number || n.header?.baseFor);
+        const numbered = block.notes.some((n) => Boolean(n.header?.number ?? n.header?.baseFor));
         return (
           <div key={block.key} className="mt-8">
             <h2 className="mb-2.5 font-serif text-base font-semibold text-ink">{block.title}</h2>

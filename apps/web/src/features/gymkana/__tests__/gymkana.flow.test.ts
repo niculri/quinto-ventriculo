@@ -309,7 +309,7 @@ describe('a round of writing the name', () => {
 
     expect(await screen.findByText('Estación 2 de 2')).toBeInTheDocument();
     await answer(user, 'carótida externa');
-    expect(await screen.findByText(/✗ Mala/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Mala$/)).toBeInTheDocument();
     await waitFor(() => expect(steps.some((s) => s.answer?.correct === false)).toBe(true));
     first.unmount();
 

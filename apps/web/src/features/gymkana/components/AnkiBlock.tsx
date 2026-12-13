@@ -37,7 +37,7 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
   return (
     <div className={`${card} p-4 sm:p-6`}>
       <p className="text-sm text-muted">{s.text}</p>
-      <div role="group" aria-label={s.todayLabel} className="mt-4 text-sm">
+      <div role="group" aria-label={s.todayLabel} className="mt-4 text-sm tabular-nums">
         <div className="flex h-6 items-center gap-1 font-medium">
           {`${s.today} `}
           <TodayLoad

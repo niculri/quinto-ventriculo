@@ -41,7 +41,7 @@ describe('an answer without what it is', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Responder' }));
     const verdict = await screen.findByRole('status');
-    expect(verdict).toHaveTextContent('✗ Mala');
+    expect(verdict).toHaveTextContent(/^Mala/);
     expect(verdict).toHaveTextContent('Faltó decir qué es: arteria o vena.');
     first.unmount();
 

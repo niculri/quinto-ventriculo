@@ -48,6 +48,7 @@ import {
   Wheat,
   Wind,
 } from 'lucide-react';
+import { createElement } from 'react';
 
 const ICONS: Record<string, LucideIcon> = {
   '🎯': Target,
@@ -98,8 +99,8 @@ const ICONS: Record<string, LucideIcon> = {
   '🌾': Wheat,
 };
 
-export function courseIcon(emoji: string | undefined): LucideIcon {
-  return (emoji && ICONS[emoji.replace(/️/g, '')]) || BookOpen;
+function courseIcon(emoji: string | undefined): LucideIcon {
+  return (emoji === undefined ? undefined : ICONS[emoji.replace(/\uFE0F/g, '')]) ?? BookOpen;
 }
 
 export function CourseIcon({
@@ -109,6 +110,9 @@ export function CourseIcon({
   emoji: string | undefined;
   className?: string;
 }) {
-  const Icon = courseIcon(emoji);
-  return <Icon className={`flex-none ${className}`} strokeWidth={1.75} aria-hidden="true" />;
+  return createElement(courseIcon(emoji), {
+    className: `flex-none ${className}`,
+    strokeWidth: 1.75,
+    'aria-hidden': true,
+  });
 }

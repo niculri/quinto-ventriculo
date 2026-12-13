@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { score } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
+import { button } from '../../../shared/ui/styles';
 import { paths } from '../../../shared/lib/paths';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { backLabel } from '../../../shared/ui/BackButton';
@@ -39,7 +40,7 @@ function SaveWarning({
       <div className="qz-warn" role="alert">
         <span>{refused ? s.saving.refused : s.saving.failed}</span>
         {refused ? null : (
-          <button type="button" className="btn2" onClick={onRetry}>
+          <button type="button" className={`${button.base} ${button.secondary}`} onClick={onRetry}>
             {s.saving.retry}
           </button>
         )}
@@ -215,7 +216,6 @@ export function QuizScreen(props: {
             round={round}
             entry={current}
             sectionLabel={section.label}
-            sectionIndex={view.sectionIndex}
             units={section.units}
             revealed={view.revealed}
             skippable={actions.skippable}

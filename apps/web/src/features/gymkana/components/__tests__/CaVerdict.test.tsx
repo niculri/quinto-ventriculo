@@ -17,15 +17,17 @@ const result = (over: Partial<CaResult>): CaResult => ({
 
 describe('CaVerdict', () => {
   it.each([
-    [{}, '✓ Buena, revisa la ortografía'],
-    [{ score: 1 }, '✓ Buena'],
-    [{ correct: false, score: 0 }, '✗ Mala'],
-    [{ correct: false, score: 0, timedOut: true }, '✗ Se acabó el tiempo'],
-    [{ correct: false, timedOut: true, manual: true }, '✗ Mala (la corregiste tú)'],
-    [{ manual: true }, '✓ Buena (la corregiste tú)'],
-  ] as const)('%o says «%s»', (over, title) => {
+    [{}, 'lucide-check', 'Buena, revisa la ortografía'],
+    [{ score: 1 }, 'lucide-check', 'Buena'],
+    [{ correct: false, score: 0 }, 'lucide-x', 'Mala'],
+    [{ correct: false, score: 0, timedOut: true }, 'lucide-x', 'Se acabó el tiempo'],
+    [{ correct: false, timedOut: true, manual: true }, 'lucide-x', 'Mala (la corregiste tú)'],
+    [{ manual: true }, 'lucide-check', 'Buena (la corregiste tú)'],
+  ] as const)('%o says, with %s, «%s»', (over, icon, title) => {
     render(<CaVerdict result={result(over)} name="Músculo recto lateral" onToggle={vi.fn()} />);
-    expect(screen.getByRole('status').firstChild).toHaveTextContent(title);
+    const line = screen.getByRole('status').firstElementChild!;
+    expect(line.textContent).toBe(title);
+    expect(line.querySelector('svg')).toHaveClass(icon);
   });
 
   it('says what the answer did not say it is, while it counts as wrong', () => {

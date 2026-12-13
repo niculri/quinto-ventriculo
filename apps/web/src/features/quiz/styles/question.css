@@ -1,48 +1,31 @@
-/* A question: its tags, the card, the statement, the prompt and its statements I, II, III. */
+/* A question: where it comes from and its topic, the card, the statement, the prompt and its statements I, II, III. */
 .quiz .quizq {
   padding-block: 20px 40px;
 }
 .quiz .meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-.quiz .tag {
-  font-family: var(--fmono);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--ac-b);
-  color: var(--ac);
-}
-.quiz .tag.t2 {
-  background: var(--surf2);
-  color: var(--mute);
-}
-.quiz .tag.tsec {
-  background: transparent;
-  border: 1.5px solid currentColor;
-  padding: 2px 8px;
-  color: var(--ac2);
-}
-.quiz .tag.tsec.s1 {
-  color: var(--ac);
+/* Where the question comes from, as text: the tab, its number and its source. */
+.quiz .qorigen {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .quiz .qcard {
-  background: var(--surf);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  box-shadow: var(--sh);
-  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 20px;
 }
 /* Same size and color on purpose: the statement is needed to answer and must not look like a side note. */
 .quiz .enun,
 .quiz .preg {
   color: var(--ink);
-  font-family: var(--fbody);
   font-size: 17px;
   line-height: 1.55;
   letter-spacing: normal;

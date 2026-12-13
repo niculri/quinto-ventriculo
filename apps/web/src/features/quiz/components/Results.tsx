@@ -1,7 +1,9 @@
 // A finished round's results: score, the repeat buttons, the test's statistics and the wrong answers with the right one.
+import { CircleCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { essayTotals, resultTitle, score, wrongAnswers } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
+import { button } from '../../../shared/ui/styles';
 import type { QuestionEntry } from '../model/entries';
 import { resultsStrings as s } from './strings/Results.strings';
 import { Html } from './Html';
@@ -36,6 +38,17 @@ function Scoreboard({
         <i style={{ width: `${percent}%` }} />
       </div>
     </>
+  );
+}
+
+function CleanRound() {
+  return (
+    <div className="fallo limpio">
+      <div className="fq">
+        <CircleCheck className="size-4 flex-none" aria-hidden="true" />
+        {s.results.clean}
+      </div>
+    </div>
   );
 }
 
@@ -83,19 +96,22 @@ export function Results({
         <p className="mt-3 text-sm text-muted">{s.results.essays(essays.score, essays.points)}</p>
       ) : null}
       <div className="acciones">
-        <button type="button" className="btn" onClick={onRepeatAll}>
+        <button type="button" className={`${button.base} ${button.primary}`} onClick={onRepeatAll}>
           {s.results.repeatAll}
         </button>
         {wrong.length ? (
-          <button type="button" className="btn2" onClick={onRepeatWrong}>
+          <button
+            type="button"
+            className={`${button.base} ${button.secondary}`}
+            onClick={onRepeatWrong}
+          >
             {s.results.repeatWrong}
           </button>
         ) : null}
-        <button type="button" className="btn2" onClick={onHome}>
+        <button type="button" className={`${button.base} ${button.secondary}`} onClick={onHome}>
           {s.results.home}
         </button>
-        {/* As big as the buttons beside it (.quiz button). */}
-        <Link to={stats} className="btn2 font-[family-name:var(--fbody)] text-[15px]">
+        <Link to={stats} className={`${button.base} ${button.secondary}`}>
           {s.results.stats}
         </Link>
       </div>
@@ -117,9 +133,7 @@ export function Results({
             ))}
           </>
         ) : (
-          <div className="fallo limpio">
-            <div className="fq">{s.results.clean}</div>
-          </div>
+          <CleanRound />
         )}
       </div>
     </section>

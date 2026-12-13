@@ -12,7 +12,8 @@ export interface CardTab<T extends string> {
   panelId?: string;
 }
 
-// The box is 12 px round with 3 px of padding and a 1 px border, so a tab is 12 − 4 = 8 px round.
+// A tab is 12 px round and sits 7 px inside the box (6 px of padding and a 1 px border), so the box is 12 + 7 = 19 px
+// round: the same gap all around, along the sides and the corners.
 // From 3 tabs, one under the other on a phone, with its line; up to 2, side by side, the line from `sm`.
 const COLUMNS: Record<number, string> = {
   3: 'sm:grid-cols-3',
@@ -46,7 +47,7 @@ export function CardTabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={`grid gap-1 rounded-xl border border-border bg-surface-2 p-[3px] ${columns} ${className}`}
+      className={`grid gap-1.5 rounded-[19px] border border-border bg-surface-2 p-1.5 ${columns} ${className}`}
     >
       {tabs.map((tab, i) => {
         const selected = tab.id === active;
@@ -70,7 +71,7 @@ export function CardTabs<T extends string>({
               onSelect(tabs[j]!.id);
               tabsRef.current[j]?.focus();
             }}
-            className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2.5 text-left sm:px-3.5 transition-colors ${
+            className={`flex min-w-0 flex-col items-start gap-0.5 rounded-xl border px-2.5 py-2.5 text-left sm:px-3.5 transition-colors ${
               selected
                 ? 'border-brand bg-surface text-ink shadow-soft'
                 : 'border-transparent text-muted hover:text-ink'

@@ -18,6 +18,6 @@ export function addableOptions(catalog: Catalog, courses: MyCourses) {
   const semesterName = new Map(catalog.semesters.map((sem) => [sem.number, sem.name]));
   return courses.addable.map((c) => ({
     value: c.id,
-    label: s.mine.addable(c.emoji, c.name, semesterName.get(c.semester) ?? ''),
+    label: s.mine.addable(c.name, semesterName.get(c.semester) ?? ''),
   }));
 }

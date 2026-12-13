@@ -74,7 +74,7 @@ export function PlateCard({
         <span className="block text-xs text-muted">{s.source(book, plateRef(plate))}</span>
         <span className="mt-0.5 mb-1 block text-sm font-semibold">{plate.title}</span>
         {labels.length ? (
-          <span className="block text-[0.84rem] text-muted">
+          <span className="block text-meta text-muted">
             {labels.slice(0, SHOWN_LABELS).map((label, i) => (
               <span key={label}>
                 {i ? ' · ' : ''}

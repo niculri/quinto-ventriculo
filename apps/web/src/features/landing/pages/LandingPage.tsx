@@ -5,7 +5,7 @@ import { Logo } from '../../../shared/ui/Logo';
 import { SiteFooter } from '../../nav/components/SiteFooter';
 import { useSignIn } from '../hooks/useSignIn';
 import { Hero } from '../components/Hero';
-import { HowItIsUsed, Inside } from '../components/Sections';
+import { Coming, HowItIsUsed, Inside } from '../components/Sections';
 import { Faq } from '../components/Faq';
 import { HeaderSignIn, HeroSignIn, OtherWay } from '../components/SignInButtons';
 import { heroStrings } from '../components/strings/Hero.strings';
@@ -34,9 +34,14 @@ export function LandingPage() {
           notice={notice}
           title={title}
         />
-        <Inside />
-        <HowItIsUsed />
-        <Faq />
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <Inside />
+            <Coming />
+            <HowItIsUsed />
+            <Faq />
+          </div>
+        </div>
       </main>
 
       <SiteFooter variant="landing" />

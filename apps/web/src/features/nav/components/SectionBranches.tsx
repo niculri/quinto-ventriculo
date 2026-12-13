@@ -30,7 +30,7 @@ function GroupedBranch({
         <div key={g.title} role="group" aria-labelledby={`${id}-${String(i)}`}>
           <p
             id={`${id}-${String(i)}`}
-            className="mt-3 px-2.5 py-1 text-xs font-semibold tracking-wide text-muted uppercase"
+            className="mt-3 px-2.5 py-1 text-meta font-semibold text-muted"
           >
             {g.title}
           </p>

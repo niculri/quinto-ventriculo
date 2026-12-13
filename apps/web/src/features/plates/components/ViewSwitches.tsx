@@ -15,7 +15,7 @@ export function ViewSwitches({
   const { view } = state;
   return (
     <div
-      className={`flex gap-x-7 gap-y-3 text-[0.88rem] ${column ? 'flex-col items-start' : 'flex-wrap items-center'}`}
+      className={`flex gap-x-7 gap-y-3 text-sm ${column ? 'flex-col items-start' : 'flex-wrap items-center'}`}
     >
       <label
         htmlFor={`${id}-h`}

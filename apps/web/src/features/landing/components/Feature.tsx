@@ -1,40 +1,22 @@
-// A card of what is inside the site or is coming, with its icon; what is coming has the mark «Pronto».
+// A row of what is inside the site: what it is, and next to it a small drawing of how it looks.
 import type { ReactNode } from 'react';
-import { featureStrings as s } from './strings/Feature.strings';
 
 export function Feature({
-  Icon,
   title,
+  preview,
   children,
-  soon = false,
 }: {
-  Icon: (p: { className?: string }) => ReactNode;
   title: string;
+  preview: ReactNode;
   children: ReactNode;
-  soon?: boolean;
 }) {
   return (
-    <li
-      className={`flex flex-col rounded-xl border p-5 ${
-        soon ? 'border-dashed border-border-strong bg-bg/60' : 'border-border bg-bg shadow-soft'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span
-          className={`flex size-10 items-center justify-center rounded-lg ${
-            soon ? 'bg-surface-2 text-muted' : 'bg-brand-soft text-brand'
-          }`}
-        >
-          <Icon className="size-5" />
-        </span>
-        {soon ? (
-          <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-[#9a4a12] dark:text-accent">
-            {s.soon}
-          </span>
-        ) : null}
+    <li className="grid gap-5 py-8 md:grid-cols-[minmax(0,1fr)_16rem] md:items-center md:gap-10">
+      <div>
+        <h3 className="text-base font-semibold text-ink">{title}</h3>
+        <p className="mt-1.5 leading-relaxed text-muted">{children}</p>
       </div>
-      <h3 className="mt-4 font-semibold text-ink">{title}</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">{children}</p>
+      <div className="max-w-80 md:max-w-none">{preview}</div>
     </li>
   );
 }

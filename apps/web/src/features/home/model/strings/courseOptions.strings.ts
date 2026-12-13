@@ -3,6 +3,6 @@
 export const courseOptionsStrings = {
   mine: {
     chooseSemester: 'Elige tu semestre',
-    addable: (emoji: string, name: string, semester: string) => `${emoji} ${name} · ${semester}`,
+    addable: (name: string, semester: string) => `${name} · ${semester}`,
   },
 } as const;

@@ -37,11 +37,11 @@ export function HeaderLines({ note, ghost = false }: { note: NoteSummary; ghost?
   return (
     <>
       {note.header ? null : (
-        <p className={`mb-1 text-xs font-semibold tracking-wide uppercase ${look.kind}`}>
+        <p className={`mb-1 text-meta font-semibold ${look.kind}`}>
           <Run ghost={ghost} text={kindStrings[note.kind]} />
         </p>
       )}
-      <Title className="font-serif text-[1.875rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">
+      <Title className="font-serif text-3xl leading-tight font-semibold tracking-tight">
         <Run ghost={ghost} text={note.title} />
       </Title>
       {note.subtitle ? (

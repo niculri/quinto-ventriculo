@@ -41,10 +41,7 @@ export function TermsGate({
           </p>
         ) : null}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to={paths.accountSettings}
-            className="text-sm text-muted underline underline-offset-2 hover:text-ink"
-          >
+          <Link to={paths.accountSettings} className="text-sm text-muted underline hover:text-ink">
             {s.dataOrDelete}
           </Link>
           <div className="flex gap-2">
@@ -79,12 +76,7 @@ function Version({
 }) {
   return (
     <li>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener"
-        className="font-medium text-brand underline underline-offset-2"
-      >
+      <a href={href} target="_blank" rel="noopener" className="font-medium text-brand underline">
         {name}
       </a>{' '}
       <span className="text-muted">

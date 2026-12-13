@@ -25,7 +25,7 @@ export function AppNav({ onNavigate }: { onNavigate?: (() => void) | undefined }
   const where = locate(pathname, data, tree);
   const navRef = useActiveInSight(pathname, data !== null);
   return (
-    <nav ref={navRef} aria-label={appNavStrings.menu} className="text-[0.86rem] leading-snug">
+    <nav ref={navRef} aria-label={appNavStrings.menu} className="text-meta leading-snug">
       {/* What was opened or closed by hand is forgotten on going to another page, but for the weeks of the notes
           (WeekMemoryProvider), kept while in the same assessment. */}
       <NavTree

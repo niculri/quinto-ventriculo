@@ -45,5 +45,10 @@ export const sectionsStrings = {
       text: 'Las resoluciones de los seminarios y los solucionarios de las guías de ejercicios, explicados paso a paso.',
     },
   },
-  howTo: 'Cómo se usa',
+  soon: 'Pronto',
+  howTo: {
+    title: 'Cómo se usa',
+    text: (search: string) =>
+      `Entras con tu cuenta @ug.uchile.cl, sin contraseñas nuevas que recordar. En el inicio eliges semestre y ramo, y dentro de cada certamen están sus clases y seminarios. Buscas con ${search} desde cualquier página, y en los ramos con tarjetas, «Estudiar» te muestra las que tocan hoy; tu avance se guarda solo.`,
+  },
 } as const;

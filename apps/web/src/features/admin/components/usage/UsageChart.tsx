@@ -29,7 +29,7 @@ export function UsageChart({ report }: { report: UsageReport | null }) {
   return (
     <section aria-labelledby="usage-chart" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="usage-chart" className="text-lg font-semibold">
+        <h3 id="usage-chart" className="font-serif text-xl font-semibold">
           {byWeek ? s.chart.byWeek : s.chart.byDay}
         </h3>
         <div className="flex flex-wrap gap-2">

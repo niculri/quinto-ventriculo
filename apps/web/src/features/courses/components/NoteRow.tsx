@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { AssessmentWithNotes, NoteSummary } from '@qv/schema';
 import type { Counts } from '@qv/srs';
 import { paths } from '../../../shared/lib/paths';
+import { button } from '../../../shared/ui/styles';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import type { AnkiTree } from '../../catalog/model/tree';
@@ -12,8 +13,7 @@ import { findPracticeDeck, practiceLink } from '../../notes/model/practice';
 import { noteLine } from '../model/noteLine';
 import { noteRowStrings as s } from './strings/NoteRow.strings';
 
-const chip =
-  'inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-border-strong hover:text-ink';
+const chip = `${button.base} ${button.small} gap-1.5 px-2.5`;
 
 export function NoteRow({
   course,
@@ -21,12 +21,15 @@ export function NoteRow({
   note,
   tree,
   counts,
+  numbered,
 }: {
   course: CourseRef;
   assessment: AssessmentWithNotes;
   note: NoteSummary;
   tree: AnkiTree;
   counts: Map<string, Counts> | undefined;
+  /** Whether some note of its block has a number: only then the column of numbers is kept. */
+  numbered: boolean;
 }) {
   const practice = note.practice;
   const deck = practice?.deck ? findPracticeDeck(tree, assessment.id, practice.deck) : null;
@@ -40,10 +43,14 @@ export function NoteRow({
         to={paths.note(course, note.slug)}
         className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0"
       >
-        <span className="w-9 flex-none text-center font-mono text-xs font-medium text-muted">
-          {note.header?.number ? <span className="sr-only">{kindStrings[note.kind]} </span> : null}
-          {number}
-        </span>
+        {numbered ? (
+          <span className="w-9 flex-none text-center text-sm font-medium text-muted tabular-nums">
+            {note.header?.number ? (
+              <span className="sr-only">{kindStrings[note.kind]} </span>
+            ) : null}
+            {number}
+          </span>
+        ) : null}
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-ink">
             {note.title}
@@ -53,7 +60,7 @@ export function NoteRow({
         </span>
       </Link>
       {deck || quiz ? (
-        <div className="ml-12 flex flex-none gap-1.5 sm:ml-0">
+        <div className={`flex flex-none gap-1.5 sm:ml-0 ${numbered ? 'ml-12' : ''}`}>
           {deck ? (
             <Link
               to={paths.deck(deck.ref)}
@@ -62,7 +69,7 @@ export function NoteRow({
             >
               <Layers className="size-3.5" aria-hidden="true" />
               {s.anki}
-              {left ? <span className="font-semibold text-brand">{left}</span> : null}
+              {left ? <span className="font-semibold text-brand tabular-nums">{left}</span> : null}
             </Link>
           ) : null}
           {quiz ? (

@@ -25,10 +25,10 @@ export function TermsSection({ state }: { state: AccountState | undefined }) {
           : s.terms.notYet}
       </p>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <Link to={paths.terms} className="font-medium text-brand underline underline-offset-2">
+        <Link to={paths.terms} className="font-medium text-brand underline">
           {s.terms.termsLink}
         </Link>
-        <Link to={paths.privacy} className="font-medium text-brand underline underline-offset-2">
+        <Link to={paths.privacy} className="font-medium text-brand underline">
           {s.terms.privacyLink}
         </Link>
       </p>

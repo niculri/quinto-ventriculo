@@ -22,10 +22,10 @@ export function removedLine(e: UnpublishedEntry): string {
 
 export const entryState = (e: UnpublishedEntry) =>
   e.onSite === true
-    ? { label: s.back, tone: 'text-muted bg-surface-2' }
+    ? { label: s.back, tone: 'neutral' as const }
     : e.onSite === false
-      ? { label: s.off, tone: 'text-danger bg-danger/8' }
-      : { label: s.unknown, tone: 'text-muted bg-surface-2' };
+      ? { label: s.off, tone: 'danger' as const }
+      : { label: s.unknown, tone: 'neutral' as const };
 
 /** The latest entry of each piece (the record is newest first), if it is not on the site. */
 export function offNow(entries: readonly UnpublishedEntry[]): UnpublishedEntry[] {

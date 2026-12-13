@@ -37,8 +37,7 @@ function quizLabels(courses: CourseWithAssessments[], groupBy: GroupBy): Map<str
     courses.flatMap((course) =>
       course.assessments.flatMap((a) =>
         a.quizzes.map(
-          (q) =>
-            [q.id, groupBy === 'course' ? s.course(course.emoji, course.name) : a.name] as const,
+          (q) => [q.id, groupBy === 'course' ? s.course(course.name) : a.name] as const,
         ),
       ),
     ),
@@ -64,7 +63,7 @@ export function heatmapGroups(
     if (!course) continue;
     const label =
       groupBy === 'course'
-        ? s.course(course.emoji, course.name)
+        ? s.course(course.name)
         : ((d.assessmentId && assessments.get(d.assessmentId)) ?? course.name);
     byDeck.set(d.id, label);
     if (places.has(label)) continue;

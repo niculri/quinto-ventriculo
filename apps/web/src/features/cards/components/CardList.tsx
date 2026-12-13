@@ -146,7 +146,7 @@ function Item({
           aria-label={cardListStrings.heading(lectureTitle(it.lectureId), it.notes)}
           className="flex h-full items-end justify-between gap-3 px-1 pb-2"
         >
-          <span className="min-w-0 truncate font-serif text-lg font-semibold">
+          <span className="min-w-0 truncate font-serif text-xl font-semibold">
             {lectureTitle(it.lectureId)}
           </span>
           <span className="flex-none text-sm text-muted tabular-nums">

@@ -8,6 +8,7 @@ import { card } from '../../../../shared/ui/styles';
 import { interval, percent, rateText, reasonText, seconds } from '../../model/cardQuality';
 import type { QualityRow } from '../../model/cardQuality';
 import { qualityListStrings as s } from './strings/QualityList.strings';
+import { badgeClass } from '../../../../shared/ui/Badge';
 
 const FIGURES = 'grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6';
 
@@ -52,10 +53,7 @@ function Row({ row: r }: { row: QualityRow }) {
       )}
       <p className="mt-1 flex min-h-5 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
         {r.reasons.map((reason) => (
-          <span
-            key={reason}
-            className="rounded-full bg-danger/8 px-2 leading-5 text-danger"
-          >
+          <span key={reason} className={badgeClass('danger')}>
             {reasonText(reason)}
           </span>
         ))}

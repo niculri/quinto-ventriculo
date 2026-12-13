@@ -87,7 +87,7 @@ export function Logo({
         ) : null}
       </span>
       <span className={compact ? 'max-sm:sr-only' : ''}>
-        <span className="block font-serif text-[1.05rem] leading-none font-semibold tracking-tight text-ink md:whitespace-nowrap">
+        <span className="block font-serif text-read leading-none font-semibold tracking-tight text-ink md:whitespace-nowrap">
           {sharedStrings.siteName}
         </span>
         {tagline ? (
@@ -95,14 +95,14 @@ export function Logo({
           <span className="mt-1 hidden lg:grid" aria-hidden="true">
             <span
               data-text={logoStrings.logo.motto}
-              className={`col-start-1 row-start-1 font-serif text-[0.78rem] leading-none text-muted italic before:content-[attr(data-text)] ${
+              className={`col-start-1 row-start-1 font-serif text-meta leading-none text-muted italic before:content-[attr(data-text)] ${
                 adminMode ? 'invisible' : ''
               }`}
             />
             {adminMode ? (
               <span
                 data-text={logoStrings.logo.adminMode}
-                className="col-start-1 row-start-1 text-[0.72rem] leading-none font-semibold text-[#9a4a12] before:content-[attr(data-text)] dark:text-accent"
+                className="col-start-1 row-start-1 text-xs leading-none font-semibold text-[#9a4a12] before:content-[attr(data-text)] dark:text-accent"
               />
             ) : null}
           </span>

@@ -60,11 +60,11 @@ export function SearchResults({
       <ol className="space-y-4">
         {groups.map((g) => (
           <li key={g.noteSlug} className={`${card} p-5`}>
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">{g.courseName}</p>
+            <p className="text-meta font-semibold text-muted">{g.courseName}</p>
             <Link
               to={resultLink({ ...g, anchor: '' }, catalog)}
               onClick={onOpen}
-              className="font-serif text-lg font-semibold text-ink hover:text-brand"
+              className="font-serif text-xl font-semibold text-ink hover:text-brand"
             >
               {g.noteTitle}
             </Link>

@@ -103,14 +103,15 @@ describe('while Google loads', () => {
 });
 
 describe('with Google ready', () => {
-  it('draws Google in both places and enters with its token and the raw nonce of its hash', async () => {
+  it('draws Google in the hero, keeps the header’s «Entrar» ours, and enters with its token and the raw nonce of its hash', async () => {
     const user = userEvent.setup();
     const g = fakeGoogle();
     const { session, router } = renderApp('/?next=%2Fhome', { session: null, google: g.load });
     await screen.findByRole('button', { name: 'Entrar con Google' });
     await g.ready();
     expect(screen.queryByRole('button', { name: 'Entrar con Google' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Google medium' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Google medium' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
     let entered: () => void = () => undefined;
     session.signInWithIdToken = (idToken, nonce) => {
       session.idTokens.push([idToken, nonce]);
@@ -136,9 +137,9 @@ describe('with Google ready', () => {
     renderApp('/', { session: null, google: g.load });
     await screen.findByRole('button', { name: 'Entrar con Google' });
     await g.ready();
-    expect(g.themes).toEqual(['medium dark', 'large dark']);
+    expect(g.themes).toEqual(['large dark']);
     await act(async () => document.documentElement.classList.remove('dark'));
-    expect(g.themes.slice(2)).toEqual(['medium light', 'large light']);
+    expect(g.themes.slice(1)).toEqual(['large light']);
   });
 
   it.each([

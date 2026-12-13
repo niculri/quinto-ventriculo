@@ -54,7 +54,7 @@ export function ActionToast({
         <button
           type="button"
           onClick={onAction}
-          className="flex-none rounded px-2 py-1 font-semibold underline underline-offset-4 hover:bg-bg/15"
+          className="flex-none rounded px-2 py-1 font-semibold underline hover:bg-bg/15"
         >
           {action}
         </button>

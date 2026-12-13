@@ -12,6 +12,7 @@ import {
   studentStatus,
 } from '../model/labels';
 import { myReportItemStrings as s } from './strings/MyReportItem.strings';
+import { badgeClass } from '../../../shared/ui/Badge';
 
 export function MyReportItem({ report: r }: { report: MyReport }) {
   const link = placeLink(r.kind, r.targetId, r.code, r.location);
@@ -32,11 +33,7 @@ export function MyReportItem({ report: r }: { report: MyReport }) {
           )}
           {code ? <span className="ml-2 font-mono text-xs text-muted">{code}</span> : null}
         </span>
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            done ? 'bg-brand-soft text-ink' : 'bg-surface-2 text-muted'
-          }`}
-        >
+        <span className={badgeClass(done ? 'brand' : 'neutral')}>
           {studentStatus(r.resolution)}
         </span>
       </div>

@@ -49,7 +49,7 @@ export function Dots({ m }: { m: Matched }) {
         </span>
       ))}
       {all.length > MAX_DOTS ? (
-        <span className="text-[0.6875rem] text-muted tabular-nums">+{all.length - MAX_DOTS}</span>
+        <span className="text-xs text-muted tabular-nums">+{all.length - MAX_DOTS}</span>
       ) : null}
     </span>
   );

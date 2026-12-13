@@ -11,6 +11,7 @@ import type { Where } from '../model/where';
 import { AssessmentParts } from './AssessmentParts';
 import { NavLink, Nested, icon } from './NavLink';
 import { gymkanaDeck } from '../../catalog/model/gymkana';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 
 export function SemesterBranch({
   catalog,
@@ -30,11 +31,7 @@ export function SemesterBranch({
   // A course without material is not open in the menu, as a course made up: it does not exist.
   const course =
     semester.courses.find((c) => c.id === where.courseId && courseHasMaterial(catalog, c)) ?? null;
-  const emoji = (c: CourseWithAssessments) => (
-    <span className="w-4 flex-none text-center" aria-hidden="true">
-      {c.emoji}
-    </span>
-  );
+  const emoji = (c: CourseWithAssessments) => <CourseIcon emoji={c.emoji} className="size-4" />;
   return (
     <>
       <li>
@@ -126,7 +123,7 @@ function CourseAssessments({
               type="button"
               onClick={() => setToggled((t) => ({ ...t, [a.id]: !open }))}
               aria-expanded={open}
-              className="mt-3 flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-xs font-semibold tracking-wide text-muted uppercase transition-colors hover:text-ink"
+              className="mt-3 flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-meta font-semibold text-muted transition-colors hover:text-ink"
             >
               <span className="min-w-0 flex-1">
                 {a.name}

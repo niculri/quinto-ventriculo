@@ -35,6 +35,9 @@ export const tapArea = 'relative after:absolute after:-inset-x-1 after:-inset-y-
 export const fingerArea =
   'relative after:absolute after:inset-x-[min(0px,calc((100%_-_2.75rem)/2))] after:inset-y-[min(0px,calc((100%_-_2.75rem)/2))]';
 
+/** «There is something new» (the bell, the logo, «Más»): one size and one color, ringed with the background behind. */
+export const newDot = 'size-2.5 rounded-full bg-accent ring-2';
+
 export const card = 'rounded-xl border border-border bg-surface shadow-soft';
 
 export const linkCard = `${card} block transition-colors hover:border-border-strong`;

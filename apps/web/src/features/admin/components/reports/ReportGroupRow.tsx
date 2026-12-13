@@ -27,6 +27,7 @@ import { CopyButton } from './CopyButton';
 import { PlaceAnchor } from './PlaceAnchor';
 import { ReportItem } from './ReportItem';
 import { ResolveDialog } from './ReportDialogs';
+import { badgeClass } from '../../../../shared/ui/Badge';
 
 /** The version of the content today: a card's from the API, an article's from the catalog; a test's has none. */
 function useNoteVersion(group: ReportGroup): number | null {
@@ -56,7 +57,7 @@ export function ReportGroupRow({ group: g, names }: { group: ReportGroup; names:
       <GroupHead group={g} />
       <ul aria-label={s.categories} className="mt-2 flex flex-wrap gap-1.5">
         {[...categoryCounts(g)].map(([c, n]) => (
-          <li key={c} className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">
+          <li key={c} className={badgeClass()}>
             {CATEGORY_LABELS[c]}
             {n > 1 ? `${s.sep}${n}` : ''}
           </li>

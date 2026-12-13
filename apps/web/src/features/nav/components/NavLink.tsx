@@ -8,6 +8,9 @@ export const row =
 const idle = 'text-muted hover:bg-surface-2 hover:text-ink';
 const current = 'bg-brand-soft font-medium text-ink';
 const onPath = 'font-medium text-ink hover:bg-surface-2';
+/** A long name (a week's whole title) takes two lines at most; the whole name shows on hovering it. */
+const labelClass = 'min-w-0 flex-1 line-clamp-2';
+const fullName = (node: ReactNode) => (typeof node === 'string' ? node : undefined);
 
 export function NavLink({
   to,
@@ -38,7 +41,9 @@ export function NavLink({
       className={`${row} ${active ? current : inPath ? onPath : idle}`}
     >
       {icon}
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className={labelClass} title={fullName(children)}>
+        {children}
+      </span>
       {after}
     </Link>
   );
@@ -68,7 +73,9 @@ export function Branch({
         className={`${row} ${inPath ? onPath : idle}`}
       >
         {icon}
-        <span className="min-w-0 flex-1">{label}</span>
+        <span className={labelClass} title={fullName(label)}>
+          {label}
+        </span>
         <ChevronRight
           className={`size-3.5 flex-none text-muted transition-transform ${open ? 'rotate-90' : ''}`}
           aria-hidden="true"

@@ -20,16 +20,15 @@ export function Hero({
   return (
     <section className="relative overflow-hidden">
       <Illustration />
-      <div className="relative mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
-        <p className="text-sm font-medium tracking-wide text-brand uppercase">{s.kicker}</p>
-        <h1 className="mt-4 max-w-3xl font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
+      <div className="relative mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 sm:pt-24 sm:pb-20">
+        <h1 className="max-w-3xl font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
           {s.title}
         </h1>
         <p className="mt-5 max-w-2xl font-serif text-2xl text-muted italic sm:text-[1.7rem]">
           {s.motto}
         </p>
-        <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted">{s.lead}</p>
-        <p className="mt-4 max-w-xl text-lg font-medium text-ink">{s.audience}</p>
+        <p className="mt-8 max-w-xl text-read text-muted">{s.lead}</p>
+        <p className="mt-4 max-w-xl text-read font-medium text-ink">{s.audience}</p>
         <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           {signIn}
           <span className="flex items-center gap-1.5 text-sm text-muted">

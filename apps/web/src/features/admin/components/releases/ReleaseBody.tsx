@@ -41,7 +41,7 @@ function Release({ overview }: { overview: ReleaseOverview }) {
     <>
       <ReviewSection review={review} overview={overview} failed={errors.length > 0} />
       <section aria-labelledby="changes" className="mt-10">
-        <h3 id="changes" className="text-lg font-semibold">
+        <h3 id="changes" className="font-serif text-xl font-semibold">
           {s.changes}
         </h3>
         <SiteChanges overview={overview} />

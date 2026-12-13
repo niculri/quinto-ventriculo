@@ -1,4 +1,4 @@
-// A course in «Tus ramos»: its emoji, name and what material it has, as a card to its page.
+// A course in «Tus ramos»: its icon, name and what material it has, as a card to its page.
 
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
@@ -7,6 +7,7 @@ import { paths } from '../../../shared/lib/paths';
 import { linkCard } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 
 export function CourseCard({
   catalog,
@@ -25,8 +26,8 @@ export function CourseCard({
       to={paths.course(course)}
       className={`${linkCard} group flex items-center gap-3 p-4 pr-12`}
     >
-      <span className="text-2xl" aria-hidden="true">
-        {course.emoji}
+      <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
+        <CourseIcon emoji={course.emoji} className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">
@@ -36,7 +37,7 @@ export function CourseCard({
         <span className="block truncate text-sm text-muted">{material}</span>
       </span>
       <ArrowRight
-        className="size-4 flex-none text-muted transition group-hover:translate-x-0.5"
+        className="size-4 flex-none text-muted transition-colors group-hover:text-ink"
         aria-hidden="true"
       />
     </Link>

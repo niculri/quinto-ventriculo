@@ -39,7 +39,7 @@ export function MyCourses({
           </h2>
           <Link
             to={paths.courseSettings}
-            className={`${tapArea} text-sm font-medium text-brand underline-offset-2 hover:underline`}
+            className={`${tapArea} text-sm font-medium text-brand hover:underline`}
           >
             {s.mine.manage}
           </Link>

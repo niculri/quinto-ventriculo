@@ -25,7 +25,7 @@ export function DetailsLoading() {
         usageDetailsStrings.details.invited,
       ].map((t, i) => (
         <section key={t} className="mt-8 first:mt-0">
-          <h3 id={i === 0 ? 'usage-top' : undefined} className="text-lg font-semibold">
+          <h3 id={i === 0 ? 'usage-top' : undefined} className="font-serif text-xl font-semibold">
             {t}
           </h3>
           <div className={`${card} mt-3 space-y-3 px-4 py-4 sm:px-5`}>
@@ -52,7 +52,7 @@ export function UsageDetails({
     <>
       <TopUsed report={report} catalog={catalog} />
       <section aria-labelledby="usage-courses" className="mt-8">
-        <h3 id="usage-courses" className="text-lg font-semibold">
+        <h3 id="usage-courses" className="font-serif text-xl font-semibold">
           {usageDetailsStrings.details.courses}
         </h3>
         <div className="mt-3">
@@ -76,7 +76,7 @@ function TopUsed({ report, catalog }: { report: UsageReport; catalog: Catalog })
   const opens = report.opens;
   return (
     <section aria-labelledby="usage-top" className="mt-8">
-      <h3 id="usage-top" className="text-lg font-semibold">
+      <h3 id="usage-top" className="font-serif text-xl font-semibold">
         {usageDetailsStrings.details.top}
       </h3>
       <p className="mt-1 text-sm text-muted">{usageDetailsStrings.details.topHelp}</p>
@@ -148,7 +148,7 @@ function Atlas({ atlas }: { atlas: UsageReport['atlas'] }) {
   });
   return (
     <section aria-labelledby="usage-atlas" className="mt-8">
-      <h3 id="usage-atlas" className="text-lg font-semibold">
+      <h3 id="usage-atlas" className="font-serif text-xl font-semibold">
         {t.atlas}
       </h3>
       <p className="mt-1 text-sm text-muted">{t.atlasHelp}</p>
@@ -212,7 +212,7 @@ function ActivationAndInvited({
   return (
     <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-4">
       <section aria-labelledby="usage-activation">
-        <h3 id="usage-activation" className="text-lg font-semibold">
+        <h3 id="usage-activation" className="font-serif text-xl font-semibold">
           {usageDetailsStrings.details.activation}
         </h3>
         <div className={`${card} mt-3 px-4 py-4 sm:px-5`}>
@@ -232,7 +232,7 @@ function ActivationAndInvited({
         </div>
       </section>
       <section aria-labelledby="usage-invited">
-        <h3 id="usage-invited" className="text-lg font-semibold">
+        <h3 id="usage-invited" className="font-serif text-xl font-semibold">
           {accounts === null
             ? usageDetailsStrings.details.invited
             : usageDetailsStrings.details.accounts}
@@ -256,7 +256,7 @@ function ActivationAndInvited({
           />
           <p className="mt-3 text-sm text-muted">
             {usageDetailsStrings.details.whoBefore}{' '}
-            <Link to={paths.adminAccess} className="text-brand underline underline-offset-2">
+            <Link to={paths.adminAccess} className="text-brand underline">
               {usageDetailsStrings.details.access}
             </Link>
             {usageDetailsStrings.details.end}

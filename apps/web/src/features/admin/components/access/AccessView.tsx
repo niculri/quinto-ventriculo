@@ -43,7 +43,7 @@ export function AccessView({ report }: { report: AccessReport }) {
       </section>
       <InviteForm lists={report.lists.map((l) => l.list)} />
       <section aria-labelledby="invited" className="mt-8">
-        <h3 id="invited" className="text-lg font-semibold">
+        <h3 id="invited" className="font-serif text-xl font-semibold">
           {s.invited.title}
         </h3>
         {byList.length ? <MoveBar bar={bar} /> : null}

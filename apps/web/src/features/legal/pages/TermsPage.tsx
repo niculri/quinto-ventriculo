@@ -9,12 +9,12 @@ import { LegalPage, Part } from '../components/LegalPage';
 export function TermsPage() {
   const { version, date } = LEGAL_VERSIONS.terms;
   const licenses = (
-    <Link to={paths.licenses} className="text-brand underline underline-offset-2">
+    <Link to={paths.licenses} className="text-brand underline">
       Licencias
     </Link>
   );
   const privacy = (
-    <Link to={paths.privacy} className="text-brand underline underline-offset-2">
+    <Link to={paths.privacy} className="text-brand underline">
       política de privacidad
     </Link>
   );

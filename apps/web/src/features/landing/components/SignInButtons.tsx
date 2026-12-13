@@ -1,9 +1,8 @@
-// The sign-in buttons of the landing page: Google's own once it loads, ours (the redirect) while it loads or if it fails,
-// each in a box of fixed size so that nothing moves when one takes the other's place.
-import { LogIn } from 'lucide-react';
+// The sign-in of the landing page: Google's own button once it loads, ours (the redirect) while it loads or if it fails,
+// in a box of fixed size so that nothing moves when one takes the other's place; the header's «Entrar» is a quiet link.
 import type { GoogleButtonStyle, GoogleIdentity } from '../../session/api/googleIdentity';
 import { useDarkMode } from '../../../shared/hooks/useDarkMode';
-import { button } from '../../../shared/ui/styles';
+import { button, tapArea } from '../../../shared/ui/styles';
 import type { GoogleButtonState } from '../hooks/useGoogleSignIn';
 import { GoogleLogo } from './Art';
 import { signInButtonsStrings as s } from './strings/SignInButtons.strings';
@@ -15,14 +14,13 @@ interface Props {
 }
 
 const HERO: GoogleButtonStyle = { size: 'large', text: 'signin_with', width: 260 };
-const HEADER: GoogleButtonStyle = { size: 'medium', text: 'signin', width: 104 };
 
 /** Google draws its button again when the site's theme changes, in its light or dark version. */
 function GoogleSlot({ google, style }: { google: GoogleIdentity; style: GoogleButtonStyle }) {
   const dark = useDarkMode();
   return (
     <div
-      className={`flex size-full items-center ${style === HEADER ? 'justify-end' : 'justify-start'}`}
+      className="flex size-full items-center justify-start"
       ref={(el) => {
         if (el) google.renderButton(el, style, dark);
       }}
@@ -54,23 +52,17 @@ export function HeroSignIn({ google, redirecting, onRedirect }: Props) {
   );
 }
 
+/** The header's way in: the redirect, drawn as a link so that the hero's button is the page's one action. */
 export function HeaderSignIn({ google, redirecting, onRedirect }: Props) {
   return (
-    <div className="flex h-10 w-[104px] items-center justify-end">
-      {google.status === 'ready' ? (
-        <GoogleSlot key={google.attempt} google={google.google} style={HEADER} />
-      ) : (
-        <button
-          type="button"
-          onClick={onRedirect}
-          disabled={redirecting || waiting(google)}
-          className={`${button.base} ${button.ghost}`}
-        >
-          <LogIn className="size-4" aria-hidden="true" />
-          {s.enter}
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={onRedirect}
+      disabled={redirecting || waiting(google)}
+      className={`${tapArea} rounded-sm text-sm font-medium text-brand hover:underline disabled:opacity-50`}
+    >
+      {s.enter}
+    </button>
   );
 }
 
@@ -84,7 +76,7 @@ export function OtherWay({ google, redirecting, onRedirect }: Props) {
         type="button"
         onClick={onRedirect}
         disabled={redirecting}
-        className="font-medium text-brand underline underline-offset-2 hover:text-brand-2 disabled:opacity-50"
+        className="font-medium text-brand underline hover:text-brand-2 disabled:opacity-50"
       >
         {redirecting ? s.opening : s.otherWay}
       </button>

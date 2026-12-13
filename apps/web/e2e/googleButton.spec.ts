@@ -16,7 +16,7 @@ async function layout(page: Page) {
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('Google’s button in both places enters with its token, with nothing asked of Google', async ({
+  test('Google’s button in the hero enters with its token, with nothing asked of Google', async ({
     page,
   }) => {
     const outside: string[] = [];
@@ -25,7 +25,9 @@ test.describe('signed out', () => {
       if (hostname !== 'localhost') outside.push(hostname);
     });
     await page.goto('/?next=%2Fsemesters%2F1');
-    await expect(google(page)).toHaveCount(2);
+    // Only the hero draws Google; the header's «Entrar» is a quiet link to the redirect.
+    await expect(google(page)).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
     await expect(otherWay(page)).toBeVisible();
     await google(page).filter({ hasText: 'Entrar con Google' }).click();
     // The terms in force are not accepted in this browser: the popup comes, as with the redirect.
@@ -40,7 +42,7 @@ test.describe('signed out', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(google(page)).toHaveCount(2);
+    await expect(google(page)).toHaveCount(1);
     const ready = await layout(page);
 
     await page.evaluate(() => localStorage.setItem('qv-demo-google', 'blocked'));

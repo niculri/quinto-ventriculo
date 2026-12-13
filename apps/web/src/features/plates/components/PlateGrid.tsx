@@ -74,7 +74,7 @@ function PlateSlot({
   return (
     <>
       <div className="col-span-full mt-4 flex flex-col gap-1 border-t border-border pt-4">
-        <h2 className="text-base font-semibold">{s.similar}</h2>
+        <h2 className="font-serif text-xl font-semibold">{s.similar}</h2>
         <p className="text-sm text-muted">{s.similarHint(query)}</p>
       </div>
       {children}

@@ -3,6 +3,7 @@
 import { Fragment } from 'react';
 import { Flag } from 'lucide-react';
 import { quickFiltersStrings } from './strings/QuickFilters.strings';
+import { chip } from '../../../shared/ui/styles';
 
 const STATES = [
   // Not «Para hoy»: `is:due` has no new cards, and on the deck pages «62 para hoy» counts them.
@@ -30,12 +31,7 @@ export function QuickFilters({
   query: string;
   onSearch: (q: string) => void;
 }) {
-  const chip = (on: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-      on
-        ? 'border-brand/40 bg-brand-soft text-brand'
-        : 'border-border text-muted hover:bg-surface-2 hover:text-ink'
-    }`;
+  const chipClass = (on: boolean) => `${chip.base} ${on ? chip.on : chip.off}`;
   const toggleState = (term: string) => {
     const on = has(query, term);
     const base = STATES.reduce((q, s) => without(q, s.term), query);
@@ -55,7 +51,7 @@ export function QuickFilters({
             type="button"
             aria-pressed={has(query, s.term)}
             onClick={() => toggleState(s.term)}
-            className={chip(has(query, s.term))}
+            className={chipClass(has(query, s.term))}
           >
             {s.label}
           </button>
@@ -64,7 +60,7 @@ export function QuickFilters({
           type="button"
           aria-pressed={marked}
           onClick={() => onSearch(marked ? without(query, MARKED) : `${query} ${MARKED}`)}
-          className={chip(marked)}
+          className={chipClass(marked)}
         >
           <Flag className="size-3" aria-hidden="true" /> {quickFiltersStrings.quick.marked}
         </button>

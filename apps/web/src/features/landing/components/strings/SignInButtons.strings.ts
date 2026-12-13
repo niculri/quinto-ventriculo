@@ -1,7 +1,7 @@
 // The texts of SignInButtons.
 
 export const signInButtonsStrings = {
-  enter: ' Entrar',
+  enter: 'Entrar',
   opening: 'Abriendo Google…',
   entering: 'Entrando…',
   signIn: 'Entrar con Google',

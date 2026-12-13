@@ -34,7 +34,7 @@ export function WeekRows({
         <tr key={rowKey}>
           <th
             scope="row"
-            className="sticky left-0 z-10 bg-surface p-0 text-left text-[0.6875rem] leading-3 font-normal text-muted"
+            className="sticky left-0 z-10 bg-surface p-0 text-left text-xs leading-3 font-normal text-muted"
             // The shadows cover the gaps beside it, where the scrolled cells would show.
             style={{
               width: LABELS,

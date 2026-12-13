@@ -65,7 +65,7 @@ const STUDY_SHORTCUTS: [string, string][] = [
   ['@', '«No mostrar más» (en el modo avanzado, suspender la tarjeta)'],
 ];
 
-const link = 'text-brand underline underline-offset-2';
+const link = 'text-brand underline';
 
 export function HelpPage() {
   useTitle('Ayuda');
@@ -95,8 +95,8 @@ export function HelpPage() {
           el semestre y el año. Debajo, «Código, fechas y fuentes» abre el código del artículo con
           su versión (por ejemplo, QV-BC-C2-08.2: la versión sube cada vez que el artículo se
           corrige), cuándo se creó y se actualizó, y de dónde sale todo. Al final vienen el resumen
-          y «Ponte a prueba», con las preguntas de práctica de esa materia. En el texto, cada color
-          de recuadro dice qué tipo de información es.
+          y «Ponte a prueba», con las preguntas de práctica de esa materia. En el texto, el ícono y
+          el nombre de cada recuadro dicen qué tipo de información es.
         </p>
         <div className="note-body mt-6 grid gap-x-6 sm:grid-cols-2">
           {CALLOUTS.map((c) => (

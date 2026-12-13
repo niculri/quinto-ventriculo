@@ -14,7 +14,7 @@ export function facetCount(facets: Facets | null, n: number | undefined, width =
 export function FilterSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
+      <h2 className="mb-1.5 text-meta font-semibold text-muted">{title}</h2>
       {children}
     </section>
   );

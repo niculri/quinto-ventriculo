@@ -57,14 +57,12 @@ export function Toc({
       <button
         type="button"
         onClick={toTop}
-        className="mb-3 inline-flex items-center gap-1.5 rounded-md py-1 text-[0.84rem] text-muted transition-colors hover:text-ink"
+        className="mb-3 inline-flex items-center gap-1.5 rounded-md py-1 text-meta text-muted transition-colors hover:text-ink"
       >
         <ArrowUp className="size-3.5" aria-hidden="true" />
         {s.toc.top}
       </button>
-      <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-        {s.toc.heading}
-      </p>
+      <p className="mb-2 text-meta font-semibold text-muted">{s.toc.heading}</p>
       {progress !== undefined ? (
         <div
           className="mb-3 h-1 overflow-hidden rounded-full bg-border"
@@ -80,7 +78,7 @@ export function Toc({
           />
         </div>
       ) : null}
-      <ol ref={listRef} className="space-y-0.5 border-l border-border text-[0.84rem] leading-snug">
+      <ol ref={listRef} className="space-y-0.5 border-l border-border text-meta leading-snug">
         {groups.map(({ head, children }) => {
           const open = expandAll || head.anchor === activeH2;
           return (
@@ -121,7 +119,7 @@ function TocLink({
       href={`#${entry.anchor}`}
       onClick={onSelect}
       aria-current={current ? 'location' : undefined}
-      className={`-ml-px block border-l-2 py-1 transition-colors ${entry.level === 3 ? 'pl-6 text-[0.8rem]' : 'pl-3'} ${
+      className={`-ml-px block border-l-2 py-1 transition-colors ${entry.level === 3 ? 'pl-6 text-xs' : 'pl-3'} ${
         highlighted
           ? 'border-brand font-medium text-ink'
           : 'border-transparent text-muted hover:text-ink'

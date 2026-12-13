@@ -37,7 +37,7 @@ export function Follow({ catalog, rounds }: { catalog: Catalog; rounds: readonly
                 <span className="block truncate text-sm text-muted">{it.detail}</span>
               </span>
               <ArrowRight
-                className="size-4 flex-none text-muted transition group-hover:translate-x-0.5"
+                className="size-4 flex-none text-muted transition-colors group-hover:text-ink"
                 aria-hidden="true"
               />
             </Link>

@@ -6,9 +6,9 @@ import { assessmentAnchor } from '../../../shared/lib/paths';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import type { CourseDecks } from '../hooks/useCourseDecks';
 import { assessmentDeck, notesLine } from '../model/material';
-import { AnkiArt, GymkanaArt, NotesArt, TestsArt } from './SectionArt';
+import { BookOpen, Layers, ListChecks, MapPin } from 'lucide-react';
 import { gymkanaDeck } from '../../catalog/model/gymkana';
-import { ART, SectionCard, TILT } from './SectionCard';
+import { ICON, SectionCard } from './SectionCard';
 import { AnkiCard } from './AnkiCard';
 import { ChooseUnits } from './ChooseUnits';
 import { assessmentCardsStrings as s } from './strings/AssessmentCards.strings';
@@ -40,7 +40,7 @@ export function AssessmentCards({
           <SectionCard
             to={paths.assessmentNotes(course, a.id)}
             title={s.section.notes}
-            art={<NotesArt className={`${ART} ${TILT}`} />}
+            art={<BookOpen className={ICON} aria-hidden="true" />}
           >
             {notesLine(a)}
           </SectionCard>
@@ -49,7 +49,7 @@ export function AssessmentCards({
           <SectionCard
             to={onlyQuiz ? paths.quiz(course, onlyQuiz) : paths.assessmentTests(course, a.id)}
             title={s.section.tests}
-            art={<TestsArt className={`${ART} ${TILT}`} />}
+            art={<ListChecks className={ICON} aria-hidden="true" />}
           >
             {onlyQuiz ? `${onlyQuiz.title} · ` : `${s.tests(a.quizzes.length)} · `}
             {s.questions(questions)}
@@ -62,14 +62,14 @@ export function AssessmentCards({
             assessment={a}
             node={node}
             decks={decks}
-            art={<AnkiArt className={`${ART} ${TILT}`} />}
+            art={<Layers className={ICON} aria-hidden="true" />}
           />
         ) : null}
         {gymkana ? (
           <SectionCard
             to={paths.gymkana(course, a.id)}
             title={s.section.gymkana}
-            art={<GymkanaArt className={ART} />}
+            art={<MapPin className={ICON} aria-hidden="true" />}
           >
             {s.stations(gymkana.cardCount)}
           </SectionCard>

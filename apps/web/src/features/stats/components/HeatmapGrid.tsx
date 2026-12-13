@@ -46,7 +46,7 @@ export function HeatmapGrid({
     <div className="relative mt-3">
       <div
         ref={scrollerRef}
-        className="overflow-x-auto overscroll-x-contain pb-1"
+        className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={onScroll}
       >
         <div style={{ width: GRID_WIDTH }} className="relative">
@@ -100,7 +100,7 @@ export function HeatmapGrid({
 
 function MonthNames({ months }: { months: readonly { month: number; column: number }[] }) {
   return (
-    <div className="relative h-4 text-[0.6875rem] leading-4 text-muted" aria-hidden="true">
+    <div className="relative h-4 text-xs leading-4 text-muted" aria-hidden="true">
       {months.map(({ month, column }) => (
         <span
           key={month}
@@ -119,7 +119,7 @@ function MonthNames({ months }: { months: readonly { month: number; column: numb
 function Legend() {
   return (
     <div
-      className="mt-2 flex h-4 items-center justify-end gap-1 text-[0.6875rem] leading-4 text-muted"
+      className="mt-2 flex h-4 items-center justify-end gap-1 text-xs leading-4 text-muted"
       aria-hidden="true"
     >
       <span className="mr-1">{s.less}</span>

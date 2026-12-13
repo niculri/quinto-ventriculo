@@ -1,6 +1,7 @@
 // The filters by book: a chip for each book that names the search (or that is kept), with how many plates name it there,
 // the similar ones aside; a book with only similar ones says how many.
 import { bookChipsStrings as s } from './strings/BookChips.strings';
+import { chip } from '../../../shared/ui/styles';
 
 export interface BookCount {
   id: string;
@@ -31,14 +32,10 @@ export function BookChips({
             aria-pressed={on}
             aria-label={onlySimilar ? s.similar(b.label, b.similar) : s.count(b.label, b.count)}
             onClick={() => onToggle(b.id)}
-            className={`h-8 rounded-full border px-3 text-[0.84rem] transition-colors ${
-              on
-                ? 'border-brand bg-brand text-on-brand'
-                : 'border-border bg-surface text-ink hover:border-border-strong'
-            }`}
+            className={`${chip.base} ${on ? chip.on : chip.off}`}
           >
             {b.label}
-            <span className="ml-1 opacity-70">
+            <span className="opacity-70 tabular-nums">
               {onlySimilar ? s.similarShort(b.similar) : b.count}
             </span>
           </button>

@@ -19,6 +19,7 @@ import { AssessmentCards } from '../components/AssessmentCards';
 import { coursePageStrings as s } from './strings/CoursePage.strings';
 import { assessmentCardsStrings } from '../components/strings/AssessmentCards.strings';
 import { ankiCardStrings } from '../components/strings/AnkiCard.strings';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 
 export function CoursePage() {
   const { courseId = '', number = '' } = useParams();
@@ -66,7 +67,8 @@ function CourseView({
         ]}
       />
       <h1 className="flex items-center gap-3 font-serif text-3xl font-semibold tracking-tight">
-        <span aria-hidden="true">{course.emoji}</span> {course.name}
+        <CourseIcon emoji={course.emoji} className="size-7 text-brand" />
+        {course.name}
       </h1>
       <p className="mt-1 text-sm text-muted">{material}</p>
 
@@ -79,6 +81,7 @@ function CourseView({
           groupBy="assessment"
           courseId={course.id}
           className="mt-8"
+          compact
         />
       ) : null}
 

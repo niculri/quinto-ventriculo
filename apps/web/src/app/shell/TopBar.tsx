@@ -71,7 +71,7 @@ export function TopBar({
             </span>
             <span className="max-[52rem]:hidden">{topBarStrings.search}</span>
           </span>
-          <kbd className="hidden rounded border border-border px-1.5 py-0.5 font-sans text-[0.7rem] sm:block">
+          <kbd className="hidden rounded border border-border px-1.5 py-0.5 font-sans text-xs sm:block">
             {keys('Ctrl+K')}
           </kbd>
         </button>

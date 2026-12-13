@@ -25,7 +25,7 @@ export function ReviewSection({
   const warns = review.checks.filter((c) => c.severity === 'warn');
   return (
     <section aria-labelledby="review" className="mt-8">
-      <h3 id="review" className="text-lg font-semibold">
+      <h3 id="review" className="font-serif text-xl font-semibold">
         {s.review.title}
       </h3>
       <Reserved longest={releasesStrings.review.marksMissing} className="mt-1 text-sm">

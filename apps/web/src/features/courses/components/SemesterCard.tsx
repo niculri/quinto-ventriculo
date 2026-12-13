@@ -8,6 +8,8 @@ import { card, linkCard } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
 import { semesterCardStrings as s } from './strings/SemesterCard.strings';
+import { badgeClass } from '../../../shared/ui/Badge';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 
 export function SemesterCard({
   semester,
@@ -38,14 +40,15 @@ export function SemesterCard({
           <ListMark thing={['semester', semester.number]} />
         </p>
         <ArrowRight
-          className="size-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink"
+          className="size-4 text-muted transition-colors group-hover:text-ink"
           aria-hidden="true"
         />
       </div>
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {semester.courses.map((c) => (
-          <li key={c.id} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink">
-            {c.emoji} {c.name}
+          <li key={c.id} className={badgeClass('neutral', 'md')}>
+            <CourseIcon emoji={c.emoji} className="size-3.5" />
+            {c.name}
             <ListMark thing={['course', c.id]} holder={['semester', semester.number]} />
           </li>
         ))}

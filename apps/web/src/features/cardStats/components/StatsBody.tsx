@@ -19,7 +19,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={`${card} mt-6 p-4 sm:p-6`}>
-      <h2 id={id} className="mb-3 font-serif text-lg font-semibold sm:text-xl">
+      <h2 id={id} className="mb-3 font-serif text-xl font-semibold">
         {title}
       </h2>
       {children}

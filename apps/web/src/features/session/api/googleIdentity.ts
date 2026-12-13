@@ -10,7 +10,7 @@ export interface GoogleButtonStyle {
 export interface GoogleIdentity {
   /** The next account chosen with a button comes back to `onCredential` as an ID token that carries `hashedNonce`. */
   start(hashedNonce: string, onCredential: (idToken: string) => void): void;
-  /** `dark` draws Google's dark button, for the site's dark theme. */
+  /** The filled button on the light theme, the white one on the dark: the page's main action either way. */
   renderButton(parent: HTMLElement, style: GoogleButtonStyle, dark: boolean): void;
 }
 
@@ -51,7 +51,7 @@ function wrap(id: GsiId, clientId: string): GoogleIdentity {
       parent.replaceChildren();
       id.renderButton(parent, {
         type: 'standard',
-        theme: dark ? 'outline_dark' : 'outline',
+        theme: dark ? 'outline' : 'filled_black',
         shape: 'rectangular',
         logo_alignment: 'left',
         locale: LOCALE,

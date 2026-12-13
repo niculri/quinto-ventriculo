@@ -12,7 +12,7 @@ export function ReleaseLog() {
   const log = useReleaseLog();
   return (
     <section aria-labelledby="release-log" className="mt-10">
-      <h3 id="release-log" className="text-lg font-semibold">
+      <h3 id="release-log" className="font-serif text-xl font-semibold">
         {s.log.title}
       </h3>
       {log.isError ? (

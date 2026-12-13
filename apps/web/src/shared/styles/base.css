@@ -6,6 +6,17 @@ html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   scroll-padding-top: 5rem;
+  /* Inherited by every scrolling box: the site's tones instead of the system's gray. */
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* The menu, the table of contents and the popups scroll with a thin bar. */
+nav,
+aside,
+[role='dialog'],
+[role='menu'],
+[role='listbox'] {
+  scrollbar-width: thin;
 }
 
 body {
@@ -31,6 +42,12 @@ body {
   :is(input, textarea, select).text-xs {
     line-height: 1rem;
   }
+}
+
+/* One underline for every link of the site (the articles use the same). */
+:where(a, button) {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 
 ::selection {

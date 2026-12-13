@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { formatDate } from '../../../shared/lib/dates';
 import { paths } from '../../../shared/lib/paths';
 import { MenuRoot } from '../../../shared/ui/MenuRoot';
-import { fingerArea } from '../../../shared/ui/styles';
+import { fingerArea, newDot } from '../../../shared/ui/styles';
 import { useNews } from '../hooks/useNews';
 import { isUnread } from '../model/news';
 import { newsBellStrings as s } from './strings/NewsBell.strings';
@@ -36,7 +36,7 @@ export function NewsBell() {
         <span
           aria-hidden="true"
           data-testid="news-dot"
-          className={`absolute top-1.5 right-1.5 size-2.5 rounded-full bg-accent ring-2 ring-chrome ${news.unread.length ? '' : 'hidden'}`}
+          className={`absolute top-1.5 right-1.5 ${newDot} ring-chrome ${news.unread.length ? '' : 'hidden'}`}
         />
       </Menu.Trigger>
       <Menu.Portal>

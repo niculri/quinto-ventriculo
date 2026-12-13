@@ -2,9 +2,7 @@
 // oculto» and/or «Ramo apagado».
 import type { AdminReason } from '@qv/schema/http';
 import { adminTagStrings } from './strings/AdminTag.strings';
-
-const pill =
-  'inline-flex items-center rounded-full border border-accent/40 bg-accent/10 font-medium whitespace-nowrap text-[#9a4a12] dark:text-accent';
+import { badgeClass } from './Badge';
 
 /**
  * The tags of a page, on the row of its breadcrumbs (see `Breadcrumbs`): as tall as the row, to the right. On a phone
@@ -15,7 +13,7 @@ export function AdminTag({ reasons }: { reasons: readonly AdminReason[] }) {
   return (
     <span data-admin-tag="" className="flex h-5 flex-none items-center gap-1">
       {reasons.map((r) => (
-        <span key={r} className={`${pill} px-2 text-[0.7rem] leading-4`}>
+        <span key={r} className={badgeClass('warn')}>
           {adminTagStrings.adminOnlyShort[r] === adminTagStrings.adminOnly[r] ? (
             adminTagStrings.adminOnly[r]
           ) : (
@@ -36,7 +34,7 @@ export function AdminMark({ reasons }: { reasons: readonly AdminReason[] }) {
   return (
     <span data-admin-mark="" className="ml-1.5 inline-flex flex-wrap gap-1 align-middle">
       {reasons.map((r) => (
-        <span key={r} className={`${pill} px-1.5 text-[0.62rem] leading-[0.9rem] font-semibold`}>
+        <span key={r} className={badgeClass('warn')}>
           {adminTagStrings.adminOnly[r]}
         </span>
       ))}

@@ -7,6 +7,7 @@ import { Select } from '../../../shared/ui/Select';
 import { card } from '../../../shared/ui/styles';
 import type { CourseStatus } from '../model/myCourses';
 import { courseStatusListStrings as s } from './strings/CourseStatusList.strings';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 
 const OPTIONS = [
   { value: 'studying', label: s.studying },
@@ -34,7 +35,7 @@ export function CourseStatusList({
   const semesterName = new Map(catalog.semesters.map((sem) => [sem.number, sem.name]));
   return (
     <section aria-label={title} className={`${card} mt-6 px-4 py-2 sm:px-6`}>
-      <h3 className="border-b border-border py-3 text-lg font-semibold">{title}</h3>
+      <h3 className="border-b border-border py-3 font-serif text-xl font-semibold">{title}</h3>
       {courses.length ? null : empty}
       <ul className="divide-y divide-border">
         {courses.map((c) => (
@@ -42,8 +43,8 @@ export function CourseStatusList({
             key={c.id}
             className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 ${moved.has(c.id) ? 'bg-brand-soft' : ''}`}
           >
-            <span className="text-2xl" aria-hidden="true">
-              {c.emoji}
+            <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <CourseIcon emoji={c.emoji} className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold break-words">{c.name}</span>

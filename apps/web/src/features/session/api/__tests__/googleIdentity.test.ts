@@ -56,7 +56,7 @@ describe('gisLoader', () => {
     expect(parent.children).toHaveLength(0);
     expect(gsi.renderButton).toHaveBeenCalledWith(parent, {
       type: 'standard',
-      theme: 'outline',
+      theme: 'filled_black',
       shape: 'rectangular',
       logo_alignment: 'left',
       locale: 'es-419',
@@ -67,7 +67,7 @@ describe('gisLoader', () => {
     google.renderButton(parent, { size: 'medium', text: 'signin', width: 104 }, true);
     expect(gsi.renderButton).toHaveBeenLastCalledWith(
       parent,
-      expect.objectContaining({ theme: 'outline_dark', size: 'medium' }),
+      expect.objectContaining({ theme: 'outline', size: 'medium' }),
     );
   });
 

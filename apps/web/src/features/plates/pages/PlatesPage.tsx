@@ -9,7 +9,7 @@ import { useDebounced } from '../../../shared/hooks/useDebounced';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
-import { page } from '../../../shared/ui/styles';
+import { chip, page } from '../../../shared/ui/styles';
 import { Notice } from '../../../shared/ui/Notice';
 import { atlasUpdating, plateBooksQuery } from '../api/queries';
 import { PlateResults } from '../components/PlateResults';
@@ -84,7 +84,26 @@ export function PlatesPage() {
           />
         </section>
       ) : (
-        <p className="mt-3 text-[0.9rem] text-muted">{s.intro}</p>
+        <>
+          <p className="mt-3 text-sm text-muted">{s.intro}</p>
+          <div className="mt-6">
+            <h2 className="text-meta font-semibold text-muted">{s.tryWith}</h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {s.examples.map((term) => (
+                <li key={term}>
+                  <button
+                    type="button"
+                    onClick={() => setText(term)}
+                    className={`${chip.base} ${chip.off}`}
+                  >
+                    <Search className="size-3.5 text-muted" aria-hidden="true" />
+                    {term}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       )}
     </div>
   );

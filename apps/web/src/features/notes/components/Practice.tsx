@@ -30,7 +30,7 @@ export function Practice({ note, location }: { note: Note; location: NoteLocatio
     <section aria-labelledby={PRACTICE_ANCHOR} className="mt-14">
       <h2
         id={PRACTICE_ANCHOR}
-        className="scroll-mt-14 font-serif lg:scroll-mt-3 text-[1.6rem] leading-tight font-semibold tracking-tight"
+        className="scroll-mt-14 font-serif lg:scroll-mt-3 text-2xl leading-tight font-semibold tracking-tight"
       >
         {useNoteViewStrings.practiceTitle}
       </h2>
@@ -38,7 +38,7 @@ export function Practice({ note, location }: { note: Note; location: NoteLocatio
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {quiz && quizLink ? (
           <Link to={quizLink} className={card}>
-            <span className="flex items-center gap-2 text-xs font-semibold tracking-wide text-brand uppercase">
+            <span className="flex items-center gap-2 text-meta font-semibold text-brand">
               <ListChecks className="size-4" aria-hidden="true" />
               {s.practice.test}
             </span>
@@ -64,7 +64,7 @@ export function Practice({ note, location }: { note: Note; location: NoteLocatio
         ) : null}
         {deck ? (
           <Link to={paths.deck(deck.ref)} className={card}>
-            <span className="flex items-center gap-2 text-xs font-semibold tracking-wide text-brand uppercase">
+            <span className="flex items-center gap-2 text-meta font-semibold text-brand">
               <Layers className="size-4" aria-hidden="true" />
               {s.practice.deck}
             </span>

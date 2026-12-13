@@ -107,7 +107,7 @@ function List() {
   const list = useAnnouncements();
   return (
     <section aria-labelledby="all-announcements" className="mt-8">
-      <h3 id="all-announcements" className="text-lg font-semibold">
+      <h3 id="all-announcements" className="font-serif text-xl font-semibold">
         {s.list}
       </h3>
       {list.isError ? (

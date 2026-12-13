@@ -3,5 +3,5 @@
 export const groupsStrings = {
   otherDecks: 'Otros mazos',
   otherTests: 'Otros tests',
-  course: (emoji: string, name: string) => `${emoji} ${name}`,
+  course: (name: string) => name,
 } as const;

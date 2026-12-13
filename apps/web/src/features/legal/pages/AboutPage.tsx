@@ -6,7 +6,7 @@ import { initials } from '../../../shared/lib/initials';
 import { AUTHOR, creatorPhoto } from '../../../shared/ui/credits';
 import { LegalPage, Part } from '../components/LegalPage';
 
-const link = 'text-brand underline underline-offset-2';
+const link = 'text-brand underline';
 
 /** 96 px on screen; the file is 192 px, for sharp screens. */
 const PHOTO_SIZE = 96;
@@ -24,7 +24,7 @@ export function AboutPage() {
         <div className="flex items-start gap-5">
           <CreatorPicture />
           <div className="min-w-0 space-y-1">
-            <p className="font-serif text-lg font-semibold text-ink">{AUTHOR}</p>
+            <p className="font-serif text-xl font-semibold text-ink">{AUTHOR}</p>
             <p className="text-sm text-muted">Creador y desarrollador</p>
             <p className="pt-2">
               Estudiante de primer año de Medicina en la Universidad de Chile. Titulado de ingeniero

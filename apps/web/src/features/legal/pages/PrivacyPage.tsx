@@ -169,7 +169,7 @@ export function PrivacyPage() {
       <Part id="base" title="5. Por qué podemos usarlos">
         <p>
           Porque los necesitamos para darte el servicio que aceptas en los{' '}
-          <Link to={paths.terms} className="text-brand underline underline-offset-2">
+          <Link to={paths.terms} className="text-brand underline">
             términos de uso
           </Link>
           , y porque das tu consentimiento al aceptar esta política la primera vez que entras y cada
@@ -331,7 +331,7 @@ export function PrivacyPage() {
         <ul>
           <li>
             <strong>Acceso y portabilidad:</strong> en{' '}
-            <Link to={paths.accountSettings} className="text-brand underline underline-offset-2">
+            <Link to={paths.accountSettings} className="text-brand underline">
               Opciones → Datos de usuario
             </Link>
             , «Descargar mis datos» te entrega un archivo JSON con todo lo tuyo que está en la base

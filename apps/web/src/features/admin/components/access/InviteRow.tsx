@@ -5,6 +5,7 @@ import { button } from '../../../../shared/ui/styles';
 import type { AccessInvite } from '../../api/repository';
 import { inviteRowStrings } from './strings/InviteRow.strings';
 import { ChooseBox } from './ChooseBox';
+import { badgeClass } from '../../../../shared/ui/Badge';
 
 const secondary = `${button.base} ${button.secondary} px-3 py-1.5`;
 
@@ -87,7 +88,7 @@ function RowActions({
     <div className="flex flex-wrap items-center gap-2">
       {i.admin ? (
         <>
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">
+          <span className={badgeClass('brand')}>
             {isOwner ? inviteRowStrings.row.owner : inviteRowStrings.row.admin}
           </span>
           {youAreOwner && !isOwner ? (
@@ -104,9 +105,7 @@ function RowActions({
       ) : (
         <>
           {blocked ? (
-            <span className="rounded-full bg-danger/8 px-2.5 py-1 text-xs font-medium text-danger">
-              {inviteRowStrings.row.blocked}
-            </span>
+            <span className={badgeClass('danger')}>{inviteRowStrings.row.blocked}</span>
           ) : youAreOwner ? (
             <button
               type="button"

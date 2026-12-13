@@ -4,7 +4,7 @@ import type { PlateSynonyms } from '@qv/schema/plates';
 import { searchNoticesStrings as s } from './strings/SearchNotices.strings';
 
 const linkButton =
-  'cursor-pointer text-brand underline underline-offset-2 hover:text-brand-2 focus-visible:outline-2 focus-visible:outline-brand';
+  'cursor-pointer text-brand underline hover:text-brand-2 focus-visible:outline-2 focus-visible:outline-brand';
 
 export function CorrectionNotice({
   typed,
@@ -24,10 +24,10 @@ export function CorrectionNotice({
   const shown = corrected ?? suggestion;
   if (!shown) return null;
   return (
-    <p className="mt-3 text-[0.92rem] leading-normal" data-testid="plate-correction">
+    <p className="mt-3 text-sm leading-normal" data-testid="plate-correction">
       {s.showing} «<b className="font-semibold text-brand">{corrected ?? typed}</b>»
       {corrected ? null : s.asTyped}
-      <span className="block text-[0.85rem] text-muted">
+      <span className="block text-meta text-muted">
         {corrected ? s.insteadBefore : s.meantBefore} «
         <button
           type="button"
@@ -53,7 +53,7 @@ export function SynonymsNotice({
   const acronym = synonyms.kind === 'acronym';
   const last = synonyms.names.length - 1;
   return (
-    <p className="mt-2 text-[0.86rem] leading-normal text-muted" data-testid="plate-synonyms">
+    <p className="mt-2 text-meta leading-normal text-muted" data-testid="plate-synonyms">
       {acronym ? s.acronym(query) : s.synonyms(query)}
       {synonyms.names.map((name, i) => (
         <span key={name}>

@@ -42,7 +42,7 @@ export function ViewerPanel({
       </div>
       <div>
         <p className="text-xs text-muted">{source}</p>
-        <Dialog.Title className="mt-0.5 text-[1.05rem] font-semibold">{title}</Dialog.Title>
+        <Dialog.Title className="mt-0.5 text-read font-semibold">{title}</Dialog.Title>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -53,10 +53,7 @@ export function ViewerPanel({
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
-        <span
-          className="min-w-16 text-center text-[0.8rem] text-muted tabular-nums"
-          aria-live="polite"
-        >
+        <span className="min-w-16 text-center text-meta text-muted tabular-nums" aria-live="polite">
           {marks.length ? s.position(current + 1, marks.length) : s.none}
         </span>
         <button
@@ -69,7 +66,7 @@ export function ViewerPanel({
         </button>
       </div>
       <ViewSwitches state={view} column />
-      <ol ref={listRef} aria-label={s.labels} className="grid gap-1.5 text-[0.88rem]">
+      <ol ref={listRef} aria-label={s.labels} className="grid gap-1.5 text-sm">
         {marks.map((m, i) => (
           <li key={m.id}>
             <button
@@ -87,7 +84,7 @@ export function ViewerPanel({
           </li>
         ))}
       </ol>
-      <p className="text-[0.78rem] text-muted pointer-coarse:hidden">{s.help}</p>
+      <p className="text-meta text-muted pointer-coarse:hidden">{s.help}</p>
     </aside>
   );
 }

@@ -29,7 +29,7 @@ export function AccessDialog({
           onPointerDownOutside={(e) => busy && e.preventDefault()}
           className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl bg-surface p-5 shadow-soft"
         >
-          <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+          <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
           {children}
         </Dialog.Content>
       </Dialog.Portal>

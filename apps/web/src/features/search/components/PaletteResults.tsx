@@ -35,7 +35,7 @@ export function PaletteResults({
               <span className="font-normal text-muted"> · {r.noteTitle}</span>
               <ListMark thing={['note', r.noteId]} />
             </p>
-            <p className="line-clamp-2 text-[0.82rem] leading-snug text-muted">
+            <p className="line-clamp-2 text-meta leading-snug text-muted">
               <Snippet text={r.snippet} />
             </p>
           </div>

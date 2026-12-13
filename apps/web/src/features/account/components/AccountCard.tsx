@@ -27,7 +27,7 @@ export function AccountCard({ user }: { user: SessionUser }) {
           </span>
         )}
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-ink">{user.name ?? s.card.noName}</p>
+          <p className="truncate text-read font-semibold text-ink">{user.name ?? s.card.noName}</p>
           <p className="truncate text-sm text-muted">{user.email}</p>
         </div>
       </div>

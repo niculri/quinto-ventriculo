@@ -5,6 +5,7 @@ import { SaveControls } from '../../../../shared/ui/SaveControls';
 import { card } from '../../../../shared/ui/styles';
 import { useCourseSwitches } from '../../hooks/useCourseSwitches';
 import { courseSwitchesStrings as s } from './strings/CourseSwitches.strings';
+import { CourseIcon } from '../../../../shared/ui/CourseIcon';
 
 export function CourseSwitches({ settings }: { settings: SiteSettingsView }) {
   const f = useCourseSwitches(settings);
@@ -50,7 +51,11 @@ function Semester({
             <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
               <span className="min-w-0">
                 <span className="block font-medium text-ink">
-                  {course.emoji} {course.name}
+                  <CourseIcon
+                    emoji={course.emoji}
+                    className="mr-1.5 inline size-4 -translate-y-px align-middle text-muted"
+                  />
+                  {course.name}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted">
                   {s.courses.material(course.notes, course.quizzes, course.cards) ||

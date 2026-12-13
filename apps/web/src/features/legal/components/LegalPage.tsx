@@ -69,7 +69,7 @@ export function Part({ id, title, children }: { id: string; title: string; child
       <h2 id={id} className="scroll-mt-6 font-serif text-xl font-semibold tracking-tight">
         {title}
       </h2>
-      <div className="mt-3 space-y-3 text-[0.95rem] text-ink [&_li]:mt-1.5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+      <div className="mt-3 space-y-3 text-base text-ink [&_li]:mt-1.5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
         {children}
       </div>
     </section>

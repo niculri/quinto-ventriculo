@@ -93,7 +93,7 @@ function PaletteContent({ close }: { close: () => void }) {
           aria-activedescendant={results[selected] ? `palette-result-${selected}` : undefined}
           className="h-14 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted focus-visible:outline-none"
         />
-        <kbd className="rounded border border-border px-1.5 py-0.5 text-[0.7rem] text-muted">
+        <kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-muted">
           {s.escape}
         </kbd>
       </div>

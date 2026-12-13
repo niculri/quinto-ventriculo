@@ -5,7 +5,7 @@ import { COPYRIGHT, SOURCE_CODE_URL } from '../../../shared/ui/credits';
 import { LegalPage, Part } from '../components/LegalPage';
 import { PackageList } from '../components/PackageList';
 
-const link = 'text-brand underline underline-offset-2';
+const link = 'text-brand underline';
 
 export function LicensesPage() {
   return (

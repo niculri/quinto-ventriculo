@@ -21,7 +21,7 @@ export function BlockedSection({ blocked }: { blocked: AccessBlocked[] }) {
   const clean = normalizeEmail(email);
   return (
     <section aria-labelledby={`${id}-title`} className="mt-8">
-      <h3 id={`${id}-title`} className="text-lg font-semibold">
+      <h3 id={`${id}-title`} className="font-serif text-xl font-semibold">
         {s.title}
       </h3>
       <p className="mt-1 text-sm text-muted">{s.lead}</p>

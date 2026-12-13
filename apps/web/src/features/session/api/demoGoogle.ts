@@ -32,8 +32,7 @@ export function demoGoogleIdentity(storage: Storage): GoogleIdentityLoader {
         button.type = 'button';
         button.dataset.google = 'demo';
         button.textContent = style.text === 'signin' ? s.signin : s.signinWith;
-        button.className =
-          'h-full w-full rounded border border-border bg-surface px-3 text-sm font-medium text-ink';
+        button.className = 'h-full w-full rounded-md bg-ink px-3 text-sm font-medium text-bg';
         button.addEventListener('click', () => give?.());
         parent.replaceChildren(button);
       },

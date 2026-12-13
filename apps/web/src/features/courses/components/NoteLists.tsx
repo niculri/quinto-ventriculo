@@ -22,25 +22,27 @@ export function NoteLists({
   const { counts } = useDeckCounts(deck.data);
   return (
     <>
-      {noteBlocks(assessment.notes).map((block) => (
-        <div key={block.key} className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase">
-            {block.title}
-          </h2>
-          <ol className={`${card} divide-y divide-border overflow-hidden`}>
-            {block.notes.map((n) => (
-              <NoteRow
-                key={n.id}
-                course={course}
-                assessment={assessment}
-                note={n}
-                tree={tree}
-                counts={counts}
-              />
-            ))}
-          </ol>
-        </div>
-      ))}
+      {noteBlocks(assessment.notes).map((block) => {
+        const numbered = block.notes.some((n) => n.header?.number || n.header?.baseFor);
+        return (
+          <div key={block.key} className="mt-8">
+            <h2 className="mb-2.5 font-serif text-base font-semibold text-ink">{block.title}</h2>
+            <ol className={`${card} divide-y divide-border overflow-hidden`}>
+              {block.notes.map((n) => (
+                <NoteRow
+                  key={n.id}
+                  course={course}
+                  assessment={assessment}
+                  note={n}
+                  tree={tree}
+                  counts={counts}
+                  numbered={numbered}
+                />
+              ))}
+            </ol>
+          </div>
+        );
+      })}
     </>
   );
 }

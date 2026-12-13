@@ -15,7 +15,7 @@ export function SearchSummary({
 }) {
   const exact = total - similar;
   return (
-    <p className="mb-3 min-h-[1.4em] text-[0.86rem] text-muted" aria-live="polite">
+    <p className="mb-3 min-h-[1.4em] text-meta text-muted" aria-live="polite">
       {total
         ? (exact ? s.exact(exact, query) : s.noExact(query)) +
           (similar ? s.similar(similar) : '') +

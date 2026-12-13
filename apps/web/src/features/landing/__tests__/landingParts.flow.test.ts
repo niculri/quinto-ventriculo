@@ -13,7 +13,7 @@ describe('signing in', () => {
     const big = await screen.findByRole('button', { name: 'Entrar con Google' });
     expect(textNodes(big)).toEqual([' ', 'Entrar con Google']);
     const small = screen.getByRole('button', { name: 'Entrar' });
-    expect(textNodes(small)).toEqual([' Entrar']);
+    expect(textNodes(small)).toEqual(['Entrar']);
     let opened: () => void = () => undefined;
     session.signInWithGoogle = (next) => {
       session.signIns.push(next);
@@ -49,8 +49,11 @@ describe('the page', () => {
 
   it('the lines of the top, with their text nodes', async () => {
     renderApp('/', { session: null });
-    expect(await screen.findByText('Medicina · Universidad de Chile')).toBeInTheDocument();
-    expect(screen.getByText('Abierto y gratis para los estudiantes de la U.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Abierto y gratis para los estudiantes de la U.'),
+    ).toBeInTheDocument();
+    // No label above the title: the motto under it says what the site is.
+    expect(screen.queryByText('Medicina · Universidad de Chile')).toBeNull();
     expect(screen.queryByText(/invitad/)).toBeNull();
     const only = screen.getByText(/Solo con tu cuenta/);
     expect(textNodes(only)).toEqual([' Solo con tu cuenta @ug.uchile.cl']);
@@ -103,7 +106,8 @@ describe('the frequently asked questions', () => {
     ]);
     const enter = screen.getByText(/^Entra con tu cuenta @ug\.uchile\.cl/).closest('dd')!;
     expect(textNodes(enter)).toEqual([
-      expect.stringMatching(/^Entra con tu cuenta.*escribe a $/),
+      expect.stringMatching(/^Entra con tu cuenta.*escribe a$/),
+      ' ',
       expect.stringMatching(/@/),
       '.',
     ]);

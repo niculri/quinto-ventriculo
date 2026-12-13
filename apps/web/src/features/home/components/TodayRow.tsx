@@ -6,6 +6,7 @@ import type { Counts } from '@qv/srs';
 import { anyOn, totalCards } from '@qv/study';
 import type { HomeStudyBase } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { button } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
@@ -88,10 +89,14 @@ export function TodayRow({
           to={paths.course(node.ref.course)}
           className="block truncate font-medium hover:underline"
         >
-          <span aria-hidden="true">{course?.emoji}</span> {name}
+          <CourseIcon
+            emoji={course?.emoji}
+            className="mr-1.5 inline size-4 -translate-y-px align-middle text-muted"
+          />
+          {name}
           <ListMark thing={['course', node.ref.course.id]} />
         </Link>
-        <span className="mt-0.5 flex items-center gap-x-2 gap-y-0.5 text-xs text-muted max-sm:flex-col max-sm:items-start sm:h-4">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted sm:h-4 sm:flex-nowrap">
           <span className="flex h-4 flex-none items-center">
             {mastery !== undefined ? (
               <MasteryMeter value={mastery} align="left" />
@@ -99,7 +104,7 @@ export function TodayRow({
               <Skeleton className="h-4 w-[5.5rem]" />
             )}
           </span>
-          <span className="h-4 max-w-full min-w-0 truncate">{exam}</span>
+          {exam ? <span className="h-4 max-w-full min-w-0 truncate">{exam}</span> : null}
         </span>
       </div>
       <Load {...state} />

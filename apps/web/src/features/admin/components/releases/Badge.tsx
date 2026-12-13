@@ -1,24 +1,15 @@
-// A small round label: new, a warning, or neutral.
+// A release's label: new, a warning, or neutral (the site's Badge).
 import type { ReactNode } from 'react';
+import { Badge as SiteBadge } from '../../../../shared/ui/Badge';
+
+const TONE = { muted: 'neutral', warn: 'warn', new: 'ok' } as const;
 
 export function Badge({
   children,
   tone = 'muted',
 }: {
   children: ReactNode;
-  tone?: 'muted' | 'warn' | 'new';
+  tone?: keyof typeof TONE;
 }) {
-  const color =
-    tone === 'warn'
-      ? 'border-accent/40 text-accent'
-      : tone === 'new'
-        ? 'border-state-review/40 text-state-review'
-        : 'border-border text-muted';
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${color}`}
-    >
-      {children}
-    </span>
-  );
+  return <SiteBadge tone={TONE[tone]}>{children}</SiteBadge>;
 }

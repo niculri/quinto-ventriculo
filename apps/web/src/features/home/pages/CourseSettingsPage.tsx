@@ -56,7 +56,7 @@ function CourseSettings() {
                     {s.none}
                     <Link
                       to={`${paths.home}#tus-ramos`}
-                      className="font-medium text-brand underline-offset-2 hover:underline"
+                      className="font-medium text-brand hover:underline"
                     >
                       {s.home}
                     </Link>

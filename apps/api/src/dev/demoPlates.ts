@@ -1,7 +1,7 @@
 // The demo's «Atlas anatomía»: the plates of a dry run (`<folder>/plates.json`) or, with QV_DEMO_PLATES=private, the
 // private export, saved by the importer in a content database in PGlite and searched with the real SQL.
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { databaseFrom, migratedDatabase, migrationsText, serviceRpc } from '@qv/db/migrated';
@@ -40,7 +40,8 @@ const SERVED_IN_PLACE = { has: answer(true), put: answer(undefined) };
 
 /**
  * The content database with the plates. Saving the real atlases takes a minute or two, so the database is kept in the
- * system's temporary folder, under a name that changes with the migrations and the plates.
+ * system's temporary folder, under a name that changes with the migrations and the plates. Several servers can start at
+ * once: each writes its own file and renames it, and a kept file that does not open is made again.
  */
 async function databaseWith(bundle: PlatesBundle): Promise<Database> {
   const key = createHash('sha256')
@@ -53,14 +54,17 @@ async function databaseWith(bundle: PlatesBundle): Promise<Database> {
   const folder = join(tmpdir(), 'qv-demo-plates');
   const file = join(folder, `${key}.tar`);
   const kept = await readFile(file).catch(() => null);
-  if (kept) return databaseFrom(new Blob([kept]));
+  const restored = kept && (await databaseFrom(new Blob([kept])).catch(() => null));
+  if (restored) return restored;
   const db = await migratedDatabase('content');
   await new CloudPlates({ db: serviceRpc(() => db, []), store: SERVED_IN_PLACE }).save(
     bundle,
     new Map(),
   );
   await mkdir(folder, { recursive: true });
-  await writeFile(file, new Uint8Array(await (await db.dumpDataDir('none')).arrayBuffer()));
+  const part = `${file}.${randomUUID()}.part`;
+  await writeFile(part, new Uint8Array(await (await db.dumpDataDir('none')).arrayBuffer()));
+  await rename(part, file);
   return db;
 }
 

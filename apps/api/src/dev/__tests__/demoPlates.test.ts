@@ -1,5 +1,5 @@
 // Tests for the demo's «Atlas anatomía»: the made-up plates of the e2e content searched with the real SQL in PGlite.
-import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -46,7 +46,7 @@ describe('demoPlates', () => {
     ).rejects.toThrow(/QV_DEMO_PLATES=private/);
   });
 
-  it('searches the plates of a dry run: the database is made once and kept for the next start', async () => {
+  it('searches the plates of a dry run: the database is made once, kept for the next start and made again if the kept one is cut', async () => {
     // (the kept database goes to this test's folder, so the first round always makes it)
     vi.stubEnv('TMPDIR', folder);
     await copyFile(join(E2E_CONTENT, 'plates.json'), join(folder, 'plates.json'));
@@ -70,7 +70,15 @@ describe('demoPlates', () => {
       expect(await repository.plateJson('atlas:p-999')).toBeNull();
       expect(await repository.updating()).toBe(false);
     }
-  }, 120_000);
+    const kept = join(folder, 'qv-demo-plates');
+    const [tar] = await readdir(kept);
+    const whole = (await stat(join(kept, tar!))).size;
+    await truncate(join(kept, tar!), 1000);
+    const again = await demoPlates(folder, {});
+    expect((await again!.repository.books()).map((b) => b.id)).toEqual(['atlas', 'esquemas']);
+    expect(await readdir(kept)).toEqual([tar]);
+    expect((await stat(join(kept, tar!))).size).toBe(whole);
+  }, 180_000);
 
   it('a database that cannot be kept is logged, and the atlas answers with that error', async () => {
     const notAFolder = join(folder, 'archivo');

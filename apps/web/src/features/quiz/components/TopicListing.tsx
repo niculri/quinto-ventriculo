@@ -6,7 +6,7 @@ import { Html } from './Html';
 export function TopicListing({ listing }: { listing: NonNullable<QuizSectionSummary['listing']> }) {
   return (
     <details className="listado">
-      <summary>
+      <summary className="disclosure">
         <Html html={listing.title} />
       </summary>
       <ul>
@@ -19,7 +19,7 @@ export function TopicListing({ listing }: { listing: NonNullable<QuizSectionSumm
             ) : (
               <li key={key} className="lsub">
                 <details>
-                  <summary>
+                  <summary className="disclosure">
                     <Html html={item.title} />
                   </summary>
                   <ul>

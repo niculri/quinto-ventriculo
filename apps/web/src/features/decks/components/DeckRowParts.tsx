@@ -102,7 +102,10 @@ export function RowSeen({
       </span>
       {topics ? (
         <>
-          <span aria-hidden="true" className="block h-4 truncate text-xs text-muted sm:hidden">
+          <span
+            aria-hidden="true"
+            className="block h-4 truncate text-xs text-muted tabular-nums sm:hidden"
+          >
             {topicsText}
           </span>
           {/* What the week's switch is described by. */}

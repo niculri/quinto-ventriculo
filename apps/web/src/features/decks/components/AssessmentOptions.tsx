@@ -67,13 +67,13 @@ function ExamDateField({ o, plan }: { o: Options; plan: StudyPlan | undefined })
         <label htmlFor={o.dateId} className="text-sm font-medium sm:whitespace-nowrap">
           {s.assessment.examDate}
         </label>
-        <p className="mt-0.5 text-xs text-muted">{s.assessment.examDateHelp}</p>
+        <p className="mt-0.5 text-meta text-muted">{s.assessment.examDateHelp}</p>
         {suggested ? (
           <button
             type="button"
             disabled={!plan}
             onClick={() => o.setDate(suggested)}
-            className={`mt-1 text-left text-xs font-medium text-brand hover:underline ${date === suggested ? 'invisible' : ''}`}
+            className={`mt-1 text-left text-meta font-medium text-brand hover:underline ${date === suggested ? 'invisible' : ''}`}
           >
             {s.assessment.suggestion(longDate(suggested))}
           </button>
@@ -117,7 +117,7 @@ function FinalReviewDays({ o, view }: { o: Options; view: AssessmentView | null 
       <p id={`${o.dateId}-final`} className="text-sm font-medium">
         {s.assessment.finalDays}
       </p>
-      <p className="mt-0.5 text-xs text-muted">{s.assessment.finalDaysHelp}</p>
+      <p className="mt-0.5 text-meta text-muted">{s.assessment.finalDaysHelp}</p>
       <div
         role="radiogroup"
         aria-labelledby={`${o.dateId}-final`}

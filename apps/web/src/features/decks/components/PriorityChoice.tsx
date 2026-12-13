@@ -34,7 +34,7 @@ export function PriorityChoice({
   return (
     <fieldset className="mt-4 border-t border-border pt-4">
       <legend className="float-left w-full text-sm font-medium">{s.title}</legend>
-      <Reserved longest={[s.help, s.seenOff]} className="clear-both mt-0.5 text-xs">
+      <Reserved longest={[s.help, s.seenOff]} className="clear-both mt-0.5 text-meta">
         {seenOff && p3 > 0 ? (
           <p role="status" className="text-state-learn">
             {s.seenOff}
@@ -51,7 +51,7 @@ export function PriorityChoice({
             <li key={p} className="relative isolate flex items-center gap-4 py-2.5">
               <span className="min-w-0 flex-1">
                 {s.name(p)}
-                <span className="block text-xs text-muted">{s.hint[p]}</span>
+                <span className="block text-meta text-muted">{s.hint[p]}</span>
               </span>
               <span className="flex-none text-muted tabular-nums">{s.cards(cards[p])}</span>
               <Switch

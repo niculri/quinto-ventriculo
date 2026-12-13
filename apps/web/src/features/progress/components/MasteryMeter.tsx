@@ -65,7 +65,7 @@ function Meter({
       </span>
       <span
         role="tooltip"
-        className={`absolute ${place} z-30 w-56 rounded-lg border border-border bg-surface p-2.5 text-left text-xs font-normal text-ink shadow-soft group-hover/mastery:block ${open ? 'block' : 'hidden'}`}
+        className={`absolute ${place} z-30 w-56 rounded-lg border border-border bg-surface p-2.5 text-left text-meta font-normal text-ink shadow-soft group-hover/mastery:block ${open ? 'block' : 'hidden'}`}
       >
         {s.mastery.explained}
       </span>

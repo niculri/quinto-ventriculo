@@ -211,7 +211,7 @@ export function PresetNameField({
           </button>
         )}
       </div>
-      <p role="alert" className={`mt-1 text-xs ${problem ? 'text-state-learn' : 'text-muted'}`}>
+      <p role="alert" className={`mt-1 text-meta ${problem ? 'text-state-learn' : 'text-muted'}`}>
         {problem ?? n.names.help(editable)}
       </p>
     </form>

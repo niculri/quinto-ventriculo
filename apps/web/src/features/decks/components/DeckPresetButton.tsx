@@ -39,7 +39,7 @@ export function DeckPresetButton({ node }: { node: DeckNode }) {
               <X className="size-4" aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <Dialog.Description className="mt-1 text-xs text-muted">
+          <Dialog.Description className="mt-1 text-meta text-muted">
             {p.deckPreset.shared}
           </Dialog.Description>
           {open ? <PresetChoice node={node} /> : null}

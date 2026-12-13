@@ -1,6 +1,7 @@
 // The lines that show what is left today in a deck: the load in minutes (with its breakdown) and the three counts.
 
 import { useId, useState } from 'react';
+import { Info } from 'lucide-react';
 import type { Counts } from '@qv/srs';
 import {
   breakdownText,
@@ -115,13 +116,17 @@ function LoadWithBreakdown({
           if (e.key === 'Escape') setOpen(false);
         }}
         onBlur={() => setOpen(false)}
-        className={`${tapArea} cursor-pointer rounded tabular-nums underline decoration-border-strong decoration-dotted underline-offset-4 hover:decoration-current ${className}`}
+        className={`${tapArea} group/load inline-flex cursor-pointer items-center gap-1 rounded tabular-nums ${className}`}
       >
         {text}
+        <Info
+          className="size-3.5 flex-none text-muted transition-colors group-hover/load:text-ink"
+          aria-hidden="true"
+        />
       </button>
       <span
         role="status"
-        className={`pointer-events-none absolute top-full left-0 z-30 mt-1 w-44 flex-col gap-1 rounded-lg border border-border bg-surface p-2.5 text-left text-xs font-normal text-ink shadow-soft sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 ${SIDE[side]} ${open ? 'flex' : 'hidden'}`}
+        className={`pointer-events-none absolute top-full left-0 z-30 mt-1 w-44 flex-col gap-1 rounded-lg border border-border bg-surface p-2.5 text-left text-meta font-normal text-ink shadow-soft sm:top-1/2 sm:mt-0 sm:-translate-y-1/2 ${SIDE[side]} ${open ? 'flex' : 'hidden'}`}
       >
         {row(s.new, counts.new, 'text-state-new')}
         {row(s.learning, counts.learning, 'text-state-learn')}
@@ -150,7 +155,7 @@ export function CountNumbers({
     label: string,
   ) => (
     <span
-      className={`${color} tabular-nums ${current === kind ? 'underline decoration-2 underline-offset-4' : ''}`}
+      className={`${color} tabular-nums ${current === kind ? 'underline decoration-2' : ''}`}
       title={label}
     >
       <span className="sr-only">

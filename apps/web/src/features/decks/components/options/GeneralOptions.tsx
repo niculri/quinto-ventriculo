@@ -40,10 +40,7 @@ export function GeneralOptions({ f, savedFullAnki }: { f: Form; savedFullAnki: b
           <>
             {' '}
             {o.general.elsewhere}{' '}
-            <Link
-              to={paths.deckOptions()}
-              className="font-medium text-brand underline-offset-2 hover:underline"
-            >
+            <Link to={paths.deckOptions()} className="font-medium text-brand hover:underline">
               {usePresetDraftsStrings.decksTitle}
             </Link>
             .
@@ -59,7 +56,7 @@ export function GeneralOptions({ f, savedFullAnki }: { f: Form; savedFullAnki: b
           help={o.general.advancedModeHelp}
         />
       </section>
-      <Section title={o.general.general}>
+      <Section title={o.general.general} showTitle={false}>
         <SwitchRow
           label={o.general.fourButtons}
           value={prefs.fourButtons}
@@ -115,7 +112,7 @@ function AdvancedPreferences({ f }: { f: Form }) {
         onChange={(v) => f.changePrefs({ ...prefs, applyAllParentLimits: v })}
         help={o.general.parentLimitsHelp}
       />
-      <p className="py-3 text-xs text-muted">{o.general.timeZone(prefs.timeZone)}</p>
+      <p className="py-3 text-meta text-muted">{o.general.timeZone(prefs.timeZone)}</p>
     </Section>
   );
 }

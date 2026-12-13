@@ -43,7 +43,7 @@ export function FinalDaysChoice({
         <span className="hidden sm:inline"> · {name}</span>
       </span>
       <span className="block text-xs font-medium sm:hidden">{name}</span>
-      <span className="block text-xs text-muted max-[359px]:text-[0.6875rem]">
+      <span className="block text-xs text-muted">
         {option?.lastNewDate ? (
           <>
             <span className="hidden sm:inline">{s.finalDay.newUntilWide}</span>
@@ -56,7 +56,7 @@ export function FinalDaysChoice({
           s.finalDay.noNew
         )}
       </span>
-      <span className="block text-xs text-muted tabular-nums max-[359px]:text-[0.6875rem]">
+      <span className="block text-xs text-muted tabular-nums">
         {number === null ? (
           '\u00a0'
         ) : (
@@ -67,7 +67,7 @@ export function FinalDaysChoice({
           </>
         )}
       </span>
-      <span className="block text-xs text-muted tabular-nums max-[359px]:text-[0.6875rem]">
+      <span className="block text-xs text-muted tabular-nums">
         {option?.minutes === null || option?.minutes === undefined ? (
           '\u00a0'
         ) : (

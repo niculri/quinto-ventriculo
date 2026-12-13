@@ -11,7 +11,7 @@ export const courseOptionsStrings = {
   label: (course: string) => `Tarjetas nuevas por día en ${course}`,
   newPerDay: 'Tarjetas nuevas por día',
   help: (kind: SwitchKind) =>
-    `Cada certamen tiene un solo número, no uno por ${ONE[kind]}: sus nuevas salen de lo que tengas activado en él, en orden. Al estudiar todo el ramo se suman. La fecha de la prueba se elige en cada certamen.`,
+    `Un número por certamen, no por ${ONE[kind]}: las nuevas salen en orden de lo activado en él, y al estudiar todo el ramo se suman. La fecha de la prueba se elige en cada certamen.`,
   numberOf: (assessment: string) => `Tarjetas nuevas por día en ${assessment}`,
   noDate: 'Sin fecha de prueba',
   withDate,

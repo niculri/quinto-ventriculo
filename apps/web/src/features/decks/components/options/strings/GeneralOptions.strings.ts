@@ -11,21 +11,20 @@ export const generalOptionsStrings = {
     elsewhere: 'Lo de cada tipo de mazo está en',
     advancedMode: 'Modo avanzado',
     advancedModeHelp:
-      'Las páginas de los mazos no cambian: agrega opciones, como una configuración para cada mazo, las banderas y la tabla de tarjetas con la búsqueda de Anki.',
+      'Agrega opciones sin cambiar las páginas: una configuración por mazo, banderas y la tabla de tarjetas con la búsqueda de Anki.',
     general: 'General',
     fourButtons: 'Mostrar los 4 botones',
     fourButtonsHelp: 'Agrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.',
     answerTimer: 'Mostrar el temporizador',
-    answerTimerHelp:
-      'Cuenta los segundos que llevas en cada tarjeta y se detiene al mostrar la respuesta.',
+    answerTimerHelp: 'Cuenta los segundos de cada tarjeta hasta que muestras la respuesta.',
     dayStartsAt: 'El siguiente día empieza a las',
     dayStartsAtHelp:
-      'Si estudias de madrugada, lo que respondas antes de esta hora cuenta para el día anterior.',
+      'Lo que respondas de madrugada, antes de esta hora, cuenta para el día anterior.',
     hours: 'h',
     advanced: 'Avanzado',
     learnAhead: 'Límite del estudio por adelantado',
     learnAheadHelp:
-      'Si no queda nada más, las tarjetas de aprendizaje que vencen dentro de este tiempo se muestran antes.',
+      'Si no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.',
     minutes: 'min',
     newIgnoreReviewLimit: 'Las tarjetas nuevas ignoran el límite de revisión',
     parentLimits: 'Límites empiezan desde arriba',

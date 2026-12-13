@@ -45,9 +45,9 @@ export function useAssessmentOptions(
     setDateText(date);
   }
 
-  const commit = () => {
-    const n = Number(text);
-    const next = Number.isFinite(n) && text.trim() ? Math.round(n) : value;
+  const commit = (typed = text) => {
+    const n = Number(typed);
+    const next = Number.isFinite(n) && typed.trim() ? Math.round(n) : value;
     const fixed = Math.min(MAX_NEW_PER_DAY, Math.max(0, next));
     setText(String(fixed));
     if (fixed !== value) save.mutate({ ...base, newPerDay: fixed });

@@ -85,9 +85,7 @@ test('the new cards a day are the assessment’s: said beside its number and onc
 }) => {
   await signIn(page);
   await page.goto(ASSESSMENT_URL);
-  await expect(
-    page.getByText(/^Es un solo número para todo Certamen 1, no uno por tema: /),
-  ).toBeVisible();
+  await expect(page.getByText(/^Vale para todo Certamen 1, no por tema: /)).toBeVisible();
   const list = page.getByRole('list', { name: 'Submazos' });
   const topic = list.getByRole('switch', TOPIC);
   await topic.click();

@@ -1,6 +1,7 @@
 // Under «Estudiar»: the catch-up plan, a word when the load is big or what to turn on, in one reserved line, and the
 // subdecks (nothing under them, so the list ends where its last row does).
 
+import { Play } from 'lucide-react';
 import type { Counts } from '@qv/srs';
 import { Reserved } from '../../../shared/ui/Reserved';
 import {
@@ -43,7 +44,7 @@ export function SimpleDetails({
             {catchUpText(catchUp)}
           </p>
         ) : (
-          <p>{minutes >= HEAVY_LOAD_MINUTES ? s.panel.heavy : s.panel.turnOn}</p>
+          <p>{minutes >= HEAVY_LOAD_MINUTES ? s.panel.heavy : <TurnOnHelp />}</p>
         )}
       </Reserved>
       {visibleChildren(node).length ? (
@@ -57,6 +58,17 @@ export function SimpleDetails({
           />
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** The rows' own «Estudiar» icon inside the text, so that the help points at what to press. */
+function TurnOnHelp() {
+  return (
+    <>
+      {s.panel.turnOnBefore}{' '}
+      <Play className="inline size-3.5 align-[-0.125em]" aria-hidden="true" />
+      <span className="sr-only">{s.panel.turnOnIcon}</span> {s.panel.turnOnAfter}
     </>
   );
 }

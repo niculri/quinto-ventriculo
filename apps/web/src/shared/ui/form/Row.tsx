@@ -26,7 +26,7 @@ export function Row({
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
-        {help ? <p className="mt-0.5 text-xs text-muted">{help}</p> : null}
+        {help ? <p className="mt-0.5 text-meta text-muted">{help}</p> : null}
       </div>
       <div className="flex items-center gap-1">{children}</div>
     </div>

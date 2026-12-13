@@ -35,12 +35,15 @@ describe('a deck’s page, what it says', () => {
     const review = await screen.findByRole('button', { name: 'Repaso final' });
     expect(review).toHaveAttribute('title', 'Se activa cuando hayas visto tarjetas');
     const panel = screen.getByRole('region', { name: 'Estudiar' });
-    expect(
-      within(panel).getByText(
-        'Activa lo que estás viendo en clases; ▶ en algo sin activar lo activa y lo abre.',
-        { ignore: '[aria-hidden]' },
-      ),
-    ).toBeInTheDocument();
+    // The rows' «Estudiar» icon sits in the text; a screen reader hears its name there.
+    const help = within(panel).getByText(
+      (_, el) =>
+        el?.tagName === 'P' &&
+        el.textContent ===
+          'Activa lo que estás viendo en clases; Estudiar en algo sin activar lo activa y lo abre.',
+      { ignore: '[aria-hidden]' },
+    );
+    expect(help.querySelector('svg.lucide-play')).toHaveAttribute('aria-hidden', 'true');
     expect(
       within(panel).queryByText(/^Es bastante para un día/, { ignore: '[aria-hidden]' }),
     ).toBeNull();
@@ -61,7 +64,7 @@ describe('a deck’s page, what it says', () => {
     expect(box.textContent).toMatchSnapshot();
     // Beside the number: it is one for the whole assessment, which a topic studied alone also counts in.
     expect(box).toHaveTextContent(
-      'Es un solo número para todo Certamen 1, no uno por tema: las nuevas salen de lo que tengas activado, en orden, y si estudias un tema solo, también cuentan en ese número.',
+      'Vale para todo Certamen 1, no por tema: las nuevas salen en orden de lo que tengas activado, y las de un tema solo también cuentan.',
     );
     const tree = await screen.findByRole('list', { name: 'Submazos' });
     expect(await within(tree).findAllByRole('switch')).not.toHaveLength(0);

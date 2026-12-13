@@ -11,10 +11,21 @@ export function SaveFailure({ error }: { error: string | null }) {
   ) : null;
 }
 
-export function OptionsSection({ title, children }: { title: string; children: ReactNode }) {
+/** `showTitle` off: the page's own title already says it; the title stays as the section's name. */
+export function OptionsSection({
+  title,
+  showTitle = true,
+  children,
+}: {
+  title: string;
+  showTitle?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section className={`${card} mt-6 px-4 py-2 sm:px-6`} aria-label={title}>
-      <h2 className="border-b border-border py-3 text-lg font-semibold">{title}</h2>
+      {showTitle ? (
+        <h2 className="border-b border-border py-3 text-base font-semibold">{title}</h2>
+      ) : null}
       <div className="divide-y divide-border">{children}</div>
     </section>
   );
@@ -22,7 +33,7 @@ export function OptionsSection({ title, children }: { title: string; children: R
 
 export function Warning({ children }: { children: ReactNode }) {
   return (
-    <p role="note" className="py-2 text-sm text-[#b45309] dark:text-[#f2b67a]">
+    <p role="note" className="py-2 text-sm text-warn">
       {children}
     </p>
   );

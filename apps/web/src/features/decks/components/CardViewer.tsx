@@ -126,7 +126,7 @@ function ViewerHeader({
     <header className="flex items-center gap-3 border-b border-border px-4 py-3">
       <div className="min-w-0 flex-1">
         <Dialog.Title className="truncate text-sm font-semibold">{cardLabel(current)}</Dialog.Title>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted tabular-nums">
           {s.viewer.place(s.kinds[current.kind], index + 1, total)}
         </p>
       </div>

@@ -10,7 +10,7 @@ const WORDS = {
 } as const;
 
 const shared = (deck: string, kind: SwitchKind) =>
-  `Es un solo número para todo ${deck}, no uno por ${WORDS[kind][0]}: las nuevas salen de lo que tengas activado, en orden, y si estudias ${WORDS[kind][1]}, también cuentan en ese número.`;
+  `Vale para todo ${deck}, no por ${WORDS[kind][0]}: las nuevas salen en orden de lo que tengas activado, y las de ${WORDS[kind][1]} también cuentan.`;
 
 export const assessmentOptionsStrings = {
   assessment: {
@@ -22,6 +22,6 @@ export const assessmentOptionsStrings = {
     removeDate: 'Sacar la fecha',
     finalDays: '¿Cuántos días quieres dejar solo para repasar?',
     finalDaysHelp:
-      'Son los últimos días antes de la prueba: ya no salen tarjetas nuevas y repasas lo que viste. Mientras más días dejes, más nuevas por día te tocan hasta entonces. Si cumples lo de cada día, alcanzas a ver todo lo activado.',
+      'Los últimos días antes de la prueba no salen nuevas: solo repasas. Más días de repaso, más nuevas por día hasta entonces; si cumples cada día, ves todo lo activado.',
   },
 } as const;

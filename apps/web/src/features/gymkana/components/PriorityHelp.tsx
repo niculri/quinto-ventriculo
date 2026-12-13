@@ -8,7 +8,7 @@ const PRIORITIES = [1, 2, 3] as const;
 export function PriorityHelp() {
   return (
     <details className="mt-1.5 text-sm text-muted">
-      <summary className={`w-fit cursor-pointer select-none hover:text-ink ${tapArea}`}>
+      <summary className={`disclosure w-fit cursor-pointer select-none hover:text-ink ${tapArea}`}>
         {s.question}
       </summary>
       <dl className="mt-2 grid gap-x-3 gap-y-1.5 sm:grid-cols-[auto_1fr]">

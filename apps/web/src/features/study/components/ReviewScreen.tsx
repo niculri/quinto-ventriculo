@@ -9,7 +9,8 @@ import type { Round } from '@qv/study';
 import { prefetchCards } from '../api/prefetchCards';
 import { useReviewShortcuts } from '../hooks/useReviewShortcuts';
 import type { CardRef } from '../../progress/api/repository';
-import { ANSWER_BUTTON, ANSWER_ROW, RATINGS } from './ratings';
+import { AnswerRow } from './AnswerRow';
+import { ANSWER_BUTTON, RATINGS } from './ratings';
 import { StudyCard } from './StudyCard';
 import { reviewScreenStrings } from './strings/ReviewScreen.strings';
 
@@ -62,10 +63,10 @@ export function ReviewScreen({
       </div>
       <div className="py-3" aria-label={reviewScreenStrings.answer} role="group">
         {revealed ? (
-          <div className={`${ANSWER_ROW} grid-cols-2`}>
+          <AnswerRow columns="grid-cols-2">
             {answer('again', again)}
             {answer('good', good)}
-          </div>
+          </AnswerRow>
         ) : (
           <div className="mx-auto flex max-w-2xl">
             <button

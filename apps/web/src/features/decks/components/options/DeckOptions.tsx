@@ -31,10 +31,7 @@ export function DeckOptions({ f }: { f: Form }) {
       </h2>
       <p className="mt-1 text-sm text-muted">
         {o.decks.intro}{' '}
-        <Link
-          to={paths.ankiSettings}
-          className="font-medium text-brand underline-offset-2 hover:underline"
-        >
+        <Link to={paths.ankiSettings} className="font-medium text-brand hover:underline">
           {usePresetDraftsStrings.generalTitle}
         </Link>
         .
@@ -66,7 +63,7 @@ export function DeckOptions({ f }: { f: Form }) {
           onConfirm={f.removePreset}
         />
       ) : null}
-      <p className="mt-2 text-xs text-muted">{o.decks.shared}</p>
+      <p className="mt-2 text-meta text-muted">{o.decks.shared}</p>
 
       <DecksUsing decks={users} />
 

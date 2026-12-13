@@ -69,7 +69,7 @@ export function DaySummary({
         {items.map(([label, value]) => (
           <div key={label} className="min-w-0 px-2">
             <dt className="truncate text-xs text-muted">{label}</dt>
-            <dd className="mt-1 flex h-7 items-center justify-center truncate text-lg font-semibold text-ink tabular-nums">
+            <dd className="mt-1 flex h-7 items-center justify-center truncate text-xl font-semibold text-ink tabular-nums">
               {value ?? (query.isError ? '—' : <Skeleton className="h-5 w-12" />)}
             </dd>
             {label === daySummaryStrings.summary.streak ? (

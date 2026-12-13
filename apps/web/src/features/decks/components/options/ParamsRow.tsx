@@ -22,7 +22,7 @@ export function ParamsRow({ value }: { value: readonly number[] }) {
       >
         {(own ? value : DEFAULT_PARAMETERS).join(', ')}
       </p>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-meta text-muted">
         {own ? o.params.ownHelp : o.params.defaultsHelp} {o.params.readOnly}
       </p>
     </div>

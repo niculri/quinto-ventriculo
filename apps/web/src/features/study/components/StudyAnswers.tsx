@@ -4,7 +4,8 @@ import type { MouseEvent } from 'react';
 import type { Shown } from '@qv/study';
 import { button } from '../../../shared/ui/styles';
 import type { StudyActions } from '../hooks/useStudySession';
-import { ANSWER_BUTTON, ANSWER_ROW, RATINGS } from './ratings';
+import { AnswerRow } from './AnswerRow';
+import { ANSWER_BUTTON, RATINGS } from './ratings';
 import { studyAnswersStrings } from './strings/StudyAnswers.strings';
 import { reviewScreenStrings } from './strings/ReviewScreen.strings';
 
@@ -38,7 +39,7 @@ export function StudyAnswers({
     act.answer(rating);
   };
   return revealed ? (
-    <div className={`${ANSWER_ROW} ${fourButtons ? 'grid-cols-4' : 'grid-cols-2'}`}>
+    <AnswerRow columns={fourButtons ? 'grid-cols-4' : 'grid-cols-2'}>
       {RATINGS.filter((r) => fourButtons || r.rating === 1 || r.rating === 3).map(
         ({ rating, label, className }) => (
           <button
@@ -54,7 +55,7 @@ export function StudyAnswers({
           </button>
         ),
       )}
-    </div>
+    </AnswerRow>
   ) : (
     <div className="mx-auto flex max-w-2xl">
       <button

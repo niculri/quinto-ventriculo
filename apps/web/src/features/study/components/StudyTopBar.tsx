@@ -138,7 +138,7 @@ function Left({
     <CountNumbers
       counts={counts}
       current={shown?.entry.kind ?? null}
-      className="inline-flex text-lg"
+      className="inline-flex text-base"
     />
   ) : (
     <DayLoad

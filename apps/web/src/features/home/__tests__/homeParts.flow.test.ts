@@ -203,7 +203,7 @@ describe('«Hoy»', () => {
     expect(await within(today).findByText('Listo por hoy')).toBeInTheDocument();
     expect(within(today).queryByRole('link', { name: /Estudiar/ })).toBeNull();
     expect(text(within(today).getByRole('listitem'))).toMatchInlineSnapshot(
-      `"🦴 Anatomía I0 % de dominioDominio: cuánto recordarías hoy de lo que ya viste de esta materia, según tus repasos. Lo que todavía no ves no cuenta.Listo por hoy"`,
+      `"Anatomía I0 % de dominioDominio: cuánto recordarías hoy de lo que ya viste de esta materia, según tus repasos. Lo que todavía no ves no cuenta.Listo por hoy"`,
     );
   });
 
@@ -323,7 +323,7 @@ describe('«Tus ramos»', () => {
     );
     await waitFor(() => expect(within(mine).getAllByRole('listitem')).toHaveLength(1));
     expect(text(mine)).toMatchInlineSnapshot(
-      `"Tus ramosAdministrar¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestre🧬Biología celular2 apuntes · 1 testPróximamente: Física."`,
+      `"Tus ramosAdministrar¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestreBiología celular2 apuntes · 1 testPróximamente: Física."`,
     );
     expect(within(mine).getByRole('link', { name: /Biología celular/ })).toHaveAttribute(
       'href',

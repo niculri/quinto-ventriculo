@@ -10,11 +10,7 @@ export const RATINGS: { rating: Rating; label: string; className: string }[] = [
     className: 'text-state-learn',
   },
   { rating: 2, label: ratingsStrings.ratings.hard, className: 'text-muted' },
-  {
-    rating: 3,
-    label: ratingsStrings.ratings.good,
-    className: 'text-[#2e7d32] dark:text-[#85d08a]',
-  },
+  { rating: 3, label: ratingsStrings.ratings.good, className: 'text-state-review' },
   { rating: 4, label: ratingsStrings.ratings.easy, className: 'text-state-new' },
 ];
 
@@ -24,5 +20,9 @@ export const RATINGS: { rating: Rating; label: string; className: string }[] = [
  */
 export const ANSWER_ROW = 'mx-auto grid max-w-2xl';
 
-/** An answer button of that row: square inner corners, its left border over its neighbor's right one. */
-export const ANSWER_BUTTON = `${button.base.replace('rounded-lg', '')} ${button.secondary} relative rounded-none first:rounded-l-lg last:rounded-r-lg not-first:-ml-px hover:z-10 focus-visible:z-10`;
+/**
+ * An answer button of that row: square inner corners, its left border over its neighbor's right one. Its hover shows
+ * only once the pointer moves over the row (AnswerRow): the one under the pointer that pressed «Mostrar respuesta»
+ * would otherwise start lit, as if chosen.
+ */
+export const ANSWER_BUTTON = `${button.base.replace('rounded-lg', '')} ${button.secondary.replace('hover:bg-surface-2', 'in-data-moved:hover:bg-surface-2')} relative rounded-none first:rounded-l-lg last:rounded-r-lg not-first:-ml-px hover:z-10 focus-visible:z-10`;

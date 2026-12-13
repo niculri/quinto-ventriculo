@@ -3,7 +3,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
-import { button, fingerArea } from '../../../shared/ui/styles';
+import { button, fingerArea, newDot } from '../../../shared/ui/styles';
 import { keys } from '../../../shared/ui/keys';
 import { moreMenuPartsStrings } from './strings/MoreMenuParts.strings';
 
@@ -34,7 +34,7 @@ export function MoreTrigger({ hint }: { hint?: string | undefined }) {
           <span
             data-hint=""
             aria-hidden="true"
-            className="absolute top-1 right-1 size-2 rounded-full bg-brand ring-2 ring-bg"
+            className={`absolute top-1 right-1 ${newDot} ring-bg`}
           />
           <span id={id} className="sr-only">
             {hint}

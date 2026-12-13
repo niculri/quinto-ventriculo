@@ -6,6 +6,7 @@ import { longDate, switchKind } from '@qv/study';
 import type { StudyPlan } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
 import { Skeleton } from '../../../shared/ui/Loading';
+import { NumberField } from '../../../shared/ui/NumberField';
 import { Reserved } from '../../../shared/ui/Reserved';
 import { card } from '../../../shared/ui/styles';
 import { useAssessmentView } from '../../progress/queries';
@@ -29,7 +30,7 @@ export function CourseOptions({
   return (
     <section aria-label={s.label(deckTitle(node))} className={`${card} mt-6 p-4 sm:p-6`}>
       <p className="text-sm font-medium">{s.newPerDay}</p>
-      <p className="mt-0.5 text-xs text-muted">{s.help(switchKind(descendants(node)))}</p>
+      <p className="mt-0.5 text-meta text-muted">{s.help(switchKind(descendants(node)))}</p>
       <ul className="mt-3 divide-y divide-border">
         {assessments.map((a) => (
           <AssessmentRow key={a.id} node={a} plan={plan} />
@@ -63,20 +64,17 @@ function AssessmentRow({ node, plan }: { node: CourseDeckNode; plan: StudyPlan |
         </Reserved>
         <AssessmentSaveError error={o.save.error} className="mt-1 text-xs" />
       </div>
-      <input
+      <NumberField
         id={o.numberId}
-        type="number"
-        inputMode="numeric"
-        aria-label={s.numberOf(node.label)}
+        label={s.numberOf(node.label)}
         min={0}
         max={MAX_NEW_PER_DAY}
         disabled={disabled}
         placeholder="—"
         value={shownNumber}
-        onChange={(e) => o.setText(e.target.value)}
-        onBlur={() => !disabled && o.commit()}
-        onKeyDown={(e) => e.key === 'Enter' && !disabled && o.commit()}
-        className="w-20 flex-none rounded-lg border border-border bg-surface px-3 py-2 text-right text-sm tabular-nums disabled:bg-surface-2 disabled:text-muted"
+        onChange={o.setText}
+        onCommit={() => !disabled && o.commit()}
+        onStep={(next) => o.commit(String(next))}
       />
     </li>
   );

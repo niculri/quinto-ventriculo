@@ -66,7 +66,7 @@ export function QuickFilters({
         </button>
       </div>
       <details className="mt-2 text-xs text-muted">
-        <summary className="cursor-pointer hover:text-ink">
+        <summary className="disclosure w-fit cursor-pointer hover:text-ink">
           {quickFiltersStrings.quick.advanced}
         </summary>
         <p className="mt-1.5 max-w-2xl leading-relaxed">

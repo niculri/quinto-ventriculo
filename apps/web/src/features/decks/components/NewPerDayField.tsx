@@ -2,6 +2,7 @@
 // the room of the longest so nothing moves when the plan arrives.
 import type { ReactNode } from 'react';
 import { DEFAULT_NEW_PER_DAY } from '@qv/study';
+import { NumberField } from '../../../shared/ui/NumberField';
 import { Reserved } from '../../../shared/ui/Reserved';
 import type { AssessmentOptionsState } from '../hooks/useAssessmentOptions';
 import { MAX_NEW_PER_DAY } from '../model/assessmentOptions';
@@ -19,27 +20,25 @@ export function NewPerDayField({ o, note }: { o: AssessmentOptionsState; note?: 
           </label>
           <Reserved
             longest={[manualHelp, s.computedHelp(MAX_NEW_PER_DAY)]}
-            className="mt-0.5 text-xs text-muted"
+            className="mt-0.5 text-meta text-muted"
           >
             {computed || kind === 'nothing-on' ? s.computedHelp(o.value) : manualHelp}
           </Reserved>
         </div>
-        <input
+        <NumberField
           id={o.numberId}
-          type="number"
-          inputMode="numeric"
+          label={s.newPerDay}
           min={0}
           max={MAX_NEW_PER_DAY}
           disabled={locked}
           placeholder="—"
           value={shownNumber}
-          onChange={(e) => o.setText(e.target.value)}
-          onBlur={() => !locked && o.commit()}
-          onKeyDown={(e) => e.key === 'Enter' && !locked && o.commit()}
-          className="w-20 flex-none rounded-lg border border-border bg-surface px-3 py-2 text-right text-sm tabular-nums disabled:bg-surface-2 disabled:text-muted"
+          onChange={o.setText}
+          onCommit={() => !locked && o.commit()}
+          onStep={(next) => o.commit(String(next))}
         />
       </div>
-      {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
+      {note ? <p className="mt-2 text-meta text-muted">{note}</p> : null}
     </div>
   );
 }

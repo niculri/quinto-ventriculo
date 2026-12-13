@@ -4,15 +4,15 @@ exports[`«Anki general», what it says > while it loads it says so; then where 
 [
   [
     "Modo avanzado",
-    "Modo avanzadoLas páginas de los mazos no cambian: agrega opciones, como una configuración para cada mazo, las banderas y la tabla de tarjetas con la búsqueda de Anki.",
+    "Modo avanzadoAgrega opciones sin cambiar las páginas: una configuración por mazo, banderas y la tabla de tarjetas con la búsqueda de Anki.",
   ],
   [
     "General",
-    "GeneralMostrar los 4 botonesAgrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.Mostrar el temporizadorCuenta los segundos que llevas en cada tarjeta y se detiene al mostrar la respuesta.El siguiente día empieza a lasSi estudias de madrugada, lo que respondas antes de esta hora cuenta para el día anterior.h",
+    "Mostrar los 4 botonesAgrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.Mostrar el temporizadorCuenta los segundos de cada tarjeta hasta que muestras la respuesta.El siguiente día empieza a lasLo que respondas de madrugada, antes de esta hora, cuenta para el día anterior.h",
   ],
   [
     "Avanzado",
-    "AvanzadoLímite del estudio por adelantadoSi no queda nada más, las tarjetas de aprendizaje que vencen dentro de este tiempo se muestran antes.minLas tarjetas nuevas ignoran el límite de revisiónLímites empiezan desde arribaAl estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).Zona horaria: <zone> (la de tu navegador).",
+    "AvanzadoLímite del estudio por adelantadoSi no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.minLas tarjetas nuevas ignoran el límite de revisiónLímites empiezan desde arribaAl estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).Zona horaria: <zone> (la de tu navegador).",
   ],
 ]
 `;

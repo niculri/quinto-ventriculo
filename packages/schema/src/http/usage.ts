@@ -91,6 +91,16 @@ export const UsageOpens = z.object({
 });
 export type UsageOpens = z.infer<typeof UsageOpens>;
 
+const AtlasFigures = z.object({
+  searches: z.number().int().nonnegative(),
+  platesOpened: z.number().int().nonnegative(),
+  students: z.number().int().nonnegative(),
+});
+
+/** The atlas by student, from the events each student's browser sends (not the anonymous opens). */
+export const AtlasUsage = z.object({ last7: AtlasFigures, last30: AtlasFigures });
+export type AtlasUsage = z.infer<typeof AtlasUsage>;
+
 export const UsageReport = z.object({
   generatedAt: z.iso.datetime({ offset: true }),
   /** In Santiago, from 4:00 to 4:00, like Anki's day. */
@@ -126,6 +136,8 @@ export const UsageReport = z.object({
     percent: z.number().int().min(0).max(100).nullable(),
   }),
   opens: UsageOpens.nullable(),
+  /** Null when admin_atlas_usage() could not be read (a database without it, or its query failed). */
+  atlas: AtlasUsage.nullable(),
   opensStatus: z.enum(['ok', 'not_configured', 'unavailable']),
   /** Oldest first; null when they could not be read (no Analytics token, or its query failed). */
   workerRequests: z.array(WorkerRequestDay).nullable(),
@@ -189,3 +201,15 @@ export const AdminUsageRow = z.object({
 export type AdminUsageRow = z.infer<typeof AdminUsageRow>;
 export type AdminUsageFigures = z.infer<typeof AdminUsageFiguresRow>;
 export type AdminUsageGroup = z.infer<typeof AdminUsageGroupRow>;
+
+const AdminAtlasFiguresRow = z.object({
+  searches: z.number().int().nonnegative(),
+  plates_opened: z.number().int().nonnegative(),
+  students: z.number().int().nonnegative(),
+});
+export const AdminAtlasUsageRow = z.object({
+  today: z.iso.date(),
+  last_7: AdminAtlasFiguresRow,
+  last_30: AdminAtlasFiguresRow,
+});
+export type AdminAtlasUsageRow = z.infer<typeof AdminAtlasUsageRow>;

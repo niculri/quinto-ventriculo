@@ -82,6 +82,9 @@ test('entering «Uso» from another section: the figures come and nothing moves'
   await expect(page.getByRole('table', { name: 'Mazos' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Lo más abierto' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Activación' })).toBeVisible();
+  await expect(
+    page.getByRole('table', { name: 'Atlas' }).getByRole('row', { name: /Láminas abiertas/ }),
+  ).toContainText(/112\s*431/);
   await page.waitForTimeout(800);
   expect(await settledShift(page)).toBe(0);
   expect(

@@ -1047,6 +1047,7 @@ export type Database = {
           name: string
         }[]
       }
+      admin_atlas_usage: { Args: never; Returns: Json }
       admin_block_emails: { Args: { p: Json }; Returns: Json }
       admin_card_quality: { Args: { p: Json }; Returns: Json }
       admin_deck_impact: {

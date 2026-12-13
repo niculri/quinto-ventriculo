@@ -84,11 +84,33 @@ describe('GET /api/admin/usage', () => {
           if (fail) throw new Error('admin_usage: 403');
           return row();
         },
+        atlas: async () => ({}),
       },
     });
     expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(503);
     fail = false;
     expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(200);
+  });
+
+  it('the atlas by student, exact; without it (or out of shape), the rest of the report and «atlas: null»', async () => {
+    const body = UsageReport.parse(
+      await (await get(appWith().app, '/api/admin/usage', ADMIN)).json(),
+    );
+    expect(body.atlas).toEqual({
+      last7: { searches: 4, platesOpened: 6, students: 2 },
+      last30: { searches: 9, platesOpened: 15, students: 3 },
+    });
+    for (const atlas of [
+      async () => {
+        throw new Error('admin_atlas_usage: 404');
+      },
+      async () => ({ last_7: { searches: -1 } }),
+    ]) {
+      const { app } = appWith({ usageStats: { stats: async () => row(), atlas } });
+      const other = UsageReport.parse(await (await get(app, '/api/admin/usage', ADMIN)).json());
+      expect(other.atlas).toBeNull();
+      expect(other.totals.last30.activeStudents).toBe(9);
+    }
   });
 
   it('with the opens: by the site’s day, all exact', async () => {

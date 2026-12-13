@@ -122,6 +122,7 @@ describe('writes only through the functions', () => {
       'access_status',
       'admin_access_report',
       'admin_account_labels',
+      'admin_atlas_usage',
       'admin_block_emails',
       'admin_card_quality',
       'admin_deck_impact',

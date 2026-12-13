@@ -39,6 +39,12 @@ export const usageDetailsStrings = {
     coursesTable: 'Ramos y certámenes',
     noCourses: 'Ningún ramo usado.',
     courseColumns: ['Alumnos', 'Respuestas', 'Rondas'],
+    atlas: 'Atlas',
+    atlasHelp: 'Búsquedas y láminas abiertas en el atlas por alumnos con sesión.',
+    atlasColumns: ['7 días', '30 días'],
+    atlasSearches: 'Búsquedas',
+    atlasPlates: 'Láminas abiertas',
+    atlasStudents: 'Alumnos distintos',
     percent: (n: number) => `${n} %`,
     activated:
       'de las cuentas con 7 días o más respondió una tarjeta o una pregunta en sus primeros 7 días.',

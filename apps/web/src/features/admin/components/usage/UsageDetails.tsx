@@ -1,5 +1,5 @@
-// The details of «Uso» in 30 days: the most used, by course and assessment, activation and the invited (the accounts,
-// with the site open). While they come, the same headings with skeletons.
+// The details of «Uso» in 30 days: the most used, by course and assessment, the atlas, activation and the invited (the
+// accounts, with the site open). While they come, the same headings with skeletons.
 import { Link } from 'react-router';
 import type { Catalog, UsageReport } from '@qv/schema';
 import { paths } from '../../../../shared/lib/paths';
@@ -20,6 +20,7 @@ export function DetailsLoading() {
       {[
         usageDetailsStrings.details.top,
         usageDetailsStrings.details.courses,
+        usageDetailsStrings.details.atlas,
         usageDetailsStrings.details.activation,
         usageDetailsStrings.details.invited,
       ].map((t, i) => (
@@ -64,6 +65,7 @@ export function UsageDetails({
           />
         </div>
       </section>
+      <Atlas atlas={report.atlas} />
       <ActivationAndInvited report={report} accounts={accounts} />
     </>
   );
@@ -128,6 +130,40 @@ function TopUsed({ report, catalog }: { report: UsageReport; catalog: Catalog })
             />
           </>
         ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** Always its three rows: without the figures (a database without them), dashes. */
+function Atlas({ atlas }: { atlas: UsageReport['atlas'] }) {
+  const t = usageDetailsStrings.details;
+  const row = (key: 'searches' | 'platesOpened' | 'students', name: string): UsageRow => ({
+    key,
+    named: { name, detail: null, to: null },
+    values: [
+      figure(atlas?.last7[key] ?? null, key === 'students'),
+      figure(atlas?.last30[key] ?? null, key === 'students'),
+    ],
+  });
+  return (
+    <section aria-labelledby="usage-atlas" className="mt-8">
+      <h3 id="usage-atlas" className="text-lg font-semibold">
+        {t.atlas}
+      </h3>
+      <p className="mt-1 text-sm text-muted">{t.atlasHelp}</p>
+      <div className="mt-3">
+        <UsageTable
+          title={t.atlas}
+          hideTitle
+          empty={usageStrings.none}
+          columns={t.atlasColumns}
+          rows={[
+            row('searches', t.atlasSearches),
+            row('platesOpened', t.atlasPlates),
+            row('students', t.atlasStudents),
+          ]}
+        />
       </div>
     </section>
   );

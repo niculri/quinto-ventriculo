@@ -1,5 +1,5 @@
 // Each student's usage events through record_activity(): only after the privacy policy, within the daily limit, in the
-// download and gone with the account.
+// download and gone with the account; the administrator only gets the atlas' totals.
 import { describe, expect, it } from 'vitest';
 import { ACTIVITY_LIMITS, LEGAL_VERSIONS } from '@qv/schema/constants';
 import type { PGlite } from '../pglite';
@@ -303,5 +303,49 @@ describe('the table itself', () => {
     await record(luis, [page()]);
     await db.query('delete from auth.users where id = $1', [ana.sub]);
     expect(await rows()).toEqual([{ user_id: LUIS.sub, kind: 'page_view' }]);
+  });
+});
+
+describe('admin_atlas_usage', () => {
+  const atlas = (who: SignedIn | null) =>
+    callAs<{
+      today: string;
+      last_7: { searches: number; plates_opened: number; students: number };
+      last_30: { searches: number; plates_opened: number; students: number };
+    }>(db, who, 'select public.admin_atlas_usage() as r');
+
+  it('counts searches, plates opened and different students of the last 7 and 30 days', async () => {
+    const ana = await student();
+    const luis = await signIn(db, LUIS);
+    const owner = await signIn(db, OWNER);
+    await accept(luis);
+    expect(await atlas(owner)).toMatchObject({
+      last_7: { searches: 0, plates_opened: 0, students: 0 },
+      last_30: { searches: 0, plates_opened: 0, students: 0 },
+    });
+    await record(ana, [search(), search(), plate(), page()]);
+    await record(luis, [page(), reading()]);
+    await db.query(
+      `insert into public.activity_events (user_id, kind, occurred_at, device, target)
+       values ($1, 'plate_open', now() - interval '10 days', 'phone', 'netter:s-1')`,
+      [LUIS.sub],
+    );
+    await db.query(
+      `insert into public.activity_events (user_id, kind, occurred_at, device, books, results)
+       values ($1, 'atlas_search', now() - interval '40 days', 'phone', '{}', 1)`,
+      [LUIS.sub],
+    );
+    const r = await atlas(owner);
+    expect(r.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(r.last_7).toEqual({ searches: 2, plates_opened: 1, students: 1 });
+    expect(r.last_30).toEqual({ searches: 2, plates_opened: 2, students: 2 });
+  });
+
+  it('is only for an administrator with an open session', async () => {
+    const ana = await student();
+    const owner = await signIn(db, OWNER);
+    await expect(atlas(null)).rejects.toThrow(/permission denied/);
+    await expect(atlas(ana)).rejects.toThrow(/admin_only/);
+    await expect(atlas({ ...owner, session_id: VISIT })).rejects.toThrow(/session_closed/);
   });
 });

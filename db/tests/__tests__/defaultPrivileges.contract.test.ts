@@ -14,6 +14,7 @@ const NEXT = readdirSync(join(import.meta.dirname, '../../users/supabase/migrati
 /** The functions the later migrations made that a signed-in student calls: each granted on purpose. */
 const GRANTED_LATER = [
   'admin_account_labels(uuid[])',
+  'admin_atlas_usage()',
   'admin_block_emails(jsonb)',
   'admin_card_quality(jsonb)',
   'admin_move_invites(jsonb)',

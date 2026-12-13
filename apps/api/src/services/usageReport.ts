@@ -16,6 +16,8 @@ import type {
   UsageOpens,
   WorkerRequestDay,
 } from '@qv/schema';
+import { AdminAtlasUsageRow } from '@qv/schema/http';
+import type { AtlasUsage } from '@qv/schema/http';
 import type { OpenCounts, UsageGroups } from '../ports/usage';
 
 const HOUR_MS = 3_600_000;
@@ -157,10 +159,21 @@ export function opensFigures(counts: OpenCounts, raw: AdminUsageRow): UsageOpens
   };
 }
 
+/** The atlas' figures of `admin_atlas_usage()`; throws if they do not fit. */
+export function atlasUsage(stats: unknown): AtlasUsage {
+  const raw = AdminAtlasUsageRow.parse(stats);
+  const figures = (f: AdminAtlasUsageRow['last_7']) => ({
+    searches: f.searches,
+    platesOpened: f.plates_opened,
+    students: f.students,
+  });
+  return { last7: figures(raw.last_7), last30: figures(raw.last_30) };
+}
+
 export function usageReport(
   stats: unknown,
   opens: { status: 'ok'; counts: OpenCounts } | { status: 'not_configured' | 'unavailable' },
-  extra: { workerRequests?: WorkerRequestDay[] | null } = {},
+  extra: { workerRequests?: WorkerRequestDay[] | null; atlas?: AtlasUsage | null } = {},
 ): UsageReport {
   const raw = AdminUsageRow.parse(stats);
   return UsageReport.parse({
@@ -200,6 +213,7 @@ export function usageReport(
       percent: raw.activation.percent,
     },
     opens: opens.status === 'ok' ? opensFigures(opens.counts, raw) : null,
+    atlas: extra.atlas ?? null,
     opensStatus: opens.status,
     workerRequests: extra.workerRequests ?? null,
   });

@@ -1,7 +1,7 @@
 // Every contract of the users database's functions that take or give `jsonb`, by name.
 import { z } from 'zod';
-import { rpcContract } from '../database/contract';
-import { AdminUsageRow } from '../http/usage';
+import { NoArgs, rpcContract } from '../database/contract';
+import { AdminAtlasUsageRow, AdminUsageRow } from '../http/usage';
 import { ACCESS_RPC } from './access';
 import { ACTIVITY_RPC } from './activity';
 import { ACCOUNT_RPC } from './account';
@@ -27,6 +27,7 @@ const USAGE_RPC = {
     }),
     AdminUsageRow,
   ),
+  admin_atlas_usage: rpcContract(NoArgs, AdminAtlasUsageRow),
 } satisfies UsersContracts;
 
 export const USERS_RPC = {

@@ -56,6 +56,10 @@ const REPORT: UsageReport = {
   invited: { signedIn: 30, never: 2 },
   activation: { eligible: 20, activated: 15, notActivated: 5, percent: 75 },
   opens: null,
+  atlas: {
+    last7: { searches: 14, platesOpened: 31, students: 3 },
+    last30: { searches: 52, platesOpened: 1240, students: 9 },
+  },
   opensStatus: 'not_configured',
   workerRequests: null,
 };
@@ -138,6 +142,29 @@ describe('«Uso»', () => {
     expect(accounts).toHaveTextContent('Cuentas creadas4');
     expect(accounts).toHaveTextContent('Nuevas en 30 días0');
     expect(screen.queryByRole('region', { name: 'Invitados' })).toBeNull();
+  });
+
+  it('the atlas: searches, plates opened and different students in 7 and 30 days; dashes without them', async () => {
+    const cells = (name: RegExp) =>
+      within(within(screen.getByRole('table', { name: 'Atlas' })).getByRole('row', { name }))
+        .getAllByRole('cell')
+        .map((c) => c.textContent)
+        .slice(0, 2);
+    const { unmount } = renderApp('/admin/usage', {
+      admin: admin(),
+      api: fakeApi({ usage: async () => REPORT }),
+    });
+    await screen.findByRole('table', { name: 'Atlas' });
+    expect(cells(/^Búsquedas/)).toEqual(['14', '52']);
+    expect(cells(/Láminas abiertas/)).toEqual(['31', '1.240']);
+    expect(cells(/Alumnos distintos/)).toEqual(['3', '9']);
+    unmount();
+    renderApp('/admin/usage', {
+      admin: admin(),
+      api: fakeApi({ usage: async () => ({ ...REPORT, atlas: null }) }),
+    });
+    await screen.findByRole('table', { name: 'Atlas' });
+    expect(cells(/Láminas abiertas/)).toEqual(['—', '—']);
   });
 
   it('when «Acceso» does not arrive, the page says so and tries again', async () => {

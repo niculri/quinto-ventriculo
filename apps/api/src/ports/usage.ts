@@ -34,6 +34,8 @@ export type UsageGroups = {
 
 export interface UsageStatsSource {
   stats(token: string, groups: UsageGroups): Promise<unknown>;
+  /** The atlas' searches, plates opened and students (`admin_atlas_usage()`). */
+  atlas(token: string): Promise<unknown>;
 }
 
 /** The Worker's requests of the last days, by UTC day: what Cloudflare counts against the plan. */
@@ -55,4 +57,5 @@ export const NO_USAGE_OPENS: UsageOpensReader = {
 
 export const NO_USAGE_STATS: UsageStatsSource = {
   stats: () => Promise.reject(new Error('The usage figures are not configured')),
+  atlas: () => Promise.reject(new Error('The usage figures are not configured')),
 };

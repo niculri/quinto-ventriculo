@@ -385,7 +385,7 @@ describe('access and usage', () => {
 });
 
 describe('activity', () => {
-  it('the events, once the privacy policy that announces them is accepted', async () => {
+  it('the events and the atlas in the usage figures', async () => {
     const at = new Date().toISOString();
     const visit = '22222222-2222-4222-8222-222222222222';
     expect(
@@ -406,6 +406,9 @@ describe('activity', () => {
       },
     });
     expect(kept).toBe(5);
+    expect(await rpc(owner, 'admin_atlas_usage', undefined)).toMatchObject({
+      last_7: { searches: 1, plates_opened: 1, students: 1 },
+    });
   });
 });
 

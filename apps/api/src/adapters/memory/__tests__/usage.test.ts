@@ -1,6 +1,7 @@
 // Tests for the made-up «Uso» figures and opens of the demo: valid, repeatable and exact.
 import { describe, expect, it } from 'vitest';
 import { AdminUsageRow } from '@qv/schema';
+import { AdminAtlasUsageRow } from '@qv/schema/http';
 import type { ContentBundle } from '@qv/schema';
 import type { UsageGroups } from '../../../ports/usage';
 import { bundle } from '../../../test/draftApp';
@@ -35,6 +36,15 @@ const row = async (groups = GROUPS) =>
   (await demoUsageStats(() => NOW).stats('t', groups)) as AdminUsageRow;
 
 describe('demoUsageStats', () => {
+  it('the atlas: a valid row of the same site day', async () => {
+    const atlas = AdminAtlasUsageRow.parse(await demoUsageStats(() => NOW).atlas('t'));
+    expect(atlas).toEqual({
+      today: '2026-11-19',
+      last_7: { searches: 46, plates_opened: 112, students: 9 },
+      last_30: { searches: 180, plates_opened: 431, students: 17 },
+    });
+  });
+
   it('is a valid usage row, the same one every time for the same moment', async () => {
     const first = await row();
     expect(AdminUsageRow.parse(first)).toEqual(first);

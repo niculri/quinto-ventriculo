@@ -40,7 +40,7 @@ const USERS: Record<string, Domain> = {
   news: { table: 'news_reads', function: 'mark_news_seen' },
   activity: {
     table: 'activity_events',
-    function: 'activity_limits record_activity',
+    function: 'activity_limits admin_atlas_usage record_activity',
   },
   admin: {
     function:

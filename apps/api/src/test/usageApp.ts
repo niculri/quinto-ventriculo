@@ -130,6 +130,11 @@ export function appWith(deps: Partial<AppOptions> = {}) {
       asked.push({ token, groups });
       return row(groups);
     },
+    atlas: async () => ({
+      today: siteDay(Date.now()),
+      last_7: { searches: 4, plates_opened: 6, students: 2 },
+      last_30: { searches: 9, plates_opened: 15, students: 3 },
+    }),
   };
   const preview = content();
   const app = createApp({

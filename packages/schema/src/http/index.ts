@@ -67,7 +67,9 @@ export {
 export type { ClientErrorKind, ClientErrorPeriod } from './clientErrors';
 export type { ApiRouteName } from './routes';
 export {
+  AdminAtlasUsageRow,
   AdminUsageRow,
+  AtlasUsage,
   FEW,
   SEARCH_CONTEXTS,
   USAGE_EVENT_KINDS,

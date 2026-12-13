@@ -1,8 +1,8 @@
-// The «Uso» report as the panel reads it: the database figures with the opens and the Worker's requests, kept a
-// minute.
+// The «Uso» report as the panel reads it: the database figures with the atlas, the opens and the Worker's requests,
+// kept a minute.
 import type { UsageReport } from '@qv/schema';
 import type { Dependencies } from '../dependencies';
-import { usageGroups, usageReport } from './usageReport';
+import { atlasUsage, usageGroups, usageReport } from './usageReport';
 
 type UsageReading = { ok: true; report: UsageReport } | { ok: false };
 
@@ -39,19 +39,22 @@ export function usageReader(deps: Dependencies): UsageReader {
       const t = deps.now();
       if (kept && kept.until > t) return { ok: true, report: kept.report };
       const catalog = await deps.repository.catalog();
-      const [stats, opens, workerRequests] = await Promise.all([
+      const [stats, opens, workerRequests, atlas] = await Promise.all([
         deps.usageStats.stats(token, usageGroups(catalog)).then(
           (s) => ({ ok: true as const, s }),
           (e: unknown) => ({ ok: false as const, e }),
         ),
         readOpens(),
         readOrNull(deps.configured.workerRequests, () => deps.workerRequests.read()),
+        readOrNull(deps.configured.usageStats, async () =>
+          atlasUsage(await deps.usageStats.atlas(token)),
+        ),
       ]);
       if (!stats.ok) {
         console.error(stats.e);
         return { ok: false };
       }
-      const report = usageReport(stats.s, opens, { workerRequests });
+      const report = usageReport(stats.s, opens, { workerRequests, atlas });
       kept = { until: t + deps.usageTtl, report };
       return { ok: true, report };
     },

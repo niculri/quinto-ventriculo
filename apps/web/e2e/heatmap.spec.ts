@@ -194,9 +194,10 @@ test('an error stays in the box, with «Reintentar»', async ({ page }) => {
   await expect(box(page).getByRole('grid')).toBeVisible();
 });
 
-test('a course’s page has its own', async ({ page }) => {
+test('a course’s page has its own, folded in one line until «Ver el mapa»', async ({ page }) => {
   await signIn(page);
   await page.goto(COURSE_URL);
+  await page.getByRole('button', { name: 'Ver el mapa' }).click();
   const own = page.getByRole('region', { name: 'Días de estudio' });
   await expect(own).toBeVisible();
   await expect(own.getByRole('gridcell', { name: /\(hoy\)/ })).toBeVisible();

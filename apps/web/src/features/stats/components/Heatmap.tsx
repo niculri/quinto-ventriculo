@@ -3,7 +3,7 @@
 
 import { useId, useState } from 'react';
 import type { Catalog } from '@qv/schema';
-import { card } from '../../../shared/ui/styles';
+import { card, tapArea } from '../../../shared/ui/styles';
 import { useHeatmap } from '../hooks/useHeatmap';
 import { heatmapGroups } from '../model/groups';
 import type { GroupBy } from '../model/groups';
@@ -79,7 +79,7 @@ export function Heatmap({
               type="button"
               onClick={() => setOpen(false)}
               aria-expanded
-              className="text-sm font-medium text-brand hover:underline"
+              className={`text-sm font-medium text-brand hover:underline ${tapArea}`}
             >
               {s.hide}
             </button>

@@ -143,7 +143,7 @@ test('Configuración de mazos: a lower limit of new cards changes the counts', a
   await page.getByRole('button', { name: 'Configuración de Mazo de prueba' }).click();
   await page.getByRole('link', { name: 'Editar o crear configuraciones' }).click();
   await expect(page).toHaveURL(/\/settings\/deck-options\?preset=Default$/);
-  const limit = page.getByLabel('Tarjetas nuevas/día');
+  const limit = page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' });
   await expect(limit).toHaveValue('20');
   await limit.fill('2');
   await limit.press('Enter');

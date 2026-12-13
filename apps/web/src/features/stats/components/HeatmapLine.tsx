@@ -1,7 +1,7 @@
 // The study heatmap folded into one line (the current streak and the days studied), with what opens it.
 import { ChevronDown } from 'lucide-react';
 import type { HeatmapStats } from '@qv/study';
-import { card } from '../../../shared/ui/styles';
+import { card, tapArea } from '../../../shared/ui/styles';
 import { figureItems } from '../model/figures';
 import { heatmapStrings as s } from './strings/Heatmap.strings';
 
@@ -32,7 +32,7 @@ export function HeatmapLine({
         type="button"
         onClick={onOpen}
         aria-expanded={false}
-        className="inline-flex flex-none items-center gap-1 text-sm font-medium text-brand hover:underline"
+        className={`inline-flex flex-none items-center gap-1 text-sm font-medium text-brand hover:underline ${tapArea}`}
       >
         {s.show}
         <ChevronDown className="size-4" aria-hidden="true" />

@@ -319,9 +319,13 @@ test('«Modo avanzado» adds options, and the four buttons are a choice of their
   await signIn(page);
   await page.goto('/settings/anki');
   await expect(page.getByRole('heading', { name: 'Anki general' })).toBeVisible();
-  await expect(page.getByLabel('Límite del estudio por adelantado')).toHaveCount(0);
+  await expect(
+    page.getByRole('spinbutton', { name: 'Límite del estudio por adelantado' }),
+  ).toHaveCount(0);
   await page.getByRole('switch', { name: /Modo avanzado/ }).check();
-  await expect(page.getByLabel('Límite del estudio por adelantado')).toBeVisible();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Límite del estudio por adelantado' }),
+  ).toBeVisible();
   await expect(page.getByText('Sin guardar')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
@@ -478,7 +482,9 @@ test('after studying, a new visit shows the answered lecture turned on, also aft
   await page.getByRole('switch', { name: /Modo avanzado/ }).check();
   await page.getByRole('switch', { name: 'Mostrar los 4 botones' }).check();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByLabel('Límite del estudio por adelantado')).toBeVisible();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Límite del estudio por adelantado' }),
+  ).toBeVisible();
 
   await page.goto(`${COURSE_URL}/anki/certamen-1`);
   await page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' }).click();
@@ -490,7 +496,9 @@ test('after studying, a new visit shows the answered lecture turned on, also aft
   await page.goto('/settings/anki');
   await page.getByRole('switch', { name: /Modo avanzado/ }).uncheck();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByLabel('Límite del estudio por adelantado')).toHaveCount(0);
+  await expect(
+    page.getByRole('spinbutton', { name: 'Límite del estudio por adelantado' }),
+  ).toHaveCount(0);
   await page.goto(`${COURSE_URL}/anki/certamen-1`);
   await expect(page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' })).toBeChecked();
   await page.goto(`${CARDS_URL}?state=seen`);

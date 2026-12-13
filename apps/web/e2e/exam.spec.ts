@@ -283,7 +283,9 @@ test('«Modo avanzado» keeps the page of the assessment, and adds a configurati
   await page.goto('/settings/anki');
   await page.getByRole('switch', { name: /Modo avanzado/ }).check();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByLabel('Límite del estudio por adelantado')).toBeVisible();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Límite del estudio por adelantado' }),
+  ).toBeVisible();
   await page.goto(ASSESSMENT_URL);
   await page.getByRole('switch', { name: WEEK }).click();
   const options = page.getByRole('region', { name: 'Opciones de Certamen 1' });

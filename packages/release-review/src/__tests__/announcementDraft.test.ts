@@ -56,6 +56,21 @@ const deck = (op: 'added' | 'changed') => ({
 });
 
 describe('announcementDraft', () => {
+  it('the importer’s title and text, with the kind and the assessments of the draft', () => {
+    const suggested = { title: 'Llegó la clase 14', body: 'Con su mazo.' };
+    const s = summary([assessment({ articles: { added: 1, removed: 0, content: 0, format: 0 } })]);
+    expect(announcementDraft(s, suggested)).toEqual({
+      kind: 'new',
+      title: 'Llegó la clase 14',
+      body: 'Con su mazo.',
+      items: [{ courseId: 'biologia-celular', assessmentId: 'biologia-celular/certamen-3' }],
+    });
+    expect(announcementDraft(s, null).title).not.toBe('Llegó la clase 14');
+    // A draft without anything to tell anybody: the automatic one, to nobody.
+    expect(announcementDraft(summary([]), suggested)).toEqual(announcementDraft(summary([])));
+    expect(announcementDraft(summary([])).items).toEqual([]);
+  });
+
   it('new material: what each assessment brings, with its course and assessment', () => {
     const d = announcementDraft(
       summary([

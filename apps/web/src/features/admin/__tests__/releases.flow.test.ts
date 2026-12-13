@@ -72,6 +72,7 @@ describe('the release panel', () => {
           browseIndexes: [],
           plates: NO_PLATE_CHANGES,
           task: null,
+          suggestedAnnouncement: null,
         }),
       }),
     });
@@ -100,6 +101,7 @@ describe('the release panel', () => {
           ],
           plates: NO_PLATE_CHANGES,
           task: null,
+          suggestedAnnouncement: null,
         }),
       }),
     });
@@ -128,6 +130,7 @@ describe('publishing and undoing', () => {
     browseIndexes: [],
     plates: NO_PLATE_CHANGES,
     task: null,
+    suggestedAnnouncement: null,
   };
   const record = (id: number, status: 'published' | 'reverted' = 'published') => ({
     id,

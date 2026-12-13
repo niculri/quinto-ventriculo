@@ -273,6 +273,21 @@ describe('runImport to the draft', () => {
     expect(drafts.saves).toEqual([]);
   });
 
+  it('the suggested announcement is saved after the draft; if the database refuses, it says so', async () => {
+    const announce = ['--announce-title', 'Clase 14', '--announce-text', 'Con su mazo.'];
+    await runImport(args('--target', 'draft', ...announce));
+    expect(drafts.saves).toHaveLength(1);
+    expect(drafts.rpcs).toEqual([
+      { fn: 'set_release_announcement', args: { p: { title: 'Clase 14', body: 'Con su mazo.' } } },
+    ]);
+    expect(out).toContain('· aviso guardado con el borrador: «Clase 14»');
+    drafts.rpcError = 'sin permiso';
+    await expect(runImport(args('--target', 'draft', ...announce))).rejects.toMatchObject({
+      kind: 'cloud',
+      message: 'set_release_announcement: sin permiso',
+    });
+  });
+
   it('without the cloud variables the draft cannot be reached, and it says which are missing', async () => {
     vi.stubEnv('R2_BUCKET', '');
     await expect(runImport(args('--target', 'draft'))).rejects.toThrow(

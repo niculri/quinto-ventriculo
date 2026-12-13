@@ -101,9 +101,9 @@ const CONTENT: Record<string, Domain> = {
       set_release_mark`,
   },
   news: {
-    table: 'announcements',
-    function: `admin_announcements announcement_json announcements_feed save_announcement
-      withdraw_announcement`,
+    table: 'announcements release_announcement',
+    function: `admin_announcements announcement_json announcements_feed release_announcement
+      release_announcement_forget save_announcement set_release_announcement withdraw_announcement`,
   },
   unpublish: {
     table: 'unpublish_log unpublished_note_versions',

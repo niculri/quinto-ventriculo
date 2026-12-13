@@ -15,8 +15,15 @@ import { publishBarStrings as s } from './strings/PublishBar.strings';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TaskProgress } from './TaskProgress';
 
-/** It starts on only when it has something to tell (only format changed: no text) and somebody to tell it to. */
-const tellsSomething = (draft: AnnouncementDraft) => draft.items.length > 0 && draft.body !== '';
+/**
+ * The importer's announcement if there is one, else the automatic one. It starts on when there is somebody to tell it
+ * to and something to tell: the importer's text, or what the automatic one found (only format changed: no text).
+ */
+function proposal(o: ReleaseOverview) {
+  const draft = announcementDraft(o.summary, o.suggestedAnnouncement);
+  const tells = o.suggestedAnnouncement !== null || draft.body !== '';
+  return { draft, on: draft.items.length > 0 && tells };
+}
 
 export function PublishBar({
   review,
@@ -26,15 +33,15 @@ export function PublishBar({
   overview: ReleaseOverview;
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(() => announcementDraft(overview.summary));
-  const [announce, setAnnounce] = useState(() => tellsSomething(draft));
+  const [draft, setDraft] = useState(() => proposal(overview).draft);
+  const [announce, setAnnounce] = useState(() => proposal(overview).on);
   const publish = usePublishRelease();
   const close = (o: boolean) => {
     setOpen(o);
     if (o) {
-      const proposed = announcementDraft(overview.summary);
-      setDraft(proposed);
-      setAnnounce(tellsSomething(proposed));
+      const proposed = proposal(overview);
+      setDraft(proposed.draft);
+      setAnnounce(proposed.on);
     } else publish.reset();
   };
   const valid = AnnouncementDraft.safeParse(draft);

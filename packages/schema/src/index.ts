@@ -216,5 +216,6 @@ export {
   NEWS_WAIT_MINUTES,
   NewsFeed,
   SaveAnnouncementRequest,
+  SuggestedAnnouncement,
   WithdrawAnnouncementRequest,
 } from './release/announcements';

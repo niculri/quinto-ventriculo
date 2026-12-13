@@ -1,7 +1,12 @@
 // What the release panel proposes as the announcement of a publication, from its differences: which assessments, new
-// or changed, and what each one brings. The author edits it or leaves it out.
+// or changed, and what each one brings, or the text the importer saved with the draft. The author edits it or not.
 import { NEWS_BODY_MAX, NEWS_ITEMS_MAX, NEWS_TITLE_MAX } from '@qv/schema/release';
-import type { AnnouncementDraft, ReleaseAssessment, ReleaseSummary } from '@qv/schema/release';
+import type {
+  AnnouncementDraft,
+  ReleaseAssessment,
+  ReleaseSummary,
+  SuggestedAnnouncement,
+} from '@qv/schema/release';
 import { onlyInCatalog, releaseTitle } from './review';
 import { assessmentName } from './summaryText';
 import { findProcessPhrases } from './processPhrases';
@@ -38,7 +43,11 @@ function brings(a: ReleaseAssessment): { added: string[]; changed: string[] } {
 
 const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
-export function announcementDraft(s: ReleaseSummary): AnnouncementDraft {
+/** With `suggested`, its title and text, as long as the draft has something to announce to somebody. */
+export function announcementDraft(
+  s: ReleaseSummary,
+  suggested: SuggestedAnnouncement | null = null,
+): AnnouncementDraft {
   const shown = s.assessments
     .filter((a) => a.courseId !== null && !onlyInCatalog(s, a))
     .map((a) => ({ a, ...brings(a) }));
@@ -52,14 +61,20 @@ export function announcementDraft(s: ReleaseSummary): AnnouncementDraft {
     if (next.length > NEWS_BODY_MAX) break;
     body = next;
   }
-  return {
-    kind: told.some((x) => x.added.length) ? 'new' : 'update',
-    title: releaseTitle({ ...s, assessments: about.map((x) => x.a) }).slice(0, NEWS_TITLE_MAX),
-    body,
-    items: about
-      .slice(0, NEWS_ITEMS_MAX)
-      .map(({ a }) => ({ courseId: a.courseId!, assessmentId: a.id })),
-  };
+  const items = about
+    .slice(0, NEWS_ITEMS_MAX)
+    .map(({ a }) => ({ courseId: a.courseId!, assessmentId: a.id }));
+  const text =
+    suggested && items.length
+      ? suggested
+      : {
+          title: releaseTitle({ ...s, assessments: about.map((x) => x.a) }).slice(
+            0,
+            NEWS_TITLE_MAX,
+          ),
+          body,
+        };
+  return { kind: told.some((x) => x.added.length) ? 'new' : 'update', ...text, items };
 }
 
 /** The phrases of an announcement that only make sense to whoever made the material, or only this semester. */

@@ -45,6 +45,10 @@ export const AnnouncementDraft = z.object({
 });
 export type AnnouncementDraft = z.infer<typeof AnnouncementDraft>;
 
+/** What the importer saves beside the draft for «Publicaciones» to propose: the text of an announcement. */
+export const SuggestedAnnouncement = AnnouncementDraft.pick({ title: true, body: true });
+export type SuggestedAnnouncement = z.infer<typeof SuggestedAnnouncement>;
+
 export const SaveAnnouncementRequest = AnnouncementDraft.extend({
   releaseId: id.nullable(),
 }).refine((a) => (a.releaseId === null) === (a.kind === 'site'));

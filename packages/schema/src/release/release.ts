@@ -1,7 +1,7 @@
 // Zod schemas of a content release: what the draft changes against what is published (as the content database's
 // release functions give it), its review, and publishing and undoing.
 import { z } from 'zod';
-import { AnnouncementDraft } from './announcements';
+import { AnnouncementDraft, SuggestedAnnouncement } from './announcements';
 
 /**
  * Goes up when a package needs a Worker that reads something new: the review blocks a draft the deployed Worker does
@@ -167,6 +167,8 @@ export const ReleaseOverview = z.object({
   plates: ReleasePlates.default(NO_PLATE_CHANGES),
   /** A publication or an undo half done, which has to go on or be discarded before anything else. */
   task: ReleaseTask.nullable().default(null),
+  /** The announcement the importer saved with the draft, proposed instead of the automatic one. */
+  suggestedAnnouncement: SuggestedAnnouncement.nullable().default(null),
 });
 export type ReleaseOverview = z.infer<typeof ReleaseOverview>;
 

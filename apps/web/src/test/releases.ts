@@ -24,6 +24,7 @@ export const RELEASE_OVERVIEW: ReleaseOverview = {
   browseIndexes: [],
   plates: NO_PLATE_CHANGES,
   task: null,
+  suggestedAnnouncement: null,
 };
 
 export const releaseApi = (changes: Parameters<typeof fakeApi>[0] = {}) =>

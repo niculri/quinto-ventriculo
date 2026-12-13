@@ -121,6 +121,7 @@ export const releases: ReleaseRepository = {
     return checked ? [{ mark, checkedBy: by, checkedAt: '2026-11-07T12:00:00.000Z' }] : [];
   },
   taskJson: async () => 'null',
+  announcementJson: async () => JSON.stringify({ title: 'Clases nuevas', body: 'Tres clases.' }),
   publish: async (input) => {
     state.published.push(input);
     if (state.refusal) return { ok: false, reason: state.refusal, detail: state.refusalDetail };

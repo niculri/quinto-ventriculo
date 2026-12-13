@@ -1103,6 +1103,23 @@ exports[`content database: the calls of each adapter > release 1`] = `
   {
     "calls": [
       {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/release_announcement",
+      },
+    ],
+    "result": "{"title":"Clases nuevas","body":""}",
+    "step": "announcementJson",
+  },
+  {
+    "calls": [
+      {
         "body": {
           "after_key": null,
           "assessment": "a1",

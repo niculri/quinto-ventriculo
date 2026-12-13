@@ -1,4 +1,4 @@
-// Tests for the release panel's endpoints: the summary, the items, the marks and the log.
+// Tests for the release panel's endpoints: the summary and the suggested announcement, the items, the marks, the log.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CONTENT_SCHEMA_VERSION,
@@ -28,6 +28,7 @@ describe('the release panel', () => {
     expect(o.supportedSchemaVersion).toBe(CONTENT_SCHEMA_VERSION);
     expect(o.summary.fingerprint).toBe(FP);
     expect(o.browseIndexes).toEqual([{ assessmentId: 'a/b', op: 'added' }]);
+    expect(o.suggestedAnnouncement).toEqual({ title: 'Clases nuevas', body: 'Tres clases.' });
   });
 
   it('a student gets «no existe» in every endpoint', async () => {

@@ -1,5 +1,6 @@
 // The command line of `npm run import`: its help and the options, checked before anything is built or written.
 import { parseArgs } from 'node:util';
+import { NEWS_BODY_MAX, NEWS_TITLE_MAX, SuggestedAnnouncement } from '@qv/schema/release';
 import { ImportError } from '../ImportError';
 import { PRIVATE_FOLDER_NAME } from '../privateFolder';
 
@@ -30,6 +31,11 @@ Uso: npm run import -- [opciones]
   --only-plates            solo las láminas de «Atlas anatomía» (content/plates/); no toca nada más
   --reset-draft            con --target draft: antes, deja el borrador igual a lo publicado
                            (reset_draft; lo que tenía sin publicar se pierde)
+  --announce-title "…"     con --target draft, junto a --announce-text: el aviso que Publicaciones
+  --announce-text "…"      propone al publicar este borrador, en vez del automático (título de 1 a
+                           ${String(NEWS_TITLE_MAX)} caracteres; texto de hasta ${String(NEWS_BODY_MAX)}, puede ir vacío: "").
+                           Queda guardado hasta publicar o descartar el borrador; el último que
+                           se guarda reemplaza al anterior. No va con --only-plates
   --allow-warnings         subir al borrador aunque haya avisos (p. ej., una imagen que falta)
   --cache <carpeta>        caché de las imágenes ya convertidas (por omisión, .cache/images)
   -h, --help               esta ayuda
@@ -49,6 +55,8 @@ export interface ImportArgs {
   onlyPlates: boolean;
   allowWarnings: boolean;
   resetDraft: boolean;
+  /** The announcement to save beside the draft, or null. */
+  announcement: SuggestedAnnouncement | null;
 }
 
 export function parseImportArgs(argv?: string[]): ImportArgs {
@@ -67,6 +75,8 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
       'only-plates': { type: 'boolean' },
       'allow-warnings': { type: 'boolean' },
       'reset-draft': { type: 'boolean' },
+      'announce-title': { type: 'string' },
+      'announce-text': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -84,8 +94,47 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
     allowWarnings: values['allow-warnings'] ?? false,
     resetDraft: values['reset-draft'] ?? false,
   };
-  if (args.help) return { ...args, target: 'folder' };
-  return { ...args, target: targetOf(values.target, args) };
+  if (args.help) return { ...args, target: 'folder', announcement: null };
+  const target = targetOf(values.target, args);
+  return {
+    ...args,
+    target,
+    announcement: announcementOf(values['announce-title'], values['announce-text'], {
+      target,
+      onlyPlates: args.onlyPlates,
+    }),
+  };
+}
+
+function announcementOf(
+  title: string | undefined,
+  text: string | undefined,
+  { target, onlyPlates }: { target: 'folder' | 'draft'; onlyPlates: boolean },
+): SuggestedAnnouncement | null {
+  if (title === undefined && text === undefined) return null;
+  if (title === undefined || text === undefined) {
+    throw new ImportError('usage', '--announce-title y --announce-text van juntos.');
+  }
+  if (target !== 'draft') {
+    throw new ImportError(
+      'usage',
+      '--announce-title y --announce-text van solo con --target draft.',
+    );
+  }
+  if (onlyPlates) {
+    throw new ImportError(
+      'usage',
+      '--announce-title y --announce-text no van con --only-plates: un aviso es de apuntes, mazos o tests.',
+    );
+  }
+  const parsed = SuggestedAnnouncement.safeParse({ title, body: text });
+  if (!parsed.success) {
+    throw new ImportError(
+      'usage',
+      `El aviso necesita un título de 1 a ${String(NEWS_TITLE_MAX)} caracteres y un texto de hasta ${String(NEWS_BODY_MAX)}.`,
+    );
+  }
+  return parsed.data;
 }
 
 function targetOf(

@@ -24,7 +24,49 @@ describe('parseImportArgs', () => {
       onlyPlates: false,
       allowWarnings: false,
       resetDraft: false,
+      announcement: null,
     });
+  });
+
+  it('the suggested announcement: both options, only to the draft, with the limits of an announcement', () => {
+    const announce = (title: string, text: string) => [
+      '--announce-title',
+      title,
+      '--announce-text',
+      text,
+    ];
+    expect(
+      parseImportArgs(['--target', 'draft', ...announce('  Clase 14 ', ' Con su mazo. ')]),
+    ).toMatchObject({ announcement: { title: 'Clase 14', body: 'Con su mazo.' } });
+    expect(parseImportArgs(['--target', 'draft', ...announce('Clase 14', '')])).toMatchObject({
+      announcement: { title: 'Clase 14', body: '' },
+    });
+    expect(usageError('--target', 'draft', '--announce-title', 'Clase 14')).toEqual({
+      kind: 'usage',
+      message: '--announce-title y --announce-text van juntos.',
+    });
+    expect(usageError('--target', 'draft', '--announce-text', 'x')).toMatchObject({
+      kind: 'usage',
+    });
+    expect(usageError(...announce('Clase 14', ''))).toEqual({
+      kind: 'usage',
+      message: '--announce-title y --announce-text van solo con --target draft.',
+    });
+    expect(usageError('--target', 'draft', '--only-plates', ...announce('Atlas', ''))).toEqual({
+      kind: 'usage',
+      message:
+        '--announce-title y --announce-text no van con --only-plates: un aviso es de apuntes, mazos o tests.',
+    });
+    for (const [title, text] of [
+      ['   ', ''],
+      ['x'.repeat(161), ''],
+      ['x', 'y'.repeat(1001)],
+    ] as const) {
+      expect(usageError('--target', 'draft', ...announce(title, text))).toEqual({
+        kind: 'usage',
+        message: 'El aviso necesita un título de 1 a 160 caracteres y un texto de hasta 1000.',
+      });
+    }
   });
 
   it('reads the options, and repeats --only and --assessment', () => {
@@ -101,6 +143,8 @@ describe('parseImportArgs', () => {
       '--only-decks',
       '--only-tests',
       '--reset-draft',
+      '--announce-title',
+      '--announce-text',
       '--allow-warnings',
       '--cache',
     ]) {

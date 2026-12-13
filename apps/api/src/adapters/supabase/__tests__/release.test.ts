@@ -188,6 +188,24 @@ describe('the other calls of the release, with a client that answers what the te
     );
   });
 
+  it('the suggested announcement as text; a database without it yet has none; any other failure says so', async () => {
+    const saved = { title: 'Clases nuevas', body: 'Tres clases.' };
+    expect(
+      JSON.parse(await repo({ 'rpc:release_announcement': ok(saved) }).repo.announcementJson()),
+    ).toEqual(saved);
+    expect(await repo({ 'rpc:release_announcement': ok(null) }).repo.announcementJson()).toBe(
+      'null',
+    );
+    expect(
+      await repo({
+        'rpc:release_announcement': failed('Could not find the function', 'PGRST202'),
+      }).repo.announcementJson(),
+    ).toBe('null');
+    await expect(
+      repo({ 'rpc:release_announcement': failed('caído', 'P0001') }).repo.announcementJson(),
+    ).rejects.toThrow('Content database (release_announcement): caído');
+  });
+
   it('a mark on an old fingerprint (P0409) is stale; any other error is an error', async () => {
     const mark = ['f'.repeat(32), 'phone', true, 'ana'] as const;
     const stale = repo({ 'rpc:set_release_mark': failed('set_release_mark: stale', 'P0409') });

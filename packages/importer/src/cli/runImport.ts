@@ -39,6 +39,16 @@ async function resetDraftIfAsked(args: ImportArgs): Promise<void> {
   console.log('· borrador igual a lo publicado (reset_draft)');
 }
 
+/** After the draft is written: what «Publicaciones» proposes when publishing it. */
+async function saveAnnouncementIfAsked(args: ImportArgs): Promise<void> {
+  if (!args.announcement) return;
+  const r = await contentDatabase(cloudConfigFromEnv(process.env)).rpc('set_release_announcement', {
+    p: args.announcement,
+  });
+  if (r.error) throw new ImportError('cloud', `set_release_announcement: ${r.error.message}`);
+  console.log(`· aviso guardado con el borrador: «${args.announcement.title}»`);
+}
+
 export async function runImport(argv?: string[]): Promise<void> {
   const args = parseImportArgs(argv);
   if (args.help) {
@@ -101,6 +111,7 @@ export async function runImport(argv?: string[]): Promise<void> {
     ...(args.assessments.length ? { assessments: args.assessments } : {}),
     unpublished,
   });
+  await saveAnnouncementIfAsked(args);
   console.log(
     summaryOf({
       built,

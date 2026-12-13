@@ -98,6 +98,7 @@ const releases: ReleaseRepository = {
   setMark: async (fingerprint, mark, checked, by) =>
     seen(fingerprint === FP ? [] : 'stale', 'setMark', fingerprint, mark, checked, by),
   taskJson: async () => 'null',
+  announcementJson: async () => 'null',
   publish: async (input) => seen(refused, 'publish', input.fingerprint, input.title),
   revert: async (id, by) => seen(refused, 'revert', id, by),
   step: async (kind, id, by) => seen(refused, 'step', kind, id, by),

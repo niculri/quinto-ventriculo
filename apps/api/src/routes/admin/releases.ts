@@ -1,4 +1,5 @@
-// The panel's «Publicaciones»: the draft's summary with the task half done, its items, marks and the log.
+// The panel's «Publicaciones»: the draft's summary with the task half done and the suggested announcement, its items,
+// marks and the log.
 import { Hono } from 'hono';
 import { CONTENT_SCHEMA_VERSION } from '@qv/schema';
 import type { ReleaseCheckResult, ReleaseLog, ReleaseMarks } from '@qv/schema';
@@ -16,18 +17,19 @@ export function releasesRoutes({ deps, mw }: AppContext) {
   const panel = [mw.session, mw.releasesAdmin] as const;
 
   routes.get(R.release.pattern, ...panel, async (c) => {
-    const [summary, indexes, plates, task] = await Promise.all([
+    const [summary, indexes, plates, task, announcement] = await Promise.all([
       deps.releases.summaryJson(),
       deps.releases.browseIndexesJson(),
       deps.releases.platesJson(),
       deps.releases.taskJson(),
+      deps.releases.announcementJson(),
     ]);
     const summaryText = await text(summary);
     const indexText = await text(indexes);
     const platesText = await text(plates);
     const taskText = await text(task);
     return c.body(
-      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText},"plates":${platesText},"task":${taskText}}`,
+      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText},"plates":${platesText},"task":${taskText},"suggestedAnnouncement":${announcement}}`,
       200,
       JSON_TYPE,
     );

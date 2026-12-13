@@ -1,6 +1,6 @@
 // `npm run release:check`: the review list of «Publicaciones», built here from the same sources (the
 // draft in the content database, the students' progress, the image store), without writing or publishing anything.
-import { buildReview, processPhrases, progressGuids } from '@qv/release-review';
+import { announcementDraft, buildReview, processPhrases, progressGuids } from '@qv/release-review';
 import type { Check, ReviewList } from '@qv/release-review';
 import { CONTENT_SCHEMA_VERSION, ReleaseCheckInputs, ReleaseOverview } from '@qv/schema';
 
@@ -23,7 +23,8 @@ select json_build_object(
   'summary', public.release_summary(),
   'browseIndexes', public.release_browse_index_changes(),
   'plates', public.release_plate_changes(),
-  'inputs', public.release_check_inputs()
+  'inputs', public.release_check_inputs(),
+  'announcement', public.release_announcement()
 )::text;
 rollback;`;
 
@@ -57,6 +58,7 @@ async function readDraft(env: ReleaseCheckEnvironment) {
     summary: answer.summary,
     browseIndexes: answer.browseIndexes ?? undefined,
     plates: answer.plates ?? undefined,
+    suggestedAnnouncement: answer.announcement ?? undefined,
   });
   return { overview, inputs: ReleaseCheckInputs.parse(answer.inputs) };
 }
@@ -143,6 +145,18 @@ function reviewLines(review: ReviewList, unchecked: readonly string[], read: str
   ];
 }
 
+/** The announcement the importer saved, when «Publicaciones» will propose it: only with assessments to announce. */
+function announcementLines(overview: ReleaseOverview): string[] {
+  const a = overview.suggestedAnnouncement;
+  if (!a || !announcementDraft(overview.summary, a).items.length) return [];
+  return [
+    '',
+    'Aviso guardado con el borrador (Publicaciones lo propone al publicar):',
+    `  ${a.title}`,
+    ...(a.body ? a.body.split('\n').map((line) => `    ${line}`) : []),
+  ];
+}
+
 /** 0 when nothing blocks; 1 when something blocks or could not be checked. */
 export async function releaseCheck(env: ReleaseCheckEnvironment): Promise<number> {
   const { overview, inputs } = await readDraft(env);
@@ -161,6 +175,8 @@ export async function releaseCheck(env: ReleaseCheckEnvironment): Promise<number
   });
   const unchecked = [studied.why, missing.why].filter((w): w is string => w !== null);
   const read = `(${String(inputs.media.length)} imágenes, ${String(inputs.texts.length)} textos nuevos y ${String(guids.length)} notas que cambian)`;
-  reviewLines(review, unchecked, read).forEach((line) => env.log(line));
+  const lines = [...reviewLines(review, unchecked, read)];
+  if (!review.empty) lines.push(...announcementLines(overview));
+  lines.forEach((line) => env.log(line));
   return review.blocking || review.pending ? 1 : 0;
 }

@@ -59,6 +59,13 @@ export function supabaseReleaseRepository(
       );
     },
     taskJson: () => rawRpc('release_task', {}),
+    async announcementJson() {
+      const r = await db.rpc('release_announcement');
+      if (!r.error) return JSON.stringify(r.data);
+      // (a database before the suggested announcement)
+      if (databaseError(r.error).hasCode('PGRST202')) return 'null';
+      throw new Error(`Content database (release_announcement): ${r.error.message}`);
+    },
     async publish(input) {
       const r = await db.rpc('publish_release', { p: input });
       if (r.error) return refusedOr('publish_release', r.error);

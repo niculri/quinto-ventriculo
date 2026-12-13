@@ -26,4 +26,6 @@ create table public.releases (
   constraint releases_title_check CHECK (((length(btrim(title)) >= 1) AND (length(btrim(title)) <= 300)))
 );
 
+CREATE TRIGGER release_announcement_forget AFTER INSERT OR UPDATE OF status ON public.releases FOR EACH ROW WHEN ((new.status = 'published'::text)) EXECUTE FUNCTION public.release_announcement_forget();
+
 alter table public.releases enable row level security;

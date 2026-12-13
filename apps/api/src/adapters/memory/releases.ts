@@ -18,6 +18,7 @@ interface ReleaseFiles {
   browseIndexes: unknown[];
   plates: unknown;
   media: string[];
+  announcement: unknown;
 }
 
 const NO_SUMMARY: Summary = {
@@ -51,6 +52,7 @@ async function readFiles(folder: string): Promise<ReleaseFiles> {
     browseIndexes: await read<unknown[]>('browse-indexes.json', []),
     plates: await read<unknown>('plates.json', NO_PLATE_CHANGES),
     media: await read<string[]>('media.json', []),
+    announcement: await read<unknown>('announcement.json', null),
   };
 }
 
@@ -205,7 +207,7 @@ function revertFinish(state: ReleaseState, id: number, by: string) {
 }
 
 function releaseStore(files: ReleaseFiles) {
-  const { summary, items, texts, browseIndexes, plates, media } = files;
+  const { summary, items, texts, browseIndexes, plates, media, announcement } = files;
   const empty = {
     ...summary,
     fingerprint: PUBLISHED_FINGERPRINT,
@@ -243,6 +245,7 @@ function releaseStore(files: ReleaseFiles) {
     setMark: (fp, mark, checked, by) =>
       resolved(() => setMark(files, state, fp, mark, checked, by)),
     taskJson: () => resolved(() => JSON.stringify(state.task)),
+    announcementJson: () => resolved(() => JSON.stringify(state.published ? null : announcement)),
     publish: (input) => resolved(() => publish(files, state, input)),
     revert: (id, by) => resolved(() => revert(state, id, by)),
     step: (kind, id) => resolved(() => step(state, kind, id)),

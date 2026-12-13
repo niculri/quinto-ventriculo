@@ -1945,6 +1945,27 @@ export type Database = {
           },
         ]
       }
+      release_announcement: {
+        Row: {
+          body: string
+          one: boolean
+          saved_at: string
+          title: string
+        }
+        Insert: {
+          body?: string
+          one?: boolean
+          saved_at?: string
+          title: string
+        }
+        Update: {
+          body?: string
+          one?: boolean
+          saved_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
       release_changes: {
         Row: {
           after: Json | null
@@ -2461,6 +2482,7 @@ export type Database = {
       }
       rebuild_draft: { Args: never; Returns: Json }
       refresh_plate_words: { Args: never; Returns: Json }
+      release_announcement: { Args: never; Returns: Json }
       release_article_changes: {
         Args: never
         Returns: {
@@ -2702,6 +2724,7 @@ export type Database = {
         }
         Returns: Json
       }
+      set_release_announcement: { Args: { p: Json }; Returns: Json }
       set_release_mark: {
         Args: {
           checked: boolean

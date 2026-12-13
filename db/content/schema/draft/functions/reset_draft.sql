@@ -19,6 +19,7 @@ begin
   if tables is not null then
     execute 'lock table ' || tables || ' in share mode';
   end if;
+  delete from public.release_announcement where true;
   return public.draft_copy('public');
 end;
 $function$;

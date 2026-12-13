@@ -25,6 +25,7 @@ const READY: ReleaseOverview = {
   browseIndexes: [],
   plates: NO_PLATE_CHANGES,
   task: null,
+  suggestedAnnouncement: null,
 };
 
 const row = (o: Partial<AdminAnnouncement>): AdminAnnouncement => ({
@@ -44,7 +45,10 @@ const row = (o: Partial<AdminAnnouncement>): AdminAnnouncement => ({
   ...o,
 });
 
-async function openPublish(answer: 'none' | 'saved' | 'failed' = 'saved', overview = READY) {
+async function openPublish(
+  answer: 'none' | 'saved' | 'failed' = 'saved',
+  overview: ReleaseOverview | (() => ReleaseOverview) = READY,
+) {
   const publishFinish = vi.fn(async (body: PublishFinishRequest) => ({
     id: body.id,
     title: 'Anatomía I · Certamen 1',
@@ -58,7 +62,7 @@ async function openPublish(answer: 'none' | 'saved' | 'failed' = 'saved', overvi
   renderApp('/admin/releases', {
     admin: localAdminRepository({ admin: true }),
     api: releaseApi({
-      releaseOverview: async () => overview,
+      releaseOverview: async () => (typeof overview === 'function' ? overview() : overview),
       publishRelease: async (body) => ({
         id: 4,
         title: body.title,
@@ -148,6 +152,62 @@ describe('publishing with an announcement', () => {
       kind: 'update',
       body: '',
     });
+  });
+
+  it('the one the importer saved with the draft comes proposed and on, and goes with the publication', async () => {
+    const suggested = { title: 'Llegó la clase 14', body: 'Con su mazo y su test.' };
+    let overview: ReleaseOverview = { ...READY, suggestedAnnouncement: suggested };
+    const { dialog, publishFinish } = await openPublish('saved', () => overview);
+    expect(within(dialog).getByRole('textbox', { name: 'Título' })).toHaveValue(suggested.title);
+    expect(within(dialog).getByRole('textbox', { name: 'Texto' })).toHaveValue(suggested.body);
+    expect(within(dialog).getByRole('switch', { name: 'Avisar a los alumnos' })).toBeChecked();
+    publishFinish.mockImplementationOnce(async (body) => {
+      overview = READY;
+      return {
+        id: body.id,
+        title: 'T',
+        publishedAt: '2026-11-07T15:00:00Z',
+        changes: {},
+        announcement: 'saved',
+      };
+    });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(publishFinish).toHaveBeenCalledOnce());
+    expect(publishFinish.mock.calls[0]![0].announcement).toMatchObject({
+      ...suggested,
+      kind: 'new',
+    });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    // Published, it is gone: the next proposal is the automatic one.
+    await userEvent.click(await screen.findByRole('button', { name: 'Publicar' }));
+    const again = await screen.findByRole('alertdialog', { name: '¿Publicar el borrador?' });
+    await waitFor(() =>
+      expect(within(again).getByRole('textbox', { name: 'Título' })).not.toHaveValue(
+        suggested.title,
+      ),
+    );
+  });
+
+  it('the importer’s, even with only a title, starts on in a draft that only changes format', async () => {
+    const { dialog } = await openPublish('saved', {
+      ...READY,
+      suggestedAnnouncement: { title: 'Arreglos de formato', body: '' },
+      summary: {
+        ...READY.summary,
+        assessments: READY.summary.assessments.map((a) => ({
+          ...a,
+          articles: { added: 0, removed: 0, content: 0, format: 2 },
+          quizzes: [],
+          decks: [],
+          cards: { added: 0, removed: 0, answer: 0, noAnswer: 0, format: 0, moved: 0, notes: 0 },
+          questions: { ...a.questions, added: 0, answer: 0, noAnswer: 0 },
+        })),
+      },
+    });
+    expect(within(dialog).getByRole('textbox', { name: 'Título' })).toHaveValue(
+      'Arreglos de formato',
+    );
+    expect(within(dialog).getByRole('switch', { name: 'Avisar a los alumnos' })).toBeChecked();
   });
 
   it('one that could not be saved: a notice that leads to «Anuncios», where it is saved again', async () => {

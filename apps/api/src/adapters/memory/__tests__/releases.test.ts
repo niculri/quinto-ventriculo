@@ -82,6 +82,7 @@ describe('the files of the draft', () => {
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
     expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
+    expect(JSON.parse(await repo.announcementJson())).toBeNull();
   });
 
   it('a file that is not valid JSON counts as missing, not as an error', async () => {
@@ -213,8 +214,10 @@ describe('publishing', () => {
   it('publishing empties the draft, clears the marks and takes the published fingerprint', async () => {
     await write('items.json', { 'c|card': [{ guid: 'a' }] });
     await write('media.json', ['a.png']);
+    await write('announcement.json', { title: 'Clases nuevas', body: '' });
     await draft();
     const repo = await folderReleaseRepository(folder);
+    expect(JSON.parse(await repo.announcementJson())).toEqual({ title: 'Clases nuevas', body: '' });
     await markAll(repo);
     const done = await publishAll(repo, publishInput());
     expect(done).toMatchObject({ ok: true, result: { id: 1, title: 'Primera' } });
@@ -224,6 +227,7 @@ describe('publishing', () => {
     expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
+    expect(JSON.parse(await repo.announcementJson())).toBeNull();
   });
 
   it('once published there is nothing left to publish', async () => {

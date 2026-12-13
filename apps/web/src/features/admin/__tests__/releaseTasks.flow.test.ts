@@ -25,6 +25,7 @@ const READY: ReleaseOverview = {
   browseIndexes: [],
   plates: { ...NO_PLATE_CHANGES, added: 3 },
   task: null,
+  suggestedAnnouncement: null,
 };
 
 const open = (api: ReturnType<typeof releaseApi>) =>

@@ -180,6 +180,7 @@ describe('the lines of the card browser', () => {
         ],
         plates: NO_PLATE_CHANGES,
         task: null,
+        suggestedAnnouncement: null,
       },
       names,
     );
@@ -197,6 +198,7 @@ describe('the lines of the card browser', () => {
       browseIndexes: [],
       plates,
       task: null,
+      suggestedAnnouncement: null,
     });
     expect(plateLines(overview(NO_PLATE_CHANGES))).toEqual([]);
     expect(

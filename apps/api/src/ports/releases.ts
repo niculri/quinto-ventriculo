@@ -32,6 +32,8 @@ export interface ReleaseRepository {
   ): Promise<ReleaseMark[] | 'stale'>;
   /** The publication or undo half done (`ReleaseTask`), or `null`. */
   taskJson(): Promise<JsonBody>;
+  /** The announcement the importer saved with the draft (`SuggestedAnnouncement`), or `null`. */
+  announcementJson(): Promise<string>;
   /** Starts a publication: the atlas rows go in batches with `step`, the rest with `publishFinish`. */
   publish(input: PublishInput): Promise<Done<PublishStarted>>;
   /** Undoes at once a publication without atlas rows; one with them starts a task. */
@@ -71,6 +73,7 @@ export const NO_RELEASES: ReleaseRepository = {
   checkInputs: notConfigured,
   setMark: notConfigured,
   taskJson: notConfigured,
+  announcementJson: notConfigured,
   publish: notConfigured,
   revert: notConfigured,
   step: notConfigured,

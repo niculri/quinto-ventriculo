@@ -52,12 +52,21 @@ const summary = (o: Partial<ReleaseSummary> = {}): ReleaseSummary => ({
   ...o,
 });
 
-const draft = (o: { summary?: ReleaseSummary; texts?: unknown[]; media?: string[] } = {}) =>
+const draft = (
+  o: {
+    summary?: ReleaseSummary;
+    texts?: unknown[];
+    media?: string[];
+    announcement?: { title: string; body: string };
+    browseIndexes?: { assessmentId: string; op: 'added' | 'removed' | 'changed' }[];
+  } = {},
+) =>
   JSON.stringify({
     summary: o.summary ?? summary(),
-    browseIndexes: null,
+    browseIndexes: o.browseIndexes ?? null,
     plates: null,
     inputs: { texts: o.texts ?? [], media: o.media ?? [] },
+    announcement: o.announcement ?? null,
   });
 
 function environment(o: Partial<ReleaseCheckEnvironment> = {}) {
@@ -200,9 +209,51 @@ describe('npm run release:check, the list', () => {
     expect(missingImages).not.toHaveBeenCalled();
   });
 
+  it('the announcement saved with the draft, after the list; an empty draft does not show it', async () => {
+    const announcement = { title: 'Llegó la clase 14', body: 'Con su mazo.\nY su test.' };
+    const { env, lines } = environment({
+      users: async () => '[]',
+      content: async () => draft({ announcement }),
+    });
+    expect(await releaseCheck(env)).toBe(0);
+    expect(lines.slice(-4)).toEqual([
+      'Aviso guardado con el borrador (Publicaciones lo propone al publicar):',
+      '  Llegó la clase 14',
+      '    Con su mazo.',
+      '    Y su test.',
+    ]);
+    const titleOnly = environment({
+      users: async () => '[]',
+      content: async () => draft({ announcement: { title: 'Solo título', body: '' } }),
+    });
+    await releaseCheck(titleOnly.env);
+    expect(titleOnly.lines.at(-1)).toBe('  Solo título');
+    const none = environment({ users: async () => '[]' });
+    await releaseCheck(none.env);
+    expect(none.text()).not.toContain('Aviso guardado');
+  });
+
+  it('a draft with nothing to announce does not show the saved announcement, as the panel does not propose it', async () => {
+    const { env, text } = environment({
+      users: async () => '[]',
+      content: async () =>
+        draft({
+          summary: summary({ findings: [], assessments: [] }),
+          browseIndexes: [{ assessmentId: assessment.id, op: 'changed' }],
+          announcement: { title: 'Llegó la clase 14', body: '' },
+        }),
+    });
+    expect(await releaseCheck(env)).toBe(0);
+    expect(text()).toContain('Lista de revisión del borrador');
+    expect(text()).not.toContain('Aviso guardado');
+  });
+
   it('a draft without changes says so and leaves 0', async () => {
     const empty = summary({ findings: [], assessments: [] });
-    const { env, lines } = environment({ content: async () => draft({ summary: empty }) });
+    const { env, lines } = environment({
+      content: async () =>
+        draft({ summary: empty, announcement: { title: 'Nada que avisar', body: '' } }),
+    });
     expect(await releaseCheck(env)).toBe(0);
     expect(lines).toEqual(['El borrador no trae cambios: no hay nada que publicar.']);
   });

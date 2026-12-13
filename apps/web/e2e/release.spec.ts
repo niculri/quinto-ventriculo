@@ -1,5 +1,5 @@
-// E2e tests of the release panel (publishing and undoing in batches, a task left half done) and the admin mode, with
-// e2e/content/draft and what the database gives for it (e2e/content/release, from db/tests/__tests__/release.flow.test.ts).
+// E2e tests of the release panel (publishing and undoing, the importer's announcement, a task left half done) and the
+// admin mode, with e2e/content/draft and what the database gives for it (e2e/content/release).
 import { expect, test } from './test';
 import type { Locator, Page } from '@playwright/test';
 import { DECK_URL, adminModeIsOn, setAdminMode, signIn } from './helpers';
@@ -419,6 +419,44 @@ test('publishing and undoing, each from its own popup, without moving what is ab
   expect(await box(publish)).toEqual(bar);
   expect(browserDialogs).toEqual([]);
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+});
+
+test('the announcement saved by the importer comes proposed and on in «Publicar»', async ({
+  page,
+}) => {
+  const suggested = { title: 'Llegó la clase de prueba', body: 'Con su mazo y su test.' };
+  await page.route('**/api/admin/release', async (route) => {
+    const response = await route.fetch();
+    const o = (await response.json()) as {
+      summary: { findings: { rule: string }[] } & Record<string, unknown>;
+    };
+    await route.fulfill({
+      response,
+      json: {
+        ...o,
+        suggestedAnnouncement: suggested,
+        summary: {
+          ...o.summary,
+          marks: ['answers', 'phone'].map((mark) => ({
+            mark,
+            checkedBy: 'demo@ug.uchile.cl',
+            checkedAt: '2026-11-07T15:00:00Z',
+          })),
+          findings: o.summary.findings.filter((f) => f.rule !== 'class_without_year'),
+        },
+      },
+    });
+  });
+  await openPanel(page);
+  const publish = page.getByRole('button', { name: 'Publicar', exact: true });
+  await expect(publish).toBeEnabled();
+  await publish.click();
+  const dialog = page.getByRole('alertdialog', { name: '¿Publicar el borrador?' });
+  await expect(dialog.getByRole('textbox', { name: 'Título' })).toHaveValue(suggested.title);
+  await expect(dialog.getByRole('textbox', { name: 'Texto' })).toHaveValue(suggested.body);
+  await expect(dialog.getByRole('switch', { name: 'Avisar a los alumnos' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('a task of the atlas left half done: «Publicar» waits, it is discarded from its popup, and meanwhile the atlas is being updated', async ({

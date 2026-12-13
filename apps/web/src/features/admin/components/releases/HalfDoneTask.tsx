@@ -34,7 +34,7 @@ function Task({ task }: { task: ReleaseTask }) {
   return (
     <section
       aria-labelledby="half-done"
-      className={`${card} mt-4 border-[#c2410c]/40 p-4 sm:p-5`}
+      className={`${card} mt-4 border-danger/40 p-4 sm:p-5`}
       data-testid="release-half-done"
     >
       <h3 id="half-done" className="font-semibold">

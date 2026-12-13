@@ -20,7 +20,7 @@ export function HowToUse() {
     <ol className="grid gap-6 md:grid-cols-3">
       {STEPS.map((s, i) => (
         <li key={s.title} className="rounded-xl border border-border bg-surface p-6">
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white dark:text-[#0a1316]">
+          <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-on-brand">
             {i + 1}
           </span>
           <h3 className="mt-4 font-semibold">{s.title}</h3>

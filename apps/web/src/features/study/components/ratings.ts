@@ -7,7 +7,7 @@ export const RATINGS: { rating: Rating; label: string; className: string }[] = [
   {
     rating: 1,
     label: ratingsStrings.ratings.again,
-    className: 'text-[#c62828] dark:text-[#ff8a80]',
+    className: 'text-state-learn',
   },
   { rating: 2, label: ratingsStrings.ratings.hard, className: 'text-muted' },
   {

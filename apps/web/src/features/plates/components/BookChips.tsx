@@ -33,7 +33,7 @@ export function BookChips({
             onClick={() => onToggle(b.id)}
             className={`h-8 rounded-full border px-3 text-[0.84rem] transition-colors ${
               on
-                ? 'border-brand bg-brand text-white dark:text-[#0a1316]'
+                ? 'border-brand bg-brand text-on-brand'
                 : 'border-border bg-surface text-ink hover:border-border-strong'
             }`}
           >

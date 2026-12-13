@@ -28,7 +28,7 @@ export function ReportDialog({
     <Dialog.Root open={target !== null} onOpenChange={form.close}>
       <Dialog.Portal>
         <BlurredBackdrop />
-        <Dialog.Content className="fixed top-[8vh] left-1/2 z-50 max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:top-[12vh]">
+        <Dialog.Content className="fixed top-[8vh] left-1/2 z-50 max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-float sm:top-[12vh]">
           <div className="flex items-start justify-between gap-3">
             <Dialog.Title className="font-serif text-xl font-semibold">{s.title}</Dialog.Title>
             <CloseX />

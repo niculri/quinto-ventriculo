@@ -12,7 +12,7 @@ import { useNoteViewStrings } from '../hooks/strings/useNoteView.strings';
 import { practiceStrings as s } from './strings/Practice.strings';
 
 const card =
-  'group flex flex-col rounded-xl border border-border bg-surface p-5 shadow-xs transition hover:border-brand hover:shadow-soft';
+  'group flex flex-col rounded-xl border border-border bg-surface p-5 shadow-soft transition hover:border-brand hover:shadow-soft';
 
 export function Practice({ note, location }: { note: Note; location: NoteLocation }) {
   const { quiz, deck, section } = usePractice(note, location);

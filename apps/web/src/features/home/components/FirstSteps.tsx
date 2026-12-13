@@ -29,7 +29,7 @@ function Step({
     <li className="flex items-start gap-3 py-2.5">
       <span
         aria-hidden="true"
-        className={`flex size-6 flex-none items-center justify-center rounded-full text-xs font-semibold ${done ? 'bg-brand text-white dark:text-[#0a1316]' : 'bg-brand-soft text-brand'}`}
+        className={`flex size-6 flex-none items-center justify-center rounded-full text-xs font-semibold ${done ? 'bg-brand text-on-brand' : 'bg-brand-soft text-brand'}`}
       >
         {done ? <Check className="size-3.5" /> : n}
       </span>

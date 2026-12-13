@@ -23,7 +23,7 @@ export function Notice({
 }) {
   const colors =
     tone === 'error'
-      ? 'border-[#c2410c]/30 bg-[#c2410c]/6 text-ink'
+      ? 'border-danger/30 bg-danger/6 text-ink'
       : 'border-brand/25 bg-brand-soft text-ink';
   return (
     <div
@@ -31,7 +31,7 @@ export function Notice({
       className={`flex gap-3 rounded-xl border p-4 ${colors}`}
     >
       <CircleAlert
-        className={`mt-0.5 size-5 flex-none ${tone === 'error' ? 'text-[#c2410c]' : 'text-brand'}`}
+        className={`mt-0.5 size-5 flex-none ${tone === 'error' ? 'text-danger' : 'text-brand'}`}
         aria-hidden="true"
       />
       <div className="text-sm leading-relaxed">

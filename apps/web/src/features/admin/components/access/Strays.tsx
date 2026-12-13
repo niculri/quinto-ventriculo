@@ -9,10 +9,10 @@ export function Strays({ report }: { report: AccessReport }) {
   return (
     <section
       aria-labelledby="strays"
-      className="mt-6 rounded-xl border border-[#c2410c]/30 bg-[#c2410c]/6 px-4 py-4 sm:px-5"
+      className="mt-6 rounded-xl border border-danger/30 bg-danger/6 px-4 py-4 sm:px-5"
     >
       <div className="flex gap-3">
-        <TriangleAlert className="mt-0.5 size-5 flex-none text-[#c2410c]" aria-hidden="true" />
+        <TriangleAlert className="mt-0.5 size-5 flex-none text-danger" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 id="strays" className="font-semibold">
             {s.strays.title(n)}

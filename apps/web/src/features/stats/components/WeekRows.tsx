@@ -69,7 +69,7 @@ export function WeekRows({
                 onClick={() => onClick(day)}
                 onMouseEnter={() => onHover(day)}
                 onFocus={() => onFocus(day)}
-                className={`p-0 ${ready ? '' : 'animate-pulse'} cursor-pointer rounded-[2px] focus-visible:outline-offset-1`}
+                className={`p-0 ${ready ? '' : 'animate-pulse'} cursor-pointer rounded-xs focus-visible:outline-offset-1`}
                 style={{
                   width: CELL,
                   height: CELL,

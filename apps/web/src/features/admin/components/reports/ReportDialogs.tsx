@@ -33,7 +33,7 @@ function PanelDialog({
         <BlurredBackdrop />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[10vh] left-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          className="fixed top-[10vh] left-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-float"
         >
           <div className="flex items-start justify-between gap-3">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>

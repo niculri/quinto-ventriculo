@@ -45,7 +45,7 @@ export function SearchPage() {
           onKeyDown={(e) => {
             if (e.key === 'Enter') complete();
           }}
-          className="h-12 w-full rounded-xl border border-border bg-surface pr-4 pl-11 text-base shadow-xs outline-none focus:border-brand focus-visible:outline-none"
+          className="h-12 w-full rounded-xl border border-border bg-surface pr-4 pl-11 text-base outline-none focus:border-brand focus-visible:outline-none"
         />
       </div>
 

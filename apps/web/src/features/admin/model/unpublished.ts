@@ -24,7 +24,7 @@ export const entryState = (e: UnpublishedEntry) =>
   e.onSite === true
     ? { label: s.back, tone: 'text-muted bg-surface-2' }
     : e.onSite === false
-      ? { label: s.off, tone: 'text-[#c2410c] bg-[#c2410c]/8 dark:text-[#f0875a]' }
+      ? { label: s.off, tone: 'text-danger bg-danger/8' }
       : { label: s.unknown, tone: 'text-muted bg-surface-2' };
 
 /** The latest entry of each piece (the record is newest first), if it is not on the site. */

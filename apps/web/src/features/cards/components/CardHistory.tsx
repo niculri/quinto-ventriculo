@@ -10,7 +10,7 @@ import { cardHistoryStrings } from './strings/CardHistory.strings';
 import { cardPreviewStrings } from './strings/CardPreview.strings';
 
 const RATING_COLORS = [
-  'text-[#c62828] dark:text-[#ff8a80]',
+  'text-state-learn',
   'text-muted',
   'text-[#2e7d32] dark:text-[#85d08a]',
   'text-state-new',

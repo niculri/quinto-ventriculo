@@ -126,7 +126,7 @@ function Legend() {
       {LEGEND_LEVELS.map((level) => (
         <span
           key={level}
-          className="rounded-[2px]"
+          className="rounded-xs"
           style={{ width: CELL, height: CELL, background: legendShade(level) }}
         />
       ))}

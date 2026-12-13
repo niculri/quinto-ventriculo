@@ -16,7 +16,7 @@ export function Feature({
   return (
     <li
       className={`flex flex-col rounded-xl border p-5 ${
-        soon ? 'border-dashed border-border-strong bg-bg/60' : 'border-border bg-bg shadow-xs'
+        soon ? 'border-dashed border-border-strong bg-bg/60' : 'border-border bg-bg shadow-soft'
       }`}
     >
       <div className="flex items-center justify-between gap-3">

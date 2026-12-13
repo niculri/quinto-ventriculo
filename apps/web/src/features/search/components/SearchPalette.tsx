@@ -26,7 +26,7 @@ export function SearchPalette({
         <BlurredBackdrop />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[10vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
+          className="fixed top-[10vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-float"
         >
           <Dialog.Title className="sr-only">{s.title}</Dialog.Title>
           {open ? <PaletteContent close={() => onOpenChange(false)} /> : null}

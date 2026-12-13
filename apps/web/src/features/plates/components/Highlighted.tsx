@@ -6,7 +6,7 @@ export function Highlighted({ text, query }: { text: string; query: string }) {
     part.bold ? (
       <b
         key={part.at}
-        className="rounded-[3px] bg-[rgba(250,204,21,.5)] px-0.5 font-semibold text-ink"
+        className="rounded-sm bg-[rgba(250,204,21,.5)] px-0.5 font-semibold text-ink"
       >
         {part.text}
       </b>

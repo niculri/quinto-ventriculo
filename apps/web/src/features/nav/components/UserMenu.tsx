@@ -39,7 +39,7 @@ function Avatar({
     <span
       aria-hidden="true"
       data-initials={initials(name, email)}
-      className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white before:content-[attr(data-initials)] dark:text-[#0a1316]"
+      className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-brand before:content-[attr(data-initials)]"
     />
   );
 }

@@ -31,7 +31,7 @@ export function CountdownBar({ seconds, onTimeout }: { seconds: number; onTimeou
       className="h-1.5 overflow-hidden rounded-full bg-surface-2"
     >
       <div
-        className={`h-full rounded-full ${left < 10_000 ? 'bg-[#c62828] dark:bg-[#ff8a80]' : 'bg-brand'}`}
+        className={`h-full rounded-full ${left < 10_000 ? 'bg-state-learn' : 'bg-brand'}`}
         style={{ width: `${(100 * left) / (seconds * 1000)}%` }}
       />
     </div>

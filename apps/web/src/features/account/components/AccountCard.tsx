@@ -21,7 +21,7 @@ export function AccountCard({ user }: { user: SessionUser }) {
           <span
             role="img"
             aria-label={s.card.noPhoto}
-            className="flex size-16 flex-none items-center justify-center rounded-full bg-brand text-xl font-semibold text-white dark:text-[#0a1316]"
+            className="flex size-16 flex-none items-center justify-center rounded-full bg-brand text-xl font-semibold text-on-brand"
           >
             {initials(user.name, user.email)}
           </span>

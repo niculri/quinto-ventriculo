@@ -29,7 +29,7 @@ export function WorkerRequests({ report }: { report: UsageReport }) {
       ) : (
         <>
           <p
-            className={`mt-3 text-sm tabular-nums ${share >= NEAR_LIMIT ? 'font-semibold text-[#c2410c] dark:text-[#f0875a]' : ''}`}
+            className={`mt-3 text-sm tabular-nums ${share >= NEAR_LIMIT ? 'font-semibold text-danger' : ''}`}
           >
             {s.total(total, WORKER_MONTHLY_REQUESTS, share)}
           </p>

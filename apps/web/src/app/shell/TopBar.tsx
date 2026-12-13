@@ -59,7 +59,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onSearch}
-          className="mx-auto flex h-10 w-full max-w-md min-w-0 items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-sm text-muted shadow-xs transition hover:border-border-strong"
+          className="mx-auto flex h-10 w-full max-w-md min-w-0 items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-sm text-muted transition hover:border-border-strong"
         >
           <Search className="size-4" aria-hidden="true" />
           {/* Up to 52rem the whole text does not fit beside the name, the bell and the account: never «Buscar en la p…».

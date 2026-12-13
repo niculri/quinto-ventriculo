@@ -16,6 +16,15 @@
   --accent: #d9772f;
   --highlight: #fde7b0;
   --shadow: 0 1px 2px rgb(16 24 32 / 0.05), 0 4px 16px rgb(16 24 32 / 0.06);
+  /* What floats over the page (menus, popups, the search): one level more than a card */
+  --shadow-float: 0 2px 6px rgb(16 24 32 / 0.08), 0 16px 40px rgb(16 24 32 / 0.14);
+  /* Errors, deleting and what cannot be undone; a warning that is not an error */
+  --danger: #b4380c;
+  --danger-soft: #fbe9e1;
+  --warn: #9a5b00;
+  --warn-soft: #fbf0d9;
+  /* Text on a brand or accent fill */
+  --on-brand: #ffffff;
   --state-new: #1e64c8;
   --state-learn: #c62828;
   --state-review: #2e7d32;
@@ -30,7 +39,16 @@
   --mal-b: #f6dedc;
   --mal-l: #dfa09b;
   --on-ac: #ffffff;
-  --r: 12px;
+  /*
+   * Radii: five steps. Buttons and fields 8, cards 12, big containers 16; what goes inside a rounded box takes the
+   * outer radius minus the distance between both (padding + border), so that the two corners share a center.
+   */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r: var(--r-lg);
   color-scheme: light;
 }
 
@@ -49,6 +67,12 @@
   --accent: #f2a65a;
   --highlight: #5a4512;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.5);
+  --danger: #f0875a;
+  --danger-soft: #3a1d12;
+  --warn: #f2c26b;
+  --warn-soft: #33270f;
+  --on-brand: #0a1316;
   --state-new: #7fb2ff;
   --state-learn: #ff8a80;
   --state-review: #85d08a;
@@ -80,7 +104,21 @@
   --color-state-new: var(--state-new);
   --color-state-learn: var(--state-learn);
   --color-state-review: var(--state-review);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-on-brand: var(--on-brand);
   --shadow-soft: var(--shadow);
+  --shadow-float: var(--shadow-float);
+  /*
+   * Type scale: 12 (fine print), 13 (meta), 14 (interface), 16 (body), 17 (reading), 20 and 24/30 (titles).
+   * Tailwind's own steps are xs 12, sm 14, base 16, xl 20, 2xl 24, 3xl 30; these are the two it lacks.
+   */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.25rem;
+  --text-read: 1.0625rem;
+  --text-read--line-height: 1.75rem;
   --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
 }

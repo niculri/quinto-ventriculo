@@ -3,11 +3,23 @@ export const button = {
   base: 'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
   // The main buttons answer to a finger 44 px high, without growing what is drawn.
   primary:
-    'relative bg-brand px-4 py-2.5 text-white hover:bg-brand-2 dark:text-[#0a1316] shadow-sm after:absolute after:inset-x-0 after:-inset-y-1',
+    'relative bg-brand px-4 py-2.5 text-on-brand hover:bg-brand-2 after:absolute after:inset-x-0 after:-inset-y-1',
   secondary: 'border border-border bg-surface px-4 py-2.5 text-ink hover:bg-surface-2',
   ghost: 'px-2.5 py-2 text-muted hover:bg-surface-2 hover:text-ink',
-  danger:
-    'border border-[#c2410c]/40 bg-surface px-4 py-2.5 text-[#c2410c] hover:bg-[#c2410c]/8 dark:text-[#f0875a]',
+  danger: 'border border-danger/40 bg-surface px-4 py-2.5 text-danger hover:bg-danger/8',
+  /** A compact button for a row (a note's «Anki» and «Test»): same shape as the others, 32 px high. */
+  small:
+    'h-8 border border-border bg-surface px-3 text-meta text-ink hover:border-border-strong hover:bg-surface-2',
+};
+
+/**
+ * A chip: a filter or an option that turns on and off (aria-pressed), drawn as a pill. A label that is not touched is
+ * a Badge; an action is a button.
+ */
+export const chip = {
+  base: 'inline-flex h-8 flex-none items-center gap-1.5 rounded-full border px-3 text-meta font-medium whitespace-nowrap transition-colors',
+  on: 'border-brand bg-brand text-on-brand',
+  off: 'border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2',
 };
 
 /**
@@ -25,7 +37,7 @@ export const fingerArea =
 
 export const card = 'rounded-xl border border-border bg-surface shadow-soft';
 
-export const linkCard = `${card} block transition hover:border-border-strong hover:-translate-y-px`;
+export const linkCard = `${card} block transition-colors hover:border-border-strong`;
 
 /**
  * Every page's column: the same width and padding on every page, centered between the site's menu and the right

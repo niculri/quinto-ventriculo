@@ -50,7 +50,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
                 onPointerDownOutside: (e: Event) => e.preventDefault(),
               }
             : {})}
-          className="fixed top-[12vh] left-1/2 z-50 max-h-[80dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6"
+          className="fixed top-[12vh] left-1/2 z-50 max-h-[80dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-float sm:p-6"
         >
           {done ? (
             <Requested deleteAfter={done.deleteAfter} onLeave={() => void leave()} />

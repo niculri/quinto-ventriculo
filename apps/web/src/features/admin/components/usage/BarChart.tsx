@@ -35,7 +35,7 @@ function Tip({ column, i, n }: { column: ChartColumn; i: number; n: number }) {
     <div
       aria-hidden="true"
       data-chart-tip="box"
-      className="pointer-events-none absolute top-1 z-10 hidden rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md sm:block"
+      className="pointer-events-none absolute top-1 z-10 hidden rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-float sm:block"
       style={{ width: TIP_WIDTH, ...tipPlace(i, n) }}
     >
       <TipLines column={column} />

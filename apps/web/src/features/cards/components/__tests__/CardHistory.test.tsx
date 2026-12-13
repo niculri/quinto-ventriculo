@@ -85,7 +85,7 @@ describe('CardHistory', () => {
       ['Aprendizaje', 'Difícil', '—', '4 días', '6 segundos'],
       ['Aprendizaje', 'Otra vez', '10 minutos', '—', '—'],
     ]);
-    expect(within(rows[4]!).getAllByRole('cell')[2]).toHaveClass('text-[#c62828]');
+    expect(within(rows[4]!).getAllByRole('cell')[2]).toHaveClass('text-state-learn');
     expect(within(rows[0]!).getAllByRole('cell')[2]!.className).not.toMatch(/text-\[/);
   });
 

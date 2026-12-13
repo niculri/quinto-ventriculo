@@ -54,7 +54,7 @@ function Row({ row: r }: { row: QualityRow }) {
         {r.reasons.map((reason) => (
           <span
             key={reason}
-            className="rounded-full bg-[#c2410c]/8 px-2 leading-5 text-[#c2410c] dark:text-[#f0875a]"
+            className="rounded-full bg-danger/8 px-2 leading-5 text-danger"
           >
             {reasonText(reason)}
           </span>

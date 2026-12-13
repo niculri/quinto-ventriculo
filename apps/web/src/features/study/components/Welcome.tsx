@@ -20,7 +20,7 @@ export function Welcome({ prefs }: { prefs: StudyPreferences }) {
       <Dialog.Portal>
         <BlurredBackdrop />
         <Dialog.Content
-          className="fixed top-4 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:top-[16vh]"
+          className="fixed top-4 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col rounded-2xl border border-border bg-surface p-5 shadow-float sm:top-[16vh]"
           // Focus does not go to a button behind: space and Enter have to show the answer.
           onCloseAutoFocus={(e) => e.preventDefault()}
         >

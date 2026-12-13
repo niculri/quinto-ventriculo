@@ -14,7 +14,7 @@ export function OpenReportsBadge({ descriptionId }: { descriptionId: string }) {
       <span
         aria-hidden="true"
         className={`ml-auto inline-flex h-5 min-w-8 flex-none items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums ${
-          n > 0 ? 'bg-brand text-white dark:text-[#0a1316]' : ''
+          n > 0 ? 'bg-brand text-on-brand' : ''
         }`}
       >
         {n > 0 ? s.count(n) : null}

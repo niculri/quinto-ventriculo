@@ -104,7 +104,7 @@ function RowActions({
       ) : (
         <>
           {blocked ? (
-            <span className="rounded-full bg-[#c2410c]/8 px-2.5 py-1 text-xs font-medium text-[#c2410c] dark:text-[#f0875a]">
+            <span className="rounded-full bg-danger/8 px-2.5 py-1 text-xs font-medium text-danger">
               {inviteRowStrings.row.blocked}
             </span>
           ) : youAreOwner ? (

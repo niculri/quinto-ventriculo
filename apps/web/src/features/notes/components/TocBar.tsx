@@ -34,7 +34,7 @@ export function TocBar({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="toc-panel"
-        className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface/95 px-3 py-2 text-left text-sm shadow-xs backdrop-blur"
+        className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface/95 px-3 py-2 text-left text-sm shadow-soft backdrop-blur"
       >
         <ListTree className="size-4 flex-none text-muted" aria-hidden="true" />
         <span className="flex-none font-medium text-ink">{tocBarStrings.index}</span>

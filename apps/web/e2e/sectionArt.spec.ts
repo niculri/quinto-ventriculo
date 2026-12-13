@@ -1,12 +1,12 @@
-// E2e test of a course's section cards: in both themes, resting and hovered, their gray text keeps the contrast of
-// WCAG AA over the card, and their icon is decoration.
+// E2e test of the drawings behind a course's cards: they pass under the card's text, so in both themes, resting and
+// hovered, the gray text over the drawing's darkest stroke keeps the contrast of WCAG AA; and they are decoration.
 import type { Page } from '@playwright/test';
 import { expect, test } from './test';
 import { signIn } from './helpers';
 
 const COURSES = ['/semesters/2/courses/biologia-celular', '/semesters/1/courses/anatomia-1'];
 
-/** Each card's contrast between its gray text and the card's color. */
+/** Each card's contrast between its gray text and the card's color under a full stroke of its drawing. */
 const contrasts = (page: Page) =>
   page.locator('main a.group').evaluateAll((cards) => {
     const probe = document.createElement('canvas').getContext('2d')!;
@@ -23,19 +23,24 @@ const contrasts = (page: Page) =>
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     return cards.map((card) => {
-      const icon = card.querySelector('svg')!;
-      const under = rgb(getComputedStyle(card).backgroundColor);
+      const art = card.querySelector('svg.pointer-events-none')!;
+      const style = getComputedStyle(art);
+      const alpha = Number.parseFloat(style.opacity);
+      const stroke = rgb(style.color);
+      const under = rgb(getComputedStyle(card).backgroundColor).map(
+        (v, i) => v * (1 - alpha) + (stroke[i] ?? 0) * alpha,
+      );
       const text = luminance(rgb(getComputedStyle(card.querySelector('p')!).color));
       const [light, dark] = [text, luminance(under)].sort((a, b) => b - a) as [number, number];
       return {
         card: card.querySelector('h3')!.textContent,
-        hidden: icon.getAttribute('aria-hidden'),
+        hidden: art.getAttribute('aria-hidden'),
         contrast: (light + 0.05) / (dark + 0.05),
       };
     });
   });
 
-test('the text of a card keeps its contrast, in both themes, and its icon is decoration', async ({
+test('the text of a card keeps its contrast over the drawing behind it, in both themes', async ({
   page,
   isMobile,
 }) => {

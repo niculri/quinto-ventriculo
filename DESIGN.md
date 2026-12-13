@@ -45,7 +45,8 @@ border does the work.
 - **Chip** (`chip`): a filter or option that turns on and off (`aria-pressed`), a pill 32 px high.
 - **Card** (`card`, `linkCard`): 12 px, one border, `shadow-soft`; a link card darkens its border on hover and does not
   lift.
-- **CardTabs**: big tabs in a 12 px box with 3 px padding; each tab 8 px.
+- **CardTabs**: big tabs, each 12 px round, 7 px inside a 19 px box (6 px padding and a 1 px border), so the gap is the
+  same along the sides and at the corners.
 - **Course icon** (`shared/ui/CourseIcon.ts`): the catalog names a course with an emoji (Anki keeps it); the site
   draws the lucide icon that means the same.
 - **Icons**: lucide, 1.5–2 stroke, `aria-hidden` when they repeat a label. No emoji and no glyphs (✓ ✗ ►) as icons.
@@ -60,4 +61,5 @@ the same place on every page.
 
 ## Not done here
 Landing-page templates (an eyebrow over the title, rows of identical icon cards, numbered steps), gradients, glass,
-side stripes, hover lifts, decorative illustrations that fill space, emoji as icons.
+side stripes, hover lifts, emoji as icons. The one drawing kept is the faint one cut by the corner of a course's
+section cards (`SectionArt`), under the card's text and with its contrast checked (`e2e/sectionArt.spec.ts`).

@@ -3,12 +3,6 @@ import { Check, CircleDot } from 'lucide-react';
 import { saveControlsStrings as s } from './strings/SaveControls.strings';
 import { button } from './styles';
 
-/**
- * Without changes it does nothing but keeps its color: the status beside it already says there is nothing to save,
- * and a faded button read as an error.
- */
-const SAVE_BUTTON = button.base.replace(' disabled:opacity-50', '');
-
 export function SaveControls({
   dirty,
   saved,
@@ -37,7 +31,7 @@ export function SaveControls({
         type="button"
         onClick={onSave}
         disabled={saving || !dirty}
-        className={`${SAVE_BUTTON} ${button.primary}`}
+        className={`${button.base} ${button.primary} disabled:opacity-50`}
       >
         {s.save}
       </button>

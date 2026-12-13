@@ -1,8 +1,18 @@
-// Tests «Tus ramos»: the semester ∪ the added ∪ those with something on − those taken out, and «Próximamente».
+// Tests «Tus ramos»: the semester ∪ the added ∪ those with something on − those taken out or completed, the status of
+// a course, and «Próximamente».
 
 import { describe, expect, it } from 'vitest';
 import type { Catalog, CourseWithAssessments } from '@qv/schema';
-import { MAX_CHOSEN_COURSES, addCourse, listText, myCourses, removeCourse } from '../myCourses';
+import {
+  MAX_CHOSEN_COURSES,
+  addCourse,
+  courseStatus,
+  leftOut,
+  listText,
+  myCourses,
+  removeCourse,
+  setCourseStatus,
+} from '../myCourses';
 
 function course(id: string, semester: number, material: boolean): CourseWithAssessments {
   return {
@@ -27,7 +37,12 @@ const CATALOG = {
   anki: { decks: [], presets: [], noteTypes: [] },
 } as unknown as Catalog;
 
-const none = { semester: null, addedCourses: [], removedCourses: [] };
+const none = {
+  semester: null as number | null,
+  addedCourses: [] as string[],
+  removedCourses: [] as string[],
+  completedCourses: [] as string[],
+};
 const ids = (xs: CourseWithAssessments[]) => xs.map((c) => c.id);
 
 describe('«Tus ramos»', () => {
@@ -48,7 +63,7 @@ describe('«Tus ramos»', () => {
   it('semester ∪ added ∪ with something on − taken out; the added ones last, in the order they were added', () => {
     const r = myCourses(
       CATALOG,
-      { semester: 2, addedCourses: ['c3'], removedCourses: ['b2'] },
+      { ...none, semester: 2, addedCourses: ['c3'], removedCourses: ['b2'] },
       new Set(['a1']),
     );
     expect(ids(r.cards)).toEqual(['a1', 'a2', 'c3']);
@@ -68,9 +83,9 @@ describe('«Tus ramos»', () => {
 
   it('adding brings back what was taken out; taking out undoes what was added', () => {
     const removed = removeCourse({ ...none, semester: 2, addedCourses: ['c3'] }, 'c3');
-    expect(removed).toEqual({ semester: 2, addedCourses: [], removedCourses: ['c3'] });
+    expect(removed).toEqual({ ...none, semester: 2, removedCourses: ['c3'] });
     const back = addCourse(removed, 'c3');
-    expect(back).toEqual({ semester: 2, addedCourses: ['c3'], removedCourses: [] });
+    expect(back).toEqual({ ...none, semester: 2, addedCourses: ['c3'] });
     expect(ids(myCourses(CATALOG, back, new Set()).cards)).toEqual(['a2', 'b2', 'c3']);
     const semester = addCourse(removeCourse({ ...none, semester: 2 }, 'a2'), 'a2');
     expect(ids(myCourses(CATALOG, semester, new Set()).cards)).toEqual(['b2', 'a2']);
@@ -105,6 +120,37 @@ describe('«Tus ramos»', () => {
     const r = myCourses(CATALOG, both, new Set());
     expect(ids(r.cards)).toEqual([]);
     expect(ids(r.addable)).toContain('a1');
+  });
+
+  it('a completed course leaves «Tus ramos» like one taken out, even with something on, and can be added again', () => {
+    const done = setCourseStatus({ ...none, semester: 2, addedCourses: ['c3'] }, 'c3', 'completed');
+    expect(done).toEqual({ ...none, semester: 2, completedCourses: ['c3'] });
+    const semester = setCourseStatus(done, 'a2', 'completed');
+    const r = myCourses(CATALOG, semester, new Set(['a2']));
+    expect(ids(r.cards)).toEqual(['b2']);
+    expect(ids(r.addable)).toEqual(['a1', 'a2', 'c3']);
+    expect(leftOut(semester)).toEqual(['c3', 'a2']);
+    const back = addCourse(semester, 'c3');
+    expect(back).toEqual({ ...none, semester: 2, addedCourses: ['c3'], completedCourses: ['a2'] });
+    expect(courseStatus(back, 'c3')).toBe('studying');
+    expect(removeCourse(semester, 'a2')).toEqual({
+      ...none,
+      semester: 2,
+      removedCourses: ['a2'],
+      completedCourses: ['c3'],
+    });
+  });
+
+  it('each course has one status: studying, completed or out (out wins over completed)', () => {
+    const p = { ...none, removedCourses: ['a1'], completedCourses: ['a1', 'b2'] };
+    expect(courseStatus(p, 'a1')).toBe('out');
+    expect(courseStatus(p, 'b2')).toBe('completed');
+    expect(courseStatus(p, 'c3')).toBe('studying');
+    let full = { ...none };
+    for (let i = 0; i < MAX_CHOSEN_COURSES + 3; i++)
+      full = setCourseStatus(full, `r${i}`, 'completed');
+    expect(full.completedCourses).toHaveLength(MAX_CHOSEN_COURSES);
+    expect(full.completedCourses.at(-1)).toBe(`r${MAX_CHOSEN_COURSES + 2}`);
   });
 
   it('«Próximamente: A, B y C», with «e» before an «i» sound', () => {

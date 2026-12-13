@@ -191,6 +191,7 @@ describe('preferences as a patch', () => {
       semester: null,
       addedCourses: [],
       removedCourses: [],
+      completedCourses: [],
       dismissed: [],
     });
   });
@@ -224,6 +225,48 @@ describe('preferences as a patch', () => {
       removedCourses: { add: [], remove: ['anatomia-1'] },
     });
     expect(back).toMatchObject({ addedCourses: ['anatomia-1', 'fisica'], removedCourses: [] });
+  });
+
+  it('a course is in one course list at most: what one gains the others lose, also for a page that only knows two', async () => {
+    await save(ANA, { addedCourses: { add: ['quimica'], remove: [] } });
+    const done = await save(ANA, {
+      addedCourses: { add: [], remove: ['quimica'] },
+      completedCourses: { add: ['quimica', 'anatomia-1'], remove: [] },
+    });
+    expect(done).toMatchObject({
+      addedCourses: ['fisica'],
+      removedCourses: [],
+      completedCourses: ['quimica', 'anatomia-1'],
+    });
+    // A page from before the completed list adds one back, and takes another out, without naming that list.
+    const old = await save(ANA, {
+      addedCourses: { add: ['quimica'], remove: [] },
+      removedCourses: { add: ['anatomia-1'], remove: [] },
+    });
+    expect(old).toMatchObject({
+      addedCourses: ['fisica', 'quimica'],
+      removedCourses: ['anatomia-1'],
+      completedCourses: [],
+    });
+    const full = Array.from({ length: 105 }, (_, i) => `ramo-${i}`);
+    const many = await save(BETO, { completedCourses: { add: full, remove: [] } });
+    expect(many.completedCourses).toEqual(full.slice(-100));
+    await expect(
+      save(ANA, {
+        addedCourses: { add: ['fisica'], remove: [] },
+        completedCourses: { add: ['fisica'], remove: [] },
+      }),
+    ).rejects.toThrow(/invalid_preferences/);
+    for (const completedCourses of [
+      ['fisica'],
+      { add: ['fisica'] },
+      { add: ['Fisica'], remove: [] },
+    ]) {
+      await expect(save(ANA, { completedCourses })).rejects.toThrow(
+        /invalid_preferences|check constraint/,
+      );
+    }
+    expect(await save(ANA, {})).toMatchObject({ addedCourses: ['fisica', 'quimica'] });
   });
 
   it('a full list keeps the newest', async () => {

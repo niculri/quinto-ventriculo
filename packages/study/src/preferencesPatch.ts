@@ -3,16 +3,24 @@
 import { PreferencesPatch } from '@qv/schema/user';
 import type { ListPatch, StudyPreferences } from '@qv/schema/user';
 
-type ListName = 'addedCourses' | 'removedCourses' | 'dismissed';
+type ListName = 'addedCourses' | 'removedCourses' | 'completedCourses' | 'dismissed';
 
 /** How many of each list the database keeps (its checks): the newest stay. */
 const PREFERENCE_LIST_CAPS: Record<ListName, number> = {
   addedCourses: 100,
   removedCourses: 100,
+  completedCourses: 100,
   dismissed: 50,
 };
 
-const LISTS: readonly ListName[] = ['addedCourses', 'removedCourses', 'dismissed'];
+const LISTS: readonly ListName[] = [
+  'addedCourses',
+  'removedCourses',
+  'completedCourses',
+  'dismissed',
+];
+/** A course is in one of these at most: what a patch adds to one leaves the others. */
+const COURSE_LISTS: readonly ListName[] = ['addedCourses', 'removedCourses', 'completedCourses'];
 const FIELDS = [
   'timeZone',
   'dayStartsAt',
@@ -59,8 +67,12 @@ export function applyPreferencesPatch(
   for (const field of FIELDS) {
     if (patch[field] !== undefined) Object.assign(next, { [field]: patch[field] });
   }
+  const moved = COURSE_LISTS.flatMap((list) => patch[list]?.add ?? []);
   for (const list of LISTS) {
-    const change = patch[list];
+    const change =
+      COURSE_LISTS.includes(list) && moved.length
+        ? { add: patch[list]?.add ?? [], remove: [...(patch[list]?.remove ?? []), ...moved] }
+        : patch[list];
     if (change) next[list] = applyListPatch(prefs[list], change, PREFERENCE_LIST_CAPS[list]);
   }
   return next;

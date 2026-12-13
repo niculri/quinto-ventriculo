@@ -1,5 +1,5 @@
 // The courses «Hoy» lists on the home page: those with a topic, week or lecture on, or with an answer, and not taken out
-// of «Tus ramos».
+// of «Tus ramos» nor completed.
 
 import type { Catalog } from '@qv/schema';
 import { buildAnkiTree, courseDeck, descendants } from '../../catalog/model/tree';
@@ -10,11 +10,11 @@ import type { StudyPlan } from '@qv/study';
 export function todayCourses(
   catalog: Catalog,
   plan: StudyPlan,
-  removedCourses: readonly string[],
+  leftOut: readonly string[],
 ): CourseDeckNode[] {
   const tree = buildAnkiTree(catalog);
   const answered = new Set(plan.answeredDecks);
-  const removed = new Set(removedCourses);
+  const removed = new Set(leftOut);
   return catalog.semesters
     .flatMap((s) => s.courses)
     .filter((c) => !removed.has(c.id))
@@ -26,6 +26,6 @@ export function todayCourses(
     });
 }
 
-/** The decks of the tree outside the courses taken out of «Tus ramos». */
-export const keptDecks = (tree: AnkiTree, removedCourses: readonly string[]): DeckNode[] =>
-  tree.nodes.filter((n) => n.courseId === null || !removedCourses.includes(n.courseId));
+/** The decks of the tree outside the courses taken out of «Tus ramos» or completed. */
+export const keptDecks = (tree: AnkiTree, leftOut: readonly string[]): DeckNode[] =>
+  tree.nodes.filter((n) => n.courseId === null || !leftOut.includes(n.courseId));

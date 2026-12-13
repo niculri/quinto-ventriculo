@@ -184,16 +184,22 @@ describe('the preferences of the home page', () => {
     await asUser(db, ANA, (tx) =>
       tx.query(
         `update public.study_preferences
-            set added_courses = '{anatomia-2,biologia-celular}', removed_courses = '{fisica}'`,
+            set added_courses = '{anatomia-2,biologia-celular}', removed_courses = '{fisica}',
+                completed_courses = '{quimica}'`,
       ),
     );
-    const courses = await db.query<{ added_courses: string[]; removed_courses: string[] }>(
-      `select added_courses, removed_courses from public.study_preferences where user_id = $1`,
+    const courses = await db.query<{
+      added_courses: string[];
+      removed_courses: string[];
+      completed_courses: string[];
+    }>(
+      `select added_courses, removed_courses, completed_courses from public.study_preferences where user_id = $1`,
       [ANA.sub],
     );
     expect(courses.rows[0]).toEqual({
       added_courses: ['anatomia-2', 'biologia-celular'],
       removed_courses: ['fisica'],
+      completed_courses: ['quimica'],
     });
     for (const bad of [
       `'{Anatomia}'`,
@@ -204,7 +210,7 @@ describe('the preferences of the home page', () => {
       `array_fill('a'::text, array[101])`,
       `array[repeat('a', 4001)]`,
     ]) {
-      for (const column of ['added_courses', 'removed_courses']) {
+      for (const column of ['added_courses', 'removed_courses', 'completed_courses']) {
         await expect(
           asUser(db, ANA, (tx) =>
             tx.query(`update public.study_preferences set ${column} = ${bad}`),

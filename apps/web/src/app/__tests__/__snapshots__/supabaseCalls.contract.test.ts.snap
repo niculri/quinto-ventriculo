@@ -832,6 +832,7 @@ exports[`users database: the calls of each adapter > study 1`] = `
     "result": {
       "addedCourses": [],
       "applyAllParentLimits": false,
+      "completedCourses": [],
       "dayStartsAt": 4,
       "dismissed": [],
       "fourButtons": false,
@@ -858,6 +859,12 @@ exports[`users database: the calls of each adapter > study 1`] = `
               "remove": [],
             },
             "applyAllParentLimits": false,
+            "completedCourses": {
+              "add": [
+                "c2",
+              ],
+              "remove": [],
+            },
             "dayStartsAt": 4,
             "dismissed": {
               "add": [

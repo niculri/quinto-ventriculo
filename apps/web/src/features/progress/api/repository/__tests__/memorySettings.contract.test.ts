@@ -67,6 +67,7 @@ describe('preferences and presets', () => {
             dayStartsAt: 5,
             fullAnki: true,
             dismissed: { add: ['b'], remove: ['tip'] },
+            completedCourses: { add: ['c1', 'c2'], remove: [] },
           }),
         (r) => r.preferences(),
         (r) => r.presets(),
@@ -92,6 +93,7 @@ describe('preferences and presets', () => {
       inShape,
     );
     expect(got.memory).toEqual(got.sql);
+    expect(got.raw.sql[3]).toMatchObject({ addedCourses: [], completedCourses: ['c1', 'c2'] });
     for (const side of [got.raw.sql, got.raw.memory]) {
       expect(StudyPreferences.parse(side[3])).toBeTruthy();
       expect(UserPreset.array().parse(side[8])).toBeTruthy();

@@ -1,4 +1,4 @@
-// «Tus ramos» on the home page: which courses the student sees, and adding or taking out a course.
+// «Tus ramos» on the home page: which courses the student sees, and adding, taking out or completing a course.
 
 import type { Catalog, CourseWithAssessments } from '@qv/schema';
 import { courseHasMaterial } from '@qv/schema/http';
@@ -8,7 +8,13 @@ import { myCoursesStrings } from './strings/myCourses.strings';
 /** The database keeps at most this many in each list. */
 export const MAX_CHOSEN_COURSES = 100;
 
-type Choice = Pick<StudyPreferences, 'semester' | 'addedCourses' | 'removedCourses'>;
+type Choice = Pick<
+  StudyPreferences,
+  'semester' | 'addedCourses' | 'removedCourses' | 'completedCourses'
+>;
+
+/** What the student does with a course: study it, have completed it, or have taken it out. */
+export type CourseStatus = 'studying' | 'completed' | 'out';
 
 export interface MyCourses {
   cards: CourseWithAssessments[];
@@ -18,7 +24,7 @@ export interface MyCourses {
 
 /**
  * The semester's and the active courses in the catalog's order, then the added ones in the order they were added (so
- * adding one moves nothing above it); a course taken out stays out even when active.
+ * adding one moves nothing above it); a course taken out or completed stays out even when active.
  */
 export function myCourses(
   catalog: Catalog,
@@ -26,7 +32,7 @@ export function myCourses(
   active: ReadonlySet<string>,
 ): MyCourses {
   const added = new Set(choice.addedCourses);
-  const removed = new Set(choice.removedCourses);
+  const removed = new Set(leftOut(choice));
   const all = catalog.semesters.flatMap((s) => s.courses);
   const byId = new Map(all.map((c) => [c.id, c]));
   const out: MyCourses = { cards: [], soon: [], addable: [] };
@@ -47,21 +53,42 @@ export function myCourses(
 
 const without = (list: readonly string[], id: string) => list.filter((x) => x !== id);
 
-export function addCourse<T extends Choice>(prefs: T, id: string): T {
-  return {
-    ...prefs,
-    addedCourses: [...without(prefs.addedCourses, id), id].slice(-MAX_CHOSEN_COURSES),
-    removedCourses: without(prefs.removedCourses, id),
-  };
+/** The courses left out of «Hoy» and «Tus ramos»: taken out or completed. */
+export const leftOut = (choice: Pick<Choice, 'removedCourses' | 'completedCourses'>) => [
+  ...choice.removedCourses,
+  ...choice.completedCourses,
+];
+
+/** A course is in one list at most; were it in two, taken out wins over completed. */
+export function courseStatus(choice: Choice, id: string): CourseStatus {
+  if (choice.removedCourses.includes(id)) return 'out';
+  return choice.completedCourses.includes(id) ? 'completed' : 'studying';
 }
 
-export function removeCourse<T extends Choice>(prefs: T, id: string): T {
-  return {
+const LIST_OF = {
+  studying: 'addedCourses',
+  completed: 'completedCourses',
+  out: 'removedCourses',
+} as const satisfies Record<CourseStatus, keyof Choice>;
+
+/** The course in the list of `status` (last, so it is kept when the list is full) and in no other. */
+export function setCourseStatus<T extends Choice>(prefs: T, id: string, status: CourseStatus): T {
+  const next = {
     ...prefs,
     addedCourses: without(prefs.addedCourses, id),
-    removedCourses: [...without(prefs.removedCourses, id), id].slice(-MAX_CHOSEN_COURSES),
+    removedCourses: without(prefs.removedCourses, id),
+    completedCourses: without(prefs.completedCourses, id),
   };
+  const list = LIST_OF[status];
+  next[list] = [...next[list], id].slice(-MAX_CHOSEN_COURSES);
+  return next;
 }
+
+export const addCourse = <T extends Choice>(prefs: T, id: string): T =>
+  setCourseStatus(prefs, id, 'studying');
+
+export const removeCourse = <T extends Choice>(prefs: T, id: string): T =>
+  setCourseStatus(prefs, id, 'out');
 
 /** «A, B y C», with «e» instead of «y» before an «i» sound. */
 export function listText(names: readonly string[]): string {

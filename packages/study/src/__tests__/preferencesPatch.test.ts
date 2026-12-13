@@ -45,14 +45,44 @@ describe('applying a patch', () => {
     expect(applyListPatch(['a', 'b'], { add: ['c'], remove: [] }, 2)).toEqual(['b', 'c']);
   });
 
+  it('a course a patch adds to one course list leaves the other two, as the database does', () => {
+    const prefs = {
+      ...base,
+      addedCourses: ['a', 'b'],
+      removedCourses: ['c'],
+      completedCourses: ['d'],
+    };
+    const done = preferencesPatch(prefs, {
+      ...prefs,
+      addedCourses: ['b'],
+      completedCourses: ['d', 'a'],
+    });
+    expect(done).toEqual({
+      addedCourses: { add: [], remove: ['a'] },
+      completedCourses: { add: ['a'], remove: [] },
+    });
+    // A page that does not know the completed list brings «d» back and takes «b» out.
+    expect(
+      applyPreferencesPatch(prefs, {
+        addedCourses: { add: ['d'], remove: [] },
+        removedCourses: { add: ['b'], remove: [] },
+      }),
+    ).toMatchObject({ addedCourses: ['a', 'd'], removedCourses: ['c', 'b'], completedCourses: [] });
+    expect(applyPreferencesPatch(prefs, { dismissed: { add: ['x'], remove: [] } })).toMatchObject({
+      addedCourses: ['a', 'b'],
+      removedCourses: ['c'],
+      completedCourses: ['d'],
+    });
+  });
+
   it('the dismissed list keeps 50, the course lists 100', () => {
     const many = Array.from({ length: 120 }, (_, i) => `x${i}`);
     const r = applyPreferencesPatch(base, {
       dismissed: { add: many, remove: [] },
-      addedCourses: { add: many, remove: [] },
+      completedCourses: { add: many, remove: [] },
     });
     expect(r.dismissed).toEqual(many.slice(-50));
-    expect(r.addedCourses).toEqual(many.slice(-100));
+    expect(r.completedCourses).toEqual(many.slice(-100));
     expect(r.removedCourses).toEqual([]);
   });
 });

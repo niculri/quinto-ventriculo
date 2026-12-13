@@ -315,7 +315,7 @@ describe('«Tus ramos»', () => {
     renderApp('/home', { study });
     const mine = await screen.findByRole('region', { name: 'Tus ramos' });
     expect(text(mine)).toMatchInlineSnapshot(
-      `"Tus ramos¿En qué semestre estás?Elige tu semestreAgregar un ramo de otro semestreElige tu semestre o agrega un ramo, y aquí aparecen, con sus apuntes, tests y tarjetas."`,
+      `"Tus ramosAdministrar¿En qué semestre estás?Elige tu semestreAgregar un ramo de otro semestreElige tu semestre o agrega un ramo, y aquí aparecen, con sus apuntes, tests y tarjetas."`,
     );
     await chooseIn(
       within(mine).getByRole('button', { name: /¿En qué semestre estás\?/ }),
@@ -323,7 +323,7 @@ describe('«Tus ramos»', () => {
     );
     await waitFor(() => expect(within(mine).getAllByRole('listitem')).toHaveLength(1));
     expect(text(mine)).toMatchInlineSnapshot(
-      `"Tus ramos¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestre🧬Biología celular2 apuntes · 1 testPróximamente: Física."`,
+      `"Tus ramosAdministrar¿En qué semestre estás?2° SemestreAgregar un ramo de otro semestre🧬Biología celular2 apuntes · 1 testPróximamente: Física."`,
     );
     expect(within(mine).getByRole('link', { name: /Biología celular/ })).toHaveAttribute(
       'href',

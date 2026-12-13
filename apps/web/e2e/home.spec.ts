@@ -1,5 +1,5 @@
-// E2e tests of the home page: the first steps, «Hoy» counted without downloading any deck, «Seguir», «Tus ramos», the
-// one-time tips, and that nothing moves while it loads.
+// E2e tests of the home page: the first steps, «Hoy» counted without downloading any deck, «Seguir», «Tus ramos» and
+// its page in «Opciones», the one-time tips, and that nothing moves while it loads.
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
 import { ACCEPTED_ACCOUNT, ONLY_ACCEPTED, PORT } from './accepted';
@@ -225,6 +225,53 @@ test.describe('«Tus ramos» with a week on', () => {
     await expect(today(page)).toContainText('Todavía no activas nada de lo que estás viendo');
     await expect(mine.getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
     await expect(today(page).getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
+  });
+});
+
+test.describe('«Tus ramos» in «Opciones»', () => {
+  test.use({ storageState: WEEK_ON });
+
+  test('«Administrar» opens it; a completed course leaves «Hoy» and the home page, and comes back', async ({
+    page,
+  }) => {
+    await watchShifts(page);
+    await signIn(page);
+    const mine = page.getByRole('region', { name: 'Tus ramos' });
+    await expect(mine.getByRole('link', { name: /Anatomía I/ })).toBeVisible();
+    await mine.getByRole('link', { name: 'Administrar' }).click();
+    await expect(page).toHaveURL(/\/settings\/courses$/);
+
+    const status = page.getByRole('button', { name: /^Qué haces con Anatomía I/ });
+    const studying = page.getByRole('region', { name: 'Estudiando' });
+    await expect(studying.getByText('Anatomía I')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Completados' })).toHaveCount(0);
+    const row = await placeOf(status);
+    await status.click();
+    await page.getByRole('menuitemradio', { name: 'Completo' }).click();
+    await expect(status).toHaveAccessibleName('Qué haces con Anatomía I: Completo');
+    samePlaces({ row: await placeOf(status) }, { row });
+    await expect(page.getByText('Sin guardar')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    const completed = page.getByRole('region', { name: 'Completados' });
+    await expect(completed.getByText('Anatomía I')).toBeVisible();
+    await expect(page.getByText('Guardado')).toBeVisible();
+    expect(await shift(page)).toBeLessThan(0.02);
+
+    await page.goto('/home');
+    await expect(today(page)).toContainText('Todavía no activas nada de lo que estás viendo');
+    await expect(mine.getByRole('link', { name: /Anatomía I/ })).toHaveCount(0);
+
+    await page.goto('/settings/courses');
+    await completed.getByRole('button', { name: /^Qué haces con Anatomía I/ }).click();
+    await page.getByRole('menuitemradio', { name: 'Estudiando' }).click();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('region', { name: 'Completados' })).toHaveCount(0);
+    await expect(studying.getByText('Anatomía I')).toBeVisible();
+    await page.reload();
+    await expect(studying.getByText('Anatomía I')).toBeVisible();
+    await page.goto('/home');
+    await expect(mine.getByRole('link', { name: /Anatomía I/ })).toBeVisible();
+    await expect(load(page)).toBeVisible();
   });
 });
 

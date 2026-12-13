@@ -871,6 +871,7 @@ export type Database = {
         Row: {
           added_courses: string[]
           apply_all_parent_limits: boolean
+          completed_courses: string[]
           day_starts_at: number
           dismissed: string[]
           four_buttons: boolean
@@ -888,6 +889,7 @@ export type Database = {
         Insert: {
           added_courses?: string[]
           apply_all_parent_limits?: boolean
+          completed_courses?: string[]
           day_starts_at?: number
           dismissed?: string[]
           four_buttons?: boolean
@@ -905,6 +907,7 @@ export type Database = {
         Update: {
           added_courses?: string[]
           apply_all_parent_limits?: boolean
+          completed_courses?: string[]
           day_starts_at?: number
           dismissed?: string[]
           four_buttons?: boolean

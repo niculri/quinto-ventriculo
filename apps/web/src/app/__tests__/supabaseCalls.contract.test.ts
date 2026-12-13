@@ -189,6 +189,7 @@ describe('users database: the calls of each adapter', () => {
       semester: 2,
       addedCourses: ['c1'],
       removedCourses: [],
+      completedCourses: ['c2'],
       dismissed: ['tip'],
     };
     vi.useFakeTimers({ now: AT, toFake: ['Date'] });

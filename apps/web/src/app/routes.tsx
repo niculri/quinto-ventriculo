@@ -188,6 +188,13 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'settings/courses',
+            lazy: page(
+              () => import('../features/home/pages/CourseSettingsPage'),
+              (m) => m.CourseSettingsPage,
+            ),
+          },
+          {
             path: 'settings/reports',
             lazy: page(
               () => import('../features/reports/pages/MyReportsPage'),

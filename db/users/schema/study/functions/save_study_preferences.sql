@@ -8,6 +8,10 @@ CREATE OR REPLACE FUNCTION public.save_study_preferences(p jsonb)
 AS $function$
 declare
   r public.study_preferences;
+  course_lists constant text[] := array['addedCourses', 'removedCourses', 'completedCourses'];
+  list_name text;
+  moved jsonb;
+  lists jsonb := '{}';
 begin
   if not public.is_allowed_user() then
     raise exception 'not_allowed' using errcode = '42501';
@@ -19,17 +23,34 @@ begin
     select from jsonb_object_keys(p) k
      where k not in ('timeZone', 'dayStartsAt', 'learnAheadMinutes', 'newCardsIgnoreReviewLimit',
                      'applyAllParentLimits', 'fullAnki', 'fourButtons', 'showAnswerTimer', 'welcomeSeen',
-                     'semester', 'addedCourses', 'removedCourses', 'dismissed')) then
+                     'semester', 'addedCourses', 'removedCourses', 'completedCourses', 'dismissed')) then
     raise exception 'invalid_preferences' using errcode = '22023';
   end if;
   -- A list given as a whole array would otherwise be ignored without a word: it is refused.
   if exists (
-    select from unnest(array['addedCourses', 'removedCourses', 'dismissed']) k
+    select from unnest(array['addedCourses', 'removedCourses', 'completedCourses', 'dismissed']) k
      where p ? k and (jsonb_typeof(p -> k) <> 'object'
                       or jsonb_typeof(p -> k -> 'add') is distinct from 'array'
                       or jsonb_typeof(p -> k -> 'remove') is distinct from 'array')) then
     raise exception 'invalid_preferences' using errcode = '22023';
   end if;
+  if exists (
+    select from unnest(course_lists) l, jsonb_array_elements_text(p -> l -> 'add') e
+     where e is not null
+     group by e
+    having count(distinct l) > 1) then
+    raise exception 'invalid_preferences' using errcode = '22023';
+  end if;
+  -- Each course list also loses what the others gain (its own additions still win over that).
+  moved := coalesce((select jsonb_agg(e) from unnest(course_lists) l, jsonb_array_elements(p -> l -> 'add') e
+                      where e <> 'null'::jsonb), '[]');
+  foreach list_name in array course_lists loop
+    if p ? list_name or moved <> '[]'::jsonb then
+      lists := lists || jsonb_build_object(list_name, jsonb_build_object(
+        'add', coalesce(p -> list_name -> 'add', '[]'),
+        'remove', coalesce(p -> list_name -> 'remove', '[]') || moved));
+    end if;
+  end loop;
   insert into public.study_preferences (user_id) values (auth.uid()) on conflict (user_id) do nothing;
   -- One statement over the locked row: a list merges with what is stored at that moment.
   update public.study_preferences s set
@@ -47,8 +68,9 @@ begin
       case when p ? 'showAnswerTimer' then (p ->> 'showAnswerTimer')::boolean else s.show_answer_timer end,
     welcome_seen = case when p ? 'welcomeSeen' then (p ->> 'welcomeSeen')::boolean else s.welcome_seen end,
     semester = case when p ? 'semester' then (p ->> 'semester')::smallint else s.semester end,
-    added_courses = public.patch_text_list(s.added_courses, p -> 'addedCourses', 100),
-    removed_courses = public.patch_text_list(s.removed_courses, p -> 'removedCourses', 100),
+    added_courses = public.patch_text_list(s.added_courses, lists -> 'addedCourses', 100),
+    removed_courses = public.patch_text_list(s.removed_courses, lists -> 'removedCourses', 100),
+    completed_courses = public.patch_text_list(s.completed_courses, lists -> 'completedCourses', 100),
     dismissed = public.patch_text_list(s.dismissed, p -> 'dismissed', 50),
     updated_at = now()
   where s.user_id = auth.uid()
@@ -59,7 +81,7 @@ begin
     'fullAnki', r.full_anki, 'fourButtons', r.four_buttons, 'showAnswerTimer', r.show_answer_timer,
     'welcomeSeen', r.welcome_seen, 'semester', r.semester,
     'addedCourses', to_jsonb(r.added_courses), 'removedCourses', to_jsonb(r.removed_courses),
-    'dismissed', to_jsonb(r.dismissed));
+    'completedCourses', to_jsonb(r.completed_courses), 'dismissed', to_jsonb(r.dismissed));
 end;
 $function$;
 

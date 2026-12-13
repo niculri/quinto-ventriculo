@@ -1,0 +1,75 @@
+// A list of «Tus ramos» in «Opciones»: each course with what the student does with it, and a mark on those the last
+// save moved here.
+
+import type { ReactNode } from 'react';
+import type { Catalog, CourseWithAssessments } from '@qv/schema';
+import { Select } from '../../../shared/ui/Select';
+import { card } from '../../../shared/ui/styles';
+import type { CourseStatus } from '../model/myCourses';
+import { courseStatusListStrings as s } from './strings/CourseStatusList.strings';
+
+const OPTIONS = [
+  { value: 'studying', label: s.studying },
+  { value: 'completed', label: s.completed },
+  { value: 'out', label: s.out },
+] as const satisfies readonly { value: CourseStatus; label: string }[];
+
+export function CourseStatusList({
+  title,
+  catalog,
+  courses,
+  statusOf,
+  moved,
+  onChange,
+  empty = null,
+}: {
+  title: string;
+  catalog: Catalog;
+  courses: readonly CourseWithAssessments[];
+  statusOf: (id: string) => CourseStatus;
+  moved: ReadonlySet<string>;
+  onChange: (id: string, status: CourseStatus) => void;
+  empty?: ReactNode;
+}) {
+  const semesterName = new Map(catalog.semesters.map((sem) => [sem.number, sem.name]));
+  return (
+    <section aria-label={title} className={`${card} mt-6 px-4 py-2 sm:px-6`}>
+      <h3 className="border-b border-border py-3 text-lg font-semibold">{title}</h3>
+      {courses.length ? null : empty}
+      <ul className="divide-y divide-border">
+        {courses.map((c) => (
+          <li
+            key={c.id}
+            className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 ${moved.has(c.id) ? 'bg-brand-soft' : ''}`}
+          >
+            <span className="text-2xl" aria-hidden="true">
+              {c.emoji}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold break-words">{c.name}</span>
+              <span className="block text-sm text-muted">
+                <span className="whitespace-nowrap">{semesterName.get(c.semester)}</span>
+                {moved.has(c.id) ? (
+                  <>
+                    {' '}
+                    <span className="whitespace-nowrap font-medium text-brand">
+                      {'· '}
+                      {s.moved}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+            </span>
+            <Select
+              label={s.status(c.name)}
+              value={statusOf(c.id)}
+              options={OPTIONS}
+              onChange={(v) => onChange(c.id, v)}
+              className="w-36 flex-none"
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

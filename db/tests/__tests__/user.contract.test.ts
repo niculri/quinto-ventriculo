@@ -185,9 +185,19 @@ describe('study', () => {
 
   it('saves the preferences as a patch and gives them back whole', async () => {
     const prefs = await rpc(ana, 'save_study_preferences', {
-      p: { fullAnki: true, semester: 2, dismissed: { add: ['tip-search'], remove: [] } },
+      p: {
+        fullAnki: true,
+        semester: 2,
+        dismissed: { add: ['tip-search'], remove: [] },
+        completedCourses: { add: ['fisica'], remove: [] },
+      },
     });
-    expect(prefs).toMatchObject({ fullAnki: true, semester: 2, dismissed: ['tip-search'] });
+    expect(prefs).toMatchObject({
+      fullAnki: true,
+      semester: 2,
+      dismissed: ['tip-search'],
+      completedCourses: ['fisica'],
+    });
   });
 
   it('undoes and reconciles', async () => {

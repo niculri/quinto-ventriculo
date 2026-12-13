@@ -1,5 +1,5 @@
 // The groups and sections of the side menu of «Opciones».
-import { Flag, Layers, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Flag, GraduationCap, Layers, SlidersHorizontal, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { paths } from '../../shared/lib/paths';
 import { sectionsStrings as s } from './strings/sections.strings';
@@ -22,6 +22,7 @@ export const SETTINGS_GROUPS = [
     title: s.account,
     sections: [
       { label: s.user, to: paths.accountSettings, icon: UserRound },
+      { label: s.courses, to: paths.courseSettings, icon: GraduationCap },
       { label: s.reports, to: paths.myReports, icon: Flag },
     ],
   },

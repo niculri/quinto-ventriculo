@@ -1,9 +1,12 @@
-// «Tus ramos» on the home page: the semester, adding a course of another one, and a card for each course with a way
-// to take it out.
+// «Tus ramos» on the home page: the semester, adding a course of another one, a card for each course with a way to
+// take it out, and a link to manage them in «Opciones».
 
 import { X } from 'lucide-react';
+import { Link } from 'react-router';
 import type { Catalog } from '@qv/schema';
+import { paths } from '../../../shared/lib/paths';
 import { Select } from '../../../shared/ui/Select';
+import { tapArea } from '../../../shared/ui/styles';
 import type { StudyPreferences } from '../../progress/api/repository';
 import { useAddFocus } from '../hooks/useAddFocus';
 import { addableOptions, semesterOptions } from '../model/courseOptions';
@@ -30,9 +33,17 @@ export function MyCourses({
   return (
     <section className="mt-8 scroll-mt-24 sm:mt-10" id="tus-ramos" aria-labelledby="my-courses">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="my-courses" className="font-serif text-xl font-semibold">
-          {s.mine.title}
-        </h2>
+        <div className="flex items-baseline gap-3">
+          <h2 id="my-courses" className="font-serif text-xl font-semibold">
+            {s.mine.title}
+          </h2>
+          <Link
+            to={paths.courseSettings}
+            className={`${tapArea} text-sm font-medium text-brand underline-offset-2 hover:underline`}
+          >
+            {s.mine.manage}
+          </Link>
+        </div>
         <div className="flex items-center gap-2 text-sm text-muted">
           <span aria-hidden="true">{s.mine.semester}</span>
           <Select

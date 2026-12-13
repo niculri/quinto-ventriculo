@@ -37,6 +37,7 @@ const PREFS = {
   semester: 2,
   addedCourses: [],
   removedCourses: [],
+  completedCourses: [],
   dismissed: [],
 };
 
@@ -176,6 +177,7 @@ describe('the preferences', () => {
       showAnswerTimer: false,
       addedCourses: [],
       removedCourses: [],
+      completedCourses: [],
       dismissed: [],
     });
   });

@@ -1,9 +1,12 @@
-// Tests which courses «Hoy» lists: one with something on or answered, unless the student took it out of their courses.
+// Tests which courses «Hoy» lists: one with something on or answered, unless the student took it out of their courses
+// or completed it.
 import { describe, expect, it } from 'vitest';
 import { EMPTY_PLAN } from '@qv/study';
 import type { StudyPlan } from '@qv/study';
 import { CATALOG } from '../../../../test/fixtures/catalog';
-import { todayCourses } from '../todayCourses';
+import { leftOut } from '../myCourses';
+import { keptDecks, todayCourses } from '../todayCourses';
+import { buildAnkiTree } from '../../../catalog/model/tree';
 
 const ids = (plan: StudyPlan, removed: readonly string[] = []) =>
   todayCourses(CATALOG, plan, removed).map((n) => n.ref.course.id);
@@ -22,5 +25,14 @@ describe('the courses of «Hoy»', () => {
     expect(ids(on, ['anatomia-1'])).toEqual([]);
     expect(ids(answered, ['anatomia-1'])).toEqual([]);
     expect(ids(on, ['biologia-celular'])).toEqual(['anatomia-1']);
+  });
+
+  it('leave out a completed course the same, and its decks do not count as on', () => {
+    const done = leftOut({ removedCourses: [], completedCourses: ['anatomia-1'] });
+    expect(ids(on, done)).toEqual([]);
+    expect(ids(answered, done)).toEqual([]);
+    const tree = buildAnkiTree(CATALOG);
+    expect(keptDecks(tree, done).some((n) => n.courseId === 'anatomia-1')).toBe(false);
+    expect(keptDecks(tree, []).some((n) => n.courseId === 'anatomia-1')).toBe(true);
   });
 });

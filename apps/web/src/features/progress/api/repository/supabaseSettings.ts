@@ -172,6 +172,7 @@ async function readPreferences(ctx: StudyContext): Promise<StudyPreferences | nu
     showAnswerTimer: flagOf(r.show_answer_timer),
     addedCourses: listOf(r.added_courses),
     removedCourses: listOf(r.removed_courses),
+    completedCourses: listOf(r.completed_courses),
     dismissed: listOf(r.dismissed),
   };
 }

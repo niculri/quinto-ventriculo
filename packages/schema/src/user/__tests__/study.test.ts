@@ -81,6 +81,7 @@ describe('the preferences', () => {
     semester: null,
     addedCourses: [],
     removedCourses: [],
+    completedCourses: [],
     dismissed: [],
   };
 
@@ -91,6 +92,8 @@ describe('the preferences', () => {
     expect(ok(StudyPreferences, without)).toBe(false);
     const { showAnswerTimer: _t, ...withoutTimer } = prefs;
     expect(ok(StudyPreferences, withoutTimer)).toBe(false);
+    const { completedCourses: _c, ...withoutCompleted } = prefs;
+    expect(ok(StudyPreferences, withoutCompleted)).toBe(false);
   });
 
   it('a preset the student made may replace one of the author’s, or be its own', () => {

@@ -119,6 +119,7 @@ export const paths = {
     }),
   settings: '/settings',
   accountSettings: '/settings/account',
+  courseSettings: '/settings/courses',
   myReports: '/settings/reports',
   ankiSettings: '/settings/anki',
   admin: '/admin',

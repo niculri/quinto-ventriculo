@@ -43,6 +43,7 @@ const SIGNED_IN = [
   `${DECK_URL}/study`,
   `${COURSE}/anki/certamen-1/review`,
   '/settings/account',
+  '/settings/courses',
   '/settings/reports',
   '/settings/anki',
   '/settings/deck-options',

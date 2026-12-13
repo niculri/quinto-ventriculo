@@ -3,6 +3,7 @@
 export const myCoursesStrings = {
   mine: {
     title: 'Tus ramos',
+    manage: 'Administrar',
     semester: '¿En qué semestre estás?',
     add: 'Agregar un ramo de otro semestre',
     noMore: 'No hay más ramos con material',

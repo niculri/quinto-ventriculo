@@ -399,7 +399,17 @@ describe('activity', () => {
         events: [
           { kind: 'page_view', at, device: 'phone', path: '/plates' },
           { kind: 'note_read', at, device: 'computer', note: 'nota-uno', visit, seconds: 30 },
-          { kind: 'study_session', at, device: 'tablet', deck: DECK, visit, cards: 4, seconds: 90 },
+          {
+            kind: 'study_session',
+            at,
+            device: 'tablet',
+            deck: DECK,
+            visit,
+            cards: 4,
+            seconds: 90,
+            final: true,
+            finished: false,
+          },
           { kind: 'atlas_search', at, device: 'computer', books: [], results: 3 },
           { kind: 'plate_open', at, device: 'computer', plate: 'libro:lamina-1' },
         ],

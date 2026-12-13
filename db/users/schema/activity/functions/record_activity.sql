@@ -35,13 +35,15 @@ begin
                 is distinct from (case e ->> 'kind'
                   when 'page_view' then array['at', 'device', 'kind', 'path']
                   when 'note_read' then array['at', 'device', 'kind', 'note', 'seconds', 'visit']
-                  when 'study_session' then array['at', 'cards', 'deck', 'device', 'kind', 'seconds', 'visit']
+                  when 'study_session' then
+                    array['at', 'cards', 'deck', 'device', 'final', 'finished', 'kind', 'seconds', 'visit']
                   when 'atlas_search' then array['at', 'books', 'device', 'kind', 'results']
                   when 'plate_open' then array['at', 'device', 'kind', 'plate']
                 end)
            or exists (select 1 from jsonb_each(e) f
                        where jsonb_typeof(f.value) <> case
                                when f.key in ('seconds', 'cards', 'results') then 'number'
+                               when f.key in ('final', 'finished') then 'boolean'
                                when f.key = 'books' then 'array'
                                else 'string'
                              end)
@@ -66,11 +68,12 @@ begin
 
   begin
     insert into public.activity_events
-      (user_id, kind, occurred_at, device, path, target, visit, seconds, cards, books, results)
+      (user_id, kind, occurred_at, device, path, target, visit, seconds, cards, final_review, finished, books, results)
     select me, x.e ->> 'kind',
            least(greatest((x.e ->> 'at')::timestamptz, now() - interval '1 hour'), now()),
            x.e ->> 'device', x.e ->> 'path', coalesce(x.e ->> 'note', x.e ->> 'deck', x.e ->> 'plate'),
            (x.e ->> 'visit')::uuid, (x.e ->> 'seconds')::integer, (x.e ->> 'cards')::integer,
+           (x.e ->> 'final')::boolean, (x.e ->> 'finished')::boolean,
            case when x.e ? 'books' then array(select jsonb_array_elements_text(x.e -> 'books')) end,
            (x.e ->> 'results')::integer
       from jsonb_array_elements(v_events) with ordinality as x (e, i)

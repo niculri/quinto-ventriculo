@@ -11,6 +11,8 @@ create table public.activity_events (
   visit uuid,
   seconds integer,
   cards integer,
+  final_review boolean,
+  finished boolean,
   books text[],
   results integer,
   constraint activity_events_pkey PRIMARY KEY (id),
@@ -24,11 +26,11 @@ create table public.activity_events (
   constraint activity_events_seconds_check CHECK (((seconds >= 0) AND (seconds <= 86400))),
   constraint activity_events_shape CHECK (
 CASE kind
-    WHEN 'page_view'::text THEN ((num_nonnulls(path) = 1) AND (num_nonnulls(target, visit, seconds, cards, books, results) = 0))
-    WHEN 'note_read'::text THEN ((target ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (num_nonnulls(visit, seconds) = 2) AND (num_nonnulls(path, cards, books, results) = 0))
-    WHEN 'study_session'::text THEN ((target ~ '^[0-9]{1,20}$'::text) AND (num_nonnulls(visit, seconds, cards) = 3) AND (num_nonnulls(path, books, results) = 0))
-    WHEN 'atlas_search'::text THEN ((num_nonnulls(books, results) = 2) AND (num_nonnulls(path, target, visit, seconds, cards) = 0))
-    WHEN 'plate_open'::text THEN ((target ~ '^[a-z0-9]+:[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (char_length(target) <= 80) AND (num_nonnulls(path, visit, seconds, cards, books, results) = 0))
+    WHEN 'page_view'::text THEN ((num_nonnulls(path) = 1) AND (num_nonnulls(target, visit, seconds, cards, final_review, finished, books, results) = 0))
+    WHEN 'note_read'::text THEN ((target ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (num_nonnulls(visit, seconds) = 2) AND (num_nonnulls(path, cards, final_review, finished, books, results) = 0))
+    WHEN 'study_session'::text THEN ((target ~ '^[0-9]{1,20}$'::text) AND (num_nonnulls(visit, seconds, cards, final_review, finished) = 5) AND (num_nonnulls(path, books, results) = 0))
+    WHEN 'atlas_search'::text THEN ((num_nonnulls(books, results) = 2) AND (num_nonnulls(path, target, visit, seconds, cards, final_review, finished) = 0))
+    WHEN 'plate_open'::text THEN ((target ~ '^[a-z0-9]+:[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (char_length(target) <= 80) AND (num_nonnulls(path, visit, seconds, cards, final_review, finished, books, results) = 0))
     ELSE NULL::boolean
 END),
   constraint activity_events_target_check CHECK (((char_length(target) >= 1) AND (char_length(target) <= 120)))

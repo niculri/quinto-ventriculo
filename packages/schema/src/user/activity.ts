@@ -38,6 +38,10 @@ export const ActivityEvent = z.discriminatedUnion('kind', [
       visit: z.uuid(),
       cards: z.number().int().min(0).max(10_000),
       seconds: Seconds,
+      /** An assessment's final review, not studying the deck. */
+      final: z.boolean(),
+      /** This part ended because nothing was left, not because the student left. */
+      finished: z.boolean(),
     })
     .strict(),
   z

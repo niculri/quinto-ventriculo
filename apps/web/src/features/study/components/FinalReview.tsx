@@ -11,6 +11,7 @@ import type { Round, StudyData } from '@qv/study';
 import { studyKeys } from '../../progress/queries';
 import type { CardRef } from '../../progress/api/repository';
 import { usePracticeRecorder } from '../../stats/hooks/usePracticeRecorder';
+import { useSessionActivity } from '../hooks/useSessionActivity';
 import { ChooseReview } from './ChooseReview';
 import { ReviewMenu } from './ReviewMenu';
 import { ReviewScreen } from './ReviewScreen';
@@ -30,6 +31,8 @@ export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyD
   const markedRef = useRef(false);
   const finished = !!round && !round.queue[0];
   const { add: addPractice } = usePracticeRecorder(finished);
+  const [answered, setAnswered] = useState(0);
+  useSessionActivity(node.id, { answered, finished, final: true });
 
   useEffect(() => {
     document.title = sharedStrings.pageTitle(chooseReviewStrings.review.title(node.label));
@@ -70,7 +73,10 @@ export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyD
         <ReviewScreen
           round={round}
           onChange={setRound}
-          onAnswer={addPractice}
+          onAnswer={(deckId) => {
+            addPractice(deckId);
+            setAnswered((n) => n + 1);
+          }}
           current={round.queue[0]}
         />
       ) : (

@@ -8,7 +8,9 @@
 --     that announces it (activity_limits().privacy_from or later), and keeps at most `per_day` events of the last 24
 --     hours per student: what goes over is dropped. It gives back how many it kept.
 --   * What the database already keeps is not repeated here: the tests (and the gymkana's writing mode) are their rounds
---     in quiz_rounds, and each card answered is in review_log.
+--     in quiz_rounds (started, finished or left, with the questions and the right answers), and each card answered is
+--     in review_log. A study session (also the gymkana's Anki mode and the final review) is an event: the time on it,
+--     and whether it reached the end, are kept nowhere else.
 --
 -- Order: this migration, then the web that sends the events. A web of before sends nothing; a web of after against a
 -- database without it gets its batches refused, and the student sees nothing of it.
@@ -31,24 +33,31 @@ create table public.activity_events (
   -- Seconds with the tab visible.
   seconds integer check (seconds between 0 and 86400),
   cards integer check (cards between 0 and 10000),
+  -- study_session: an assessment's final review (practice that changes no date) rather than studying the deck.
+  final_review boolean,
+  -- study_session: the part that ended because nothing was left (the day's cards, the final review's round), not
+  -- because the student left the page or hid the tab.
+  finished boolean,
   -- atlas_search: the books it was narrowed to (none: all) and how many plates it found; never what was searched.
   books text[] check (cardinality(books) <= 20),
   results integer check (results between 0 and 1000000),
   constraint activity_events_shape check (
     case kind
       when 'page_view' then
-        num_nonnulls(path) = 1 and num_nonnulls(target, visit, seconds, cards, books, results) = 0
+        num_nonnulls(path) = 1
+        and num_nonnulls(target, visit, seconds, cards, final_review, finished, books, results) = 0
       when 'note_read' then
         target ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and num_nonnulls(visit, seconds) = 2
-        and num_nonnulls(path, cards, books, results) = 0
+        and num_nonnulls(path, cards, final_review, finished, books, results) = 0
       when 'study_session' then
-        target ~ '^[0-9]{1,20}$' and num_nonnulls(visit, seconds, cards) = 3
+        target ~ '^[0-9]{1,20}$' and num_nonnulls(visit, seconds, cards, final_review, finished) = 5
         and num_nonnulls(path, books, results) = 0
       when 'atlas_search' then
-        num_nonnulls(books, results) = 2 and num_nonnulls(path, target, visit, seconds, cards) = 0
+        num_nonnulls(books, results) = 2
+        and num_nonnulls(path, target, visit, seconds, cards, final_review, finished) = 0
       when 'plate_open' then
         target ~ '^[a-z0-9]+:[a-z0-9]+(-[a-z0-9]+)*$' and char_length(target) <= 80
-        and num_nonnulls(path, visit, seconds, cards, books, results) = 0
+        and num_nonnulls(path, visit, seconds, cards, final_review, finished, books, results) = 0
     end)
 );
 
@@ -82,7 +91,7 @@ $$;
 -- p: { "events": [event, …] }, 1 to per_call of them. An event has exactly the keys of its kind:
 --   { kind: "page_view", at, device, path }
 --   { kind: "note_read", at, device, note, visit, seconds }
---   { kind: "study_session", at, device, deck, visit, cards, seconds }
+--   { kind: "study_session", at, device, deck, visit, cards, seconds, final, finished }
 --   { kind: "atlas_search", at, device, books, results }
 --   { kind: "plate_open", at, device, plate }
 -- `at` (ISO) is when it happened in the browser; it is kept between an hour ago and now.
@@ -124,13 +133,15 @@ begin
                 is distinct from (case e ->> 'kind'
                   when 'page_view' then array['at', 'device', 'kind', 'path']
                   when 'note_read' then array['at', 'device', 'kind', 'note', 'seconds', 'visit']
-                  when 'study_session' then array['at', 'cards', 'deck', 'device', 'kind', 'seconds', 'visit']
+                  when 'study_session' then
+                    array['at', 'cards', 'deck', 'device', 'final', 'finished', 'kind', 'seconds', 'visit']
                   when 'atlas_search' then array['at', 'books', 'device', 'kind', 'results']
                   when 'plate_open' then array['at', 'device', 'kind', 'plate']
                 end)
            or exists (select 1 from jsonb_each(e) f
                        where jsonb_typeof(f.value) <> case
                                when f.key in ('seconds', 'cards', 'results') then 'number'
+                               when f.key in ('final', 'finished') then 'boolean'
                                when f.key = 'books' then 'array'
                                else 'string'
                              end)
@@ -155,11 +166,12 @@ begin
 
   begin
     insert into public.activity_events
-      (user_id, kind, occurred_at, device, path, target, visit, seconds, cards, books, results)
+      (user_id, kind, occurred_at, device, path, target, visit, seconds, cards, final_review, finished, books, results)
     select me, x.e ->> 'kind',
            least(greatest((x.e ->> 'at')::timestamptz, now() - interval '1 hour'), now()),
            x.e ->> 'device', x.e ->> 'path', coalesce(x.e ->> 'note', x.e ->> 'deck', x.e ->> 'plate'),
            (x.e ->> 'visit')::uuid, (x.e ->> 'seconds')::integer, (x.e ->> 'cards')::integer,
+           (x.e ->> 'final')::boolean, (x.e ->> 'finished')::boolean,
            case when x.e ? 'books' then array(select jsonb_array_elements_text(x.e -> 'books')) end,
            (x.e ->> 'results')::integer
       from jsonb_array_elements(v_events) with ordinality as x (e, i)

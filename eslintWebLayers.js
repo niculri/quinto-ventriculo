@@ -2,9 +2,9 @@
 // ones below.
 import boundaries from 'eslint-plugin-boundaries';
 
-// The web's data features: what the page features share (the catalog and its deck tree, the user's progress). They sit
-// under the page features and import none of them.
-const DATA_FEATURES = ['catalog', 'progress'];
+// The web's data features: what the page features share (the catalog and its deck tree, the user's progress, the usage
+// counts and events). They sit under the page features and import none of them.
+const DATA_FEATURES = ['catalog', 'progress', 'usage'];
 
 export const webLayers = [
   {
@@ -68,7 +68,7 @@ export const webLayers = [
                   },
                 },
               },
-              message: 'A data feature (catalog, progress) does not import a page feature.',
+              message: `A data feature (${DATA_FEATURES.join(', ')}) does not import a page feature.`,
             },
             {
               from: { element: { type: 'feature-part', captured: { part: 'model' } } },

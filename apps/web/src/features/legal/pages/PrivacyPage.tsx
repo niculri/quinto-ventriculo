@@ -70,13 +70,13 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Cómo usas el sitio.</strong> Las páginas que abres; cuánto tiempo lees cada
-            apunte y estudias cada mazo con la pestaña a la vista, y cuántas tarjetas respondes en
-            ese rato; cuándo buscas en el atlas, en qué libros y cuántas láminas encontró la
-            búsqueda (nunca lo que escribiste), y las láminas que abres. Cada uno va con su fecha y
-            hora, y con el tipo de aparato que usaste (teléfono, tableta o computador), que se
-            deduce del tamaño de la pantalla y de si se usa con el dedo o con un mouse, sin anotar
-            el navegador. Se anota desde que aceptas esta versión de la política, hasta{' '}
-            {ACTIVITY_LIMITS.perDay} al día.
+            apunte y estudias cada mazo con la pestaña a la vista (también en el repaso final),
+            cuántas tarjetas respondes en ese rato y si llegaste al final; cuándo buscas en el
+            atlas, en qué libros y cuántas láminas encontró la búsqueda (nunca lo que escribiste), y
+            las láminas que abres. Cada uno va con su fecha y hora, y con el tipo de aparato que
+            usaste (teléfono, tableta o computador), que se deduce del tamaño de la pantalla y de si
+            se usa con el dedo o con un mouse, sin anotar el navegador. No se anota nada mientras no
+            aceptes esta política, y a lo más {ACTIVITY_LIMITS.perDay} anotaciones al día.
           </li>
           <li>
             <strong>Tus reportes de errores.</strong> Lo que escribiste sobre una tarjeta, un apunte
@@ -172,8 +172,9 @@ export function PrivacyPage() {
           <Link to={paths.terms} className="text-brand underline underline-offset-2">
             términos de uso
           </Link>
-          , y porque das tu consentimiento al aceptar esta política la primera vez que entras.
-          Puedes retirarlo cuando quieras eliminando tu cuenta; eso no cambia lo que se hizo antes.
+          , y porque das tu consentimiento al aceptar esta política la primera vez que entras y cada
+          vez que cambia. Puedes retirarlo cuando quieras eliminando tu cuenta; eso no cambia lo que
+          se hizo antes.
         </p>
         <p>
           El bloqueo de una cuenta se basa en el interés legítimo de mantener el sitio seguro y de

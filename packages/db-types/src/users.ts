@@ -63,6 +63,8 @@ export type Database = {
           books: string[] | null
           cards: number | null
           device: string
+          final_review: boolean | null
+          finished: boolean | null
           id: number
           kind: string
           occurred_at: string
@@ -77,6 +79,8 @@ export type Database = {
           books?: string[] | null
           cards?: number | null
           device: string
+          final_review?: boolean | null
+          finished?: boolean | null
           id?: never
           kind: string
           occurred_at: string
@@ -91,6 +95,8 @@ export type Database = {
           books?: string[] | null
           cards?: number | null
           device?: string
+          final_review?: boolean | null
+          finished?: boolean | null
           id?: never
           kind?: string
           occurred_at?: string

@@ -8,7 +8,7 @@ import type { PlateSearchResponse } from '@qv/schema/plates';
 import type { ActivityEvent } from '@qv/schema/user';
 import { cardText } from '../../../test/dom';
 import { fakeApi } from '../../../test/fakes/api';
-import { DECK_PATH } from '../../../test/fixtures/deck';
+import { DECK, DECK_PATH } from '../../../test/fixtures/deck';
 import { renderApp } from '../../../test/render';
 import { localAccountRepository } from '../../account/api/repository';
 import { localAdminRepository } from '../../admin/api/repository';
@@ -16,6 +16,7 @@ import { localStudyRepository } from '../../progress/api/repository';
 import { localActivityRepository } from '../api/repository';
 
 const NOTE_PATH = '/semesters/2/courses/biologia-celular/notes/11-traduccion';
+const REVIEW_PATH = '/semesters/1/courses/anatomia-1/anki/certamen-1/review';
 const START = new Date('2026-11-10T12:00:00-03:00').getTime();
 
 let visibility: DocumentVisibilityState = 'visible';
@@ -41,6 +42,40 @@ async function hideAndShow(activity: ReturnType<typeof localActivityRepository>,
   visibility = 'visible';
   document.dispatchEvent(new Event('visibilitychange'));
   return activity.events();
+}
+
+/** A study repository where the cards of the fixture's deck were already seen, for the final review. */
+async function seenDeck() {
+  const study = localStudyRepository(null, { welcomeSeen: true });
+  await study.setDeckActivations([{ deckId: '5', active: true }]);
+  for (const c of DECK.cards.filter((x) => x.deckId === '20')) {
+    await study.recordReview({
+      card: { noteGuid: c.noteGuid, ord: c.ord, deckId: c.deckId },
+      expectedUpdatedAt: null,
+      rating: 3,
+      queueBefore: 'new',
+      interval: 2,
+      lastInterval: 0,
+      durationMs: 4000,
+      state: {
+        phase: 'review',
+        interday: true,
+        remainingSteps: 0,
+        due: new Date(START + 2 * 86_400_000).toISOString(),
+        interval: 2,
+        stability: 2.3,
+        difficulty: 3,
+        reps: 1,
+        lapses: 0,
+        lastReview: new Date(START - 1000).toISOString(),
+        suspended: false,
+        leech: false,
+      },
+      bury: [],
+      buriedUntil: null,
+    });
+  }
+  return study;
 }
 
 const without = (events: ActivityEvent[]) =>
@@ -88,7 +123,41 @@ describe('the usage of a student', () => {
       visit: 'v',
       cards: 1,
       seconds: 40,
+      final: false,
+      finished: false,
     });
+  });
+
+  it('the final review: a study session marked as such, whose last part says it reached the end', async () => {
+    const study = await seenDeck();
+    const activity = localActivityRepository();
+    renderApp(REVIEW_PATH, { study, activity });
+    await userEvent.click(await screen.findByRole('button', { name: /^Todo lo visto/ }));
+    await cardText(/Frente de la tarjeta/);
+    vi.setSystemTime(START + 30_000);
+    for (const left of [2, 1]) {
+      fireEvent.keyDown(window, { key: ' ' });
+      await cardText(/Reverso de la tarjeta/);
+      fireEvent.keyDown(window, { key: 'Enter' });
+      expect(await screen.findByText(`Repaso final · quedan ${left}`)).toBeInTheDocument();
+      await cardText(/Frente de la tarjeta/);
+    }
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    await screen.findByRole('heading', { name: 'Terminaste el repaso' });
+    const events = await hideAndShow(activity, 2);
+    expect(without(events).filter((e) => e.kind === 'study_session')).toEqual([
+      {
+        kind: 'study_session',
+        deck: expect.stringMatching(/^\d+$/) as string,
+        visit: 'v',
+        cards: 3,
+        seconds: 30,
+        final: true,
+        finished: true,
+      },
+    ]);
   });
 
   it('an atlas search: the books and how many plates, never its text; and the plate opened', async () => {

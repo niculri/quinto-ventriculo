@@ -21,8 +21,8 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
 
 ## Arquitectura
 - **Capas, en un solo sentido.** En la web: `shared` (`shared/ui`, `shared/lib`, `shared/hooks`) → features de
-  datos (`catalog`, `progress`) → features de página → `app/` (router, providers, guardas, redirecciones viejas, el
-  marco de la app y la composición de servicios). `shared` no importa features ni `app`; una feature no importa `app`;
+  datos (`catalog`, `progress`, `usage`) → features de página → `app/` (router, providers, guardas, redirecciones
+  viejas, el marco de la app y la composición de servicios). `shared` no importa features ni `app`; una feature no importa `app`;
   una feature de datos no importa features de página. Cada feature que usa un repositorio declara su puerto y su hook
   en `features/<x>/api/` (`useStudyRepository()`…); `app/ServicesProvider.tsx` solo los compone y los provee. Dentro de una
   feature (cuando existan): `pages` → `components` → `hooks` → `api` → `model`, nunca al revés. Una función vive en

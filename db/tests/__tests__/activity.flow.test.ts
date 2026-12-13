@@ -37,7 +37,7 @@ const reading = (seconds = 95) => ({
   visit: VISIT,
   seconds,
 });
-const session = () => ({
+const session = (final = false, finished = false) => ({
   kind: 'study_session',
   at: now(),
   device: 'phone',
@@ -45,6 +45,8 @@ const session = () => ({
   visit: VISIT,
   cards: 20,
   seconds: 600,
+  final,
+  finished,
 });
 
 let db: PGlite;
@@ -76,10 +78,10 @@ async function student(who = ANA) {
 describe('record_activity', () => {
   it('keeps each kind of event with its fields, never what was searched', async () => {
     const ana = await student();
-    const events = [page(), reading(), session(), search(0), plate()];
-    expect(await record(ana, events)).toBe(5);
+    const events = [page(), reading(), session(), search(0), plate(), session(true, true)];
+    expect(await record(ana, events)).toBe(6);
     const r = await db.query(
-      `select kind, device, path, target, visit, seconds, cards, books, results
+      `select kind, device, path, target, visit, seconds, cards, final_review, finished, books, results
          from public.activity_events order by id`,
     );
     expect(r.rows).toEqual([
@@ -91,6 +93,8 @@ describe('record_activity', () => {
         visit: null,
         seconds: null,
         cards: null,
+        final_review: null,
+        finished: null,
         books: null,
         results: null,
       },
@@ -102,6 +106,8 @@ describe('record_activity', () => {
         visit: VISIT,
         seconds: 95,
         cards: null,
+        final_review: null,
+        finished: null,
         books: null,
         results: null,
       },
@@ -113,6 +119,8 @@ describe('record_activity', () => {
         visit: VISIT,
         seconds: 600,
         cards: 20,
+        final_review: false,
+        finished: false,
         books: null,
         results: null,
       },
@@ -124,6 +132,8 @@ describe('record_activity', () => {
         visit: null,
         seconds: null,
         cards: null,
+        final_review: null,
+        finished: null,
         books: ['netter'],
         results: 0,
       },
@@ -135,6 +145,21 @@ describe('record_activity', () => {
         visit: null,
         seconds: null,
         cards: null,
+        final_review: null,
+        finished: null,
+        books: null,
+        results: null,
+      },
+      {
+        kind: 'study_session',
+        device: 'phone',
+        path: null,
+        target: '2059400110',
+        visit: VISIT,
+        seconds: 600,
+        cards: 20,
+        final_review: true,
+        finished: true,
         books: null,
         results: null,
       },
@@ -184,6 +209,9 @@ describe('record_activity', () => {
     ['more than a day of seconds', [reading(86_401)]],
     ['a note that is not a slug', [{ ...reading(), note: 'Nota Uno' }]],
     ['a deck that is not a number', [{ ...session(), deck: 'x' }]],
+    ['a session without its end', [{ ...session(), finished: undefined }]],
+    ['a final review that is not true or false', [{ ...session(), final: 'yes' }]],
+    ['the final review on another kind', [{ ...reading(), final: true }]],
     ['a plate without its book', [plate('s-196')]],
     ['a book that is not a slug', [{ ...search(), books: ['Netter 8'] }]],
     ['a book that is not text', [{ ...search(), books: [3] }]],

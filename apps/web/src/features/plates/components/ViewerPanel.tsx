@@ -75,7 +75,7 @@ export function ViewerPanel({
               onClick={() => onGo(i)}
               className={`w-full rounded-lg border px-2.5 py-1.5 text-left ${
                 i === current
-                  ? 'border-[#ea580c] bg-[#ea580c] text-white [&_b]:bg-transparent [&_b]:text-white'
+                  ? 'border-danger bg-danger text-on-brand [&_b]:bg-transparent [&_b]:text-on-brand'
                   : 'border-border hover:bg-surface-2'
               }`}
             >

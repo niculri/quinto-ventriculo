@@ -36,7 +36,7 @@ export function ViewerStage({
   return (
     <div
       ref={stageRef}
-      className="relative grid h-[55dvh] min-h-0 flex-none place-items-center overflow-hidden bg-[#e9eef0] p-4 md:h-auto md:flex-auto dark:bg-[#050b0d]"
+      className="relative grid h-[55dvh] min-h-0 flex-none place-items-center overflow-hidden bg-surface-2 p-4 md:h-auto md:flex-auto dark:bg-chrome"
     >
       {image.failure ? (
         <MediaFallback
@@ -61,7 +61,7 @@ export function ViewerStage({
             );
           }}
           style={{ width: plate.width * scale, height: plate.height * scale }}
-          className="relative cursor-zoom-in bg-white shadow-[0_2px_18px_rgba(0,0,0,.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="relative cursor-zoom-in bg-white shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {image.src ? (
             <img

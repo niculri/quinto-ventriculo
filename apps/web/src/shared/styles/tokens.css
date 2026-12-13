@@ -90,6 +90,8 @@
 
 @theme inline {
   --color-chrome: var(--chrome);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-b);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);

@@ -9,6 +9,7 @@ import { useTitle } from '../../../shared/hooks/useTitle';
 import { page } from '../../../shared/ui/styles';
 import { paths } from '../../../shared/lib/paths';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
+import { Play } from 'lucide-react';
 
 const CALLOUTS: { type: string; explanation: string }[] = [
   {
@@ -205,9 +206,10 @@ function StudySection() {
           <dd className="text-muted">
             Todo parte desactivado. En la página de Anki de cada certamen, enciende lo que estás
             viendo en clases y empezarán a salir sus tarjetas nuevas: cada tema de una semana tiene
-            su interruptor, y el de la semana enciende o apaga todos sus temas. Tocar ▶ en algo
-            desactivado lo activa y lo abre para estudiar (y puedes deshacerlo al volver). Cada fila
-            dice cuántas tarjetas te quedan por ver y sus repasos de hoy.
+            su interruptor, y el de la semana enciende o apaga todos sus temas. Tocar el botón de
+            estudiar (<Play className="inline size-3.5 align-[-0.125em]" aria-hidden="true" />) en
+            algo desactivado lo activa y lo abre para estudiar (y puedes deshacerlo al volver). Cada
+            fila dice cuántas tarjetas te quedan por ver y sus repasos de hoy.
           </dd>
         </div>
         <div>

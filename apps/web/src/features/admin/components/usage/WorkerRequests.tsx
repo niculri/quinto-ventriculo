@@ -20,7 +20,7 @@ export function WorkerRequests({ report }: { report: UsageReport }) {
   const share = total / WORKER_MONTHLY_REQUESTS;
   return (
     <section aria-labelledby="usage-worker-requests" className="mt-8">
-      <h3 id="usage-worker-requests" className="font-serif text-xl font-semibold">
+      <h3 id="usage-worker-requests" className="text-base font-semibold">
         {s.title}
       </h3>
       <p className="mt-1 text-sm text-muted">{s.help(WORKER_MONTHLY_REQUESTS)}</p>

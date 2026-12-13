@@ -26,7 +26,7 @@ export function SectionCard({
         <span className="flex size-9 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
           {art}
         </span>
-        <h3 className="min-w-0 flex-1 font-serif text-xl font-semibold tracking-tight">{title}</h3>
+        <h3 className="min-w-0 flex-1 text-base font-semibold">{title}</h3>
         <ArrowRight
           className="size-4 flex-none text-muted transition-colors group-hover:text-ink"
           aria-hidden="true"

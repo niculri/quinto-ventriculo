@@ -7,7 +7,7 @@ import { button } from './styles';
  * Without changes it does nothing but keeps its color: the status beside it already says there is nothing to save,
  * and a faded button read as an error.
  */
-const SAVE_BUTTON = button.base.replace('disabled:opacity-50', 'disabled:cursor-default');
+const SAVE_BUTTON = button.base.replace(' disabled:opacity-50', '');
 
 export function SaveControls({
   dirty,

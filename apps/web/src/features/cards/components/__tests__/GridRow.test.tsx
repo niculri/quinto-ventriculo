@@ -58,7 +58,7 @@ describe('GridRow', () => {
       '',
       'color-mix(in srgb, rgb(67, 160, 71) 18%, transparent 82%)',
     ],
-    ['a suspended card is yellow', browseCard({ queue: 'suspended' }), false, 'bg-[#fff8c5]', ''],
+    ['a suspended card is yellow', browseCard({ queue: 'suspended' }), false, 'bg-warn-soft', ''],
     ['a buried card is muted', browseCard({ queue: 'buried' }), false, 'text-muted', ''],
   ])('%s', (_, card, selected, klass, background) => {
     const { row: r } = row(card, selected);

@@ -4,7 +4,7 @@ import { Minus, Plus } from 'lucide-react';
 import { numberFieldStrings as s } from './strings/NumberField.strings';
 
 const STEP_BUTTON =
-  'flex w-8 flex-none items-center justify-center text-muted transition-colors outline-none hover:bg-surface-2 hover:text-ink focus-visible:bg-surface-2 focus-visible:text-ink disabled:pointer-events-none disabled:opacity-40';
+  'flex w-8 flex-none items-center justify-center text-muted transition-colors outline-none hover:bg-surface-2 hover:text-ink focus-visible:bg-surface-2 focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40';
 
 /** The number the buttons start from: what is typed, or the nearest end of the range while it is not a number. */
 function parsed(text: string, min: number): number {

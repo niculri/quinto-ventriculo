@@ -9,7 +9,7 @@ const TONES: Record<BadgeTone, string> = {
   brand: 'bg-brand-soft text-brand',
   warn: 'bg-warn-soft text-warn',
   danger: 'bg-danger/10 text-danger',
-  ok: 'bg-state-review/12 text-state-review',
+  ok: 'bg-ok-soft text-ok',
 };
 
 const SIZES = {

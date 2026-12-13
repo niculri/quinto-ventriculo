@@ -35,7 +35,7 @@ export function CourseStatusList({
   const semesterName = new Map(catalog.semesters.map((sem) => [sem.number, sem.name]));
   return (
     <section aria-label={title} className={`${card} mt-6 px-4 py-2 sm:px-6`}>
-      <h3 className="border-b border-border py-3 font-serif text-xl font-semibold">{title}</h3>
+      <h3 className="border-b border-border py-3 text-base font-semibold">{title}</h3>
       {courses.length ? null : empty}
       <ul className="divide-y divide-border">
         {courses.map((c) => (

@@ -27,7 +27,7 @@ import { CopyButton } from './CopyButton';
 import { PlaceAnchor } from './PlaceAnchor';
 import { ReportItem } from './ReportItem';
 import { ResolveDialog } from './ReportDialogs';
-import { badgeClass } from '../../../../shared/ui/Badge';
+import { Badge, badgeClass } from '../../../../shared/ui/Badge';
 
 /** The version of the content today: a card's from the API, an article's from the catalog; a test's has none. */
 function useNoteVersion(group: ReportGroup): number | null {
@@ -114,9 +114,7 @@ function GroupHead({ group: g }: { group: ReportGroup }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted">
-          {KIND_LABELS[g.kind]}
-        </span>
+        <Badge>{KIND_LABELS[g.kind]}</Badge>
         {link ? (
           <PlaceAnchor to={link} external={g.kind === 'note'}>
             <span className="font-mono text-sm font-medium">{code}</span>

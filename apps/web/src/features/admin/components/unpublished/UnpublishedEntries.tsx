@@ -17,7 +17,7 @@ export function UnpublishedEntries({
   return (
     <>
       <section aria-labelledby="off-now" className="mt-6">
-        <h3 id="off-now" className="font-serif text-xl font-semibold">
+        <h3 id="off-now" className="text-base font-semibold">
           {s.offNow}
         </h3>
         {now.length ? (
@@ -31,7 +31,7 @@ export function UnpublishedEntries({
         )}
       </section>
       <section aria-labelledby="off-log" className="mt-8">
-        <h3 id="off-log" className="font-serif text-xl font-semibold">
+        <h3 id="off-log" className="text-base font-semibold">
           {s.record}
         </h3>
         {entries.length ? (

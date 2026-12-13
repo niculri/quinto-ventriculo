@@ -9,12 +9,7 @@ import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { cardHistoryStrings } from './strings/CardHistory.strings';
 import { cardPreviewStrings } from './strings/CardPreview.strings';
 
-const RATING_COLORS = [
-  'text-state-learn',
-  'text-muted',
-  'text-[#2e7d32] dark:text-[#85d08a]',
-  'text-state-new',
-];
+const RATING_COLORS = ['text-state-learn', 'text-muted', 'text-state-review', 'text-state-new'];
 const DATE_TIME = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
   month: 'short',

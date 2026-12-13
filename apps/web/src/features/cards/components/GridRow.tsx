@@ -17,7 +17,7 @@ type Column = (typeof COLUMNS)[number];
 const rowClass = (c: BrowseCard, selected: boolean) => {
   if (selected) return 'bg-brand-soft text-ink';
   if (c.flag) return '';
-  if (c.queue === 'suspended') return 'bg-[#fff8c5] dark:bg-[#3b3417]';
+  if (c.queue === 'suspended') return 'bg-warn-soft';
   if (c.queue === 'buried') return 'text-muted';
   return '';
 };

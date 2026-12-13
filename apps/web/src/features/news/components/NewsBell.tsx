@@ -11,6 +11,7 @@ import { fingerArea, newDot } from '../../../shared/ui/styles';
 import { useNews } from '../hooks/useNews';
 import { isUnread } from '../model/news';
 import { newsBellStrings as s } from './strings/NewsBell.strings';
+import { Badge } from '../../../shared/ui/Badge';
 
 const SHOWN = 5;
 
@@ -80,11 +81,7 @@ function BellItems({
         <span className="line-clamp-2 font-medium">{a.title}</span>{' '}
         <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           {formatDate(a.publishedAt)}{' '}
-          {isUnread(a, openedWith) ? (
-            <span className="rounded-full bg-brand/10 px-1.5 font-medium text-brand">
-              {s.isNew}
-            </span>
-          ) : null}
+          {isUnread(a, openedWith) ? <Badge tone="brand">{s.isNew}</Badge> : null}
         </span>
       </Link>
     </Menu.Item>

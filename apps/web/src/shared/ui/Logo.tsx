@@ -102,7 +102,7 @@ export function Logo({
             {adminMode ? (
               <span
                 data-text={logoStrings.logo.adminMode}
-                className="col-start-1 row-start-1 text-xs leading-none font-semibold text-[#9a4a12] before:content-[attr(data-text)] dark:text-accent"
+                className="col-start-1 row-start-1 text-xs leading-none font-semibold text-danger before:content-[attr(data-text)] dark:text-accent"
               />
             ) : null}
           </span>

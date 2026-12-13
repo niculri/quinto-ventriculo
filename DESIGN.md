@@ -46,7 +46,7 @@ border does the work.
 - **Card** (`card`, `linkCard`): 12 px, one border, `shadow-soft`; a link card darkens its border on hover and does not
   lift.
 - **CardTabs**: big tabs in a 12 px box with 3 px padding; each tab 8 px.
-- **Course icon** (`shared/ui/CourseIcon.tsx`): the catalog names a course with an emoji (Anki keeps it); the site
+- **Course icon** (`shared/ui/CourseIcon.ts`): the catalog names a course with an emoji (Anki keeps it); the site
   draws the lucide icon that means the same.
 - **Icons**: lucide, 1.5–2 stroke, `aria-hidden` when they repeat a label. No emoji and no glyphs (✓ ✗ ►) as icons.
 - **Article callouts**: three families — brand (what is the course's own: the teacher, clinical relevance, key data,

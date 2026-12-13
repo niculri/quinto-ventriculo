@@ -16,7 +16,7 @@ export function useDeckPage(node: CourseDeckNode) {
   const study = useDeckCounts(deck.data);
   const view = useAssessmentView(node.depth === 3 ? node.id : null);
 
-  useTitle(node.label);
+  useTitle(node.depth === 2 && node.course ? node.course.name : node.label);
 
   const assessment = node.depth > 3 ? ancestry(node).find((n) => n.depth === 3) : null;
   useCountOpen('deck', deck.data && !assessment?.ref ? node.id : null);

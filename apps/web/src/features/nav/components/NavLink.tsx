@@ -15,6 +15,8 @@ export function NavLink({
   inPath = false,
   icon,
   children,
+  after,
+  describedBy,
   onNavigate,
 }: {
   to: string;
@@ -22,6 +24,9 @@ export function NavLink({
   inPath?: boolean;
   icon?: ReactNode;
   children: ReactNode;
+  /** After the label, outside its text (a count). */
+  after?: ReactNode;
+  describedBy?: string | undefined;
   onNavigate?: (() => void) | undefined;
 }) {
   return (
@@ -29,10 +34,12 @@ export function NavLink({
       to={to}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
+      aria-describedby={describedBy}
       className={`${row} ${active ? current : inPath ? onPath : idle}`}
     >
       {icon}
       <span className="min-w-0 flex-1">{children}</span>
+      {after}
     </Link>
   );
 }

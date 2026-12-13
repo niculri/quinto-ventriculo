@@ -1,7 +1,7 @@
 // Sending, listing and resolving error reports.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useReportsRepository } from '../api/context';
-import { myReportsQuery, reportKeys, reportQueueQuery } from '../api/queries';
+import { myReportsQuery, openReportCountQuery, reportKeys, reportQueueQuery } from '../api/queries';
 import type { NewReport, ResolveInput } from '../api/repository';
 
 export function useSendReport() {
@@ -26,6 +26,12 @@ export function useMyReports() {
 export function useReportQueue() {
   const reports = useReportsRepository();
   return useQuery(reportQueueQuery(reports));
+}
+
+/** `enabled` only for an administrator: anybody else never asks. */
+export function useOpenReportCount(enabled: boolean) {
+  const reports = useReportsRepository();
+  return useQuery(openReportCountQuery(reports, enabled));
 }
 
 function useAfter() {

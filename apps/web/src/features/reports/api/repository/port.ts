@@ -5,6 +5,8 @@ export interface ReportsRepository {
   send(report: NewReport): Promise<void>;
   mine(): Promise<MyReport[]>;
   queue(): Promise<ReportQueue>;
+  /** How many contents `queue()` gives as open, without building it. */
+  openCount(): Promise<number>;
   resolve(input: ResolveInput): Promise<number>;
   reopen(resolutionId: string): Promise<void>;
   setBlocked(userId: string, blocked: boolean): Promise<void>;

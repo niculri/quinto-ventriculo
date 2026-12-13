@@ -53,6 +53,11 @@ export function localReportsRepository(
         onlyAdmin();
         return queueOf(read(), me, now());
       }),
+    openCount: () =>
+      settle(() => {
+        onlyAdmin();
+        return queueOf(read(), me, now()).open.length;
+      }),
     resolve: (input) =>
       settle(() => {
         onlyAdmin();

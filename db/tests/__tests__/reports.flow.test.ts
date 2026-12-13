@@ -483,6 +483,50 @@ describe('the panel', () => {
   });
 });
 
+describe('the number of open reports beside «Reportes»', () => {
+  let db: PGlite;
+  let owner: Claims;
+  beforeAll(async () => {
+    db = await createDatabase('users');
+    owner = await person(db, OWNER_EMAIL);
+  });
+  const count = (c: Claims | null) =>
+    call<number>(db, c, 'select public.admin_open_report_count() as r');
+
+  it('only an administrator with the session open asks for it', async () => {
+    const ana = await person(db);
+    await expect(count(ana)).rejects.toThrow(/admin_only/);
+    await expect(count({ ...owner, session_id: undefined })).rejects.toThrow(/session_closed/);
+    await expect(count(null)).rejects.toThrow(/permission denied/);
+  });
+
+  it('counts what the queue gives as open: one per content, whoever and however many reported it', async () => {
+    expect(await count(owner)).toBe(0);
+    const [ana, beto] = [await person(db), await person(db)];
+    await report(db, ana, card('Uno', 'c1:0'));
+    await report(db, beto, card('Dos', 'c1:0'));
+    await report(db, ana, card('En la otra cara', 'c1:1'));
+    await report(db, beto, question('p7'));
+    const sameAsQueue = async () => (await queue(db, owner)).open.length;
+    expect(await count(owner)).toBe(3);
+    expect(await sameAsQueue()).toBe(3);
+    const done = await resolve(db, owner, {
+      kind: 'card',
+      target_id: 'c1:0',
+      status: 'not_an_error',
+    });
+    expect(await count(owner)).toBe(2);
+    await report(db, ana, card('Sigue mal', 'c1:0'));
+    expect(await count(owner)).toBe(3);
+    await resolve(db, owner, { kind: 'card', target_id: 'c1:0', status: 'not_an_error' });
+    await call(db, owner, 'select public.admin_reopen_reports($1::jsonb) as r', [
+      JSON.stringify({ resolution_id: done.resolution_id }),
+    ]);
+    expect(await count(owner)).toBe(await sameAsQueue());
+    expect(await count(owner)).toBe(3);
+  });
+});
+
 describe('the copy of card_reports', () => {
   it('the table of before (card_reports, until the second migration) has the same rules', async () => {
     // Its «insert own» policy is still there: what comes that way must not skip the block and the places. Built up to

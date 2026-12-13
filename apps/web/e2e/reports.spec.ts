@@ -21,6 +21,16 @@ async function watchShifts(page: Page) {
 const shifts = (page: Page) =>
   page.evaluate(() => (window as unknown as { __shift: number }).__shift);
 
+/** The number beside «Reportes» in the menu is the one of the tab «Abiertos». */
+async function expectBadgeLikeTheTab(page: Page) {
+  const tab = page.getByRole('button', { name: /^Abiertos \(\d+\)$/ });
+  const n = Number(/\d+/.exec((await tab.textContent()) ?? '')![0]);
+  const link = page.getByRole('link', { name: 'Reportes', exact: true }).locator('visible=true');
+  await expect(link).toHaveAccessibleDescription(
+    n === 0 ? '' : n === 1 ? '1 reporte abierto' : `${String(n)} reportes abiertos`,
+  );
+}
+
 test('an article: select text, the bar at the bottom moves nothing, and the report brings the quote and its section', async ({
   page,
 }, testInfo) => {
@@ -64,6 +74,7 @@ test('an article: select text, the bar at the bottom moves nothing, and the repo
 
   await page.goto('/admin/reports');
   await expect(page.getByText('Falta decir de dónde sale el tRNA')).toBeVisible();
+  await expectBadgeLikeTheTab(page);
   const row = page
     .getByRole('listitem')
     .filter({ hasText: 'Falta decir de dónde sale el tRNA' })
@@ -82,6 +93,7 @@ test('an article: select text, the bar at the bottom moves nothing, and the repo
   await resolve.getByRole('button', { name: 'Resolver el reporte' }).click();
   await expect(resolve).toHaveCount(0);
   await expect(page.getByText('Falta decir de dónde sale el tRNA')).toHaveCount(0);
+  await expectBadgeLikeTheTab(page);
 
   await page.goto('/settings/reports');
   const mine = page.getByRole('listitem').filter({ hasText: 'Falta decir de dónde sale el tRNA' });

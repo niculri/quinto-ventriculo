@@ -530,6 +530,23 @@ exports[`users database: the calls of each adapter > reports 1`] = `
   {
     "calls": [
       {
+        "body": {},
+        "headers": {
+          "apikey": "publishable-test-key",
+          "authorization": "Bearer publishable-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/admin_open_report_count",
+      },
+    ],
+    "result": 3,
+    "step": "openCount",
+  },
+  {
+    "calls": [
+      {
         "body": {
           "p": {
             "fixed_version": 2,

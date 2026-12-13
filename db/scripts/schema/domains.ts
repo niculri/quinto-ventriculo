@@ -34,8 +34,8 @@ const USERS: Record<string, Domain> = {
   },
   reports: {
     table: 'content_reports report_blocks report_resolutions',
-    function: `admin_reopen_reports admin_report_queue admin_resolve_reports admin_set_report_block
-      anonymize_old_reports check_new_report my_reports report_content report_limits`,
+    function: `admin_open_report_count admin_reopen_reports admin_report_queue admin_resolve_reports
+      admin_set_report_block anonymize_old_reports check_new_report my_reports report_content report_limits`,
   },
   news: { table: 'news_reads', function: 'mark_news_seen' },
   admin: {

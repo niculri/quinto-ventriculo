@@ -1014,6 +1014,7 @@ export type Database = {
       }
       admin_invite_emails: { Args: { p: Json }; Returns: Json }
       admin_move_invites: { Args: { p: Json }; Returns: Json }
+      admin_open_report_count: { Args: never; Returns: number }
       admin_remove_invites: { Args: { p: Json }; Returns: Json }
       admin_reopen_reports: { Args: { p: Json }; Returns: Json }
       admin_report_queue: { Args: never; Returns: Json }

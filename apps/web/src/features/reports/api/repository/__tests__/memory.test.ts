@@ -87,6 +87,7 @@ describe('the panel', () => {
       fixedVersion: 2,
     };
     await expect(repo.queue()).rejects.toThrow(REPORT_MESSAGES.adminOnly);
+    await expect(repo.openCount()).rejects.toThrow(REPORT_MESSAGES.adminOnly);
     await expect(repo.resolve(decision)).rejects.toThrow(REPORT_MESSAGES.adminOnly);
     await expect(repo.reopen('r1')).rejects.toThrow(REPORT_MESSAGES.adminOnly);
     await expect(repo.setBlocked('demo', true)).rejects.toThrow(REPORT_MESSAGES.adminOnly);
@@ -107,6 +108,7 @@ describe('the panel', () => {
     expect(closed).toBe(2);
     const queue = await repo.queue();
     expect(queue.open.map((g) => g.targetId)).toEqual(['g1:0']);
+    expect(await repo.openCount()).toBe(1);
     expect(queue.resolved).toHaveLength(1);
     expect(queue.resolved[0]!.reports).toHaveLength(2);
     expect(queue.resolved[0]!.resolution).toMatchObject({ note: 'Arreglado', fixedVersion: 2 });

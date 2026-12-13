@@ -103,6 +103,11 @@ export function supabaseReportsRepository(client: SupabaseClient<Database>): Rep
         })),
       };
     },
+    async openCount() {
+      const { data, error } = await client.rpc('admin_open_report_count');
+      if (error) throw reportError(error);
+      return data;
+    },
     async resolve(input) {
       const { data, error } = await client.rpc('admin_resolve_reports', {
         p: {

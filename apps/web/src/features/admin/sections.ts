@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { paths } from '../../shared/lib/paths';
 import type { MenuGroup } from '../../shared/ui/SectionMenu';
+import { OpenReportsBadge } from './components/reports/OpenReportsBadge';
 import { sectionsStrings as s } from './strings/sections.strings';
 
 export const ADMIN_GROUPS = [
@@ -33,7 +34,7 @@ export const ADMIN_GROUPS = [
   {
     title: s.students,
     sections: [
-      { label: s.reports, to: paths.adminReports, icon: Flag },
+      { label: s.reports, to: paths.adminReports, icon: Flag, Badge: OpenReportsBadge },
       { label: s.access, to: paths.adminAccess, icon: Users },
       { label: s.cards, to: paths.adminCards, icon: Layers },
     ],

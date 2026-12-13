@@ -1,6 +1,7 @@
 // The own menu of a page with sections by group («Opciones», «Administración»): a column beside the page, tabs on top on
 // the phone, and nothing on wide screens, where the site's menu has the same groups.
 import { useId } from 'react';
+import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 
@@ -8,6 +9,8 @@ interface MenuSection {
   label: string;
   to: string;
   icon: LucideIcon;
+  /** Drawn after the label, inside the link; it writes the link's description in the element `descriptionId`. */
+  Badge?: ComponentType<{ descriptionId: string }>;
 }
 
 export interface MenuGroup {
@@ -42,13 +45,21 @@ export function SectionMenu({ label, groups }: { label: string; groups: readonly
               {group.title}
             </p>
             <ul className="flex gap-1 md:flex-col md:gap-0.5">
-              {group.sections.map(({ label: name, to, icon: Icon }) => (
-                <li key={to} className="flex-none">
-                  <NavLink to={to} className={link}>
-                    <Icon className="size-4" aria-hidden="true" /> {name}
-                  </NavLink>
-                </li>
-              ))}
+              {group.sections.map(({ label: name, to, icon: Icon, Badge }, j) => {
+                const described = `${id}-${String(i)}-${String(j)}`;
+                return (
+                  <li key={to} className="flex-none">
+                    <NavLink
+                      to={to}
+                      className={link}
+                      aria-describedby={Badge ? described : undefined}
+                    >
+                      <Icon className="size-4" aria-hidden="true" /> {name}
+                      {Badge ? <Badge descriptionId={described} /> : null}
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}

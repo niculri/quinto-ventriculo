@@ -360,6 +360,7 @@ describe('users database: the calls of each adapter', () => {
     const { client, calls } = recorder((c) => {
       const fn = rpcName(c);
       if (fn === 'admin_report_queue') return { body: { open: [], resolved: [], blocked: [] } };
+      if (fn === 'admin_open_report_count') return { body: 3 };
       if (fn === 'admin_resolve_reports') return { body: { resolved: 2 } };
       if (fn === 'my_reports') return { body: [] };
       return { body: null };
@@ -386,6 +387,7 @@ describe('users database: the calls of each adapter', () => {
         ['send', () => repo.send(report)],
         ['mine', () => repo.mine()],
         ['queue', () => repo.queue()],
+        ['openCount', () => repo.openCount()],
         ['resolve', () => repo.resolve(resolve)],
         ['reopen', () => repo.reopen('r1')],
         ['setBlocked', () => repo.setBlocked('u1', true)],

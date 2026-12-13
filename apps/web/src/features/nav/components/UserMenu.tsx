@@ -1,10 +1,11 @@
 // The account menu of the top bar: theme, options, administration, help and signing out.
+import { useId } from 'react';
 import { fingerArea } from '../../../shared/ui/styles';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { paths } from '../../../shared/lib/paths';
 import { CircleHelp, LogOut, Settings, ShieldCheck } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
-import { useIsAdmin } from '../../admin';
+import { OpenReportsBadge, useIsAdmin } from '../../admin';
 import { useSession, useUser } from '../../session/context';
 import { ThemePicker } from '../../../shared/ui/ThemePicker';
 import { MenuRoot } from '../../../shared/ui/MenuRoot';
@@ -49,6 +50,7 @@ export function UserMenu() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isAdmin = useIsAdmin();
+  const openReportsId = useId();
   const mode = useAdminMode();
   const showMode = mode.available && (isAdmin.data === true || mode.active);
   const first = firstName(user.name);
@@ -89,9 +91,14 @@ export function UserMenu() {
             {sectionBranchesStrings.settings}
           </Menu.Item>
           {isAdmin.data === true ? (
-            <Menu.Item className={item} onSelect={() => void navigate(paths.admin)}>
+            <Menu.Item
+              className={item}
+              aria-describedby={openReportsId}
+              onSelect={() => void navigate(paths.admin)}
+            >
               <ShieldCheck className="size-4 text-muted" aria-hidden="true" />{' '}
               {sectionBranchesStrings.admin}
+              <OpenReportsBadge descriptionId={openReportsId} />
             </Menu.Item>
           ) : null}
           {showMode ? (

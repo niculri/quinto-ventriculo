@@ -53,6 +53,7 @@ describe('the refusals of the database', () => {
     for (const call of [
       () => repo.mine(),
       () => repo.queue(),
+      () => repo.openCount(),
       () =>
         repo.resolve({
           kind: 'card',

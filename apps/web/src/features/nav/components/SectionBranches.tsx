@@ -35,18 +35,23 @@ function GroupedBranch({
             {g.title}
           </p>
           <ul className="space-y-0.5">
-            {g.sections.map(({ label, to, icon: Icon }) => (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  active={pathname === to}
-                  icon={<Icon className={icon} aria-hidden="true" />}
-                  onNavigate={onNavigate}
-                >
-                  {label}
-                </NavLink>
-              </li>
-            ))}
+            {g.sections.map(({ label, to, icon: Icon, Badge }, j) => {
+              const described = `${id}-${String(i)}-${String(j)}`;
+              return (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    active={pathname === to}
+                    icon={<Icon className={icon} aria-hidden="true" />}
+                    after={Badge ? <Badge descriptionId={described} /> : null}
+                    describedBy={Badge ? described : undefined}
+                    onNavigate={onNavigate}
+                  >
+                    {label}
+                  </NavLink>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

@@ -95,6 +95,7 @@ describe('sending and reading', () => {
           }),
         (r) => r.mine(),
         (r) => r.queue(),
+        (r) => r.openCount(),
       ],
       blockedOnly,
     );
@@ -176,6 +177,7 @@ describe('resolving and blocking', () => {
           await r.reopen(q.resolved.at(-1)!.resolution!.id);
           return r.queue();
         },
+        (r) => r.openCount(),
         (r) => r.reopen('00000000-0000-4000-8000-000000000000'),
         (r) => r.mine(),
       ],
@@ -195,6 +197,7 @@ describe('resolving and blocking', () => {
           (r) => r.send(card()),
           (r) => r.setBlocked(who.sub, false),
           (r) => r.queue(),
+          (r) => r.openCount(),
           (r) =>
             r.resolve({
               kind: 'card',

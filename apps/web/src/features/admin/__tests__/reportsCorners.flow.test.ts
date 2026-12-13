@@ -1,6 +1,7 @@
-// Tests «Reportes» at its edges: a note's links open the article in another tab, a refusal to reopen says its reason,
-// resolving does not close nor send twice while it saves, and a queue that did not come is asked again.
+// Tests «Reportes» at its edges: note links, a refused reopening, resolving while it saves, a queue that did not come
+// and the number of open reports beside its name in the menus.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../../test/fakes/api';
@@ -152,5 +153,64 @@ describe('the queue', () => {
     fails = false;
     await userEvent.click(retry);
     expect(await screen.findByRole('button', { name: 'Resolver' })).toBeInTheDocument();
+  });
+});
+
+describe('the number beside «Reportes»', () => {
+  it('says how many contents have open reports, after resolving and on coming back to the tab', async () => {
+    let open = 2;
+    const openCount = vi.fn(async () => open);
+    show({
+      queue: async () => queue([group({}), group({ targetId: 'otra:0' })].slice(2 - open)),
+      openCount,
+      resolve: async () => {
+        open = 1;
+        return 1;
+      },
+    });
+    const reportsLink = () => screen.getAllByRole('link', { name: 'Reportes' });
+    await waitFor(() =>
+      expect(reportsLink()[0]).toHaveAccessibleDescription('2 reportes abiertos'),
+    );
+    for (const link of reportsLink()) expect(link).toHaveTextContent('Reportes2');
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Resolver' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Resolver' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resolver el reporte' }));
+    await waitFor(() => expect(reportsLink()[0]).toHaveAccessibleDescription('1 reporte abierto'));
+    open = 4;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() =>
+      expect(reportsLink()[0]).toHaveAccessibleDescription('4 reportes abiertos'),
+    );
+    focusManager.setFocused(undefined);
+  });
+
+  it('more than 99 is «99+», and the description says how many', async () => {
+    show({ queue: async () => queue([]), openCount: async () => 120 });
+    const [link] = await screen.findAllByRole('link', { name: 'Reportes' });
+    await waitFor(() => expect(link).toHaveTextContent('Reportes99+'));
+    expect(link).toHaveAccessibleDescription('120 reportes abiertos');
+  });
+
+  it('with none open there is no number, and its place is kept', async () => {
+    show({ queue: async () => queue([]), openCount: async () => 0 });
+    const [link] = await screen.findAllByRole('link', { name: 'Reportes' });
+    await waitFor(() => expect(link).toHaveTextContent(/^Reportes$/));
+    expect(link).toHaveAccessibleDescription('');
+    expect(link!.querySelector('[aria-hidden="true"].min-w-8')).not.toBeNull();
+  });
+
+  it('a student never asks for it', async () => {
+    const openCount = vi.fn(async () => 3);
+    renderApp('/home', {
+      admin: localAdminRepository({ admin: false }),
+      reports: { ...localReportsRepository({ admin: false }), openCount },
+    });
+    expect(await screen.findByRole('main')).toBeInTheDocument();
+    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    expect(openCount).not.toHaveBeenCalled();
   });
 });

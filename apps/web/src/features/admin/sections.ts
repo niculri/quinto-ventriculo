@@ -16,6 +16,13 @@ import { sectionsStrings as s } from './strings/sections.strings';
 
 export const ADMIN_GROUPS = [
   {
+    title: s.general,
+    sections: [
+      { label: s.settings, to: paths.adminSite, icon: SlidersHorizontal },
+      { label: s.usage, to: paths.adminUsage, icon: ChartColumn },
+    ],
+  },
+  {
     title: s.content,
     sections: [
       { label: s.releases, to: paths.adminReleases, icon: GitCompareArrows },
@@ -26,22 +33,13 @@ export const ADMIN_GROUPS = [
   {
     title: s.students,
     sections: [
-      { label: s.access, to: paths.adminAccess, icon: Users },
       { label: s.reports, to: paths.adminReports, icon: Flag },
-    ],
-  },
-  {
-    title: s.stats,
-    sections: [
-      { label: s.usage, to: paths.adminUsage, icon: ChartColumn },
+      { label: s.access, to: paths.adminAccess, icon: Users },
       { label: s.cards, to: paths.adminCards, icon: Layers },
     ],
   },
   {
     title: s.site,
-    sections: [
-      { label: s.errors, to: paths.adminErrors, icon: Bug },
-      { label: s.settings, to: paths.adminSite, icon: SlidersHorizontal },
-    ],
+    sections: [{ label: s.errors, to: paths.adminErrors, icon: Bug }],
   },
 ] as const satisfies readonly MenuGroup[];

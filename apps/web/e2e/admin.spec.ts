@@ -6,12 +6,14 @@ import { signIn } from './helpers';
 
 const SECTIONS = [
   ['Publicaciones', '/admin/releases', 'Publicaciones'],
-  ['Reportes', '/admin/reports', 'Reportes'],
-  ['Uso', '/admin/usage', 'Uso'],
-  ['Errores', '/admin/errors', 'Errores'],
-  ['Acceso', '/admin/access', 'Acceso'],
   ['Ajustes', '/admin/site', 'Ajustes'],
+  ['Uso', '/admin/usage', 'Uso'],
+  ['Anuncios', '/admin/announcements', 'Anuncios'],
   ['Fuera del sitio', '/admin/unpublished', 'Fuera del sitio'],
+  ['Reportes', '/admin/reports', 'Reportes'],
+  ['Acceso', '/admin/access', 'Acceso'],
+  ['Calidad de las tarjetas', '/admin/cards', 'Calidad de las tarjetas'],
+  ['Errores', '/admin/errors', 'Errores'],
 ] as const;
 
 /**
@@ -88,9 +90,9 @@ test('from the account menu to «Administración»; changing section moves nothi
   await signIn(page);
   await page.getByRole('button', { name: 'Tu cuenta' }).click();
   await page.getByRole('menuitem', { name: /Administración/ }).click();
-  await expect(page).toHaveURL(/\/admin\/releases$/);
+  await expect(page).toHaveURL(/\/admin\/site$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Administración' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Publicaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Ajustes' })).toBeVisible();
   await page.goto('/settings/account');
   await expect(page.getByRole('heading', { level: 1, name: 'Opciones' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Publicaciones' })).toHaveCount(0);

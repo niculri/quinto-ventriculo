@@ -128,6 +128,10 @@ test('another session publishes: the next click shows it, and undoing in the pan
   // Undoing it in this session's panel: the next page is the published one again.
   await page.getByRole('button', { name: 'Tu cuenta' }).click();
   await page.getByRole('menuitem', { name: /Administración/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Menú del sitio' })
+    .getByRole('link', { name: 'Publicaciones' })
+    .click();
   const undo = page.getByRole('button', { name: 'Deshacer la última publicación' });
   await expect(undo).toBeEnabled();
   await undo.click();
@@ -135,6 +139,8 @@ test('another session publishes: the next click shows it, and undoing in the pan
   await dialog.getByRole('button', { name: 'Deshacer' }).click();
   await expect(dialog).toBeHidden();
   await expect(undo).toBeDisabled();
+  // Back past «Ajustes», where «Administración» opens, to the notes.
+  await page.goBack();
   await page.goBack();
   await expect(main.getByRole('link', { name: /^Clase 11 Traducción/ })).toBeVisible();
   await expect(main.getByText(NEW_NOTE)).toHaveCount(0);

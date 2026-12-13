@@ -1,7 +1,7 @@
 // The texts of CardQualityPage.
 
 export const cardQualityPageStrings = {
-  title: 'Tarjetas',
+  title: 'Calidad de las tarjetas',
   intro: (min: number) =>
     `Cómo les va a todos los estudiantes con cada tarjeta, sin decir quiénes. Una tarjeta muestra sus cifras desde que la vieron ${String(min)} estudiantes, y cada porcentaje va con su intervalo de confianza del 95 %. Las cifras se calculan cada noche.`,
   explain: {

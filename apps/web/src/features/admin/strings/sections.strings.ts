@@ -1,9 +1,9 @@
 // The texts of sections.
 
 export const sectionsStrings = {
+  general: 'General',
   content: 'Contenido',
   students: 'Alumnos',
-  stats: 'Estadísticas',
   site: 'Sitio',
   releases: 'Publicaciones',
   announcements: 'Anuncios',
@@ -11,7 +11,7 @@ export const sectionsStrings = {
   access: 'Acceso',
   reports: 'Reportes',
   usage: 'Uso',
-  cards: 'Tarjetas',
+  cards: 'Calidad de las tarjetas',
   errors: 'Errores',
   settings: 'Ajustes',
 } as const;

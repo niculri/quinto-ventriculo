@@ -48,18 +48,23 @@ describe('«Administración»: its own page, apart from «Opciones»', () => {
     }
   });
 
-  it('an administrator gets to it from the account menu: /admin opens «Publicaciones»', async () => {
+  it('an administrator gets to it from the account menu: /admin opens «Ajustes»', async () => {
     const { router } = renderApp('/home', { admin: admin() });
     await userEvent.click(await screen.findByRole('button', { name: /tu cuenta$/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /Administración/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/releases'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/site'));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Administración' }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Publicaciones' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ajustes' })).toBeInTheDocument();
     const groups: [string, [string, string][]][] = [
+      [
+        'General',
+        [
+          ['Ajustes', '/admin/site'],
+          ['Uso', '/admin/usage'],
+        ],
+      ],
       [
         'Contenido',
         [
@@ -71,24 +76,12 @@ describe('«Administración»: its own page, apart from «Opciones»', () => {
       [
         'Alumnos',
         [
-          ['Acceso', '/admin/access'],
           ['Reportes', '/admin/reports'],
+          ['Acceso', '/admin/access'],
+          ['Calidad de las tarjetas', '/admin/cards'],
         ],
       ],
-      [
-        'Estadísticas',
-        [
-          ['Uso', '/admin/usage'],
-          ['Tarjetas', '/admin/cards'],
-        ],
-      ],
-      [
-        'Sitio',
-        [
-          ['Errores', '/admin/errors'],
-          ['Ajustes', '/admin/site'],
-        ],
-      ],
+      ['Sitio', [['Errores', '/admin/errors']]],
     ];
     const linksOf = (group: HTMLElement) =>
       within(group)

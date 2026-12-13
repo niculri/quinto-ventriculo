@@ -1,5 +1,5 @@
-// E2e tests of «Tarjetas» in the administration, with the demo's made-up figures: nothing moves loading it or
-// changing the scope, the CSV is downloaded, and a student does not have it.
+// E2e tests of «Calidad de las tarjetas» in the administration, with the demo's made-up figures: nothing moves loading
+// it or changing the scope, the CSV is downloaded, and a student does not have it.
 import { readFile } from 'node:fs/promises';
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
@@ -41,7 +41,7 @@ const late = (page: Page, ms: number) =>
     await route.continue();
   });
 
-test('loading «Tarjetas» from nothing: the title, the choices and the summary in one place, the list after', async ({
+test('loading «Calidad de las tarjetas» from nothing: the title, the choices and the summary in one place, the list after', async ({
   page,
 }) => {
   test.slow();
@@ -124,11 +124,15 @@ test('the CSV of the list: one row per card with its code, opened as Spanish by 
   expect(text).not.toMatch(/@ug\.uchile\.cl|demo/);
 });
 
-test('a student does not have «Tarjetas» in the menu, nor opens it', async ({ page }) => {
+test('a student does not have «Calidad de las tarjetas» in the menu, nor opens it', async ({
+  page,
+}) => {
   await page.addInitScript(() => window.localStorage.setItem('qv-demo-role', 'student'));
   await signIn(page);
   await page.goto('/home');
-  await expect(page.getByRole('link', { name: 'Tarjetas', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Calidad de las tarjetas', exact: true }),
+  ).toHaveCount(0);
   await page.goto('/admin/cards');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Esta página no aparece ni en el Netter' }),

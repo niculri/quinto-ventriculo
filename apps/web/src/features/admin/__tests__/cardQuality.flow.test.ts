@@ -1,4 +1,4 @@
-// Tests «Tarjetas» in the administration panel: the hardest and the suspicious of a course, an assessment or a week,
+// Tests «Calidad de las tarjetas» in the panel: the hardest and the suspicious of a course, an assessment or a week,
 // with their figures and links, a database without the summary, a summary not made yet, the CSV file and a failure.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -81,10 +81,12 @@ function open(answer: (deckId: string) => Promise<CardQualityReport>) {
   return asked;
 }
 
-describe('«Tarjetas»', () => {
+describe('«Calidad de las tarjetas»', () => {
   it('the hardest of the course: front and code from the index, the rates with their intervals, the links', async () => {
     const asked = open(async (deck) => report(deck));
-    expect(await screen.findByRole('heading', { level: 2, name: 'Tarjetas' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Calidad de las tarjetas' }),
+    ).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'Las más difíciles' });
     const [first, second] = within(list).getAllByRole('listitem');
     expect(asked).toEqual(['3']);

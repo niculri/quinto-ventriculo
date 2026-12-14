@@ -247,6 +247,16 @@ describe('the account menu', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/help'));
   });
 
+  it('«La carrera» comes right under «Opciones» and goes to the career', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/home');
+    await user.click(await screen.findByRole('button', { name: /tu cuenta$/i }));
+    const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent.trim());
+    expect(items.indexOf('La carrera')).toBe(items.indexOf('Opciones') + 1);
+    await user.click(screen.getByRole('menuitem', { name: 'La carrera' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/courses'));
+  });
+
   it('«Cerrar sesión» signs out and goes to the landing page', async () => {
     const user = userEvent.setup();
     const { router, session } = renderApp('/home');

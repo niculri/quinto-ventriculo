@@ -1,9 +1,9 @@
-// The account menu of the top bar: theme, options, administration, help and signing out.
+// The account menu of the top bar: theme, options, the career's curriculum, administration, help and signing out.
 import { useId } from 'react';
 import { fingerArea } from '../../../shared/ui/styles';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { paths } from '../../../shared/lib/paths';
-import { CircleHelp, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { CircleHelp, LogOut, Network, Settings, ShieldCheck } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { OpenReportsBadge, useIsAdmin } from '../../admin';
 import { useSession, useUser } from '../../session/context';
@@ -89,6 +89,9 @@ export function UserMenu() {
           <Menu.Item className={item} onSelect={() => void navigate(paths.settings)}>
             <Settings className="size-4 text-muted" aria-hidden="true" />{' '}
             {sectionBranchesStrings.settings}
+          </Menu.Item>
+          <Menu.Item className={item} onSelect={() => void navigate(paths.courses)}>
+            <Network className="size-4 text-muted" aria-hidden="true" /> {userMenuStrings.career}
           </Menu.Item>
           {isAdmin.data === true ? (
             <Menu.Item

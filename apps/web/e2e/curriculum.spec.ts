@@ -1,5 +1,5 @@
-// E2e tests of «La carrera» with a curriculum published (a server of its own): statuses, saving on the touch, «Tus
-// ramos», details, the bands' buttons, the full width, the knot, axe, loading without moving, and the list.
+// E2e tests of «La carrera» with a curriculum published (a server of its own): the account menu's way in, statuses,
+// saving, «Tus ramos», details, the bands' buttons, the full width, the knot, axe, loading and the list.
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
 import { CURRICULUM_PORT, PORT, demoState } from './accepted';
@@ -21,6 +21,18 @@ async function openCareer(page: Page) {
   await page.goto('/courses');
   await expect(map(page)).toBeVisible();
 }
+
+test('the account menu takes to «La carrera», right under «Opciones»', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/home');
+  await page.getByRole('button', { name: /tu cuenta$/i }).click();
+  await expect(page.getByRole('menuitem', { name: 'La carrera' })).toBeVisible();
+  const items = (await page.getByRole('menuitem').allTextContents()).map((t) => t.trim());
+  expect(items.indexOf('La carrera')).toBe(items.indexOf('Opciones') + 1);
+  await page.getByRole('menuitem', { name: 'La carrera' }).click();
+  await expect(page).toHaveURL(/\/courses$/);
+  await expect(map(page)).toBeVisible();
+});
 
 test('each course says its status; a touch saves it, and it stays after reloading and in «Tus ramos»', async ({
   page,

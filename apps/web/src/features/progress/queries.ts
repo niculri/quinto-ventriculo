@@ -69,8 +69,11 @@ export interface PreferencesChange {
   to: StudyPreferences;
 }
 
-/** What is stored comes back, with what another device changed in the meantime. */
-export function useSavePreferences() {
+/**
+ * What is stored comes back, with what another device changed in the meantime. `answers: false` for a change that
+ * cannot move today's answers (the courses of the curriculum), so they are not read again on each save.
+ */
+export function useSavePreferences({ answers = true }: { answers?: boolean } = {}) {
   const study = useStudyRepository();
   const client = useQueryClient();
   return useMutation({
@@ -78,7 +81,7 @@ export function useSavePreferences() {
       study.savePreferences(preferencesPatch(from, to)),
     onSuccess: (saved) => {
       client.setQueryData(studyKeys.preferences, saved);
-      void client.invalidateQueries({ queryKey: studyKeys.allAnswers });
+      if (answers) void client.invalidateQueries({ queryKey: studyKeys.allAnswers });
     },
   });
 }

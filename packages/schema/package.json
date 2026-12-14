@@ -16,7 +16,8 @@
     "./release": "./src/release/index.ts",
     "./importer": "./src/importer/index.ts",
     "./constants": "./src/constants/index.ts",
-    "./plates": "./src/plates/index.ts"
+    "./plates": "./src/plates/index.ts",
+    "./curriculum": "./src/curriculum/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

@@ -107,6 +107,11 @@ export function plateLines({ plates: p }: ReleaseOverview): string[] {
   return parts.length ? [releasesStrings.site.plates(parts)] : [];
 }
 
+/** The line of the curriculum, when the draft changes it. */
+export function curriculumLines({ curriculum }: ReleaseOverview): string[] {
+  return curriculum.change ? [releasesStrings.site.curriculum[curriculum.change]] : [];
+}
+
 export const assessmentTitle = (a: ReleaseAssessment) =>
   releasesStrings.assessment.name(a.courseName ?? a.courseId ?? '', a.name ?? a.id);
 

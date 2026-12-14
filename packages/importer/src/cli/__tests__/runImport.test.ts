@@ -326,6 +326,28 @@ describe('runImport --only-plates', () => {
   });
 });
 
+describe('runImport --only-curriculum', () => {
+  it('imports only the curriculum, to the folder or to the draft with its announcement', async () => {
+    const { curriculumContent } = await import('../../test/curriculumFixtures');
+    const folder = await curriculumContent();
+    const output = join(folder, '.out');
+    try {
+      await runImport(['--only-curriculum', '--content', folder, '--output', output]);
+      expect(out.at(-1)).toBe('Malla: 3 ramos, con cambios.');
+      expect(await readFile(join(output, 'curriculum.json'), 'utf8')).toContain('ingles-1');
+      for (const [k, v] of Object.entries(CLOUD_ENV)) vi.stubEnv(k, v);
+      await runImport([
+        ...['--only-curriculum', '--content', folder, '--target', 'draft'],
+        ...['--announce-title', 'Malla', '--announce-text', 'Nueva.'],
+      ]);
+      expect(drafts.rpcs.map((r) => r.fn)).toEqual(['save_curriculum', 'set_release_announcement']);
+      expect(drafts.saves).toEqual([]);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('pathsOf', () => {
   it('the material is in the folder that holds the repository, the dry run in .output and the cache in .cache/images', () => {
     expect(pathsOf({ root: undefined, output: undefined, cache: undefined }, '/a/b/repo')).toEqual({

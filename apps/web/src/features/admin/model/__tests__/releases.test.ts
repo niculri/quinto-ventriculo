@@ -11,6 +11,7 @@ import {
   classTone,
   failure,
   indexLines,
+  curriculumLines,
   plateLines,
   letter,
   releaseLine,
@@ -21,7 +22,7 @@ import {
   siteLines,
   textOf,
 } from '../releases';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 
 type Summary = ReleaseOverview['summary'];
 
@@ -179,6 +180,7 @@ describe('the lines of the card browser', () => {
           { assessmentId: 'biologia-celular/certamen-2', op: 'changed' },
         ],
         plates: NO_PLATE_CHANGES,
+        curriculum: NO_CURRICULUM_CHANGE,
         task: null,
         suggestedAnnouncement: null,
       },
@@ -197,6 +199,7 @@ describe('the lines of the card browser', () => {
       summary: summary(),
       browseIndexes: [],
       plates,
+      curriculum: NO_CURRICULUM_CHANGE,
       task: null,
       suggestedAnnouncement: null,
     });
@@ -211,6 +214,22 @@ describe('the lines of the card browser', () => {
     expect(plateLines(overview({ ...NO_PLATE_CHANGES, removed: 3 }))).toEqual([
       'Atlas anatomía: 3 láminas que salen.',
     ]);
+  });
+
+  it('the curriculum: one line when the draft adds, changes or takes it out', () => {
+    const overview = (change: ReleaseOverview['curriculum']['change']): ReleaseOverview => ({
+      supportedSchemaVersion: 1,
+      summary: summary(),
+      browseIndexes: [],
+      plates: NO_PLATE_CHANGES,
+      curriculum: { change },
+      task: null,
+      suggestedAnnouncement: null,
+    });
+    expect(curriculumLines(overview(null))).toEqual([]);
+    expect(curriculumLines(overview('added'))).toEqual(['La malla de la carrera es nueva.']);
+    expect(curriculumLines(overview('changed'))).toEqual(['La malla de la carrera cambia.']);
+    expect(curriculumLines(overview('removed'))).toEqual(['La malla de la carrera sale.']);
   });
 
   it('without a catalog there are no names', () => {

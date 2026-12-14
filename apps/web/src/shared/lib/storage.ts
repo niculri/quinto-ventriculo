@@ -13,6 +13,7 @@ export const storageKeys = {
   homeHeight: 'qv-home-height',
   privacyAccepted: 'qv-privacy-accepted',
   plateView: 'qv-plate-view',
+  curriculumProgressOff: 'qv-curriculum-progress-off',
   examDateHint: (nodeId: string) => `qv-exam-date:${nodeId}`,
   quizTab: (quizId: string) => `qv-quiz-tab:${quizId}`,
   quizDrafts: (quizId: string, sectionId: string) => `qv-quiz-drafts:${quizId}/${sectionId}`,

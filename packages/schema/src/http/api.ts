@@ -29,12 +29,15 @@ export type AdminReason = z.infer<typeof AdminReason>;
 /**
  * `anki` defaults to empty so that an older catalog still cached by a browser parses, without decks. `adminOnly` is only
  * in what an administrator in the admin mode gets: for each thing a student does not see, why (key: `adminKey()`).
+ * `hasCurriculum`: only when there is a curriculum to read (`GET /api/curriculum`), so that «La carrera» knows which
+ * of its two pages it is before asking for it, and nothing moves while it loads.
  */
 export const Catalog = z.object({
   semesters: z.array(SemesterWithCourses),
   anki: AnkiCatalog.default({ decks: [], presets: [], noteTypes: [] }),
   hiddenSemesters: z.number().int().positive().optional(),
   adminOnly: z.record(z.string(), z.array(AdminReason).min(1)).optional(),
+  hasCurriculum: z.literal(true).optional(),
 });
 export type Catalog = z.infer<typeof Catalog>;
 export type SemesterWithCourses = z.infer<typeof SemesterWithCourses>;

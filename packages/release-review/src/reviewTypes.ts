@@ -1,5 +1,6 @@
 // The vocabulary of the review list: its rules, what a check holds and what the review is made from.
 import type {
+  ReleaseCurriculum,
   ReleaseMarkId,
   ReleasePhraseHit,
   ReleasePlates,
@@ -101,6 +102,7 @@ export interface ReleaseReviewInput {
   summary: ReleaseSummary;
   browseIndexes?: readonly unknown[];
   plates?: ReleasePlates;
+  curriculum?: ReleaseCurriculum;
   supportedSchemaVersion: number;
   /** null while the image store is being checked. */
   missingImages: readonly string[] | null;

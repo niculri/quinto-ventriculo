@@ -92,6 +92,7 @@ const releases: ReleaseRepository = {
   summaryJson: async () => '{}',
   browseIndexesJson: async () => '[]',
   platesJson: async () => '{}',
+  curriculumJson: async () => '{}',
   itemsJson: async (assessment, kind, after) =>
     seen(EMPTY_PAGE, 'itemsJson', assessment, kind, after),
   checkInputs: async () => seen({ texts: [], media: [] }, 'checkInputs'),

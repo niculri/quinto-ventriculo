@@ -707,6 +707,7 @@ describe('errors', () => {
         catalog: async () => {
           throw new Error('clave secreta en el mensaje');
         },
+        curriculum: async () => null,
         note: async () => null,
         search: async () => [],
         deckJson: async () => null,

@@ -22,6 +22,7 @@ describe('parseImportArgs', () => {
       onlyDecks: false,
       onlyTests: false,
       onlyPlates: false,
+      onlyCurriculum: false,
       allowWarnings: false,
       resetDraft: false,
       announcement: null,
@@ -101,7 +102,8 @@ describe('parseImportArgs', () => {
   it('refuses what cannot go together, as an error of usage', () => {
     expect(usageError('--only', 'AP-1', '--only-decks')).toEqual({
       kind: 'usage',
-      message: '--only, --only-decks, --only-tests y --only-plates no se pueden usar juntos.',
+      message:
+        '--only, --only-decks, --only-tests, --only-plates y --only-curriculum no se pueden usar juntos.',
     });
     expect(usageError('--reset-draft')).toEqual({
       kind: 'usage',
@@ -124,6 +126,26 @@ describe('parseImportArgs', () => {
       message: '--only-plates no va con --assessment: las láminas no son de una evaluación.',
     });
     expect(HELP).toContain('--only-plates');
+  });
+
+  it('--only-curriculum goes alone, not by assessment, and may bring its announcement', () => {
+    expect(
+      parseImportArgs([
+        '--only-curriculum',
+        '--target',
+        'draft',
+        '--announce-title',
+        'Malla',
+        '--announce-text',
+        '',
+      ]),
+    ).toMatchObject({ onlyCurriculum: true, announcement: { title: 'Malla', body: '' } });
+    expect(usageError('--only-curriculum', '--only-plates')).toMatchObject({ kind: 'usage' });
+    expect(usageError('--only-curriculum', '--assessment', 'a/b')).toEqual({
+      kind: 'usage',
+      message: '--only-curriculum no va con --assessment: la malla es de toda la carrera.',
+    });
+    expect(HELP).toContain('--only-curriculum');
   });
 
   it('the target that went away says where publishing is now, not just that it is unknown', () => {

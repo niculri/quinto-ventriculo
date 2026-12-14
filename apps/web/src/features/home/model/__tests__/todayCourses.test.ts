@@ -5,7 +5,7 @@ import { EMPTY_PLAN } from '@qv/study';
 import type { StudyPlan } from '@qv/study';
 import { CATALOG } from '../../../../test/fixtures/catalog';
 import { leftOut } from '../myCourses';
-import { keptDecks, todayCourses } from '../todayCourses';
+import { activeCourses, keptDecks, todayCourses } from '../todayCourses';
 import { buildAnkiTree } from '../../../catalog/model/tree';
 
 const ids = (plan: StudyPlan, removed: readonly string[] = []) =>
@@ -34,5 +34,12 @@ describe('the courses of «Hoy»', () => {
     const tree = buildAnkiTree(CATALOG);
     expect(keptDecks(tree, done).some((n) => n.courseId === 'anatomia-1')).toBe(false);
     expect(keptDecks(tree, []).some((n) => n.courseId === 'anatomia-1')).toBe(true);
+  });
+});
+
+describe('the active courses', () => {
+  it('are the ids of the courses of «Hoy»', () => {
+    expect([...activeCourses(CATALOG, on, [])]).toEqual(['anatomia-1']);
+    expect([...activeCourses(CATALOG, on, ['anatomia-1'])]).toEqual([]);
   });
 });

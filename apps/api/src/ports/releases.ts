@@ -17,6 +17,8 @@ export interface ReleaseRepository {
   browseIndexesJson(): Promise<JsonBody>;
   /** What the draft changes of «Atlas anatomía»: `ReleasePlates`. */
   platesJson(): Promise<JsonBody>;
+  /** What the draft changes of the curriculum: `ReleaseCurriculum`. */
+  curriculumJson(): Promise<JsonBody>;
   itemsJson(
     assessment: string,
     kind: 'card' | 'article' | 'question',
@@ -69,6 +71,7 @@ export const NO_RELEASES: ReleaseRepository = {
   summaryJson: notConfigured,
   browseIndexesJson: notConfigured,
   platesJson: notConfigured,
+  curriculumJson: notConfigured,
   itemsJson: notConfigured,
   checkInputs: notConfigured,
   setMark: notConfigured,

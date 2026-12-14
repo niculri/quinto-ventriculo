@@ -9,6 +9,7 @@ import { createApp } from '../app';
 import type { AppOptions } from '../dependencies';
 import type { Access } from '../ports/access';
 import { MediaSigner } from '../services/mediaSigner';
+import { testCurriculum } from './curriculum';
 import { PLATE_ID, testPlates } from './plates';
 
 export const NOW = 1_793_448_000;
@@ -127,7 +128,7 @@ const card = (guid: string, deckId: string, back: string): ImportedAnkiNote => (
 });
 
 /** `text` is in every piece, so a test can tell the published from the draft. */
-const bundle = (text: string): ContentBundle => ({
+export const testBundle = (text: string): ContentBundle => ({
   semesters: [{ number: 2, name: '2° Semestre' }],
   courses: [
     { id: SHOWN, semester: 2, name: 'Anatomía II', emoji: '🦴', position: 1 },
@@ -179,8 +180,8 @@ export function cacheApp(options: Partial<AppOptions> = {}) {
   const clock = { now: NOW, version: 'r1.u0' as string | null };
   const settings = memorySiteSettings();
   const cache = memoryContentCache(() => clock.now);
-  const published = counted(memoryRepository(bundle('publicado')));
-  const draft = counted(memoryRepository(bundle('borrador')));
+  const published = counted(memoryRepository(testBundle('publicado'), testCurriculum('publicado')));
+  const draft = counted(memoryRepository(testBundle('borrador'), testCurriculum('borrador')));
   const plates = counted(testPlates('publicado'), published.reads);
   const draftPlates = counted(testPlates('borrador'), draft.reads);
   const app = createApp({

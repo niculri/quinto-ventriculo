@@ -1,7 +1,14 @@
 // Playwright configuration: the end-to-end tests in demo mode, with the test content of e2e/content.
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { ADMIN_MODE_PORT, FRESH_PORT, OWN_SERVER_PORT, PORT, demoState } from './e2e/accepted';
+import {
+  ADMIN_MODE_PORT,
+  CURRICULUM_PORT,
+  FRESH_PORT,
+  OWN_SERVER_PORT,
+  PORT,
+  demoState,
+} from './e2e/accepted';
 
 /**
  * WebKit (Safari on the iPhone) runs only what a student does most on a phone, plus axe: running every spec a third time
@@ -28,10 +35,11 @@ const CONTENT = resolve(import.meta.dirname, 'e2e/content');
 const ADMIN_MODE_CONTENT = resolve(import.meta.dirname, 'node_modules/.cache/admin-mode-content');
 /** The same content, for the server where a spec publishes that note and undoes it. */
 const FRESH_CONTENT = resolve(import.meta.dirname, 'node_modules/.cache/fresh-content');
+/** The content with a curriculum published: `e2e/curriculumContent.ts` makes it. */
+const CURRICULUM_CONTENT = resolve(import.meta.dirname, 'node_modules/.cache/curriculum-content');
 
-const demoServer = (port: number, content = CONTENT) => {
-  const prepare =
-    content === CONTENT ? '' : `npx tsx e2e/adminModeContent.ts "${CONTENT}" "${content}" && `;
+const demoServer = (port: number, content = CONTENT, script = 'adminModeContent.ts') => {
+  const prepare = content === CONTENT ? '' : `npx tsx e2e/${script} "${CONTENT}" "${content}" && `;
   return {
     command: `${prepare}npx vite --mode demo --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
@@ -65,5 +73,6 @@ export default defineConfig({
     demoServer(OWN_SERVER_PORT),
     demoServer(ADMIN_MODE_PORT, ADMIN_MODE_CONTENT),
     demoServer(FRESH_PORT, FRESH_CONTENT),
+    demoServer(CURRICULUM_PORT, CURRICULUM_CONTENT, 'curriculumContent.ts'),
   ],
 });

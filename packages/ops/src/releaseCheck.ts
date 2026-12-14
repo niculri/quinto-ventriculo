@@ -23,6 +23,7 @@ select json_build_object(
   'summary', public.release_summary(),
   'browseIndexes', public.release_browse_index_changes(),
   'plates', public.release_plate_changes(),
+  'curriculum', public.release_curriculum_changes(),
   'inputs', public.release_check_inputs(),
   'announcement', public.release_announcement()
 )::text;
@@ -58,6 +59,7 @@ async function readDraft(env: ReleaseCheckEnvironment) {
     summary: answer.summary,
     browseIndexes: answer.browseIndexes ?? undefined,
     plates: answer.plates ?? undefined,
+    curriculum: answer.curriculum ?? undefined,
     suggestedAnnouncement: answer.announcement ?? undefined,
   });
   return { overview, inputs: ReleaseCheckInputs.parse(answer.inputs) };
@@ -167,6 +169,7 @@ export async function releaseCheck(env: ReleaseCheckEnvironment): Promise<number
     summary: overview.summary,
     browseIndexes: overview.browseIndexes,
     plates: overview.plates,
+    curriculum: overview.curriculum,
     supportedSchemaVersion: overview.supportedSchemaVersion,
     missingImages: missing.value,
     phrases: processPhrases(inputs.texts),

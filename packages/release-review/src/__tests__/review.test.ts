@@ -123,6 +123,12 @@ describe('the review list', () => {
     expect(review({ summary: empty, plates: { ...plates, vocabulary: true } }).empty).toBe(false);
   });
 
+  it('a draft whose only change is the curriculum is not empty', () => {
+    const empty = summary({ assessments: [] });
+    expect(review({ summary: empty, curriculum: { change: null } }).empty).toBe(true);
+    expect(review({ summary: empty, curriculum: { change: 'added' } }).empty).toBe(false);
+  });
+
   it('plates that are not searchable yet stop it, with a line that says so', () => {
     const plates = {
       added: 3,

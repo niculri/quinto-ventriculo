@@ -589,6 +589,7 @@ describe('who is not an administrator gets nothing of the admin mode', () => {
     deepHealth: ['GET', '/api/health/deep'],
     me: ['GET', '/api/me'],
     catalog: ['GET', '/api/catalog'],
+    curriculum: ['GET', '/api/curriculum'],
     note: ['GET', '/api/notes/ap-fi-1'],
     search: ['GET', '/api/search?q=laringe'],
     deck: ['GET', '/api/decks/20'],

@@ -14,6 +14,7 @@ import type { Target } from '../targets/target';
 import { HELP, parseImportArgs } from './importArgs';
 import type { ImportArgs } from './importArgs';
 import { noticesOf, summaryOf } from './importReport';
+import { runCurriculumImport } from './runCurriculumImport';
 import { runPlatesImport } from './runPlatesImport';
 
 /** Where the material, the dry-run folder and the image cache are unless the options say another place. */
@@ -62,6 +63,12 @@ export async function runImport(argv?: string[]): Promise<void> {
   if (args.onlyPlates) {
     await resetDraftIfAsked(args);
     await runPlatesImport(args.target, { content, root, output });
+    return;
+  }
+  if (args.onlyCurriculum) {
+    await resetDraftIfAsked(args);
+    await runCurriculumImport(args.target, { content, output });
+    await saveAnnouncementIfAsked(args);
     return;
   }
   const manifest = await readManifest(content);

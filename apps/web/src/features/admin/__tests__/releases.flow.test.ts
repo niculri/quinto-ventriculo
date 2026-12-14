@@ -8,7 +8,7 @@ import { fakeApi } from '../../../test/fakes/api';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../api/repository';
 import { RELEASE_SUMMARY, atlasTask, releaseApi } from '../../../test/releases';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 
 afterEach(() => window.sessionStorage.clear());
 
@@ -71,6 +71,7 @@ describe('the release panel', () => {
           },
           browseIndexes: [],
           plates: NO_PLATE_CHANGES,
+          curriculum: NO_CURRICULUM_CHANGE,
           task: null,
           suggestedAnnouncement: null,
         }),
@@ -100,6 +101,7 @@ describe('the release panel', () => {
             { assessmentId: 'otro/certamen-9', op: 'changed' },
           ],
           plates: NO_PLATE_CHANGES,
+          curriculum: NO_CURRICULUM_CHANGE,
           task: null,
           suggestedAnnouncement: null,
         }),
@@ -129,6 +131,7 @@ describe('publishing and undoing', () => {
     },
     browseIndexes: [],
     plates: NO_PLATE_CHANGES,
+    curriculum: NO_CURRICULUM_CHANGE,
     task: null,
     suggestedAnnouncement: null,
   };

@@ -114,7 +114,7 @@ export async function startFakePostgrest() {
             more: false,
           }),
         );
-      } else if (path === '/rest/v1/rpc/quiz_detail') {
+      } else if (path === '/rest/v1/rpc/quiz_detail' || path === '/rest/v1/rpc/curriculum') {
         send(200, 'null');
       } else if (
         path === '/rest/v1/rpc/publish_release' ||

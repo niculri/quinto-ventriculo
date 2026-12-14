@@ -31,6 +31,14 @@
   --mal-l: #dfa09b;
   --on-ac: #ffffff;
   --r: 12px;
+  /* The curriculum: a course being studied, and the six areas of its courses */
+  --studying: #7a3fc2;
+  --area-basic: #2f7d6d;
+  --area-health: #3b6fb6;
+  --area-humanities: #a0558f;
+  --area-clinical: #b5651d;
+  --area-internships: #8a6d1f;
+  --area-other: #6b7780;
   color-scheme: light;
 }
 
@@ -61,6 +69,13 @@
   --mal-b: #341a1a;
   --mal-l: #6e3230;
   --on-ac: #0a1316;
+  --studying: #c4a3f5;
+  --area-basic: #6cc3b0;
+  --area-health: #8fb4ea;
+  --area-humanities: #e09ad0;
+  --area-clinical: #f0a868;
+  --area-internships: #e1c46a;
+  --area-other: #a9b4bb;
   color-scheme: dark;
 }
 
@@ -80,6 +95,17 @@
   --color-state-new: var(--state-new);
   --color-state-learn: var(--state-learn);
   --color-state-review: var(--state-review);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-b);
+  --color-mal: var(--mal);
+  --color-mal-soft: var(--mal-b);
+  --color-studying: var(--studying);
+  --color-area-basic: var(--area-basic);
+  --color-area-health: var(--area-health);
+  --color-area-humanities: var(--area-humanities);
+  --color-area-clinical: var(--area-clinical);
+  --color-area-internships: var(--area-internships);
+  --color-area-other: var(--area-other);
   --shadow-soft: var(--shadow);
   --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;

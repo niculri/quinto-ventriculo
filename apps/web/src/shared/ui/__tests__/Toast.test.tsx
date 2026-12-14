@@ -1,9 +1,9 @@
 // The shared toasts draw exactly the markup the pages drew by hand, and the one with an action does it or closes.
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionToast, LiveToast, StatusToast } from '../Toast';
+import { ACTION_TOAST_MS, ActionToast, LiveToast, StatusToast } from '../Toast';
 
 const html = (node: ReactNode) => render(<>{node}</>).container.innerHTML;
 
@@ -40,5 +40,62 @@ describe('toasts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(onAction).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('with an action: it closes by itself, waits under the pointer or the focus, and a failure stays', () => {
+    vi.useFakeTimers();
+    try {
+      const onClose = vi.fn();
+      const toast = (text: string, stays = false) => (
+        <ActionToast
+          action="Deshacer"
+          onAction={vi.fn()}
+          closeLabel="Cerrar"
+          onClose={onClose}
+          stays={stays}
+        >
+          {text}
+        </ActionToast>
+      );
+      const { rerender } = render(toast('Uno'));
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS - 1);
+      });
+      rerender(toast('Dos'));
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS - 1);
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(onClose).toHaveBeenCalledOnce();
+
+      const bubble = screen.getByText('Dos').parentElement!;
+      fireEvent.pointerEnter(bubble);
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS * 2);
+      });
+      expect(onClose).toHaveBeenCalledOnce();
+      fireEvent.pointerLeave(bubble);
+      fireEvent.focus(screen.getByRole('button', { name: 'Deshacer' }));
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS * 2);
+      });
+      expect(onClose).toHaveBeenCalledOnce();
+      fireEvent.blur(screen.getByRole('button', { name: 'Deshacer' }));
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS);
+      });
+      expect(onClose).toHaveBeenCalledTimes(2);
+
+      rerender(toast('Falló', true));
+      act(() => {
+        vi.advanceTimersByTime(ACTION_TOAST_MS * 3);
+      });
+      expect(onClose).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

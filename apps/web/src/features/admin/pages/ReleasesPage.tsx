@@ -28,6 +28,7 @@ export function ReleasesPage() {
           onAction={() => void navigate(paths.adminAnnouncements)}
           closeLabel={releasesPageStrings.failed.close}
           onClose={() => setClosed(failed.releaseId)}
+          stays
         >
           {releasesPageStrings.failed.text}
         </ActionToast>

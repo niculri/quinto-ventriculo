@@ -23,7 +23,7 @@ export function useHomeSections(catalog: Catalog, saved: StudyPreferences, plan:
   const withDecks = mine.cards.filter((c) => courseDeck(tree, c.id));
   const choose = withDecks.length >= 1 ? paths.chooseUnits(withDecks[0]!) : '#tus-ramos';
   const steps = {
-    course: shown.semester !== null || shown.addedCourses.length > 0 || today.length > 0,
+    course: shown.semester !== null || mine.cards.length + mine.soon.length > 0 || today.length > 0,
     unit: somethingOn,
     card: plan.answeredDecks.length > 0,
   };

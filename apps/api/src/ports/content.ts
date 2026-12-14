@@ -9,12 +9,15 @@ import type {
   QuizSummary,
   SearchResult,
 } from '@qv/schema';
+import type { Curriculum } from '@qv/schema/curriculum';
 
 /** Sent as it comes: parsing several MB again would take more CPU than a Worker request has. */
 export type JsonBody = string | ReadableStream<Uint8Array>;
 
 export interface ContentRepository {
   catalog(): Promise<Catalog>;
+  /** The degree's curriculum; null while none is published (or, in the draft, imported). */
+  curriculum(): Promise<Curriculum | null>;
   note(slug: string): Promise<Note | null>;
   /** `excluded`: ids of courses whose notes never come in the results, before the limit is applied. */
   search(query: string, limit: number, excluded?: readonly string[]): Promise<SearchResult[]>;

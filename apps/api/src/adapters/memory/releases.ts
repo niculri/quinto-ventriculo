@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ReleaseText } from '@qv/schema';
 import type { ReleaseMark, ReleaseRecord, ReleaseTask } from '@qv/schema';
-import { NO_PLATE_CHANGES, ReleasePlates } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES, ReleasePlates } from '@qv/schema/release';
 import type { PublishInput, ReleaseRepository, TaskKind } from '../../ports/releases';
 import { atlasRows, discardStep, startTask, stepTask } from './releaseTask';
 import { resolved } from './resolved';
@@ -17,6 +17,7 @@ interface ReleaseFiles {
   texts: ReleaseText[];
   browseIndexes: unknown[];
   plates: unknown;
+  curriculum: unknown;
   media: string[];
   announcement: unknown;
 }
@@ -51,6 +52,7 @@ async function readFiles(folder: string): Promise<ReleaseFiles> {
     texts: ReleaseText.array().parse(await read<unknown>('texts.json', [])),
     browseIndexes: await read<unknown[]>('browse-indexes.json', []),
     plates: await read<unknown>('plates.json', NO_PLATE_CHANGES),
+    curriculum: await read<unknown>('curriculum.json', NO_CURRICULUM_CHANGE),
     media: await read<string[]>('media.json', []),
     announcement: await read<unknown>('announcement.json', null),
   };
@@ -207,7 +209,7 @@ function revertFinish(state: ReleaseState, id: number, by: string) {
 }
 
 function releaseStore(files: ReleaseFiles) {
-  const { summary, items, texts, browseIndexes, plates, media, announcement } = files;
+  const { summary, items, texts, browseIndexes, plates, curriculum, media, announcement } = files;
   const empty = {
     ...summary,
     fingerprint: PUBLISHED_FINGERPRINT,
@@ -235,6 +237,8 @@ function releaseStore(files: ReleaseFiles) {
       ),
     browseIndexesJson: () => resolved(() => JSON.stringify(state.published ? [] : browseIndexes)),
     platesJson: () => resolved(() => JSON.stringify(state.published ? NO_PLATE_CHANGES : plates)),
+    curriculumJson: () =>
+      resolved(() => JSON.stringify(state.published ? NO_CURRICULUM_CHANGE : curriculum)),
     itemsJson: (assessment, kind, after) =>
       resolved(() => {
         const list = state.published ? [] : (items[`${assessment}|${kind}`] ?? []);

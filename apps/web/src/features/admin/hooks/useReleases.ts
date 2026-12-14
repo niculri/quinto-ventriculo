@@ -52,6 +52,7 @@ export function useReleaseReview(overview: ReleaseOverview): {
     summary: overview.summary,
     browseIndexes: overview.browseIndexes,
     plates: overview.plates,
+    curriculum: overview.curriculum,
     supportedSchemaVersion: overview.supportedSchemaVersion,
     missingImages: checks.data?.missingImages ?? null,
     phrases: checks.data?.phrases ?? null,

@@ -3,6 +3,7 @@
 import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AnnouncementRow, ContentBundle } from '@qv/schema';
+import { Curriculum } from '@qv/schema/curriculum';
 import { memoryAnnouncements } from '../adapters/memory/announcements';
 import { demoCardQuality } from '../adapters/memory/cardQuality';
 import { memoryClientErrors } from '../adapters/memory/clientErrors';
@@ -74,6 +75,12 @@ async function demoAnnouncements(outputFolder: string): Promise<AnnouncementRow[
   return AnnouncementRow.array().parse(JSON.parse(text));
 }
 
+/** The importer's `curriculum.json` of a folder, or null without one. */
+async function readCurriculum(folder: string): Promise<Curriculum | null> {
+  const text = await readFile(join(folder, 'curriculum.json'), 'utf8').catch(() => null);
+  return text === null ? null : Curriculum.parse(JSON.parse(text));
+}
+
 export async function createDemoApp(outputFolder: string, options: DemoOptions = {}) {
   const readBundle = async (path: string) =>
     ContentBundle.parse(JSON.parse(await readFile(path, 'utf8')));
@@ -86,9 +93,11 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
   const media = withPlates(folderMedia(outputFolder), plates?.media ?? null);
   const usageEvents = demoUsageEvents(bundle);
   const clientErrors = memoryClientErrors({ start: demoClientErrors(Date.now()) });
-  const preview = memoryRepository(draft);
+  const curriculum = await readCurriculum(outputFolder);
+  const draftCurriculum = (await readCurriculum(join(outputFolder, 'draft'))) ?? curriculum;
+  const preview = memoryRepository(draft, draftCurriculum);
   const { repository, releases, contentVersion } = publishingSite({
-    published: memoryRepository(bundle),
+    published: memoryRepository(bundle, curriculum),
     draft: preview,
     releases: await folderReleaseRepository(outputFolder),
   });

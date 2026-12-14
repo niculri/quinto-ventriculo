@@ -18,7 +18,7 @@ create table public.assessment_settings (
   constraint assessment_settings_exam_date_check CHECK (((exam_date >= '2000-01-01'::date) AND (exam_date <= '2100-12-31'::date))),
   constraint assessment_settings_final_review_days_check CHECK ((final_review_days = ANY (ARRAY[1, 3, 7]))),
   constraint assessment_settings_new_per_day_check CHECK (((new_per_day >= 0) AND (new_per_day <= 9999))),
-  constraint assessment_settings_priorities_check CHECK ((((cardinality(priorities) >= 1) AND (cardinality(priorities) <= 3)) AND (priorities <@ '{1,2,3}'::smallint[]))),
+  constraint assessment_settings_priorities_check CHECK (((cardinality(priorities) >= 1) AND (cardinality(priorities) <= 3) AND (priorities <@ '{1,2,3}'::smallint[]))),
   constraint assessment_settings_regions_check CHECK (((cardinality(regions) <= 200) AND (array_position(regions, NULL::text) IS NULL) AND ((cardinality(regions) = 0) OR ((array_to_string(regions, chr(31)) ~ '^[^\x1f]{1,200}(\x1f[^\x1f]{1,200})*$'::text) AND (cardinality(string_to_array(array_to_string(regions, chr(31)), chr(31))) = cardinality(regions)))))),
   constraint assessment_settings_sources_check CHECK (((cardinality(sources) <= 200) AND (array_position(sources, NULL::text) IS NULL) AND ((cardinality(sources) = 0) OR ((array_to_string(sources, chr(31)) ~ '^[^\x1f]{1,200}(\x1f[^\x1f]{1,200})*$'::text) AND (cardinality(string_to_array(array_to_string(sources, chr(31)), chr(31))) = cardinality(sources))))))
 );

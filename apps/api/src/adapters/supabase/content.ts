@@ -1,8 +1,10 @@
 // The content database on Supabase, read with the service key (only from the Worker, never in the browser).
-import { CardChanges, CardDetail, Course, Note, QuizDetail, SearchResult } from '@qv/schema';
+import { CardChanges, CardDetail, Course, Note, QuizDetail } from '@qv/schema';
 import { NoteDocument } from '@qv/schema/content';
 import type { ContentRepository } from '../../ports/content';
 import { readCatalog } from './catalog';
+import { readCurriculum } from './curriculum';
+import { searchNotes } from './search';
 import { contentClient } from './client';
 import type { ContentClient } from './client';
 import { fromDatabase } from './json';
@@ -23,6 +25,8 @@ export function supabaseRepository(
 
   return {
     catalog: () => readCatalog(db),
+
+    curriculum: () => readCurriculum(db),
 
     async courses() {
       const r = await db.from('courses').select('id, semester, name, emoji, position');
@@ -90,28 +94,6 @@ export function supabaseRepository(
       });
     },
 
-    async search(query, limit, excluded = []) {
-      // The call that does not name courses is the one a database before the switch for courses has.
-      const r = excluded.length
-        ? await db.rpc('search_notes_except', {
-            query,
-            max_results: limit,
-            excluded_courses: [...excluded],
-          })
-        : await db.rpc('search_notes', { query, max_results: limit });
-      const rows = unwrap(r, 'search');
-      return rows.map((row) =>
-        SearchResult.parse({
-          noteId: row.note_id,
-          noteSlug: row.note_slug,
-          noteTitle: row.note_title,
-          courseName: row.course_name,
-          anchor: row.anchor,
-          section: row.section,
-          snippet: row.snippet,
-          score: row.score,
-        }),
-      );
-    },
+    search: (query, limit, excluded = []) => searchNotes(db, query, limit, excluded),
   };
 }

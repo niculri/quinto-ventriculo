@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { JsonBody } from '../../../ports/content';
 import type { PublishInput } from '../../../ports/releases';
 import { folderReleaseRepository } from '../releases';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 
 const FP = 'a'.repeat(32);
 
@@ -81,6 +81,7 @@ describe('the files of the draft', () => {
     });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
+    expect(JSON.parse(await read(repo.curriculumJson()))).toEqual(NO_CURRICULUM_CHANGE);
     expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
     expect(JSON.parse(await repo.announcementJson())).toBeNull();
   });
@@ -227,6 +228,7 @@ describe('publishing', () => {
     expect(await repo.checkInputs()).toEqual({ texts: [], media: [] });
     expect(await asList(repo.browseIndexesJson())).toEqual([]);
     expect(JSON.parse(await read(repo.platesJson()))).toEqual(NO_PLATE_CHANGES);
+    expect(JSON.parse(await read(repo.curriculumJson()))).toEqual(NO_CURRICULUM_CHANGE);
     expect(JSON.parse(await repo.announcementJson())).toBeNull();
   });
 
@@ -287,6 +289,18 @@ describe('undoing', () => {
     await publishAll(repo, publishInput());
     (await repo.log()).releases[0]!.canRevert = false;
     expect((await repo.log()).releases[0]!.canRevert).toBe(true);
+  });
+});
+
+describe('a release of the curriculum', () => {
+  it('gives what curriculum.json says until it is published', async () => {
+    await draft();
+    await write('curriculum.json', { change: 'added' });
+    const repo = await folderReleaseRepository(folder);
+    expect(JSON.parse(await read(repo.curriculumJson()))).toEqual({ change: 'added' });
+    await markAll(repo);
+    await publishAll(repo, publishInput());
+    expect(JSON.parse(await read(repo.curriculumJson()))).toEqual(NO_CURRICULUM_CHANGE);
   });
 });
 

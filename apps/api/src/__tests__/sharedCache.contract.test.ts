@@ -14,6 +14,7 @@ const PREVIEW = { [PREVIEW_HEADER]: 'draft' };
 /** The reads of the material that go through the shared cache, with a path that answers 200, and the reads they make. */
 const CACHED = {
   catalog: ['/api/catalog', 'catalog'],
+  curriculum: ['/api/curriculum', 'curriculum'],
   note: [`/api/notes/ap-${SHOWN}`, 'note'],
   deck: ['/api/decks/10', 'deckJson'],
   card: ['/api/cards/g-shown/0', 'card'],

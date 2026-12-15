@@ -15,6 +15,7 @@ export const API_ROUTES = {
   deepHealth: route('GET', '/health/deep'),
   me: route('GET', '/me'),
   catalog: route('GET', '/catalog'),
+  curriculum: route('GET', '/curriculum'),
   note: route('GET', '/notes/:slug'),
   search: route('GET', '/search'),
   deck: route('GET', '/decks/:id'),
@@ -73,6 +74,7 @@ const asPublished = (path: string, published: boolean) =>
 /** The path of each route, with its query. Anki's guids may have «/», «%» or «?»: they travel encoded. */
 export const apiPaths = {
   catalog: (published = false) => asPublished(fill(R.catalog.pattern), published),
+  curriculum: (published = false) => asPublished(fill(R.curriculum.pattern), published),
   note: (slug: string) => fill(R.note.pattern, { slug: encodeURIComponent(slug) }),
   search: (query: string, limit: number) =>
     `${fill(R.search.pattern)}?${new URLSearchParams({ q: query, limit: String(limit) }).toString()}`,

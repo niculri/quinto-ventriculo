@@ -29,6 +29,7 @@ Uso: npm run import -- [opciones]
   --only-decks             solo los mazos de Anki (content/decks/); no toca los apuntes
   --only-tests             solo los tests de práctica (content/tests/); no toca apuntes ni mazos
   --only-plates            solo las láminas de «Atlas anatomía» (content/plates/); no toca nada más
+  --only-curriculum        solo la malla de la carrera (content/curriculum.json); no toca nada más
   --reset-draft            con --target draft: antes, deja el borrador igual a lo publicado
                            (reset_draft; lo que tenía sin publicar se pierde)
   --announce-title "…"     con --target draft, junto a --announce-text: el aviso que Publicaciones
@@ -53,6 +54,7 @@ export interface ImportArgs {
   onlyDecks: boolean;
   onlyTests: boolean;
   onlyPlates: boolean;
+  onlyCurriculum: boolean;
   allowWarnings: boolean;
   resetDraft: boolean;
   /** The announcement to save beside the draft, or null. */
@@ -73,6 +75,7 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
       'only-decks': { type: 'boolean' },
       'only-tests': { type: 'boolean' },
       'only-plates': { type: 'boolean' },
+      'only-curriculum': { type: 'boolean' },
       'allow-warnings': { type: 'boolean' },
       'reset-draft': { type: 'boolean' },
       'announce-title': { type: 'string' },
@@ -91,6 +94,7 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
     onlyDecks: values['only-decks'] ?? false,
     onlyTests: values['only-tests'] ?? false,
     onlyPlates: values['only-plates'] ?? false,
+    onlyCurriculum: values['only-curriculum'] ?? false,
     allowWarnings: values['allow-warnings'] ?? false,
     resetDraft: values['reset-draft'] ?? false,
   };
@@ -141,15 +145,29 @@ function targetOf(
   target: string | undefined,
   args: Pick<
     ImportArgs,
-    'only' | 'onlyDecks' | 'onlyTests' | 'onlyPlates' | 'resetDraft' | 'assessments'
+    | 'only'
+    | 'onlyDecks'
+    | 'onlyTests'
+    | 'onlyPlates'
+    | 'onlyCurriculum'
+    | 'resetDraft'
+    | 'assessments'
   >,
 ): 'folder' | 'draft' {
   if (
-    [args.only.length, args.onlyDecks, args.onlyTests, args.onlyPlates].filter(Boolean).length > 1
+    [args.only.length, args.onlyDecks, args.onlyTests, args.onlyPlates, args.onlyCurriculum].filter(
+      Boolean,
+    ).length > 1
   ) {
     throw new ImportError(
       'usage',
-      '--only, --only-decks, --only-tests y --only-plates no se pueden usar juntos.',
+      '--only, --only-decks, --only-tests, --only-plates y --only-curriculum no se pueden usar juntos.',
+    );
+  }
+  if (args.onlyCurriculum && args.assessments.length) {
+    throw new ImportError(
+      'usage',
+      '--only-curriculum no va con --assessment: la malla es de toda la carrera.',
     );
   }
   if (args.onlyPlates && args.assessments.length) {

@@ -139,6 +139,14 @@ export const NO_PLATE_CHANGES: ReleasePlates = {
   unusedWords: 0,
 };
 
+/** Whether the draft's curriculum is new, different from the published one or gone; null: the same. */
+export const ReleaseCurriculum = z.object({
+  change: z.enum(['added', 'changed', 'removed']).nullable(),
+});
+export type ReleaseCurriculum = z.infer<typeof ReleaseCurriculum>;
+
+export const NO_CURRICULUM_CHANGE: ReleaseCurriculum = { change: null };
+
 /** A publication or an undo half done: how many atlas rows it moves and how many it moved, by table. */
 export const ReleaseTask = z.object({
   releaseId: z.number().int().positive(),
@@ -165,6 +173,8 @@ export const ReleaseOverview = z.object({
     .default([]),
   /** A draft whose only change is the plates is not empty either. */
   plates: ReleasePlates.default(NO_PLATE_CHANGES),
+  /** Nor one whose only change is the curriculum. */
+  curriculum: ReleaseCurriculum.default(NO_CURRICULUM_CHANGE),
   /** A publication or an undo half done, which has to go on or be discarded before anything else. */
   task: ReleaseTask.nullable().default(null),
   /** The announcement the importer saved with the draft, proposed instead of the automatic one. */

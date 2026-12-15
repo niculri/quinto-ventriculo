@@ -375,6 +375,24 @@ export type Database = {
           },
         ]
       }
+      curriculum: {
+        Row: {
+          document: Json
+          hash: string
+          id: number
+        }
+        Insert: {
+          document: Json
+          hash: string
+          id?: number
+        }
+        Update: {
+          document?: Json
+          hash?: string
+          id?: number
+        }
+        Relationships: []
+      }
       note_sections: {
         Row: {
           anchor: string
@@ -901,6 +919,7 @@ export type Database = {
         }[]
       }
       anki_plain_text: { Args: { html: string }; Returns: string }
+      curriculum: { Args: never; Returns: Json }
       import_state: {
         Args: { assessments?: Json; shared?: Json }
         Returns: Json
@@ -997,6 +1016,10 @@ export type Database = {
       save_anki_note: { Args: { n: Json }; Returns: boolean }
       save_anki_notes: { Args: { items: Json }; Returns: Json }
       save_catalog: { Args: { c: Json }; Returns: undefined }
+      save_curriculum: {
+        Args: { document: Json; hash: string }
+        Returns: boolean
+      }
       save_note: { Args: { n: Json }; Returns: boolean }
       save_notes: { Args: { items: Json }; Returns: Json }
       save_plate_catalog: { Args: { c: Json }; Returns: boolean }
@@ -1465,6 +1488,24 @@ export type Database = {
             referencedColumns: ["number"]
           },
         ]
+      }
+      curriculum: {
+        Row: {
+          document: Json
+          hash: string
+          id: number
+        }
+        Insert: {
+          document: Json
+          hash: string
+          id?: number
+        }
+        Update: {
+          document?: Json
+          hash?: string
+          id?: number
+        }
+        Relationships: []
       }
       draft_exclusions: {
         Row: {
@@ -2353,6 +2394,7 @@ export type Database = {
         Args: { at: string; max_rows?: number }
         Returns: Json
       }
+      curriculum: { Args: never; Returns: Json }
       discard_draft_assessment: { Args: { assessment: string }; Returns: Json }
       discard_draft_assessment_content: {
         Args: { assessment: string }
@@ -2532,6 +2574,7 @@ export type Database = {
         Args: { fields: Json; occlusion: boolean }
         Returns: Json
       }
+      release_curriculum_changes: { Args: never; Returns: Json }
       release_digest_columns: { Args: { tbl: string }; Returns: string[] }
       release_digest_key: { Args: never; Returns: string }
       release_digest_shift: {
@@ -2681,6 +2724,10 @@ export type Database = {
       save_anki_notes: { Args: { items: Json }; Returns: Json }
       save_announcement: { Args: { p: Json }; Returns: Json }
       save_catalog: { Args: { c: Json }; Returns: undefined }
+      save_curriculum: {
+        Args: { document: Json; hash: string }
+        Returns: boolean
+      }
       save_note: { Args: { n: Json }; Returns: boolean }
       save_notes: { Args: { items: Json }; Returns: Json }
       save_plate_catalog: { Args: { c: Json }; Returns: boolean }

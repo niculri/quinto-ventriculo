@@ -188,12 +188,12 @@ describe('the drift test', () => {
                 where c.relnamespace = 'draft'::regnamespace and t.tgname = 'release_note_write') as watched`,
     );
     expect(Object.fromEntries(mirror.map((m) => [m.kind, m.n]))).toMatchObject({
-      table: 21,
+      table: 22,
       sequence: 1,
       function: inDraft[0]!.functions,
     });
     // Each table the fingerprint reads (all but the card changes) tells release_fingerprint() when it is written.
-    expect(inDraft[0]).toMatchObject({ tables: 21, triggers: 3, watched: 20 });
+    expect(inDraft[0]).toMatchObject({ tables: 22, triggers: 3, watched: 21 });
     const missing = await q<{ name: string }>(
       `select c.relname as name from pg_class c where c.relnamespace = 'draft'::regnamespace
           and c.relname in ('unpublish_log', 'unpublished_note_versions', 'draft_exclusions')

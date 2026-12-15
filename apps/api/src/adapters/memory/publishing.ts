@@ -18,6 +18,7 @@ export function publishingSite(parts: {
 
   const repository: ContentRepository = {
     catalog: () => current.catalog(),
+    curriculum: () => current.curriculum(),
     note: (slug) => current.note(slug),
     search: (query, limit, excluded) => current.search(query, limit, excluded),
     deckJson: (id) => current.deckJson(id),

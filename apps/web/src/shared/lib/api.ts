@@ -38,6 +38,7 @@ import {
 } from '@qv/schema';
 import { PREVIEW_HEADER, PREVIEW_VALUE, apiPaths } from '@qv/schema/http';
 import type { PlateSearch } from '@qv/schema/http';
+import { Curriculum } from '@qv/schema/curriculum';
 import { PlateBooks, PlateDetail, PlateSearchResponse } from '@qv/schema/plates';
 import type {
   ClientErrorPeriod,
@@ -258,6 +259,8 @@ export function createApiClient(
         signal,
         options.fresh ? { fresh: true } : {},
       ),
+    /** A 404 is a site without a curriculum published. */
+    curriculum: (signal?: AbortSignal) => request(apiPaths.curriculum(), Curriculum, signal),
     note: (slug: string, signal?: AbortSignal) => request(apiPaths.note(slug), Note, signal),
     /** `published`: only in the admin mode, the deck as the students have it (without the cards only the draft has). */
     deck: (id: string, signal?: AbortSignal, options: { published?: boolean } = {}) =>

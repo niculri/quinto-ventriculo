@@ -32,6 +32,7 @@ export function supabaseReleaseRepository(
     summaryJson: () => rawRpc('release_summary', {}),
     browseIndexesJson: () => rawRpc('release_browse_index_changes', {}),
     platesJson: () => rawRpc('release_plate_changes', {}),
+    curriculumJson: () => rawRpc('release_curriculum_changes', {}),
     itemsJson: (assessment, kind, after) =>
       rawRpc('release_items', { assessment, kind, after_key: after, max_rows: 200 }),
     async checkInputs() {

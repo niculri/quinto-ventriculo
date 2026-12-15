@@ -17,19 +17,21 @@ export function releasesRoutes({ deps, mw }: AppContext) {
   const panel = [mw.session, mw.releasesAdmin] as const;
 
   routes.get(R.release.pattern, ...panel, async (c) => {
-    const [summary, indexes, plates, task, announcement] = await Promise.all([
+    const [summary, indexes, plates, curriculum, task, announcement] = await Promise.all([
       deps.releases.summaryJson(),
       deps.releases.browseIndexesJson(),
       deps.releases.platesJson(),
+      deps.releases.curriculumJson(),
       deps.releases.taskJson(),
       deps.releases.announcementJson(),
     ]);
     const summaryText = await text(summary);
     const indexText = await text(indexes);
     const platesText = await text(plates);
+    const curriculumText = await text(curriculum);
     const taskText = await text(task);
     return c.body(
-      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText},"plates":${platesText},"task":${taskText},"suggestedAnnouncement":${announcement}}`,
+      `{"supportedSchemaVersion":${CONTENT_SCHEMA_VERSION},"summary":${summaryText},"browseIndexes":${indexText},"plates":${platesText},"curriculum":${curriculumText},"task":${taskText},"suggestedAnnouncement":${announcement}}`,
       200,
       JSON_TYPE,
     );

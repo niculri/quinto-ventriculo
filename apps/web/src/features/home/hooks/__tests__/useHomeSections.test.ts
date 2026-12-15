@@ -37,3 +37,14 @@ describe('the courses of «Tus ramos»', () => {
     expect(ids(result.current.mine.addable)).toEqual(['anatomia-1']);
   });
 });
+
+describe('the first step «Elige tus ramos»', () => {
+  it('a course of the curriculum the catalog does not have (Inglés) does not make it done; one of the catalog does', () => {
+    const withEnglish = { ...prefs(null), addedCourses: ['ingles-1'] };
+    const english = renderHook(() => useHomeSections(CATALOG, withEnglish, EMPTY_PLAN));
+    expect(english.result.current.steps.course).toBe(false);
+    const withAnatomy = { ...prefs(null), addedCourses: ['ingles-1', 'anatomia-1'] };
+    const anatomy = renderHook(() => useHomeSections(CATALOG, withAnatomy, EMPTY_PLAN));
+    expect(anatomy.result.current.steps.course).toBe(true);
+  });
+});

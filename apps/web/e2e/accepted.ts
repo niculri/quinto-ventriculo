@@ -12,6 +12,9 @@ export const ADMIN_MODE_PORT = 5176;
 /** And a fourth, for the spec that publishes and undoes: what everybody on it reads changes. */
 export const FRESH_PORT = 5177;
 
+/** And a fifth, with a curriculum published: «La carrera» is the curriculum there, and the list everywhere else. */
+export const CURRICULUM_PORT = 5178;
+
 /** Every test starts with it, so that the popup on entering is only e2e/account.spec.ts's. */
 export const ACCEPTED_ACCOUNT = {
   name: 'qv-demo-account',

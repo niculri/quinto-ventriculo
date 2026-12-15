@@ -84,6 +84,10 @@ const CONTENT: Record<string, Domain> = {
       plate_words_match plates_hidden plates_status prune_plates refresh_plate_words release_plate_changes
       save_plate_catalog save_plates search_plates`,
   },
+  curriculum: {
+    table: 'curriculum',
+    function: 'curriculum release_curriculum_changes save_curriculum',
+  },
   draft: {
     table: 'draft_exclusions',
     function: `discard_draft_assessment discard_draft_assessment_content draft_cannot_keep draft_copy draft_drift

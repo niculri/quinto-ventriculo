@@ -46,6 +46,11 @@ export const releasesStrings = {
       books: ['libro cambiado', 'libros cambiados'],
     } satisfies Record<string, Forms>,
     plateVocabulary: 'cambian los sinónimos y abreviaturas',
+    curriculum: {
+      added: 'La malla de la carrera es nueva.',
+      changed: 'La malla de la carrera cambia.',
+      removed: 'La malla de la carrera sale.',
+    },
   },
   assessment: {
     name: (course: string, name: string) => `${course} · ${name}`,

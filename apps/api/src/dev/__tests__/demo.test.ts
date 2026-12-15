@@ -6,6 +6,7 @@ import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PREVIEW_HEADER } from '@qv/schema/http';
 import { bundle } from '../../test/draftApp';
+import { testCurriculum } from '../../test/curriculum';
 import { MediaSigner } from '../../services/mediaSigner';
 import { DEMO_MEDIA_SECRET, DEMO_TOKEN, createDemoApp, folderMedia } from '../demo';
 
@@ -117,6 +118,26 @@ describe('createDemoApp', () => {
       ).title;
     expect(await titleOf({})).toBe('Publicado');
     expect(await titleOf({ [PREVIEW_HEADER]: 'draft' })).toBe('Borrador');
+  });
+
+  it('the curriculum of the folder, and the draft folder’s in the admin mode; without either file there is none', async () => {
+    const sourceOf = async (headers: Record<string, string> = {}) => {
+      const r = await (await createDemoApp(folder)).request(
+        '/api/curriculum',
+        as(DEMO_TOKEN, headers),
+      );
+      return r.status === 200 ? (await r.json<{ source: string }>()).source : r.status;
+    };
+    expect(await sourceOf()).toBe(404);
+    await writeFile(join(folder, 'curriculum.json'), JSON.stringify(testCurriculum('Publicada')));
+    expect(await sourceOf({ [PREVIEW_HEADER]: 'draft' })).toBe('Publicada');
+    await mkdir(join(folder, 'draft'));
+    await writeFile(
+      join(folder, 'draft', 'curriculum.json'),
+      JSON.stringify(testCurriculum('Borrador')),
+    );
+    expect(await sourceOf()).toBe('Publicada');
+    expect(await sourceOf({ [PREVIEW_HEADER]: 'draft' })).toBe('Borrador');
   });
 
   it('without a draft folder the admin mode shows the published content', async () => {

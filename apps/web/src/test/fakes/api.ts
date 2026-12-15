@@ -43,6 +43,9 @@ function deckDetail(id: string): DeckDetail | null {
 export function fakeApi(changes: Partial<ApiClient> = {}): ApiClient {
   return {
     catalog: async () => CATALOG,
+    curriculum: async () => {
+      throw new ApiRequestError(404, 'not_found', 'La malla no está publicada.');
+    },
     note: async (slug) => {
       if (slug === NOTE.slug) return NOTE;
       throw new ApiRequestError(404, 'not_found', 'Ese apunte no existe.');

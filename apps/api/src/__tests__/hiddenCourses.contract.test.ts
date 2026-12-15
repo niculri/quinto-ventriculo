@@ -336,6 +336,8 @@ const CHECKS = {
       await call(app, '/api/quizzes/test-nunca/sections/unica'),
     );
   },
+  curriculum:
+    'the whole degree, the same for every student: a course turned off stays in it, only without its material',
   plateBooks: 'the plates are of no course: turning one off does not touch them',
   plateSearch: 'the plates are of no course: turning one off does not touch them',
   plate: 'the plates are of no course: turning one off does not touch them',

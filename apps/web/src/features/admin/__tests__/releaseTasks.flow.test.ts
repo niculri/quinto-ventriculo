@@ -3,7 +3,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReleaseOverview, ReleaseTask } from '@qv/schema';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { renderApp } from '../../../test/render';
@@ -24,6 +24,7 @@ const READY: ReleaseOverview = {
   },
   browseIndexes: [],
   plates: { ...NO_PLATE_CHANGES, added: 3 },
+  curriculum: NO_CURRICULUM_CHANGE,
   task: null,
   suggestedAnnouncement: null,
 };
@@ -62,6 +63,7 @@ describe('publishing the atlas in batches', () => {
         ...READY,
         summary: { ...READY.summary, assessments: [], findings: [] },
         plates: NO_PLATE_CHANGES,
+        curriculum: NO_CURRICULUM_CHANGE,
       };
       return finished(id);
     });

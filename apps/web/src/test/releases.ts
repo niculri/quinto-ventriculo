@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { ReleaseSummary } from '@qv/schema';
 import type { ReleaseOverview, ReleaseTask } from '@qv/schema';
 import { fakeApi } from './fakes/api';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 
 const CONTENT = join(import.meta.dirname, '../../e2e/content/release');
 
@@ -23,6 +23,7 @@ export const RELEASE_OVERVIEW: ReleaseOverview = {
   summary: RELEASE_SUMMARY,
   browseIndexes: [],
   plates: NO_PLATE_CHANGES,
+  curriculum: NO_CURRICULUM_CHANGE,
   task: null,
   suggestedAnnouncement: null,
 };

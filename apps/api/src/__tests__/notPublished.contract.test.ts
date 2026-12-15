@@ -9,6 +9,7 @@ import { createApp } from '../app';
 import { MediaSigner } from '../services/mediaSigner';
 import { memoryRepository } from '../adapters/memory/content';
 import { memorySiteSettings } from '../adapters/memory/settings';
+import { testCurriculum } from '../test/curriculum';
 
 const ADMIN = 'dueno@ug.uchile.cl';
 const STUDENT = 'ana@ug.uchile.cl';
@@ -158,7 +159,7 @@ function appWith() {
   const app = createApp({
     verifier: { verify: async (token) => ({ id: token, email: token }) },
     repository: memoryRepository(published),
-    preview: memoryRepository(draft),
+    preview: memoryRepository(draft, testCurriculum('borrador')),
     media: { get: async () => null },
     signer,
     admins: { isAdmin: async (token) => token === ADMIN },
@@ -215,6 +216,19 @@ const CHECKS = {
     const chemistry = catalog.semesters[0]!.courses.find((c) => c.id === NEW)!;
     expect(chemistry.assessments.every((a) => !a.notes.length && !a.quizzes.length)).toBe(true);
     expect(await (await call(app, '/api/catalog', ADMIN)).text()).toBe(text);
+  },
+  curriculum: async () => {
+    const { app } = appWith();
+    for (const [who, headers] of [
+      [STUDENT, {}],
+      [ADMIN, {}],
+      [STUDENT, ADMIN_MODE],
+    ] as const) {
+      const r = await call(app, '/api/curriculum', who, { headers });
+      expect(r.status, who).toBe(404);
+      expect(await r.text()).not.toContain('borrador');
+    }
+    expect((await call(app, '/api/curriculum', ADMIN, { headers: ADMIN_MODE })).status).toBe(200);
   },
   note: () => notThere('/api/notes/ap-qu-1', '/api/notes/ap-nunca-1'),
   search: async () => {

@@ -898,6 +898,7 @@ describe('migrations, keys and tables that publishing has to handle', () => {
       'anki_notes',
       'anki_presets',
       'content_meta',
+      'curriculum',
       'plate_books',
       'plate_spellings',
       'plate_vocabulary',

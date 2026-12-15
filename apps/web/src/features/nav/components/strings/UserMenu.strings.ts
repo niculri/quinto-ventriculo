@@ -2,6 +2,7 @@
 
 export const userMenuStrings = {
   signOut: 'Cerrar sesión',
+  career: 'La carrera',
   account: 'Tu cuenta',
   hello: (firstName: string) => `Hola, ${firstName}`,
   // The visible greeting is part of the button's name (WCAG 2.5.3, label in name).

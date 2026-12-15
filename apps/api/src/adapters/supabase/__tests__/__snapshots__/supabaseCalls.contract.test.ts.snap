@@ -124,6 +124,40 @@ exports[`content database: the calls of each adapter > content (draft) 1`] = `
   {
     "calls": [
       {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "draft",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/curriculum",
+      },
+    ],
+    "result": {
+      "courses": [
+        {
+          "area": "other",
+          "code": null,
+          "credits": 4,
+          "id": "fisica",
+          "name": "Física",
+          "position": 1,
+          "requires": [],
+          "semester": 1,
+        },
+      ],
+      "cycles": [],
+      "internshipNote": null,
+      "reviewedOn": "2026-01-02",
+      "source": "Malla",
+    },
+    "step": "curriculum",
+  },
+  {
+    "calls": [
+      {
         "headers": {
           "accept-profile": "draft",
           "apikey": "service-test-key",
@@ -487,6 +521,40 @@ exports[`content database: the calls of each adapter > content (public) 1`] = `
       ],
     },
     "step": "catalog",
+  },
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-profile": "public",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/curriculum",
+      },
+    ],
+    "result": {
+      "courses": [
+        {
+          "area": "other",
+          "code": null,
+          "credits": 4,
+          "id": "fisica",
+          "name": "Física",
+          "position": 1,
+          "requires": [],
+          "semester": 1,
+        },
+      ],
+      "cycles": [],
+      "internshipNote": null,
+      "reviewedOn": "2026-01-02",
+      "source": "Malla",
+    },
+    "step": "curriculum",
   },
   {
     "calls": [
@@ -1099,6 +1167,23 @@ exports[`content database: the calls of each adapter > release 1`] = `
     ],
     "result": "stream: {"ok":true}",
     "step": "platesJson",
+  },
+  {
+    "calls": [
+      {
+        "body": {},
+        "headers": {
+          "accept": "application/json",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+          "content-type": "application/json",
+        },
+        "method": "POST",
+        "path": "/rest/v1/rpc/release_curriculum_changes",
+      },
+    ],
+    "result": "stream: {"ok":true}",
+    "step": "curriculumJson",
   },
   {
     "calls": [

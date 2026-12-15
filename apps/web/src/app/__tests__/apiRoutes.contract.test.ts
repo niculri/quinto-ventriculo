@@ -26,6 +26,7 @@ const PUBLISH: PublishRequest = {
 /** One call of each method: the type makes a new method of the client fail here until it has its call. */
 const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = {
   catalog: (api) => api.catalog(),
+  curriculum: (api) => api.curriculum(),
   note: (api) => api.note('a-b'),
   deck: (api) => api.deck('1'),
   cardIndex: (api) => api.cardIndex('curso/certamen-1', '0123456789abcdef0123456789abcdef'),

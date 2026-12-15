@@ -124,8 +124,8 @@ describe('the career', () => {
     for (const a of onlyTests.assessments) a.notes = [];
     tests.anki.decks = tests.anki.decks.filter((d) => d.courseId !== bio!.id);
     renderApp('/courses', { api: fakeApi({ catalog: async () => tests }) });
-    const link = await screen.findAllByRole('link', { name: /2° Semestre/ });
-    expect(within(link.at(-1)!).getByText('1 test')).toBeInTheDocument();
+    const count = await screen.findByText('1 test');
+    expect(count.closest('a')).toHaveAccessibleName(/2° Semestre/);
   });
 });
 

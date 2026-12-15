@@ -109,6 +109,24 @@ const CONTENT_ANSWERS: Record<string, unknown> = {
     },
   ],
   quiz_detail: null,
+  curriculum: {
+    source: 'Malla',
+    reviewedOn: '2026-01-02',
+    internshipNote: null,
+    cycles: [],
+    courses: [
+      {
+        id: 'fisica',
+        name: 'Física',
+        code: null,
+        credits: 4,
+        semester: 1,
+        position: 1,
+        area: 'other',
+        requires: [],
+      },
+    ],
+  },
   anki_card: null,
   anki_card_changes_since: { changes: [], latest: 0, more: false },
   quiz_section: { questions: [] },
@@ -132,6 +150,7 @@ describe('content database: the calls of each adapter', () => {
       const out = await run(
         [
           ['catalog', () => repo.catalog()],
+          ['curriculum', () => repo.curriculum()],
           ['quizzes', () => repo.quizzes()],
           ['quiz', () => repo.quiz('q1')],
           ['quizSectionJson', () => repo.quizSectionJson('q1', 's1')],
@@ -245,6 +264,7 @@ describe('content database: the calls of each adapter', () => {
         ['summaryJson', () => repo.summaryJson()],
         ['browseIndexesJson', () => repo.browseIndexesJson()],
         ['platesJson', () => repo.platesJson()],
+        ['curriculumJson', () => repo.curriculumJson()],
         ['announcementJson', () => repo.announcementJson()],
         ['itemsJson', () => repo.itemsJson('a1', 'card', null)],
         ['checkInputs', () => repo.checkInputs()],

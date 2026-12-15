@@ -59,12 +59,14 @@ const draft = (
     media?: string[];
     announcement?: { title: string; body: string };
     browseIndexes?: { assessmentId: string; op: 'added' | 'removed' | 'changed' }[];
+    curriculum?: { change: 'added' | 'changed' | 'removed' | null };
   } = {},
 ) =>
   JSON.stringify({
     summary: o.summary ?? summary(),
     browseIndexes: o.browseIndexes ?? null,
     plates: null,
+    curriculum: o.curriculum ?? null,
     inputs: { texts: o.texts ?? [], media: o.media ?? [] },
     announcement: o.announcement ?? null,
   });
@@ -256,6 +258,15 @@ describe('npm run release:check, the list', () => {
     });
     expect(await releaseCheck(env)).toBe(0);
     expect(lines).toEqual(['El borrador no trae cambios: no hay nada que publicar.']);
+  });
+
+  it('a draft whose only change is the curriculum is not empty', async () => {
+    const empty = summary({ findings: [], assessments: [] });
+    const { env, text } = environment({
+      content: async () => draft({ summary: empty, curriculum: { change: 'changed' } }),
+    });
+    expect(await releaseCheck(env)).toBe(0);
+    expect(text()).not.toContain('no hay nada que publicar');
   });
 
   it('a content answer that is not the draft fails, so the command can say it could not read it', async () => {

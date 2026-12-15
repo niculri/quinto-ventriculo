@@ -1,6 +1,6 @@
 // The site's short messages at the bottom of the screen: the bubble, the live region that announces it, the one that
-// shows a status for a while, and one with an action (Deshacer) that stays until closed.
-import type { ReactNode } from 'react';
+// shows a status for a while, and one with an action (Deshacer) that closes by itself after a while.
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
 import { X } from 'lucide-react';
 
 function Toast({ children }: { children: ReactNode }) {
@@ -30,26 +30,51 @@ export function StatusToast({ children }: { children: ReactNode }) {
   );
 }
 
-/** Over the page, nothing moves; it stays until its action or its ✕, so there is time to read it and use it. */
+export const ACTION_TOAST_MS = 8000;
+
+/** Waits while the pointer or the focus is on the toast, so it never closes under the hand that is about to use it. */
+function useAutoClose(onClose: () => void, active: boolean, message: ReactNode) {
+  const [held, setHeld] = useState(false);
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!active || held) return;
+    const timer = setTimeout(close, ACTION_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [active, held, message]);
+  return {
+    onPointerEnter: () => setHeld(true),
+    onPointerLeave: () => setHeld(false),
+    onFocus: () => setHeld(true),
+    onBlur: () => setHeld(false),
+  };
+}
+
+/** Over the page, nothing moves; it closes by itself after a few seconds, or stays until closed when it is a failure. */
 export function ActionToast({
   children,
   action,
   onAction,
   closeLabel,
   onClose,
+  stays = false,
 }: {
   children: ReactNode;
   action: string;
   onAction: () => void;
   closeLabel: string;
   onClose: () => void;
+  stays?: boolean;
 }) {
+  const hold = useAutoClose(onClose, !stays, children);
   return (
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
-      <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-lg bg-ink py-1.5 pr-1.5 pl-4 text-sm text-bg shadow-soft">
+      <div
+        {...hold}
+        className="pointer-events-auto flex max-w-full items-center gap-3 rounded-lg bg-ink py-1.5 pr-1.5 pl-4 text-sm text-bg shadow-soft"
+      >
         <span className="min-w-0">{children}</span>
         <button
           type="button"

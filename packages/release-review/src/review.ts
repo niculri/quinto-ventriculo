@@ -80,7 +80,11 @@ export function buildReview(input: ReleaseReviewInput): ReviewList {
   const { summary: s } = input;
   const items = new Map<CheckRule, CheckItem[]>(CHECK_RULES.map((r) => [r.rule, []]));
   const add: AddCheck = (rule, item) => items.get(rule)!.push(item);
-  const empty = isEmptyRelease(s) && !input.browseIndexes?.length && !platesChange(input.plates);
+  const empty =
+    isEmptyRelease(s) &&
+    !input.browseIndexes?.length &&
+    !platesChange(input.plates) &&
+    !input.curriculum?.change;
 
   const studied = input.studiedNotes === null ? null : new Set(input.studiedNotes);
   findingChecks(s, add, (guid) => studied === null || studied.has(guid));

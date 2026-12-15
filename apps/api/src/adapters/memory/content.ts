@@ -3,12 +3,17 @@
 import { HIGHLIGHT_END, HIGHLIGHT_START } from '@qv/schema';
 import { quizDetail, quizSummary } from '@qv/schema';
 import type { ContentBundle, Note, SearchResult } from '@qv/schema';
+import type { Curriculum } from '@qv/schema/curriculum';
 import type { ContentRepository } from '../../ports/content';
 import { buildCatalog } from '../../services/buildCatalog';
 import { memoryDecks } from './decks';
 import { resolved } from './resolved';
 
-export function memoryRepository(bundle: ContentBundle): ContentRepository {
+/** `curriculum`: the dry run's `curriculum.json`, apart from the bundle as the importer writes it. */
+export function memoryRepository(
+  bundle: ContentBundle,
+  curriculum: Curriculum | null = null,
+): ContentRepository {
   const summaries = noteSummaries(bundle);
   const courses = new Map(bundle.courses.map((c) => [c.id, c]));
   const decks = memoryDecks(bundle);
@@ -27,6 +32,8 @@ export function memoryRepository(bundle: ContentBundle): ContentRepository {
           bundle.ankiBrowseIndexes ?? [],
         ),
       ),
+
+    curriculum: () => Promise.resolve(curriculum),
 
     courses: () => Promise.resolve(bundle.courses),
 

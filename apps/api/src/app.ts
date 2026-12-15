@@ -20,6 +20,7 @@ import { clientErrorsRoutes } from './routes/admin/clientErrors';
 import { ankiRoutes } from './routes/anki';
 import { cardIndexRoutes } from './routes/cardIndex';
 import { catalogRoutes } from './routes/catalog';
+import { curriculumRoutes } from './routes/curriculum';
 import { clientErrorRoutes } from './routes/clientError';
 import { healthRoutes } from './routes/health';
 import { mediaRoutes } from './routes/media';
@@ -46,6 +47,7 @@ export function createApp(options: AppOptions) {
     healthRoutes,
     meRoutes,
     catalogRoutes,
+    curriculumRoutes,
     notesRoutes,
     ankiRoutes,
     cardIndexRoutes,

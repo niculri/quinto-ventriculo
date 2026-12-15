@@ -8,7 +8,7 @@ import { errorText } from '../../../shared/lib/errorText';
 import { courseLists, withStatuses } from '../model/courseLists';
 import { courseStatus, leftOut } from '../model/myCourses';
 import type { CourseStatus } from '../model/myCourses';
-import { todayCourses } from '../model/todayCourses';
+import { activeCourses } from '../model/todayCourses';
 import { useCourseSettingsStrings as s } from './strings/useCourseSettings.strings';
 
 export function useCourseSettings() {
@@ -34,9 +34,7 @@ export function useCourseSettings() {
     };
   }
 
-  const active = new Set(
-    todayCourses(catalogData, planData, leftOut(prefs)).map((n) => n.ref.course.id),
-  );
+  const active = activeCourses(catalogData, planData, leftOut(prefs));
   const lists = courseLists(catalogData, prefs, active);
   const next = withStatuses(prefs, changes);
 

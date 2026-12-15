@@ -26,6 +26,13 @@ export function todayCourses(
     });
 }
 
+/** The ids of the courses of «Hoy»: the ones «Tus ramos» counts as active. */
+export const activeCourses = (
+  catalog: Catalog,
+  plan: StudyPlan,
+  leftOut: readonly string[],
+): Set<string> => new Set(todayCourses(catalog, plan, leftOut).map((n) => n.ref.course.id));
+
 /** The decks of the tree outside the courses taken out of «Tus ramos» or completed. */
 export const keptDecks = (tree: AnkiTree, leftOut: readonly string[]): DeckNode[] =>
   tree.nodes.filter((n) => n.courseId === null || !leftOut.includes(n.courseId));

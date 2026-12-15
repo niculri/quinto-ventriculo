@@ -49,6 +49,15 @@
   --r-lg: 12px;
   --r-xl: 16px;
   --r: var(--r-lg);
+  /* The curriculum: a course being studied, and the six areas of its courses */
+  --studying: #7a3fc2;
+  --area-basic: #2f7d6d;
+  --area-health: #3b6fb6;
+  --area-humanities: #a0558f;
+  --area-clinical: #b5651d;
+  --area-internships: #8a6d1f;
+  --area-other: #6b7780;
+  /* The curriculum: a course being studied, and the six areas of its courses */
   color-scheme: light;
 }
 
@@ -85,6 +94,13 @@
   --mal-b: #341a1a;
   --mal-l: #6e3230;
   --on-ac: #0a1316;
+  --studying: #c4a3f5;
+  --area-basic: #6cc3b0;
+  --area-health: #8fb4ea;
+  --area-humanities: #e09ad0;
+  --area-clinical: #f0a868;
+  --area-internships: #e1c46a;
+  --area-other: #a9b4bb;
   color-scheme: dark;
 }
 
@@ -111,6 +127,15 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-on-brand: var(--on-brand);
+  --color-mal: var(--mal);
+  --color-mal-soft: var(--mal-b);
+  --color-studying: var(--studying);
+  --color-area-basic: var(--area-basic);
+  --color-area-health: var(--area-health);
+  --color-area-humanities: var(--area-humanities);
+  --color-area-clinical: var(--area-clinical);
+  --color-area-internships: var(--area-internships);
+  --color-area-other: var(--area-other);
   --shadow-soft: var(--shadow);
   --shadow-float: var(--shadow-float);
   /*

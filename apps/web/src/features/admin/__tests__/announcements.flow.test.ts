@@ -8,7 +8,7 @@ import { ApiRequestError } from '../../../shared/lib/api';
 import { renderApp } from '../../../test/render';
 import { RELEASE_SUMMARY, atlasTask, releaseApi } from '../../../test/releases';
 import { localAdminRepository } from '../api/repository';
-import { NO_PLATE_CHANGES } from '@qv/schema/release';
+import { NO_CURRICULUM_CHANGE, NO_PLATE_CHANGES } from '@qv/schema/release';
 
 afterEach(() => window.sessionStorage.clear());
 
@@ -24,6 +24,7 @@ const READY: ReleaseOverview = {
   },
   browseIndexes: [],
   plates: NO_PLATE_CHANGES,
+  curriculum: NO_CURRICULUM_CHANGE,
   task: null,
   suggestedAnnouncement: null,
 };

@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION public.release_plate_changes()
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
+ SET statement_timeout TO '55s'
 AS $function$
 declare
   result jsonb;

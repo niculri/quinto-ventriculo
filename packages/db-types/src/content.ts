@@ -2394,6 +2394,7 @@ export type Database = {
         Args: { at: string; max_rows?: number }
         Returns: Json
       }
+      api_time_limit: { Args: never; Returns: undefined }
       curriculum: { Args: never; Returns: Json }
       discard_draft_assessment: { Args: { assessment: string }; Returns: Json }
       discard_draft_assessment_content: {

@@ -9,7 +9,7 @@ AS $function$
   select coalesce(
     array_length(string_to_array(lower(trim(email)), '@'), 1) = 2
       and split_part(lower(trim(email)), '@', 1) <> ''
-      and split_part(lower(trim(email)), '@', 2) = 'ug.uchile.cl',
+      and split_part(lower(trim(email)), '@', 2) in ('ug.uchile.cl', 'uchile.cl'),
     false);
 $function$;
 

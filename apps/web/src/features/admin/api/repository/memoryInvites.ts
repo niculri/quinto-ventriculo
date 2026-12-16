@@ -1,5 +1,6 @@
 // The rules of the invitations of the in-memory administration repository, as invite_emails(), remove_invites() and
 // admin_move_invites() apply them.
+import { isAllowedEmail } from '@qv/schema';
 import type { DeckImpact } from '@qv/schema';
 import { AccessError, MAX_EMAILS, normalizeEmail } from './model';
 import { blankToNull } from '../../../../shared/lib/blankToNull';
@@ -24,8 +25,8 @@ export function refusalOf(
   seen: Set<string>,
 ): InviteResult['rejected'][number]['reason'] | null {
   if (!email) return 'empty';
-  if (!email.endsWith('@ug.uchile.cl')) return 'domain';
-  if (!/^[a-z0-9._%+-]+@ug\.uchile\.cl$/.test(email)) return 'invalid';
+  if (!isAllowedEmail(email)) return 'domain';
+  if (!/^[a-z0-9._%+-]+@(ug\.)?uchile\.cl$/.test(email)) return 'invalid';
   return seen.has(email) ? 'repeated' : null;
 }
 

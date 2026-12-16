@@ -30,7 +30,8 @@ describe('is_allowed_email', () => {
   it.each([
     ['ana@ug.uchile.cl', true],
     ['ANA@UG.UCHILE.CL', true],
-    ['ana@uchile.cl', false],
+    ['ana@uchile.cl', true],
+    ['ana@med.uchile.cl', false],
     ['ana@x.ug.uchile.cl', false],
     ['ana@ug.uchile.cl.com', false],
     ['a@b@ug.uchile.cl', false],

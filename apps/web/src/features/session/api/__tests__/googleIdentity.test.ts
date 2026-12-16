@@ -38,11 +38,11 @@ describe('gisLoader', () => {
       expect.objectContaining({
         client_id: 'client-1.apps.googleusercontent.com',
         nonce: 'hashed-nonce',
-        hd: 'ug.uchile.cl',
         ux_mode: 'popup',
         auto_select: false,
       }),
     );
+    expect(gsi.initialize.mock.calls[0]![0]).not.toHaveProperty('hd');
     const { callback } = gsi.initialize.mock.calls[0]![0] as {
       callback: (r: { credential?: unknown }) => void;
     };

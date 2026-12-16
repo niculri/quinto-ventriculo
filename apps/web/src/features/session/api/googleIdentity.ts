@@ -1,6 +1,4 @@
 // Google's sign-in button (Google Identity Services): the port the landing page uses, and the loader of Google's script.
-import { ALLOWED_DOMAIN } from '@qv/schema';
-
 export interface GoogleButtonStyle {
   size: 'large' | 'medium';
   text: 'signin_with' | 'signin';
@@ -38,8 +36,6 @@ function wrap(id: GsiId, clientId: string): GoogleIdentity {
       id.initialize({
         client_id: clientId,
         nonce: hashedNonce,
-        // Shows only accounts of the domain; who enters is decided by the users' database.
-        hd: ALLOWED_DOMAIN,
         ux_mode: 'popup',
         auto_select: false,
         callback: (r: { credential?: unknown }) => {

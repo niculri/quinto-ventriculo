@@ -2,7 +2,6 @@
 // the changes, and signing in with Google (redirect or ID token) only for the allowed domain.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
-import { ALLOWED_DOMAIN } from '@qv/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { supabaseSessionService } from '../service';
 
@@ -133,7 +132,7 @@ describe('the session', () => {
 });
 
 describe('signing in and out', () => {
-  it('remembers where to go on, and asks Google for an account of the domain back at the callback', async () => {
+  it('remembers where to go on, and lets Google offer every account, invited teachers too, back at the callback', async () => {
     const f = fakeAuth();
     await supabaseSessionService(f.client).signInWithGoogle('/semesters/2');
     expect(window.sessionStorage.getItem('qv-next')).toBe('/semesters/2');
@@ -141,7 +140,7 @@ describe('signing in and out', () => {
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        queryParams: { hd: ALLOWED_DOMAIN, prompt: 'select_account' },
+        queryParams: { prompt: 'select_account' },
       },
     });
   });

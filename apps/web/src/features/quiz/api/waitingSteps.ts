@@ -1,5 +1,5 @@
-// A copy in this browser of a test's steps not saved yet, by student and section: what could not be sent before the
-// page was gone is sent the next time the test is read.
+// A copy in this browser of a test's steps not saved yet, by student, section and the saver that holds them: what
+// could not be sent before the page was gone is sent the next time the test is read.
 import { z } from 'zod';
 import { QuizStep } from '@qv/schema/user';
 import { storageKeys } from '../../../shared/lib/storage';
@@ -8,29 +8,29 @@ const Kept = z.object({ keptAt: z.number(), steps: QuizStep.array() });
 
 export interface KeptSteps {
   sectionId: string;
+  /** The saver that kept them: two pages (or tabs) never write over each other's copy. */
+  keeper: string;
   /** When the last of them was given, in this browser's clock. */
   keptAt: number;
   steps: QuizStep[];
 }
 
-/** Keeps a section's steps waiting, in order; none forgets them. */
+/** Keeps a saver's steps of a section waiting, in order; none forgets them. */
 export function keepWaiting(
   owner: string,
-  quizId: string,
-  sectionId: string,
+  kept: Omit<KeptSteps, 'steps'> & { quizId: string },
   steps: readonly QuizStep[],
-  keptAt: number,
 ): void {
-  const key = storageKeys.quizWaiting(owner, quizId, sectionId);
+  const key = storageKeys.quizWaiting(owner, kept.quizId, kept.sectionId, kept.keeper);
   try {
-    if (steps.length) localStorage.setItem(key, JSON.stringify({ keptAt, steps }));
+    if (steps.length) localStorage.setItem(key, JSON.stringify({ keptAt: kept.keptAt, steps }));
     else localStorage.removeItem(key);
   } catch {
     // only on the page until it is sent
   }
 }
 
-/** What waits of a test, section by section; what cannot be read is dropped. */
+/** What waits of a test, the oldest first; what cannot be read is dropped. */
 export function readWaiting(owner: string, quizId: string): KeptSteps[] {
   const prefix = storageKeys.quizWaiting(owner, quizId);
   try {
@@ -38,9 +38,17 @@ export function readWaiting(owner: string, quizId: string): KeptSteps[] {
       .filter((key) => key.startsWith(prefix))
       .flatMap((key) => {
         const kept = parse(localStorage.getItem(key));
-        if (!kept) localStorage.removeItem(key);
-        return kept ? [{ sectionId: key.slice(prefix.length), ...kept }] : [];
-      });
+        const rest = key.slice(prefix.length);
+        const at = rest.lastIndexOf('/');
+        const sectionId = rest.slice(0, Math.max(at, 0));
+        const keeper = rest.slice(at + 1);
+        if (!kept || !sectionId || !keeper) {
+          localStorage.removeItem(key);
+          return [];
+        }
+        return [{ sectionId, keeper, ...kept }];
+      })
+      .sort((a, b) => a.keptAt - b.keptAt);
   } catch {
     return [];
   }

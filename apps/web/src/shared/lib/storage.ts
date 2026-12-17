@@ -19,9 +19,12 @@ export const storageKeys = {
   quizDrafts: (quizId: string, sectionId: string) => `qv-quiz-drafts:${quizId}/${sectionId}`,
   /** What every one of `quizDrafts` starts with. */
   quizDraftsPrefix: 'qv-quiz-drafts:',
-  /** A test's steps not saved yet, by student and section; what every one of a test starts with, without the section. */
-  quizWaiting: (owner: string, quizId: string, sectionId = '') =>
-    `qv-quiz-waiting:${owner}:${quizId}/${sectionId}`,
+  /**
+   * A test's steps not saved yet, by student, section and the saver that holds them (each page its own); what every
+   * one of a test starts with, without the section.
+   */
+  quizWaiting: (owner: string, quizId: string, sectionId = '', keeper = '') =>
+    `qv-quiz-waiting:${owner}:${quizId}/${sectionId ? `${sectionId}/${keeper}` : ''}`,
   demo: {
     prefix: 'qv-demo-',
     session: 'qv-demo-session',

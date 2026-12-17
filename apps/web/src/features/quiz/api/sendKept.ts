@@ -18,8 +18,8 @@ function onto(step: QuizStep, saved: SavedSection): QuizStep {
 }
 
 /**
- * Sends what waits of a test, except in the sections a saver of this page still holds; false if some could not be
- * sent (it stays for the next time).
+ * Sends what the signed-in student left waiting of a test, the oldest first, except what a saver of this page still
+ * holds (`busy`, by saver); false if some could not be sent (it stays for the next time).
  */
 export async function sendKept(
   repository: QuizRepository,
@@ -28,7 +28,7 @@ export async function sendKept(
 ): Promise<boolean> {
   const owner = repository.owner();
   if (!owner) return true;
-  const kept = readWaiting(owner, quizId).filter((k) => !busy.has(k.sectionId));
+  const kept = readWaiting(owner, quizId).filter((k) => !busy.has(k.keeper));
   if (!kept.length) return true;
   let saved: SavedQuiz;
   try {
@@ -41,23 +41,30 @@ export async function sendKept(
     const later = saved[entry.sectionId];
     const left = await sendSection(
       repository,
+      owner,
       entry.steps,
       later && Date.parse(later.updatedAt) >= entry.keptAt ? later : null,
     );
-    keepWaiting(owner, quizId, entry.sectionId, left, entry.keptAt);
+    const { sectionId, keeper, keptAt } = entry;
+    keepWaiting(owner, { quizId, sectionId, keeper, keptAt }, left);
     if (left.length) all = false;
   }
   return all;
 }
 
-/** Sends a section's steps in order until one fails; returns those not sent. A refused step is dropped. */
+/**
+ * Sends a section's steps in order until one fails or the session is another student's; returns those not sent. A
+ * refused step is dropped.
+ */
 async function sendSection(
   repository: QuizRepository,
+  owner: string,
   steps: QuizStep[],
   stale: SavedSection | null,
 ): Promise<QuizStep[]> {
   const left = [...steps];
   for (const step of steps) {
+    if (repository.owner() !== owner) break;
     try {
       await repository.save(stale ? onto(step, stale) : step);
     } catch (e) {

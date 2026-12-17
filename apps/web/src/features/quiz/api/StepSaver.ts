@@ -1,5 +1,5 @@
-// Saves a test's steps in order and in the background, gathered in batches of the same round that go in one call,
-// with a copy waiting in this browser; a failure stops them until «Reintentar», a refused batch is dropped.
+// Saves a test's steps in order and in the background, in batches of a round sent in one call with a copy in this
+// browser: a failure waits for «Reintentar», a refused batch is dropped, and only its student's session sends one.
 import { QUIZ_STEP_MAX_ANSWERS } from '@qv/schema/user';
 import { StepRefusedError, answersOf, keepaliveBody } from './repository';
 import type { QuizRepository, QuizStep } from './repository';
@@ -7,6 +7,8 @@ import { sendKept } from './sendKept';
 import { keepWaiting } from './waitingSteps';
 
 const noop = (): void => undefined;
+/** What a save gives back when the session is no longer the one of the student who gave the batch. */
+const ANOTHER_SESSION = Symbol('another session');
 
 interface RoundMark {
   readonly id: string;
@@ -38,8 +40,13 @@ export interface PushOptions {
   now?: boolean;
 }
 
+/** How long signing out waits for what waits to be saved with the session that gave it. */
+const SIGN_OUT_WAIT_MS = 3000;
+
 interface Batch {
   step: QuizStep;
+  /** The student signed in when it was given (null while the session is not known): only their session sends it. */
+  owner: string | null;
   /** It leaves as soon as the batches before it are saved. */
   ready: boolean;
   saved: Promise<void>;
@@ -89,15 +96,32 @@ export class StepSaver {
       );
     await Promise.all(waiting().map((saver) => saver.flush()));
     const left = waiting();
-    const busy = new Set(
-      left.flatMap((s) =>
-        s.batches.filter((b) => b.step.quizId === quizId).map((b) => b.step.sectionId),
-      ),
-    );
+    const busy = new Set([...StepSaver.unsettled].flatMap((s) => [...s.keepers.values()]));
     const sent = await sendKept(repository, quizId, busy);
     return left.length > 0 || !sent;
   }
 
+  /** Whether some page has steps not saved yet. */
+  static anyWaiting(): boolean {
+    return StepSaver.unsettled.size > 0;
+  }
+
+  /**
+   * Sends what waits on every page while the session that gave it is still there, as it signs out; what is not saved
+   * within a few seconds stays in this browser, for that student only.
+   */
+  static async beforeSignOut(waitMs = SIGN_OUT_WAIT_MS): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<void>((r) => (timer = setTimeout(r, waitMs)));
+    await Promise.race([Promise.all([...StepSaver.unsettled].map((s) => s.flush())), late]);
+    clearTimeout(timer);
+  }
+
+  /**
+   * By student, what tells this saver's copy in this browser apart from another page's (or tab's) of the same section;
+   * a student's batches let go keep theirs, and anything given after goes under a new one.
+   */
+  private keepers = new Map<string, string>();
   private batches: Batch[] = [];
   private sending: Batch | null = null;
   private running = false;
@@ -142,11 +166,13 @@ export class StepSaver {
 
   push(step: QuizStep, options: PushOptions = {}): void {
     const next = asBatch(step);
+    const owner = this.repository.owner();
     const last = this.batches.at(-1);
     let batch: Batch;
     if (
       last &&
       !last.ready &&
+      last.owner === owner &&
       sectionOf(last.step) === sectionOf(next) &&
       roundOf(last.step) === roundOf(next) &&
       countOf(last.step) + countOf(next) <= QUIZ_STEP_MAX_ANSWERS
@@ -157,18 +183,18 @@ export class StepSaver {
       // A step of another round (or none, «Descartar») goes after: the round it replaces must be saved first. A
       // batch that is ready takes nothing more, so after a failure the next one still leaves (and retries) on its own.
       if (last) this.markReady(last);
-      batch = this.open(next);
+      batch = this.open(next, owner);
     }
     const wasReady = batch.ready;
     if (options.now || countOf(batch.step) >= BATCH_ANSWERS) this.markReady(batch);
     this.keptAt.set(sectionOf(next), Date.now());
-    this.keep(next);
+    this.keep(batch);
     StepSaver.unsettled.add(this);
     this.emit();
     if (this.batches[0]?.ready && (!this.failed || batch.ready !== wasReady)) this.run();
   }
 
-  /** Saved once every step given so far is saved (or refused). */
+  /** Saved once every step given so far is saved (or refused, or left for a student no longer signed in). */
   whenSaved(): Promise<void> {
     return this.batches.at(-1)?.saved ?? Promise.resolve();
   }
@@ -198,10 +224,10 @@ export class StepSaver {
     if (this.batches.length) this.run();
   }
 
-  private open(step: QuizStep): Batch {
+  private open(step: QuizStep, owner: string | null): Batch {
     let resolve = noop;
     const saved = new Promise<void>((r) => (resolve = r));
-    const batch: Batch = { step, ready: false, saved, resolve };
+    const batch: Batch = { step, owner, ready: false, saved, resolve };
     this.batches.push(batch);
     this.timer ??= setTimeout(() => {
       this.timer = null;
@@ -222,31 +248,53 @@ export class StepSaver {
     }
   }
 
-  /** The copy of a section's batches not saved yet in this browser. */
-  private keep(step: QuizStep) {
-    const owner = this.repository.owner();
+  /** The copy in this browser of this saver's batches not saved yet of a batch's section and student. */
+  private keep({ step, owner }: Batch) {
     if (!owner) return;
     const section = sectionOf(step);
-    const steps = this.batches.filter((b) => sectionOf(b.step) === section).map((b) => b.step);
-    keepWaiting(owner, step.quizId, step.sectionId, steps, this.keptAt.get(section) ?? Date.now());
+    const steps = this.batches
+      .filter((b) => b.owner === owner && sectionOf(b.step) === section)
+      .map((b) => b.step);
+    const keptAt = this.keptAt.get(section) ?? Date.now();
+    const { quizId, sectionId } = step;
+    keepWaiting(owner, { quizId, sectionId, keeper: this.keeperOf(owner), keptAt }, steps);
   }
 
-  /** Saves a batch, trying again after each delay; the last error, or null if it saved. */
-  private async saveWithRetries(step: QuizStep): Promise<Error | null> {
+  private keeperOf(owner: string): string {
+    const keeper = this.keepers.get(owner) ?? crypto.randomUUID();
+    this.keepers.set(owner, keeper);
+    return keeper;
+  }
+
+  /** Whether the session is still the one of the student who gave the batch. */
+  private isTheirs(batch: Batch): boolean {
+    return batch.owner === null || batch.owner === this.repository.owner();
+  }
+
+  /**
+   * Saves a batch, trying again after each delay: null if it saved, the last error, or `ANOTHER_SESSION` if the
+   * student who gave it is no longer signed in.
+   */
+  private async saveWithRetries(batch: Batch): Promise<Error | null | typeof ANOTHER_SESSION> {
     let error: Error | null = null;
     for (let attempt = 0; attempt <= this.delays.length; attempt++) {
-      try {
-        await this.repository.save(step, this.hidden ? { keepalive: true } : {});
-        return null;
-      } catch (e) {
-        error = e instanceof Error ? e : new Error(String(e));
-        if (error instanceof StepRefusedError) return error;
-        if (attempt < this.delays.length) {
-          await new Promise((r) => setTimeout(r, this.delays[attempt]));
-        }
+      if (!this.isTheirs(batch)) return ANOTHER_SESSION;
+      error = await this.trySave(batch.step);
+      if (!error || error instanceof StepRefusedError) return error;
+      if (attempt < this.delays.length) {
+        await new Promise((r) => setTimeout(r, this.delays[attempt]));
       }
     }
     return error;
+  }
+
+  private async trySave(step: QuizStep): Promise<Error | null> {
+    try {
+      await this.repository.save(step, this.hidden ? { keepalive: true } : {});
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e : new Error(String(e));
+    }
   }
 
   private run() {
@@ -262,15 +310,19 @@ export class StepSaver {
       while (this.batches[0]?.ready) {
         const batch = this.batches[0];
         this.sending = batch;
-        const error = await this.saveWithRetries(batch.step);
+        const result = await this.saveWithRetries(batch);
         this.sending = null;
-        if (error instanceof StepRefusedError) this.refused = error;
-        else if (error) {
-          this.failed = error;
+        if (result === ANOTHER_SESSION) {
+          this.leave(batch.owner);
+          continue;
+        }
+        if (result instanceof StepRefusedError) this.refused = result;
+        else if (result) {
+          this.failed = result;
           return;
         }
         this.batches.shift();
-        this.keep(batch.step);
+        this.keep(batch);
         batch.resolve();
         this.emit();
       }
@@ -279,5 +331,18 @@ export class StepSaver {
       if (!this.batches.length) StepSaver.unsettled.delete(this);
       this.emit();
     }
+  }
+
+  /** Lets go of a student's batches, which stay in this browser's copy until their session reads the test again. */
+  private leave(owner: string | null) {
+    const theirs = this.batches.filter((b) => b.owner === owner);
+    this.batches = this.batches.filter((b) => b.owner !== owner);
+    if (this.timer && !this.batches.at(-1)) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (owner) this.keepers.delete(owner);
+    for (const b of theirs) b.resolve();
+    this.emit();
   }
 }

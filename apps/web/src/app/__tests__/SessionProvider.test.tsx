@@ -8,6 +8,8 @@ import { SessionServiceContext } from '../../features/session/api/context';
 import type { Session, SessionService } from '../../features/session/api/service';
 import { useSession } from '../../features/session/context';
 import { DOMAIN_NOTICE } from '../../features/session/model/notices';
+import { StepSaver } from '../../features/quiz/api/StepSaver';
+import type { QuizRepository } from '../../features/quiz/api/repository';
 import { fakeSession } from '../../test/fakes/session';
 import { SESSION_ANA } from '../../test/fixtures/session';
 import { SessionProvider } from '../SessionProvider';
@@ -84,6 +86,35 @@ describe('SessionProvider', () => {
     await user.click(screen.getByRole('button', { name: 'out' }));
     expect(await screen.findByText('signed-out')).toBeInTheDocument();
     expect(localStorage.getItem('qv-quiz-drafts:q/s')).toBeNull();
+  });
+
+  it('signing out first saves a test’s answers still waiting, with the session that gave them', async () => {
+    const user = userEvent.setup();
+    const order: string[] = [];
+    const base = fakeSession(SESSION_ANA);
+    const service: SessionService = {
+      ...base,
+      signOut: async () => {
+        order.push('signed out');
+        await base.signOut();
+      },
+    };
+    const repository: QuizRepository = {
+      owner: () => (order.includes('signed out') ? null : 'ana'),
+      load: async () => ({}),
+      save: async (step) => {
+        order.push(`saved as ${repository.owner() ?? 'nobody'} ${String(step.round)}`);
+      },
+      openRounds: async () => [],
+      history: async () => ({ rounds: [], answers: [] }),
+      questionStatus: async () => [],
+    };
+    new StepSaver(repository).push({ quizId: 'q', sectionId: 's', round: 'a' });
+    mount(service);
+    expect(await screen.findByText('signed-in')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'out' }));
+    expect(await screen.findByText('signed-out')).toBeInTheDocument();
+    expect(order).toEqual(['saved as ana a', 'signed out']);
   });
 
   it('a session that arrives after the page left signs nobody out', async () => {

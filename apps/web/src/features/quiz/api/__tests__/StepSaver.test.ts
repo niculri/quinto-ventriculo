@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StepRefusedError } from '../repository';
 import type { AnswerInfo, QuizRepository, QuizStep, RoundInfo, SaveOptions } from '../repository';
 import { BATCH_WAIT_MS, StepSaver, leavesAtOnce } from '../StepSaver';
-import { readWaiting } from '../waitingSteps';
+import { keepWaiting, readWaiting } from '../waitingSteps';
 
 interface Sent {
   step: QuizStep;
@@ -68,7 +68,28 @@ const flushed = async (saver: StepSaver) => {
   await vi.advanceTimersByTimeAsync(5000);
   await done;
 };
-const positions = (s: Sent) => s.step.answers?.map((a) => a.position) ?? [];
+const placesOf = (s: QuizStep) => s.answers?.map((a) => a.position) ?? [];
+const positions = (s: Sent) => placesOf(s.step);
+/** What a page already gone left waiting in this browser, as its saver kept it. */
+const leftByAPage = (
+  steps: QuizStep[],
+  over: { owner?: string; keeper?: string; keptAt?: number } = {},
+) =>
+  keepWaiting(
+    over.owner ?? 'u1',
+    {
+      quizId: 'q',
+      sectionId: 's',
+      keeper: over.keeper ?? 'gone',
+      keptAt: over.keptAt ?? Date.now(),
+    },
+    steps,
+  );
+/** A batch as a saver sends it, with the round as the page left it. */
+const batch = (round: unknown, positions: number[], extra: Partial<QuizStep> = {}): QuizStep => ({
+  ...step(round, extra),
+  ...(positions.length ? { answers: positions.map((p) => answer(p)) } : {}),
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -350,11 +371,8 @@ describe('the copy kept in this browser', () => {
   });
 
   it('what a page left is sent as it was when the test is read again, and only the student’s', async () => {
-    const left = new StepSaver(repository({ fail: () => new Error('cerrada') }), []);
-    answerAndNext(left, 0);
-    answerAndNext(left, 1);
-    const other = new StepSaver(repository({ owner: () => 'u2' }));
-    other.push(step('ajeno', { answer: answer(7) }));
+    leftByAPage([batch('n1', [0, 1])]);
+    leftByAPage([batch('ajeno', [7])], { owner: 'u2' });
     const next = repository();
     expect(await StepSaver.settle(next, 'q')).toBe(false);
     expect(next.sent.map((s) => [s.step.round, positions(s)])).toEqual([['n1', [0, 1]]]);
@@ -363,8 +381,7 @@ describe('the copy kept in this browser', () => {
   });
 
   it('if the section was saved after it, its answers go on the round saved there, without its choices', async () => {
-    const left = new StepSaver(repository({ fail: () => new Error('cerrada') }), []);
-    left.push(step('vieja', { answer: answer(0), preferences: { groups: ['01'] } }));
+    leftByAPage([batch('vieja', [0], { preferences: { groups: ['01'] } })]);
     const later = new Date(Date.now() + 1000).toISOString();
     const next = repository({
       load: async () => ({ s: { preferences: {}, round: { id: 'r9' }, updatedAt: later } }),
@@ -382,9 +399,7 @@ describe('the copy kept in this browser', () => {
   });
 
   it('what cannot be sent stays for the next time; a step refused is dropped', async () => {
-    const left = new StepSaver(repository({ fail: () => new Error('cerrada') }), []);
-    left.push(step('a', { answer: answer(0) }));
-    left.push(step('b', { roundInfo: info('r2') }));
+    leftByAPage([batch('a', [0]), batch('b', [], { roundInfo: info('r2') })]);
     const down = repository({ fail: () => new Error('caída') });
     expect(await StepSaver.settle(down, 'q')).toBe(true);
     expect(readWaiting('u1', 'q')[0]?.steps).toHaveLength(2);
@@ -419,6 +434,125 @@ describe('the copy kept in this browser', () => {
     };
     expect(await StepSaver.settle(holding, 'q')).toBe(true);
     expect(loads).toBe(0);
+  });
+});
+
+describe('whose session sends it', () => {
+  it('a batch goes only with its student’s session: once nobody or another is signed in, it waits in their copy', async () => {
+    let who: string | null = 'u1';
+    const repo = repository({ owner: () => who });
+    const saver = new StepSaver(repo);
+    answerAndNext(saver, 0);
+    who = null;
+    await vi.advanceTimersByTimeAsync(BATCH_WAIT_MS);
+    who = 'u2';
+    expect(await StepSaver.settle(repo, 'q')).toBe(false);
+    saver.hide();
+    await flushed(saver);
+    expect(repo.sent).toEqual([]);
+    expect(saver.pending).toBe(0);
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[0]]]);
+    who = 'u1';
+    expect(await StepSaver.settle(repo, 'q')).toBe(false);
+    expect(repo.sent.map(positions)).toEqual([[0]]);
+    expect(readWaiting('u1', 'q')).toEqual([]);
+  });
+
+  it('what the student gives after their batches were let go does not write over them', async () => {
+    let who: string | null = 'u1';
+    const repo = repository({ owner: () => who });
+    const saver = new StepSaver(repo);
+    saver.push(step('a', { answer: answer(0) }));
+    who = null;
+    await flushed(saver);
+    who = 'u1';
+    saver.push(step('b', { answer: answer(1) }));
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[0]], [[1]]]);
+    expect(await StepSaver.settle(repo, 'q')).toBe(false);
+    expect(repo.sent.map(positions)).toEqual([[1], [0]]);
+    expect(readWaiting('u1', 'q')).toEqual([]);
+  });
+
+  it('a retry after the session changed is not sent with the new one', async () => {
+    let who = 'u1';
+    let tries = 0;
+    const repo = repository({
+      owner: () => who,
+      fail: () => (tries++ === 0 ? new Error('sin conexión') : null),
+    });
+    const saver = new StepSaver(repo, [1000]);
+    saver.push(step('a', { answer: answer(0) }), { now: true });
+    await tick();
+    who = 'u2';
+    await flushed(saver);
+    expect(repo.sent).toEqual([]);
+    expect(saver.failed).toBeNull();
+    expect(readWaiting('u1', 'q')).toHaveLength(1);
+  });
+
+  it('the steps given after another student signs in go in their own batch', async () => {
+    let who = 'u1';
+    const repo = repository({ owner: () => who });
+    const saver = new StepSaver(repo);
+    saver.push(step('a', { answer: answer(0) }));
+    who = 'u2';
+    saver.push(step('b', { answer: answer(1) }));
+    await flushed(saver);
+    expect(repo.sent.map(positions)).toEqual([[1]]);
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[0]]]);
+  });
+
+  it('what a page left is not sent once the session changes on the way', async () => {
+    leftByAPage([batch('a', [0]), batch('b', [1])]);
+    let who = 'u1';
+    const repo = repository({ owner: () => who });
+    const save = repo.save;
+    repo.save = async (s, o) => {
+      await save(s, o);
+      who = 'u2';
+    };
+    expect(await StepSaver.settle(repo, 'q')).toBe(true);
+    expect(repo.sent.map(positions)).toEqual([[0]]);
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[1]]]);
+  });
+
+  it('signing out sends first what waits on every page, and waits for it only a moment', async () => {
+    const repo = repository();
+    const saver = new StepSaver(repo);
+    answerAndNext(saver, 0);
+    const done = StepSaver.beforeSignOut();
+    await tick();
+    await done;
+    expect(repo.sent.map(positions)).toEqual([[0]]);
+    const hung = new StepSaver(repository({ save: () => new Promise<void>(() => undefined) }));
+    hung.push(step('x'));
+    let out = false;
+    void StepSaver.beforeSignOut(3000).then(() => (out = true));
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(out).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(out).toBe(true);
+  });
+});
+
+describe('two pages of a section', () => {
+  it('keep their own copies: one saved does not take the other’s', async () => {
+    const down = new StepSaver(repository({ fail: () => new Error('sin conexión') }), []);
+    down.push(step('a', { answer: answer(0) }));
+    await flushed(down);
+    const up = new StepSaver(repository());
+    up.push(step('b', { answer: answer(1) }));
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[0]], [[1]]]);
+    await flushed(up);
+    expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[0]]]);
+  });
+
+  it('what several pages left of a section goes the oldest first, so the newest round stays', async () => {
+    leftByAPage([batch('nueva', [1])], { keeper: 'b', keptAt: Date.now() });
+    leftByAPage([batch('vieja', [0])], { keeper: 'a', keptAt: Date.now() - 1000 });
+    const next = repository();
+    expect(await StepSaver.settle(next, 'q')).toBe(false);
+    expect(next.sent.map((s) => s.step.round)).toEqual(['vieja', 'nueva']);
   });
 });
 

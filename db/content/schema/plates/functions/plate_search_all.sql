@@ -121,7 +121,7 @@ begin
       select np.plate_id, np.top + least(np.n, 5) * 2, true, 0 from near_plate np
     ),
     counted as (
-      select s.*, p.book_id from scored s
+      select s.*, p.book_id, b.position from scored s
         join public.plates p on p.id = s.id
         join public.plate_books b on b.id = p.book_id
        where $1::text is null or b.subject = $1
@@ -129,8 +129,8 @@ begin
     shown as (select c.* from counted c where $2::text[] is null or c.book_id = any ($2)),
     total as (select count(*) as n, count(*) filter (where is_similar) as similar_n from shown),
     page as (
-      select s.id, s.score, s.is_similar, s.layer from shown s
-       order by s.is_similar, s.layer, s.score desc, s.id collate "C" offset $3 limit $4
+      select s.id, s.score, s.is_similar, s.layer, s.position from shown s
+       order by s.is_similar, s.layer, s.position >= 5, s.score desc, s.position, s.id collate "C" offset $3 limit $4
     ),
     page_terms as (
       select c.plate_id, c.ord, c.text, c.place, c.marks, c.lang, c.weight
@@ -180,7 +180,7 @@ begin
                                from jsonb_array_elements(p.marks) as m
                               where (m ->> 'id')::integer = any (l.marks)),
                    'hits', coalesce(h.hits, '[]'::jsonb))
-                 order by pg.is_similar, pg.layer, pg.score desc, pg.id collate "C"), '[]'::jsonb)
+                 order by pg.is_similar, pg.layer, pg.position >= 5, pg.score desc, pg.position, pg.id collate "C"), '[]'::jsonb)
                    from page pg
                    join public.plates p on p.id = pg.id
                    left join hits h on h.plate_id = pg.id

@@ -405,7 +405,8 @@ describe.skipIf(!available)('«Atlas anatomía» with the real export', () => {
     }
     if (process.env.QV_PLATES_QUERIES)
       writeFileSync(process.env.QV_PLATES_QUERIES, JSON.stringify(shown, null, 1));
-  }, 1_800_000);
+    // (two hours: with the 22 books of phase 7, the ~170 searches take about twenty seconds each)
+  }, 7_200_000);
 
   it('the reference reads the vocabulary of the content: synonyms in order, acronyms, abbreviations, known words and those of the similar results', () => {
     const v = bundle.vocabulary;

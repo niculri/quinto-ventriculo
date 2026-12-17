@@ -12,6 +12,7 @@ create table public.review_undo (
 );
 
 CREATE INDEX review_undo_user ON public.review_undo USING btree (user_id, log_id DESC);
+CREATE INDEX review_undo_user_created ON public.review_undo USING btree (user_id, created_at);
 
 alter table public.review_undo enable row level security;
 

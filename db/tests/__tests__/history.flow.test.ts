@@ -246,7 +246,12 @@ describe('answers, undo and the day’s sums', () => {
       );
       return { undone: undone.rows[0]!.r, card: card.rows.length, undo: undo.rows[0]!.n };
     });
-    expect(r).toEqual({ undone: null, card: 1, undo: 0 });
+    // The old rows stay until the nightly purge; undo already ignores them.
+    expect(r).toMatchObject({ undone: null, card: 1 });
+    expect(r.undo).toBeGreaterThan(0);
+    await db.query(`select public.purge_old_undo()`);
+    const left = await db.query<{ n: number }>(`select count(*)::int as n from public.review_undo`);
+    expect(left.rows[0]!.n).toBe(0);
   });
 
   it('nobody writes the day’s sums, and each one reads only their own', async () => {

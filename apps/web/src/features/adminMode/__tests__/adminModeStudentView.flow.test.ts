@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AnkiTreeDeck, CardSummary, Catalog, QuizDetail, QuizSectionDetail } from '@qv/schema';
 import type { StudyRepository } from '../../progress/api/repository';
-import { localQuizRepository } from '../../quiz/api/repository';
+import { answersOf, localQuizRepository } from '../../quiz/api/repository';
 import type { QuizRepository } from '../../quiz/api/repository';
 import { ApiRequestError } from '../../../shared/lib/api';
 import type { ApiClient } from '../../../shared/lib/api';
@@ -16,6 +16,7 @@ import { CARDS, CARD_INDEX } from '../../../test/fixtures/cards';
 import { CATALOG } from '../../../test/fixtures/catalog';
 import { QUIZ, QUIZ_SECTIONS } from '../../../test/fixtures/quiz';
 import { DECK_PATH, WEEK } from '../../../test/fixtures/deck';
+import { pageHides } from '../../../test/pageHides';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../../admin/api/repository';
 
@@ -295,7 +296,7 @@ function watchedQuiz(): { quiz: QuizRepository; answered: string[] } {
   const answered: string[] = [];
   const save = quiz.save.bind(quiz);
   quiz.save = async (step) => {
-    if (step.answer) answered.push(step.answer.questionId);
+    answered.push(...answersOf(step).map((a) => a.questionId));
     return save(step);
   };
   return { quiz, answered };
@@ -350,6 +351,7 @@ describe('the admin mode and a test the students have, with a question more in t
     const seen = await answerRound();
     expect(seen).toHaveLength(3);
     expect(seen).not.toContain('draft');
+    await pageHides();
     await waitFor(() => expect(answered).toHaveLength(3));
     expect(answered).not.toContain(NEW_QUESTION.id);
   });
@@ -364,6 +366,7 @@ describe('the admin mode and a test the students have, with a question more in t
     await userEvent.click(await screen.findByRole('button', { name: 'Comenzar' }));
     expect(screen.queryByText('Preguntas solo del borrador')).toBeNull();
     expect(await answerRound()).toHaveLength(3);
+    await pageHides();
     await waitFor(() => expect(answered).toHaveLength(3));
   });
 });

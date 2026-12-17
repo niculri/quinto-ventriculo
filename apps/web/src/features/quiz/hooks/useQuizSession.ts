@@ -17,6 +17,7 @@ import { useQuizRepository } from '../api/context';
 import { keepDrafts, readDrafts } from '../api/drafts';
 import { quizKeys } from '../api/queries';
 import type { AnswerInfo, SavedQuiz, SavedSection } from '../api/repository';
+import { leavesAtOnce } from '../api/StepSaver';
 import { questionIndex, roundInfo } from '../model/entries';
 import { movedAnswers } from '../model/movedAnswers';
 import { questionRecords } from '../model/records';
@@ -97,30 +98,30 @@ export function useQuizSession(options: {
     if (extra.draft) return;
     // What the student writes never leaves this browser.
     const saved = round && withoutDrafts(round);
-    saver.push({
-      quizId,
-      sectionId: section.sectionId,
-      round: saved,
-      ...(extra.preferences ? { preferences: extra.preferences } : {}),
-      ...(info ? { roundInfo: info } : {}),
-      ...(extra.answer ? { answer: extra.answer } : {}),
-      ...(moved ? { moved } : {}),
-    });
+    const finishing = !!round?.finished && !state.round?.finished;
+    saver.push(
+      {
+        quizId,
+        sectionId: section.sectionId,
+        round: saved,
+        ...(extra.preferences ? { preferences: extra.preferences } : {}),
+        ...(info ? { roundInfo: info } : {}),
+        ...(extra.answer ? { answer: extra.answer } : {}),
+        ...(moved ? { moved } : {}),
+      },
+      { now: leavesAtOnce(state.round, round, !!extra.preferences) },
+    );
     // Once saved, what reads it again: «Días de estudio» and each question's record after an answer, and the
     // section's history (the cover's last finished round) when the round ends.
     const stale = [
       ...(extra.answer ? [heatmapKeys.all, quizKeys.status(quizId)] : []),
-      ...(round?.finished && !state.round?.finished
-        ? [quizKeys.history(quizId, section.sectionId)]
-        : []),
+      ...(finishing ? [quizKeys.history(quizId, section.sectionId)] : []),
     ];
-    if (stale.length) {
-      void saver
-        .flush()
-        .then(() =>
-          Promise.all(stale.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
-        );
-    }
+    void saver
+      .whenSaved()
+      .then(() =>
+        Promise.all(stale.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+      );
     queryClient.setQueryData<SavedQuiz>(quizKeys.saved(quizId), (old) => ({
       ...old,
       [section.sectionId]: {

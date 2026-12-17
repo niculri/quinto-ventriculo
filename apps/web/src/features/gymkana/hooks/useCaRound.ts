@@ -17,6 +17,7 @@ import type { CaOrigin, CaPreferences, CaRound } from '@qv/gymkana';
 import type { AnswerInfo, SavedQuiz, SavedSection } from '../../quiz/api/repository';
 import { useQuizRepository } from '../../quiz/api/context';
 import { quizKeys } from '../../quiz/api/queries';
+import { leavesAtOnce } from '../../quiz/api/StepSaver';
 import { useStepSaver } from '../../quiz/hooks/useStepSaver';
 import { CA_SECTION, answerInfo, roundInfo } from '../model/saving';
 import { chosenStations, currentOf } from '../model/stations';
@@ -47,14 +48,17 @@ export function useCaRound({
     extra: { preferences?: CaPreferences; answer?: AnswerInfo | null } = {},
   ) => {
     setState((s) => ({ preferences: extra.preferences ?? s.preferences, round: updated }));
-    saver.push({
-      quizId,
-      sectionId: CA_SECTION,
-      round: updated,
-      ...(extra.preferences ? { preferences: extra.preferences } : {}),
-      ...(updated ? { roundInfo: roundInfo(updated) } : {}),
-      ...(extra.answer ? { answer: extra.answer } : {}),
-    });
+    saver.push(
+      {
+        quizId,
+        sectionId: CA_SECTION,
+        round: updated,
+        ...(extra.preferences ? { preferences: extra.preferences } : {}),
+        ...(updated ? { roundInfo: roundInfo(updated) } : {}),
+        ...(extra.answer ? { answer: extra.answer } : {}),
+      },
+      { now: leavesAtOnce(round, updated, !!extra.preferences) },
+    );
     queryClient.setQueryData<SavedQuiz>(quizKeys.saved(quizId), (old) => ({
       ...old,
       [CA_SECTION]: {

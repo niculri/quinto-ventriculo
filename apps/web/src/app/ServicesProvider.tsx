@@ -125,7 +125,7 @@ export function createServices(): Services {
     adminApi: createApiClient(token, '', PREVIEW_HEADERS),
     // Before reading their progress, the student's cards follow what the author moved or took out.
     study: withCardSync(supabaseStudyRepository(client), api, userOf(session)),
-    quiz: supabaseQuizRepository(client),
+    quiz: supabaseQuizRepository(client, { url, key }),
     admin: supabaseAdminRepository(client),
     reports: supabaseReportsRepository(client),
     account: supabaseAccountRepository(client, { url, key }),

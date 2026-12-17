@@ -5,6 +5,9 @@ import { supabaseQuizRepository } from '../supabase';
 
 type Result = { data: unknown; error: { message: string } | null; status?: number };
 
+/** A session that never changes: nobody signed in. */
+const auth = { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) };
+
 function fakeClient(result: Result) {
   const calls: unknown[][] = [];
   const query = {
@@ -17,6 +20,7 @@ function fakeClient(result: Result) {
     limit: async (...a: unknown[]) => (calls.push(['limit', ...a]), result),
   };
   const client = {
+    auth,
     from: (table: string) => (calls.push(['from', table]), query),
     rpc: async (fn: string, args: unknown) => (calls.push(['rpc', fn, args]), result),
   };
@@ -142,6 +146,7 @@ function historyClient(rounds: Result, answers: Result) {
     return q;
   };
   const client = {
+    auth,
     from: (table: string) => (
       calls.push(['from', table]), query(table === 'quiz_rounds' ? rounds : answers)
     ),

@@ -63,13 +63,19 @@ export const MovedAnswers = z.object({
 });
 export type MovedAnswers = z.infer<typeof MovedAnswers>;
 
+/** The most answers one step brings (save_quiz_progress() refuses more). */
+export const QUIZ_STEP_MAX_ANSWERS = 50;
+
 export const QuizStep = z.object({
   quizId: z.string(),
   sectionId: z.string(),
   preferences: z.unknown().optional(),
   round: z.unknown(),
   roundInfo: RoundInfo.optional(),
+  /** One answer: what a web of before sends, and what a page gives the saver for each step. */
   answer: AnswerInfo.optional(),
+  /** The answers of several steps saved together, after `answer`; a database of before ignores them. */
+  answers: z.array(AnswerInfo).max(QUIZ_STEP_MAX_ANSWERS).optional(),
   /** Goes with the new round's `roundInfo`; a database of before ignores it. */
   moved: MovedAnswers.optional(),
 });

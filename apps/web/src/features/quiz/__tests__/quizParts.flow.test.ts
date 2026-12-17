@@ -12,7 +12,8 @@ import { QUIZ } from '../../../test/fixtures/quiz';
 import { renderApp } from '../../../test/render';
 import { localReportsRepository } from '../../reports/api/repository';
 import type { NewReport } from '../../reports/api/repository';
-import { StepRefusedError, localQuizRepository } from '../api/repository';
+import { pageHides } from '../../../test/pageHides';
+import { StepRefusedError, answersOf, localQuizRepository } from '../api/repository';
 import type { QuizRepository, QuizStep } from '../api/repository';
 import { memoryStorage } from '../../../test/storage';
 
@@ -29,6 +30,7 @@ function recording(save?: (s: QuizStep) => Promise<void>) {
   const steps: QuizStep[] = [];
   const repo: QuizRepository = {
     load: inner.load,
+    owner: inner.owner,
     openRounds: inner.openRounds,
     history: inner.history,
     questionStatus: inner.questionStatus,
@@ -263,15 +265,15 @@ describe('the cover', () => {
     const first = options().getAllByRole('button')[0]!;
     const text = first.querySelector('.otx')!.textContent;
     await user.keyboard('1');
-    await waitFor(() => expect(steps.some((s) => s.answer)).toBe(true));
-    const step = steps.find((s) => s.answer)!;
+    await pageHides();
+    const given = steps.flatMap(answersOf)[0]!;
     const prompt = screen.getByRole('heading', { level: 2 }).textContent;
     const all: Record<string, string[]> = {
       '¿Qué muestra el gel?': ['Splicing alternativo', 'Nada', 'Otra cosa'],
       '¿Dónde se une TBP?': ['A la caja TATA', 'Al ribosoma'],
       '¿Qué es la lámina?': ['Filamentos intermedios', 'Microtúbulos'],
     };
-    expect(all[prompt]![step.answer!.chosen!]).toBe(text);
+    expect(all[prompt]![given.chosen!]).toBe(text);
   });
 
   it('«Descartar» asks once more, for four seconds', async () => {
@@ -428,8 +430,8 @@ describe('the keys', () => {
     await user.keyboard('2');
     expect(screen.getByText('Incorrecta. La correcta es la A')).toBeInTheDocument();
     await user.keyboard('1');
-    await waitFor(() => expect(steps.filter((s) => s.answer)).toHaveLength(1));
-    expect(steps.find((s) => s.answer)!.answer!.chosen).toBe(1);
+    await pageHides();
+    expect(steps.flatMap(answersOf).map((a) => a.chosen)).toEqual([1]);
   });
 
   it('after answering «Siguiente» has the focus; the next question takes it when it is lost', async () => {
@@ -986,7 +988,8 @@ describe('saving', () => {
     expect(alert).toHaveTextContent('Parte de tu avance no se pudo guardar');
     expect(within(alert).queryByRole('button')).toBeNull();
     await userEvent.click(option(/Splicing alternativo/));
-    await waitFor(() => expect(steps.some((s) => s.answer)).toBe(true));
+    await pageHides();
+    await waitFor(() => expect(steps.flatMap(answersOf)).toHaveLength(1));
     expect(screen.getByRole('alert')).toHaveTextContent('Parte de tu avance no se pudo guardar');
   });
 

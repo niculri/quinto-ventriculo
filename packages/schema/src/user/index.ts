@@ -46,6 +46,7 @@ export {
   PastRound,
   QuestionStatus,
   QUIZ_RPC,
+  QUIZ_STEP_MAX_ANSWERS,
   QuizAnswerRow,
   QuizHistory,
   QuizRoundRow,

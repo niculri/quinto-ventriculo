@@ -1,13 +1,21 @@
 // The user's practice test progress in the users database (round and cover choices per section, rounds and answers).
+// A step sent as the page hides goes by fetch with `keepalive`, with the token kept from the session's last change.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { QUIZ_RPC, QuizAnswerRow, QuizRoundRow } from '@qv/schema/user';
 import { fromDatabase, toJson } from '../../../../shared/lib/json';
 import type { QuizRepository } from './port';
-import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, StepRefusedError } from './model';
+import {
+  HISTORY_ANSWERS,
+  HISTORY_ROUNDS,
+  OPEN_ROUNDS,
+  StepRefusedError,
+  keepaliveBody,
+} from './model';
 import type { QuestionStatus, QuizHistory, SavedQuiz } from './model';
 
 type Client = SupabaseClient<Database>;
+type Functions = Database['public']['Functions'];
 
 const RoundRows = QuizRoundRow.array();
 const AnswerRows = QuizAnswerRow.array();
@@ -20,8 +28,30 @@ const refused = (status: number) =>
 /** The rows of a read: PostgREST sends `[]` when nothing matched, and a response with no body reads the same. */
 const rowsOf = <T>(data: T[] | null): T[] => data ?? [];
 
-export function supabaseQuizRepository(client: Client): QuizRepository {
+const saveFailure = (status: number, detail: string) => {
+  const message = `No se pudo guardar tu avance (${detail}).`;
+  return refused(status) ? new StepRefusedError(message) : new Error(message);
+};
+
+/** Follows the session: its token, for what is sent as the page hides, and whose progress it is. */
+function sessionOf(client: Client) {
+  const current = { token: null as string | null, user: null as string | null };
+  client.auth.onAuthStateChange((_event, session) => {
+    current.token = session?.access_token ?? null;
+    current.user = session?.user.id ?? null;
+  });
+  return current;
+}
+
+/** Without `project`, a step sent as the page hides goes as any other. */
+export function supabaseQuizRepository(
+  client: Client,
+  project?: { url: string; key: string },
+): QuizRepository {
+  const session = sessionOf(client);
+  const fn = 'save_quiz_progress' satisfies keyof Functions;
   return {
+    owner: () => session.user,
     async load(quizId) {
       const r = await client
         .from('quiz_progress')
@@ -38,12 +68,26 @@ export function supabaseQuizRepository(client: Client): QuizRepository {
       }
       return out;
     },
-    async save(step) {
+    async save(step, options = {}) {
       // The round and the cover's choices are opaque to the code (unknown): the database checks their size.
-      const r = await client.rpc('save_quiz_progress', { p: toJson(step) });
-      if (!r.error) return;
-      const message = `No se pudo guardar tu avance (${r.error.message}).`;
-      throw refused(r.status) ? new StepRefusedError(message) : new Error(message);
+      const args: Functions['save_quiz_progress']['Args'] = { p: toJson(step) };
+      const body = options.keepalive ? keepaliveBody(args) : null;
+      if (body !== null && project && session.token) {
+        const r = await fetch(`${project.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            apikey: project.key,
+            Authorization: `Bearer ${session.token}`,
+            'Content-Type': 'application/json',
+          },
+          body,
+        });
+        if (!r.ok) throw saveFailure(r.status, String(r.status));
+        return;
+      }
+      const r = await client.rpc(fn, args);
+      if (r.error) throw saveFailure(r.status, r.error.message);
     },
     async openRounds() {
       const r = await client

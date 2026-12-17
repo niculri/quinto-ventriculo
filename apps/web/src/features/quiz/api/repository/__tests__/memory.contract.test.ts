@@ -250,6 +250,51 @@ describe('practice tests', () => {
     expect(test!.answers.map((a) => a.correct)).toEqual([true]);
   });
 
+  it('a batch of answers in one step: a test keeps the first of each, a gymkana’s verdict the last', async () => {
+    const { sql, memory } = await pair();
+    const at = (m: number) => `2026-03-10T10:${String(m).padStart(2, '0')}:00.000Z`;
+    const got = await onBoth(sql, memory, [
+      save({
+        quizId: 'b',
+        sectionId: 's',
+        round: { id: id(40) },
+        roundInfo: info(40),
+        answer: answer(40, 0, at(1)),
+        answers: [
+          answer(40, 1, at(2)),
+          answer(40, 2, at(3)),
+          { ...answer(40, 1, at(4)), chosen: 0 },
+        ],
+      }),
+      save({
+        quizId: 'gymkana-41',
+        sectionId: 'write',
+        round: { id: id(41) },
+        roundInfo: info(41),
+        answers: [
+          answer(41, 0, at(1)),
+          { ...answer(41, 0, at(1)), correct: false },
+          answer(41, 1, at(2)),
+        ],
+      }),
+      (r) => r.history('b', 's'),
+      (r) => r.history('gymkana-41', 'write'),
+      read(['b']),
+    ]);
+    expect(got.memory).toEqual(got.sql);
+    const [test, gymkana] = got.raw.sql.slice(-3, -1).map((h) => QuizHistory.parse(h));
+    expect(test!.rounds.map((r) => [r.answered, r.correct])).toEqual([[3, 2]]);
+    expect(test!.answers.map((a) => [a.position, a.answeredAt])).toEqual([
+      [2, at(3)],
+      [1, at(2)],
+      [0, at(1)],
+    ]);
+    expect(gymkana!.answers.map((a) => [a.position, a.correct])).toEqual([
+      [1, false],
+      [0, false],
+    ]);
+  });
+
   it('a round restored with a new id takes the answers it kept to their new places; nothing else moves', async () => {
     const { sql, memory } = await pair();
     const at = (m: number) => `2026-03-10T10:0${m}:00.000Z`;

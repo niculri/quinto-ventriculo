@@ -45,12 +45,6 @@ const fontsLoaded = (page: Page) =>
     ),
   );
 
-const placeOf = (page: Page, selector: string) =>
-  page.locator(selector).evaluate((e) => {
-    const b = e.getBoundingClientRect();
-    return [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round);
-  });
-
 test('entering «Uso» from another section: the figures come and nothing moves', async ({
   page,
 }) => {
@@ -70,21 +64,13 @@ test('entering «Uso» from another section: the figures come and nothing moves'
   await menu.getByRole('link', { name: 'Uso', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/usage$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Uso' })).toBeVisible();
-  // The page is there, without its figures yet: from here on, nothing may move.
-  await expect(page.getByRole('heading', { name: 'Lo más usado en 30 días' })).toBeVisible();
+  // The tiles and the first charts are there, without their figures yet: from here on, nothing may move.
+  await expect(page.getByText('Activos hoy (DAU)')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Alumnos activos', exact: true })).toBeVisible();
   await settle(page);
-  await expect(
-    page
-      .getByRole('row', { name: /Alumnos activos/ })
-      .getByRole('cell')
-      .first(),
-  ).not.toBeEmpty();
-  await expect(page.getByRole('table', { name: 'Mazos' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Lo más abierto' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Activación' })).toBeVisible();
-  await expect(
-    page.getByRole('table', { name: 'Atlas' }).getByRole('row', { name: /Láminas abiertas/ }),
-  ).toContainText(/112\s*431/);
+  await expect(page.getByRole('region', { name: 'Retención por cohorte' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Ramos más visitados' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Datos registrados' })).toBeVisible();
   await page.waitForTimeout(800);
   expect(await settledShift(page)).toBe(0);
   expect(
@@ -92,36 +78,27 @@ test('entering «Uso» from another section: the figures come and nothing moves'
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
   ).toBeLessThanOrEqual(0);
-  // Nor is a table wider than its card (the card would cut its last figures without the page scrolling), also with
-  // names as long as the real ones: the test content's are short, so they are made long here.
+  // No panel is wider than its column: what does not fit scrolls inside it.
   expect(
-    await page.locator('main table').evaluateAll((tables) => {
-      for (const t of tables) {
-        for (const th of t.querySelectorAll('tbody th[scope="row"]')) {
-          const [name, detail] = th.querySelectorAll(':scope > span');
-          if (name) name.textContent = 'Transcripción II: procesamiento y regulación del RNA';
-          if (detail) detail.textContent = 'Biología celular y molecular, segundo semestre';
-        }
-      }
-      return tables.filter((t) => t.scrollWidth > (t.parentElement?.clientWidth ?? 0) + 1).length;
-    }),
-  ).toBe(0);
+    await page
+      .locator('main section')
+      .evaluateAll((panels) =>
+        panels
+          .filter((p) => p.scrollWidth > p.clientWidth + 1)
+          .map((p) => p.textContent.slice(0, 40)),
+      ),
+  ).toEqual([]);
 });
 
-test('loading «Uso» from nothing: the title, the summary and the chart in one place from their first frame', async ({
+test('loading «Uso» from nothing: the title, the tiles and the first chart in one place from their first frame', async ({
   page,
 }) => {
-  const PLACES = ['main h2', '#usage-summary + div', 'ol[aria-label]', '#usage-top'];
+  const PLACES = ['main h2', 'main h3', 'main section'];
   await signIn(page);
   await page.addInitScript((sels) => {
-    const w = window as unknown as {
-      places_: Record<string, string[]>;
-      figuresAtStart_?: boolean;
-    };
+    const w = window as unknown as { places_: Record<string, string[]> };
     w.places_ = Object.fromEntries(sels.map((s) => [s, []]));
-    // From the first frame with the two web fonts in (as e2e/contact.spec.ts): when Inter arrives after the first paint
-    // (`font-display: swap`), the paragraph above the summary can wrap again on the phone, and that is the whole site's,
-    // not this page's. The figures come 800 ms later, so what they move is still measured.
+    // From the first frame with the two web fonts in (as e2e/contact.spec.ts); the figures come 800 ms later.
     const fontsIn = () =>
       ['Inter Variable', 'Source Serif 4 Variable'].every((family) =>
         [...document.fonts].some(
@@ -130,16 +107,17 @@ test('loading «Uso» from nothing: the title, the summary and the chart in one 
       );
     let n = 0;
     const take = () => {
-      // Whether the first frame measured was still without the figures (the test must see them arrive).
-      if (fontsIn() && w.figuresAtStart_ === undefined) {
-        w.figuresAtStart_ = !!document
-          .querySelector('#usage-summary + div tbody td')
-          ?.textContent.trim();
-      }
       for (const s of fontsIn() ? sels : []) {
         const b = document.querySelector(s)?.getBoundingClientRect();
         if (!b) continue;
-        const where = [b.x, b.y + window.scrollY].map(Math.round).join(',');
+        const where = [
+          b.x,
+          b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+          b.width,
+          b.height,
+        ]
+          .map(Math.round)
+          .join(',');
         if (!w.places_[s]!.includes(where)) w.places_[s]!.push(where);
       }
       if (++n < 600) requestAnimationFrame(take);
@@ -151,22 +129,46 @@ test('loading «Uso» from nothing: the title, the summary and the chart in one 
     await route.continue();
   });
   await page.goto('/admin/usage');
-  await expect(page.getByRole('table', { name: 'Mazos' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Ramos más visitados' })).toBeVisible();
   await page.waitForTimeout(1000);
   const places = await page.evaluate(
     () => (window as unknown as { places_: Record<string, string[]> }).places_,
   );
   for (const s of PLACES) expect(places[s], s).toHaveLength(1);
-  expect(
-    await page.evaluate(() => (window as unknown as { figuresAtStart_?: boolean }).figuresAtStart_),
-  ).toBe(false);
+});
 
-  const before = await placeOf(page, 'ol[aria-label]');
-  await page.getByRole('button', { name: 'Periodo: Últimos 30 días' }).click();
-  await page.getByRole('menuitemradio', { name: 'Últimas 12 semanas' }).click();
-  const weeks = page.getByRole('list', { name: 'Alumnos activos, por semana' });
-  await expect(weeks.getByRole('listitem')).toHaveCount(12);
-  expect(await placeOf(page, 'ol[aria-label]')).toEqual(before);
+test('the period switch: the charts show 30 or 90 days, in the same place', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin/usage');
+  const chart = page.getByRole('region', { name: 'Alumnos activos', exact: true });
+  await expect(chart.getByRole('img', { name: 'Alumnos activos por día' })).toBeVisible();
+  const before = await chart.boundingBox();
+  await page.getByRole('button', { name: 'Últimos 90 días' }).click();
+  await expect(page.getByRole('button', { name: 'Últimos 90 días' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await chart.boundingBox()).toEqual(before);
+});
+
+test('«Recalcular» asks the figures computed now and leaves them in the same place', async ({
+  page,
+}) => {
+  await watchShifts(page);
+  await signIn(page);
+  await page.goto('/admin/usage');
+  const updated = page.getByText(/^Actualizado: /);
+  await expect(updated).toBeVisible();
+  await fontsLoaded(page);
+  await settle(page);
+  const asked = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().endsWith('/api/admin/usage/refresh'),
+  );
+  await page.getByRole('button', { name: 'Recalcular' }).click();
+  await asked;
+  await expect(page.getByRole('button', { name: 'Recalcular' })).toBeEnabled();
+  await expect(updated).toBeVisible();
+  expect(await settledShift(page)).toBe(0);
 });
 
 test('a student does not have «Uso» in the menu, nor opens it', async ({ page }) => {
@@ -178,7 +180,7 @@ test('a student does not have «Uso» in the menu, nor opens it', async ({ page 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Esta página no aparece ni en el Netter' }),
   ).toBeVisible();
-  await expect(page.getByRole('row', { name: /Alumnos activos/ })).toHaveCount(0);
+  await expect(page.getByText('Activos hoy (DAU)')).toHaveCount(0);
 });
 
 test('what is opened: the home page and «Ponte a prueba» count nothing, a note once, and a search typed letter by letter once', async ({

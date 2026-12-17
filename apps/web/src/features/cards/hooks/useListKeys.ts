@@ -6,6 +6,7 @@ import type { KeyboardEvent, RefObject } from 'react';
 import type { Matched } from '../model/filters';
 import { BAR } from '../model/list';
 import type { ListItem, ListMetrics } from '../model/list';
+import { pageScrollTop, scrollPageTo } from '../../../shared/lib/pageScroll';
 
 export function useListKeys({
   items,
@@ -37,13 +38,12 @@ export function useListKeys({
     const target = Math.max(0, Math.min(positions.length - 1, to));
     if (target === from || !positions[target] || !boxRef.current) return;
     const it = positions[target].item;
-    const listTop = boxRef.current.getBoundingClientRect().top + window.scrollY;
-    const y = listTop + it.top;
-    const viewTop = window.scrollY + BAR + metrics.lecture;
-    const viewBottom = window.scrollY + window.innerHeight;
-    if (y < viewTop) window.scrollTo({ top: y - BAR - metrics.lecture });
-    else if (y + it.height > viewBottom)
-      window.scrollTo({ top: y + it.height - window.innerHeight });
+    const scrolled = pageScrollTop();
+    const y = boxRef.current.getBoundingClientRect().top + scrolled + it.top;
+    const viewTop = scrolled + BAR + metrics.lecture;
+    const viewBottom = scrolled + window.innerHeight;
+    if (y < viewTop) scrollPageTo({ top: y - BAR - metrics.lecture });
+    else if (y + it.height > viewBottom) scrollPageTo({ top: y + it.height - window.innerHeight });
     setFocusAt(target);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {

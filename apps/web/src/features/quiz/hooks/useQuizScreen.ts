@@ -14,6 +14,7 @@ import type { QuestionEntry } from '../model/entries';
 import { reportTarget } from '../api/reportTarget';
 import { useQuizSession } from './useQuizSession';
 import { useQuizShortcuts } from './useQuizShortcuts';
+import { scrollPageTo } from '../../../shared/lib/pageScroll';
 
 // History entry state: `inRound` lets a reload or «back» return to the round, while a link opens the cover.
 export interface QuizState {
@@ -91,7 +92,7 @@ export function useQuizScreen(o: {
     else setRevealedAt(position);
   };
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scrollPageTo({ top: 0 });
   }, [position]);
   useQuizShortcuts({ ...popups, screen, round, current, revealed, reveal, actions });
   // A finished round cannot go on: ask first, unless nothing is left to answer.

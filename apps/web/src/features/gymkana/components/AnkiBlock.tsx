@@ -8,7 +8,7 @@ import { paths } from '../../../shared/lib/paths';
 import { preloadOnIntent } from '../../../shared/lib/preload';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { ActionToast } from '../../../shared/ui/Toast';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { FROM_GYMKANA } from '../../catalog/model/gymkana';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { simpleDeckTreeStrings } from '../../decks/components/strings/SimpleDeckTree.strings';
@@ -35,7 +35,7 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
   const { notice, failed, starting, turnOnAndStudy, save } = useDeckSwitches(node.id);
   const t = simpleDeckTreeStrings.tree;
   return (
-    <div className={`${card} p-4 sm:p-6`}>
+    <div className={`${card} ${boxPad}`}>
       <p className="text-sm text-muted">{s.text}</p>
       <div role="group" aria-label={s.todayLabel} className="mt-4 text-sm tabular-nums">
         <div className="flex h-6 items-center gap-1 font-medium">

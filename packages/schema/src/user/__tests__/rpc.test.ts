@@ -14,7 +14,7 @@ describe('USERS_RPC', () => {
     const names = parts.flatMap((p) => Object.keys(p));
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(USERS_RPC).sort()).toEqual(
-      [...names, 'admin_atlas_usage', 'admin_usage'].sort(),
+      [...names, 'admin_activity_report', 'admin_atlas_usage', 'admin_usage'].sort(),
     );
   });
 

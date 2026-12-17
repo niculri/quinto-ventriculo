@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { AssessmentWithNotes, CourseWithAssessments, SemesterWithCourses } from '@qv/schema';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { PageCrumbs } from '../../catalog/components/AdminMarks';
 import { sectionFrameStrings as s } from './strings/SectionFrame.strings';
 
@@ -38,7 +38,7 @@ export function SectionFrame({
           { label: title },
         ]}
       />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{title}</h1>
+      <h1 className={pageTitle}>{title}</h1>
       <p className="mt-1 text-sm text-muted">
         {course.name} · {assessment.name}
       </p>

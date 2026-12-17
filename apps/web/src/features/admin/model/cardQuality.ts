@@ -69,6 +69,8 @@ export interface QualityRow extends CardQuality {
   code: string | null;
   /** Null while its index has not arrived or does not have it. */
   text: string | null;
+  /** The type the viewer names (a photo card is a basic one); basic until its index arrives. */
+  kind: 'basic' | 'cloze' | 'occlusion';
   deckLabel: string;
   /** The card in the explorer of its assessment (or course). */
   explorer: string | null;
@@ -117,6 +119,7 @@ export function qualityRows(
       ...c,
       code: note?.code ?? null,
       text: note ? frontText(note) : null,
+      kind: note?.kind === 'photo' ? 'basic' : (note?.kind ?? 'basic'),
       deckLabel: deckLabelOf(node),
       explorer: explorerOf(node, c),
     };
@@ -208,4 +211,40 @@ export const LONGEST_SUMMARY = [
 export function emptyText(report: Ready | null, list: QualityList, min: number): string {
   if (report?.measured === 0) return s.empty.nothing(report.minStudents);
   return list === 'hardest' ? s.empty.hardest(report?.minStudents ?? min) : s.empty.suspicious;
+}
+
+export type QualitySort =
+  | 'order'
+  | 'students'
+  | 'first'
+  | 'reviews'
+  | 'expected'
+  | 'time'
+  | 'hidden';
+
+const share = (r: CardRate | null) => (r ? r.again / r.n : -1);
+const SORT_VALUE: Record<Exclude<QualitySort, 'order'>, (r: QualityRow) => number> = {
+  students: (r) => r.students,
+  first: (r) => share(r.firstView),
+  reviews: (r) => share(r.reviews),
+  expected: (r) => r.predicted?.expected ?? -1,
+  time: (r) => r.medianMs ?? Number.POSITIVE_INFINITY,
+  hidden: (r) => r.suspended + r.buried,
+};
+
+/** The rows whose front, code or deck has `text` (without accents or case), in the order asked for. */
+export function shownRows(
+  rows: readonly QualityRow[],
+  text: string,
+  sort: QualitySort,
+  descending: boolean,
+): QualityRow[] {
+  const fold = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const wanted = fold(text.trim());
+  const found = wanted
+    ? rows.filter((r) => fold([r.text, r.code, r.deckLabel].join(' ')).includes(wanted))
+    : [...rows];
+  if (sort === 'order') return found;
+  const value = SORT_VALUE[sort];
+  return found.sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)));
 }

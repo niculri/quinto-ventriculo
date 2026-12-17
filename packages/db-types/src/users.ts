@@ -975,6 +975,39 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_snapshot: {
+        Row: {
+          activity: Json | null
+          atlas: Json | null
+          computed_at: string | null
+          groups: Json
+          groups_hash: string
+          id: number
+          took_ms: number | null
+          usage: Json | null
+        }
+        Insert: {
+          activity?: Json | null
+          atlas?: Json | null
+          computed_at?: string | null
+          groups: Json
+          groups_hash: string
+          id?: number
+          took_ms?: number | null
+          usage?: Json | null
+        }
+        Update: {
+          activity?: Json | null
+          atlas?: Json | null
+          computed_at?: string | null
+          groups?: Json
+          groups_hash?: string
+          id?: number
+          took_ms?: number | null
+          usage?: Json | null
+        }
+        Relationships: []
+      }
       user_presets: {
         Row: {
           config: Json
@@ -1053,6 +1086,7 @@ export type Database = {
           name: string
         }[]
       }
+      admin_activity_report: { Args: never; Returns: Json }
       admin_atlas_usage: { Args: never; Returns: Json }
       admin_block_emails: { Args: { p: Json }; Returns: Json }
       admin_card_quality: { Args: { p: Json }; Returns: Json }
@@ -1068,6 +1102,7 @@ export type Database = {
       admin_invite_emails: { Args: { p: Json }; Returns: Json }
       admin_move_invites: { Args: { p: Json }; Returns: Json }
       admin_open_report_count: { Args: never; Returns: number }
+      admin_refresh_usage: { Args: { p: Json; p_hash: string }; Returns: Json }
       admin_remove_invites: { Args: { p: Json }; Returns: Json }
       admin_reopen_reports: { Args: { p: Json }; Returns: Json }
       admin_report_queue: { Args: never; Returns: Json }
@@ -1082,6 +1117,7 @@ export type Database = {
       }
       admin_unblock_emails: { Args: { p: Json }; Returns: Json }
       admin_usage: { Args: { p?: Json }; Returns: Json }
+      admin_usage_snapshot: { Args: never; Returns: Json }
       anonymize_old_reports: { Args: never; Returns: Json }
       answered_decks: {
         Args: never
@@ -1229,6 +1265,7 @@ export type Database = {
       record_practice: { Args: { p: Json }; Returns: Json }
       record_review: { Args: { a: Json }; Returns: Json }
       refresh_card_quality: { Args: never; Returns: Json }
+      refresh_usage_snapshot: { Args: never; Returns: Json }
       remove_invites: { Args: { p: Json }; Returns: Json }
       report_content: { Args: { p: Json }; Returns: Json }
       report_limits: { Args: never; Returns: Json }
@@ -1270,6 +1307,9 @@ export type Database = {
       unbury_cards: { Args: { cards: Json }; Returns: number }
       undo_last_review: { Args: { expected?: Json }; Returns: Json }
       unsuspend_cards: { Args: { cards: Json }; Returns: number }
+      usage_activity_figures: { Args: never; Returns: Json }
+      usage_atlas_figures: { Args: never; Returns: Json }
+      usage_figures: { Args: { p?: Json }; Returns: Json }
       wilson_high: { Args: { k: number; n: number }; Returns: number }
       wilson_low: { Args: { k: number; n: number }; Returns: number }
     }

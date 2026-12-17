@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../../shared/hooks/useMediaQuery';
+import { onPageScroll } from '../../../shared/lib/pageScroll';
 
 export function useListViewport() {
   const boxRef = useRef<HTMLElement>(null);
@@ -27,12 +28,12 @@ export function useListViewport() {
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
     observer?.observe(el);
-    window.addEventListener('scroll', later, { passive: true });
+    const stopScroll = onPageScroll(later);
     window.addEventListener('resize', later);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      window.removeEventListener('scroll', later);
+      stopScroll();
       window.removeEventListener('resize', later);
     };
   }, []);

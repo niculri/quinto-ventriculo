@@ -1,4 +1,5 @@
 // A test section's cover: tabs, the round saved halfway, the card to start a round with its choices, and the list.
+import { pageTitle } from '../../../shared/ui/styles';
 import { isResumable } from '@qv/quiz';
 import type { Preferences, Round } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
@@ -16,7 +17,7 @@ import { SectionTabs } from './SectionTabs';
 import { StartForm } from './StartForm';
 import { TopicListing } from './TopicListing';
 
-const TITLE = 'font-serif text-3xl font-semibold tracking-tight';
+const TITLE = pageTitle;
 
 function CoverTitle({ quiz, heading }: { quiz: QuizDetail; heading: string | null }) {
   const total = quiz.sections.reduce((t, section) => t + section.questionCount, 0);

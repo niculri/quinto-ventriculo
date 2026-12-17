@@ -161,8 +161,9 @@ describe('access', () => {
       ['Licencias', '/licenses'],
       ['Código fuente', 'https://github.com/niculri/quinto-ventriculo'],
     ]);
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      'El Quinto Ventrículo · Sitio de estudiantes, sin relación oficial con la Universidad de Chile · Creado por Nico Ulriksen · 2026',
+    // Inside the app, one line: the name and its author (the landing page says what the site is).
+    expect(screen.getByRole('contentinfo').querySelector('p')).toHaveTextContent(
+      'El Quinto Ventrículo · Creado por Nico Ulriksen · 2026',
     );
   });
 

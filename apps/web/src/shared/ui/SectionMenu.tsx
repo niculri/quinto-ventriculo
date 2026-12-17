@@ -26,7 +26,7 @@ const link = ({ isActive }: { isActive: boolean }) =>
 export function SectionMenu({ label, groups }: { label: string; groups: readonly MenuGroup[] }) {
   const id = useId();
   return (
-    <nav aria-label={label} className="min-w-0 md:w-56 md:flex-none lg:hidden">
+    <nav aria-label={label} className="min-w-0 md:w-56 md:flex-none">
       <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1 md:sticky md:top-24 md:mx-0 md:flex-col md:items-stretch md:gap-0 md:overflow-visible md:px-0 md:pb-0">
         {groups.map((group, i) => (
           <div

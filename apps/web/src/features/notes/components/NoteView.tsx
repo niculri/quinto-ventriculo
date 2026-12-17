@@ -2,6 +2,7 @@
 // image viewer and the report popup. The dev reading page shows it without the catalog.
 import type { Note } from '@qv/schema';
 import { page } from '../../../shared/ui/styles';
+import { readingColumn } from '../../../shared/ui/frame';
 import { Rail } from '../../../shared/ui/Rail';
 import { ImageViewer } from '../../../shared/ui/ImageViewer';
 import { StatusToast } from '../../../shared/ui/Toast';
@@ -50,7 +51,7 @@ export function NoteView({
   return (
     <div className={page}>
       <PageCrumbs thing={['note', note.id]} items={noteCrumbs(location, note.title)} />
-      <article className="w-full min-w-0">
+      <article className={`${readingColumn} min-w-0`}>
         <NoteHeader note={note} />
 
         {toc.length ? (

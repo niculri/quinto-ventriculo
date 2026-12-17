@@ -28,7 +28,7 @@ export function Row({
         </label>
         {help ? <p className="mt-0.5 text-meta text-muted">{help}</p> : null}
       </div>
-      <div className="flex items-center gap-1">{children}</div>
+      <div className="flex max-w-full min-w-0 items-center gap-1">{children}</div>
     </div>
   );
 }

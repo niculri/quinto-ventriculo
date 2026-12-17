@@ -280,6 +280,7 @@ const CHECKS = {
   },
   clientError: 'no material',
   usage: 'only for administrators',
+  usageRefresh: 'only for administrators',
   clientErrors: 'only for administrators: no material',
   cardQuality: 'only for administrators',
   release: 'only for administrators: the draft that is about to be published',

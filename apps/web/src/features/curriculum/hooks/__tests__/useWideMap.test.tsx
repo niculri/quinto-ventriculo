@@ -20,7 +20,7 @@ describe('useWideMap', () => {
     expect(setFocus).toHaveBeenLastCalledWith('wide');
     act(() => result.current[1](false));
     expect(setFocus).toHaveBeenLastCalledWith('off');
-    expect(scroll).toHaveBeenCalledWith(0, 340);
+    expect(scroll).toHaveBeenCalledWith({ top: 340 });
     scroll.mockRestore();
   });
 });

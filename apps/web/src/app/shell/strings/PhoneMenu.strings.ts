@@ -3,5 +3,5 @@
 export const phoneMenuStrings = {
   menu: 'Menú',
   closeMenu: 'Cerrar el menú',
-  menuDescription: 'Inicio, tu semestre, el ramo y sus apuntes, tests y mazos.',
+  menuDescription: 'Inicio, los semestres, el ramo abierto y sus apuntes, tests y mazos.',
 } as const;

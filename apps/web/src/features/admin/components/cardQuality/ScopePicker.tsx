@@ -1,23 +1,18 @@
-// What «Tarjetas» looks at: the course, the assessment (or the whole course), the unit (or the whole assessment) and
-// which of the two lists.
+// What «Tarjetas» looks at: the course, the assessment (or the whole course) and the unit (or the whole assessment).
 import { Select } from '../../../../shared/ui/Select';
-import type { QualityList, QualityScope, ScopeChoice } from '../../model/cardQuality';
+import type { QualityScope, ScopeChoice } from '../../model/cardQuality';
 import { scopePickerStrings as s } from './strings/ScopePicker.strings';
 
 export function ScopePicker({
   scope,
-  list,
   onScope,
-  onList,
 }: {
   scope: QualityScope;
-  list: QualityList;
   onScope: (choice: ScopeChoice) => void;
-  onList: (list: QualityList) => void;
 }) {
   const none = !scope.courses.length;
   return (
-    <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-5 grid gap-2 sm:grid-cols-3">
       <Select
         label={s.course}
         value={scope.choice.course}
@@ -39,15 +34,6 @@ export function ScopePicker({
         options={scope.units}
         onChange={(unit) => onScope({ ...scope.choice, unit })}
         disabled={!scope.choice.assessment}
-      />
-      <Select
-        label={s.list}
-        value={list}
-        options={[
-          { value: 'hardest', label: s.lists.hardest },
-          { value: 'suspicious', label: s.lists.suspicious },
-        ]}
-        onChange={onList}
       />
     </div>
   );

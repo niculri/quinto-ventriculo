@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
+import { atPageBottom, onPageScroll } from '../../../shared/lib/pageScroll';
 
 /** Just under the site's bar (5.75rem) and, below lg, the TOC's bar (8.5rem). */
 const readingLine = () => (window.innerWidth < 1024 ? 150 : 120);
@@ -31,8 +32,7 @@ export function useActiveSection(
         else break;
       }
       // At the bottom the last headings never reach the line: the last one in sight is the one being read.
-      const atBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const atBottom = atPageBottom();
       if (atBottom) {
         const visible = headings.filter((h) => h.getBoundingClientRect().top < window.innerHeight);
         active = visible.at(-1)?.id ?? active;
@@ -48,10 +48,10 @@ export function useActiveSection(
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
-    window.addEventListener('scroll', onMove, { passive: true });
+    const stopScroll = onPageScroll(onMove);
     window.addEventListener('resize', onMove);
     return () => {
-      window.removeEventListener('scroll', onMove);
+      stopScroll();
       window.removeEventListener('resize', onMove);
       cancelAnimationFrame(frame);
     };

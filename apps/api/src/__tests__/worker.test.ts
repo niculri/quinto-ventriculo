@@ -55,6 +55,16 @@ async function answer(input: RequestInfo | URL, init?: RequestInit) {
   const fn = pathname.replace('/rest/v1/rpc/', '');
   if (origin === USERS) {
     if (pathname === '/auth/v1/health') return new Response('{}');
+    if (fn === 'admin_refresh_usage') {
+      const { p_hash } = await request.json<{ p_hash: string }>();
+      return json({
+        computed_at: new Date().toISOString(),
+        groups_hash: p_hash,
+        usage: row(),
+        atlas: null,
+        activity: null,
+      });
+    }
     return json(
       {
         access_status: 'allowed',
@@ -104,8 +114,12 @@ const limiter = (seen: string[], refused: Set<string>) => ({
   },
 });
 
-const bucket = () => ({
+const bucket = (puts: { key: string; body: string }[] = []) => ({
   get: async () => null,
+  put: async (key: string, body: string) => {
+    puts.push({ key, body });
+    return null;
+  },
   head: async () => null,
   list: async () => ({
     objects: [{ key: 'users/2026-11-20-071702Z.tar.age', size: 10, uploaded: new Date() }],
@@ -140,9 +154,10 @@ async function workerWith(
     media: [] as string[],
     refused: new Set<string>(),
   };
+  const kept: { key: string; body: string }[] = [];
   const full: Record<string, unknown> = {
     ASSETS: { fetch: async () => new Response('<!doctype html>') },
-    MEDIA: bucket(),
+    MEDIA: bucket(kept),
     BACKUPS: bucket(),
     USERS_SUPABASE_URL: USERS,
     CONTENT_SUPABASE_URL: CONTENT,
@@ -174,7 +189,18 @@ async function workerWith(
       ctx,
     );
   };
-  return { call, points, limited };
+  const scheduled = async () => {
+    const waits: Promise<unknown>[] = [];
+    const run: ExecutionContext = {
+      ...ctx,
+      waitUntil: (p: Promise<unknown>) => {
+        waits.push(p);
+      },
+    };
+    fresh.scheduled({} as ScheduledController, env as unknown as Env, run);
+    await Promise.all(waits);
+  };
+  return { call, points, limited, kept, scheduled };
 }
 
 afterEach(() => {
@@ -182,10 +208,21 @@ afterEach(() => {
 });
 
 describe('worker composition', () => {
+  it('the cron keeps the Cloudflare part of «Uso» in R2; without the analytics token it does nothing', async () => {
+    const { kept, scheduled } = await workerWith();
+    await scheduled();
+    expect(kept.map((k) => k.key)).toEqual(['_internal/usage/cloudflare.json']);
+    const figures = JSON.parse(kept[0]!.body) as { opens: { status: string } };
+    expect(figures.opens.status).toBe('ok');
+    const bare = await workerWith(['CF_ANALYTICS_TOKEN']);
+    await bare.scheduled();
+    expect(bare.kept).toEqual([]);
+  });
+
   it('with every binding, every route of the panel exists for an administrator and for nobody else', async () => {
     const { call } = await workerWith();
     const panel = Object.values(API_ROUTES).filter((r) => r.pattern.startsWith('/admin/'));
-    expect(panel).toHaveLength(22);
+    expect(panel).toHaveLength(23);
     for (const { method, pattern } of panel) {
       const path = `/api${pattern}`;
       expect((await call(path, ADMIN, method, '{}')).status, `${method} ${path}`).not.toBe(404);

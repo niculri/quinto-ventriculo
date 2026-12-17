@@ -1,4 +1,4 @@
-// The semester open in the site's menu: its courses with material, or the open course with its assessments.
+// The semester open in the site's menu: its courses with material, and under the open one its assessments.
 import { useState } from 'react';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import type { Catalog, CourseWithAssessments, SemesterWithCourses } from '@qv/schema';
@@ -33,62 +33,48 @@ export function SemesterBranch({
     semester.courses.find((c) => c.id === where.courseId && courseHasMaterial(catalog, c)) ?? null;
   const emoji = (c: CourseWithAssessments) => <CourseIcon emoji={c.emoji} className="size-4" />;
   return (
-    <>
-      <li>
-        <NavLink
-          to={paths.semester(semester.number)}
-          active={pathname === paths.semester(semester.number)}
-          inPath={course !== null}
-          icon={<CalendarDays className={icon} aria-hidden="true" />}
-          onNavigate={onNavigate}
-        >
-          {semester.name}
-          <ListMark thing={['semester', semester.number]} />
-        </NavLink>
-        {course ? null : (
-          <Nested>
-            {semester.courses
-              .filter((c) => courseHasMaterial(catalog, c))
-              .map((c) => (
-                <li key={c.id}>
-                  <NavLink
-                    to={paths.course(c)}
-                    active={false}
-                    icon={emoji(c)}
+    <li>
+      <NavLink
+        to={paths.semester(semester.number)}
+        active={pathname === paths.semester(semester.number)}
+        inPath={course !== null}
+        icon={<CalendarDays className={icon} aria-hidden="true" />}
+        onNavigate={onNavigate}
+      >
+        {semester.name}
+        <ListMark thing={['semester', semester.number]} />
+      </NavLink>
+      {/* Every course stays in sight; the open one shows its assessments under it, a step in. */}
+      <Nested>
+        {semester.courses
+          .filter((c) => courseHasMaterial(catalog, c))
+          .map((c) => (
+            <li key={c.id}>
+              <NavLink
+                to={paths.course(c)}
+                active={pathname === paths.course(c)}
+                inPath={c.id === course?.id}
+                icon={emoji(c)}
+                onNavigate={onNavigate}
+              >
+                {c.name}
+                <ListMark thing={['course', c.id]} holder={['semester', semester.number]} />
+              </NavLink>
+              {c.id === course?.id ? (
+                <Nested>
+                  <CourseAssessments
+                    catalog={catalog}
+                    course={c}
+                    where={where}
+                    tree={tree}
                     onNavigate={onNavigate}
-                  >
-                    {c.name}
-                    <ListMark thing={['course', c.id]} holder={['semester', semester.number]} />
-                  </NavLink>
-                </li>
-              ))}
-          </Nested>
-        )}
-      </li>
-      {course ? (
-        <>
-          <li>
-            <NavLink
-              to={paths.course(course)}
-              active={pathname === paths.course(course)}
-              inPath
-              icon={emoji(course)}
-              onNavigate={onNavigate}
-            >
-              {course.name}
-              <ListMark thing={['course', course.id]} holder={['semester', semester.number]} />
-            </NavLink>
-          </li>
-          <CourseAssessments
-            catalog={catalog}
-            course={course}
-            where={where}
-            tree={tree}
-            onNavigate={onNavigate}
-          />
-        </>
-      ) : null}
-    </>
+                  />
+                </Nested>
+              ) : null}
+            </li>
+          ))}
+      </Nested>
+    </li>
   );
 }
 
@@ -123,7 +109,7 @@ function CourseAssessments({
               type="button"
               onClick={() => setToggled((t) => ({ ...t, [a.id]: !open }))}
               aria-expanded={open}
-              className="mt-3 flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-meta font-semibold text-muted transition-colors hover:text-ink"
+              className="mt-1 flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-meta font-semibold text-muted transition-colors hover:text-ink"
             >
               <span className="min-w-0 flex-1">
                 {a.name}

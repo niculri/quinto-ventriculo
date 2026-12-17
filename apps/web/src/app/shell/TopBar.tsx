@@ -23,7 +23,7 @@ export function TopBar({
 }) {
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-border bg-chrome/85 backdrop-blur-md ${hideNav ? 'max-sm:hidden' : ''}`}
+      className={`fixed inset-x-0 top-0 z-40 border-b border-border bg-chrome/85 backdrop-blur-md ${hideNav ? 'max-sm:hidden' : ''}`}
     >
       {/* The admin mode: a line over the bar and its mark in the logo, both on top of what is there (nothing moves when
           it comes or goes). */}
@@ -38,7 +38,7 @@ export function TopBar({
           </p>
         </>
       ) : null}
-      <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+      <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
         {hideNav ? null : (
           <button
             type="button"

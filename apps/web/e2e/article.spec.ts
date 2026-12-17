@@ -148,36 +148,40 @@ test('nothing moves between pages: the breadcrumbs (from «Inicio») and the tit
     await expect(crumbs.getByRole('listitem').first()).toHaveText('Inicio');
     const a = (await crumbs.boundingBox())!;
     const b = (await main.getByRole('heading', { level: 1 }).boundingBox())!;
-    const width = await main.evaluate((m) => m.getBoundingClientRect().width);
     // The breadcrumbs are one line on every screen, however long (a phone cuts their middle): the title never goes down,
     // and nothing of them goes past the page's side.
     expect(a.height).toBeLessThan(24);
     expect(await crumbs.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
-    return [a.x, a.y, b.x, b.y, width].map(Math.round);
+    return { x: [a.x, b.x].map(Math.round), y: [a.y, b.y].map(Math.round) };
   };
-  await page.goto('/semesters/2/courses/biologia-celular');
-  const course = await where();
-  await page.goto(ARTICLE);
-  expect(await where()).toEqual(course);
-  await page.goto(
+  const visit = async (path: string) => {
+    await page.goto(path);
+    return where();
+  };
+  // A wide page (the whole width) and a reading page (its column centered) start at their own place, always the same,
+  // and the breadcrumbs and the title are at the same height on every page.
+  const wide = await visit('/semesters/2/courses/biologia-celular');
+  const reading = await visit(
     '/semesters/2/courses/biologia-celular/tests/certamen-2/preguntas-de-practica/nuevas',
   );
-  expect(await where()).toEqual(course);
-  await page.goto('/semesters/1/courses/anatomia-1/anki/certamen-1');
-  expect(await where()).toEqual(course);
-  await page.goto('/semesters/2/courses/biologia-celular/assessments/certamen-2/notes');
-  expect(await where()).toEqual(course);
-  await page.goto('/semesters/1/courses/anatomia-1/anki/cards');
-  expect(await where()).toEqual(course);
-  // The longest route: the statistics of a deck inside a week.
-  await page.goto(
+  expect(reading.y).toEqual(wide.y);
+  expect(await visit('/semesters/1/courses/anatomia-1/anki/certamen-1')).toEqual(reading);
+  // A legal page's narrow column is centered: at the same height, never left of the wide pages.
+  const legal = await visit('/privacy');
+  expect(legal.y).toEqual(wide.y);
+  expect(legal.x[0]).toBeGreaterThanOrEqual(wide.x[0]!);
+  // A note's breadcrumbs start on the left, like the wide pages; the note itself (its title too) is centered below.
+  const note = await visit(ARTICLE);
+  expect([note.x[0], note.y]).toEqual([wide.x[0], wide.y]);
+  expect(note.x[1]).toBeGreaterThanOrEqual(wide.x[1]!);
+  for (const path of [
+    '/semesters/2/courses/biologia-celular/assessments/certamen-2/notes',
+    '/semesters/1/courses/anatomia-1/anki/cards',
+    // The longest route: the statistics of a deck inside a week.
     '/semesters/1/courses/anatomia-1/anki/certamen-1/s1-semana-de-prueba/mazo-de-prueba/stats',
-  );
-  expect(await where()).toEqual(course);
-  await page.goto('/semesters/2/courses/inventado');
-  expect(await where()).toEqual(course);
-  await page.goto('/privacy');
-  expect(await where()).toEqual(course);
-  await page.goto('/home');
-  expect(await where()).toEqual(course);
+    '/semesters/2/courses/inventado',
+    '/home',
+  ]) {
+    expect(await visit(path), path).toEqual(wide);
+  }
 });

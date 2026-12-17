@@ -408,7 +408,7 @@ describe('the bar while answering', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     await question('¿Dónde se une TBP?');
     expect(scroll.mock.calls.length).toBe(before + 1);
-    expect(scroll).toHaveBeenLastCalledWith(0, 0);
+    expect(scroll).toHaveBeenLastCalledWith({ top: 0 });
   });
 });
 

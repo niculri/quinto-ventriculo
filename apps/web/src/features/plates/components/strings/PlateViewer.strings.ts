@@ -8,5 +8,5 @@ export const plateViewerStrings = {
   none: 'sin rótulos',
   labels: 'Rótulos hallados',
   zoom: 'Acercar la lámina',
-  help: 'Clic en la lámina para acercar · ← → de un rótulo a otro · D muestra u oculta el destacado · N, los nombres agregados · Esc para cerrar',
+  help: 'Rueda, doble clic o + − para acercar · arrastra para moverte · ← → de un rótulo a otro · D muestra u oculta el destacado · N, los nombres agregados · Esc para cerrar',
 } as const;

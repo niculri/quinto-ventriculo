@@ -39,11 +39,13 @@ function list(lectures = groupNotes([photo('p1'), photo('p2'), photo('p3')])) {
       thumbs={null}
       onOpen={onOpen}
       reveal={null}
+      folded={new Set()}
+      onFold={vi.fn()}
     />,
     { wrapper: QueriesWrapper },
   );
   const section = screen.getByRole('region', { name: /Tarjetas|Lista/ });
-  const pinned = section.querySelector<HTMLElement>('.sticky > div')!;
+  const pinned = section.querySelector<HTMLElement>('.sticky > div');
   return { section, pinned, onOpen };
 }
 
@@ -69,7 +71,7 @@ afterEach(() => {
 describe('CardList', () => {
   it('a lecture of photos draws them in a grid, two to a row on a phone, and a photo opens its note', async () => {
     const { section, onOpen } = list();
-    const cells = within(section).getAllByRole('button');
+    const cells = [...section.querySelectorAll<HTMLElement>('[data-position]')];
     expect(cells.map((c) => c.getAttribute('data-position'))).toEqual(['0', '1', '2']);
     expect(cells[0]!.closest('.grid')).toBe(cells[1]!.closest('.grid'));
     expect(cells[2]!.closest('.grid')).not.toBe(cells[0]!.closest('.grid'));
@@ -89,30 +91,31 @@ describe('CardList', () => {
 
   it('while the list is below the site’s bar, its lecture is not pinned', () => {
     const { pinned } = listAt(500);
-    expect(pinned).toHaveClass('invisible');
+    expect(pinned).toBeNull();
   });
 
   it('once the list goes under the bar, its lecture and topic are pinned', () => {
     const { pinned } = listAt(-200);
-    expect(pinned).not.toHaveClass('invisible');
     expect(pinned).toHaveTextContent('Clase 20› Imágenes');
+    // From under the bar, the lecture folds or takes back to its title.
+    expect(screen.getByRole('button', { name: 'Plegar Clase 20' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir al título de Clase 20' })).toBeInTheDocument();
   });
 
   it('a lecture whose notes have no topic pins only the lecture', () => {
     const { pinned } = listAt(-200, groupNotes([matched({ note: { topic: '' } })]));
-    expect(pinned.textContent).toBe('Clase 20');
+    expect(pinned?.textContent).toBe('Clase 20');
   });
 
   it('an empty list pins nothing', () => {
     const { pinned } = listAt(-200, []);
-    expect(pinned).toHaveClass('invisible');
-    expect(pinned.textContent).toBe('');
+    expect(pinned).toBeNull();
   });
 
   // What the compiler gives and the coverage run, without it, does not: the layout of a long list is the heaviest step.
   it.skipIf(!compiled)('a scroll draws the list again without laying it out again', async () => {
     const { section } = listAt(0);
-    await waitFor(() => expect(within(section).getAllByRole('button')).toHaveLength(3));
+    await waitFor(() => expect(section.querySelectorAll('[data-position]')).toHaveLength(3));
     const laidOut = vi.mocked(listItems).mock.calls.length;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
       top: -300,

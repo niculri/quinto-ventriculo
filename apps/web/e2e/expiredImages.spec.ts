@@ -47,12 +47,18 @@ test('an expired image is signed again with its note: only its src changes', asy
   await expect.poll(() => reads).toBe(2);
   // Before the new signatures arrive, the figure on screen is marked: the same element has to get them.
   await figure(page).evaluate((f) => f.setAttribute('data-kept', '1'));
-  const top = await page.evaluate(() => window.scrollY);
+  const top = await page.evaluate(
+    () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+  );
   release();
 
   expect(await drawnExpiry(page)).toBeGreaterThan(Date.now() / 1000);
   await expect(figure(page)).toHaveAttribute('data-kept', '1');
-  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+  expect(
+    await page.evaluate(
+      () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+    ),
+  ).toBe(top);
   await expect(page.getByText('No se pudo cargar la imagen')).toHaveCount(0);
 });
 

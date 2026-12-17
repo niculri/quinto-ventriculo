@@ -58,7 +58,12 @@ function targets(page: Page): Promise<Target[]> {
       out.push({
         name: `${el.tagName.toLowerCase()} «${name}»`,
         primary,
-        box: [r.x, r.y + window.scrollY, r.width, r.height].map(Math.round) as Target['box'],
+        box: [
+          r.x,
+          r.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+          r.width,
+          r.height,
+        ].map(Math.round) as Target['box'],
         hit: [Math.floor(w), Math.floor(h)],
       });
     }

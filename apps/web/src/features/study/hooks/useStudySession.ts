@@ -15,7 +15,7 @@ import type { CommandId, HideAction, StudyAction, StudyData } from '@qv/study';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useStudyRepository } from '../../progress/api/context';
 import { studyKeys } from '../../progress/queries';
-import { SaveQueue } from '../api/SaveQueue';
+import { SaveQueue, waitOnLeaving } from '../api/SaveQueue';
 import { prefetchCards } from '../api/prefetchCards';
 
 const RETRY_DELAYS_MS = [1000, 3000, 10_000, 30_000];
@@ -162,11 +162,14 @@ export function useSessionLifecycle(act: StudyActions, saves: SaveQueue, data: S
     const id = setInterval(act.tick, LOOK_FOR_MORE_MS);
     return () => {
       clearInterval(id);
-      void saves
-        .saved()
-        .then(copyPriorities)
-        .catch(() => undefined)
-        .then(() => client.invalidateQueries({ queryKey: studyKeys.all }));
+      // Coming back before this ends would open on what was read before these answers: the next session waits for it.
+      waitOnLeaving(
+        saves
+          .saved()
+          .then(copyPriorities)
+          .catch(() => undefined)
+          .then(() => client.invalidateQueries({ queryKey: studyKeys.all })),
+      );
     };
   }, [client, act, saves]);
 }

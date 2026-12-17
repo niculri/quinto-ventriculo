@@ -164,7 +164,9 @@ test('the weeks of the menu: closed in the list, open only the one being read, a
 
   // With the drawer open the page is hidden from the accessibility tree: it is found by its id.
   const content = page.locator('#content');
-  const scroll = await page.evaluate(() => window.scrollY);
+  const scroll = await page.evaluate(
+    () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+  );
   const box = await content.boundingBox();
   await week(0).click();
   await opened(0, 4);
@@ -173,7 +175,11 @@ test('the weeks of the menu: closed in the list, open only the one being read, a
   await opened(4);
   await week(0).press('Space');
   await opened(0, 4);
-  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  expect(
+    await page.evaluate(
+      () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+    ),
+  ).toBe(scroll);
   expect(await content.boundingBox()).toEqual(box);
 
   await menu.getByRole('link', { name: 'Tema 2 de la semana 4' }).click();

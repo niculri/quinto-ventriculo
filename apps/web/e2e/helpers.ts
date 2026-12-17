@@ -82,7 +82,13 @@ export function tagGeometry(page: Page) {
   return page.evaluate(() => {
     const rect = (e: Element) => {
       const b = e.getBoundingClientRect();
-      return { x: b.x, y: b.y + window.scrollY, right: b.right, bottom: b.bottom + window.scrollY };
+      return {
+        x: b.x,
+        y: b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        right: b.right,
+        bottom:
+          b.bottom + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      };
     };
     const tag = document.querySelector('main [data-admin-tag]')!;
     const row = tag.parentElement!;

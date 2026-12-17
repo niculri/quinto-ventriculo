@@ -3,7 +3,7 @@
 
 import { useSearchParams } from 'react-router';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { deckCrumbs } from '../../catalog/model/tree';
 import { gymkanaOrigin } from '../../catalog/model/gymkana';
@@ -25,9 +25,7 @@ export function CardsPage({ node }: { node: CourseDeckNode }) {
   return (
     <div className={page}>
       <Breadcrumbs items={gymkana ? gymkana.crumbs(crumb) : deckCrumbs(node, crumb)} />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">
-        {cardsPageStrings.pageTitle(title)}
-      </h1>
+      <h1 className={pageTitle}>{cardsPageStrings.pageTitle(title)}</h1>
       {scope && tree ? (
         <CardsBody key={node.id} scope={scope} tree={tree} />
       ) : (

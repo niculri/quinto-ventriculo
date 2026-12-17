@@ -9,7 +9,8 @@ import { button } from '../../../shared/ui/styles';
 import { saveFile } from '../../account/api/download';
 import { useAnkiTree } from '../../catalog/hooks/useAnkiTree';
 import { AdminSectionTitle } from '../components/AdminSectionTitle';
-import { QualityList } from '../components/cardQuality/QualityList';
+import { ListTabs, QualityFigures } from '../components/cardQuality/QualityHeader';
+import { QualityTable } from '../components/cardQuality/QualityTable';
 import { ScopePicker } from '../components/cardQuality/ScopePicker';
 import { scopePickerStrings } from '../components/cardQuality/strings/ScopePicker.strings';
 import { useCardQuality } from '../hooks/useCardQuality';
@@ -69,11 +70,16 @@ export function CardQualityPage() {
         </div>
       ) : (
         <>
-          <ScopePicker scope={scope} list={list} onScope={setWanted} onList={setList} />
+          <ScopePicker scope={scope} onScope={setWanted} />
+          <QualityFigures report={ok} min={MIN} />
           <Reserved longest={LONGEST_SUMMARY} className="mt-3 text-sm text-muted">
             <p aria-live="polite">{tree && !scope.deck ? s.noCourse : qualitySummary(ok)}</p>
           </Reserved>
-          <Reserved longest={[s.explain.hardest, s.explain.suspicious]} className="mt-1 text-sm">
+          <ListTabs list={list} report={ok} onList={setList} />
+          <Reserved
+            longest={[s.explain.hardest, s.explain.suspicious]}
+            className="mt-3 text-sm text-muted"
+          >
             <p>{s.explain[list]}</p>
           </Reserved>
           {report && !ok ? (
@@ -81,7 +87,7 @@ export function CardQualityPage() {
               <Notice title={s.unavailable} tone="info" />
             </div>
           ) : (
-            <QualityList
+            <QualityTable
               rows={rows}
               loading={loading}
               empty={emptyText(ok, list, MIN)}

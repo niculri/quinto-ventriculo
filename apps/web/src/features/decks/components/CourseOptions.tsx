@@ -8,7 +8,7 @@ import { paths } from '../../../shared/lib/paths';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { NumberField } from '../../../shared/ui/NumberField';
 import { Reserved } from '../../../shared/ui/Reserved';
-import { card } from '../../../shared/ui/styles';
+import { boxPad, card } from '../../../shared/ui/styles';
 import { useAssessmentView } from '../../progress/queries';
 import { useDraftOnly } from '../../catalog/hooks/useDraftOnly';
 import { deckTitle, descendants, hasPage } from '../../catalog/model/tree';
@@ -21,14 +21,19 @@ import { courseOptionsStrings as s } from './strings/CourseOptions.strings';
 export function CourseOptions({
   node,
   plan,
+  className,
 }: {
   node: CourseDeckNode;
   plan: StudyPlan | undefined;
+  className?: string;
 }) {
   const assessments = node.children.filter(hasPage);
   if (!assessments.length) return null;
   return (
-    <section aria-label={s.label(deckTitle(node))} className={`${card} mt-6 p-4 sm:p-6`}>
+    <section
+      aria-label={s.label(deckTitle(node))}
+      className={`${card} ${boxPad} ${className ?? ''}`}
+    >
       <p className="text-sm font-medium">{s.newPerDay}</p>
       <p className="mt-0.5 text-meta text-muted">{s.help(switchKind(descendants(node)))}</p>
       <ul className="mt-3 divide-y divide-border">

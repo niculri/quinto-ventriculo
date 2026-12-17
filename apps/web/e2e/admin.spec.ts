@@ -38,8 +38,18 @@ async function boxesWhile(
           const b = e?.getBoundingClientRect();
           const where = b
             ? (onlyPlace
-                ? [b.x, b.y + window.scrollY]
-                : [b.x, b.y + window.scrollY, b.width, b.height]
+                ? [
+                    b.x,
+                    b.y +
+                      ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+                  ]
+                : [
+                    b.x,
+                    b.y +
+                      ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+                    b.width,
+                    b.height,
+                  ]
               )
                 .map(Math.round)
                 .join(',')
@@ -122,7 +132,7 @@ test('from the account menu to «Administración»; changing section moves nothi
   }
 });
 
-test('entering and loading «Administración»: the frame of «Opciones», and nothing moves from the first frame', async ({
+test('entering and loading «Administración»: every section in one frame, and nothing moves from the first frame', async ({
   page,
   isMobile,
 }) => {
@@ -135,7 +145,12 @@ test('entering and loading «Administración»: the frame of «Opciones», and n
       for (const s of sels) {
         const b = document.querySelector(s)?.getBoundingClientRect();
         if (!b) continue;
-        const where = [b.x, b.y + window.scrollY].map(Math.round).join(',');
+        const where = [
+          b.x,
+          b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        ]
+          .map(Math.round)
+          .join(',');
         if (!w.places_[s]!.includes(where)) w.places_[s]!.push(where);
       }
       if (++n < 600) requestAnimationFrame(take);
@@ -150,9 +165,10 @@ test('entering and loading «Administración»: the frame of «Opciones», and n
     return (isMobile ? [a.x, a.y, width] : [a.x, a.y, b.x, b.y, width]).map(Math.round);
   };
   await signIn(page);
-  await page.goto('/settings/account');
-  await expect(page.getByRole('heading', { level: 1, name: 'Opciones' })).toBeVisible();
-  const options = await frameOf();
+  // A wide page, as every section of «Administración».
+  await page.goto('/home');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const wide = await frameOf();
   for (const [, url, title] of SECTIONS) {
     await page.goto(url);
     await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
@@ -161,7 +177,7 @@ test('entering and loading «Administración»: the frame of «Opciones», and n
       () => (window as unknown as { places_: Record<string, string[]> }).places_,
     );
     for (const s of PLACES) expect(places[s], `${url}: ${s}`).toHaveLength(1);
-    expect(await frameOf(), url).toEqual(options);
+    expect(await frameOf(), url).toEqual(wide);
   }
 });
 
@@ -345,38 +361,21 @@ test('«Fuera del sitio»: what is off now and the record, only to look at', asy
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
-test('«Uso»: a day shows its data beside its column, or on a phone in a strip above the bars, moving nothing', async ({
+test('«Uso»: a day shows its figures beside the point under the pointer or the finger, moving nothing', async ({
   page,
   isMobile,
 }) => {
   await signIn(page);
   await page.goto('/admin/usage');
-  const chart = page.getByRole('list', { name: 'Alumnos activos, por día' });
-  const days = chart.getByRole('button');
-  await expect(days.first()).toBeVisible();
-  const middle = days.nth(Math.floor((await days.count()) / 2));
-  const when = ((await middle.textContent()) ?? '').split(':')[0]!;
-  const strip = page.locator('[data-chart-tip="strip"]');
-  const box = page.locator('[data-chart-tip="box"]');
-  const bars = 'ol[aria-label="Alumnos activos, por día"]';
-  // A hidden element measures 0 × 0 wherever the page scrolled: the strip only counts where it shows.
-  const FIXED = isMobile ? ['[data-chart-tip="strip"]', bars] : [bars];
-  const boxes = await boxesWhile(page, FIXED, async () => {
-    await (isMobile ? middle.tap() : middle.click());
-    await expect(middle).toHaveClass(/bg-brand-soft/);
+  const panel = page.getByRole('region', { name: 'Alumnos activos', exact: true });
+  const chart = panel.getByRole('img', { name: 'Alumnos activos por día' });
+  await expect(chart).toBeVisible();
+  const box = (await chart.boundingBox())!;
+  const at = { x: box.width / 2, y: box.height / 2 };
+  const boxes = await boxesWhile(page, ['main section'], async () => {
+    await (isMobile ? chart.tap({ position: at }) : chart.hover({ position: at }));
+    await expect(panel.getByText('DAU', { exact: true }).nth(1)).toBeVisible();
   });
-  for (const s of FIXED) expect(boxes[s], s).toHaveLength(1);
-  if (!isMobile) {
-    await expect(strip).toBeHidden();
-    await expect(box).toBeVisible();
-    await expect(box).toContainText(when);
-    return;
-  }
-  await expect(box).toBeHidden();
-  await expect(strip).toContainText(when);
-  const s = (await strip.boundingBox())!;
-  expect(s.y + s.height).toBeLessThanOrEqual((await chart.boundingBox())!.y);
-  await page.getByRole('heading', { level: 2, name: 'Uso' }).tap();
-  await expect(strip).toBeEmpty();
-  expect((await strip.boundingBox())!.height).toBe(s.height);
+  expect(boxes['main section']).toHaveLength(1);
+  await expect(panel).toContainText(/(lunes|martes|miércoles|jueves|viernes|sábado|domingo)/);
 });

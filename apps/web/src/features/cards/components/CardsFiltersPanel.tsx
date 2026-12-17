@@ -3,6 +3,7 @@
 
 import * as Dialog from '@radix-ui/react-dialog';
 import type { CardOrigin } from '@qv/schema';
+import { BackToTop } from '../../../shared/ui/BackToTop';
 import { Rail } from '../../../shared/ui/Rail';
 import { GhostCloseX } from '../../../shared/ui/Dialog';
 import type { KindFilter, StateFilter } from '../model/filters';
@@ -33,7 +34,10 @@ export function CardsFiltersPanel({ b }: { b: CardsBodyState }) {
   return (
     <>
       <Rail>
-        <aside aria-label={cardsFiltersPanelStrings.page.filters}>{filterPanel('rail')}</aside>
+        <aside aria-label={cardsFiltersPanelStrings.page.filters}>
+          <BackToTop />
+          {filterPanel('rail')}
+        </aside>
       </Rail>
       <Dialog.Root open={b.panel} onOpenChange={b.setPanel}>
         <Dialog.Portal>

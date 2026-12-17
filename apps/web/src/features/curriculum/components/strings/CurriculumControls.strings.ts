@@ -12,7 +12,7 @@ export const curriculumControlsStrings = {
   summary: (passed: number, total: number, studying: number, available: number) =>
     `Llevas ${String(passed)} de ${String(total)} créditos · cursando ${plural(studying, 'ramo', 'ramos')} · ${plural(available, 'ramo', 'ramos')} que puedes tomar`,
   wide: 'Ver a lo ancho',
-  leaveWide: 'Volver',
+  leaveWide: 'Cerrar la vista a lo ancho',
   smaller: 'Achicar la malla',
   larger: 'Agrandar la malla',
   percent: (percent: number) => `${String(percent)} %`,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PastRound } from '@qv/schema/user';
 import { formatDateTime } from '../../../shared/lib/dates';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { resultsPartsStrings as s } from './strings/ResultsParts.strings';
 
 const ROUNDS_SHOWN = 10;
@@ -20,7 +20,7 @@ export function ResultsFigures({
   note?: ReactNode;
 }) {
   return (
-    <section aria-label={label} className={`${card} p-4 sm:p-6`}>
+    <section aria-label={label} className={`${card} ${boxPad}`}>
       <dl className="grid grid-cols-3 gap-3">
         {items.map(([name, value]) => (
           // The figures on one line, also when a label takes two on a phone.

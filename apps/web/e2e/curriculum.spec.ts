@@ -230,7 +230,7 @@ test('at full width the menus go, Escape lets go of the course and then leaves, 
   await page.evaluate(() => scrollTo(0, 120));
   const before = { box: await map(page).boundingBox(), y: await page.evaluate(() => scrollY) };
   await page.getByRole('button', { name: 'Ver a lo ancho' }).click();
-  await expect(page.getByRole('button', { name: 'Volver' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar la vista a lo ancho' })).toBeVisible();
   await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: 'La carrera' })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Ruta' })).toHaveCount(0);
@@ -244,7 +244,7 @@ test('at full width the menus go, Escape lets go of the course and then leaves, 
   await axe(page, 'la malla a lo ancho');
   await page.keyboard.press('Escape');
   await expect(quimica).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('button', { name: 'Volver' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar la vista a lo ancho' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { level: 1, name: 'La carrera' })).toBeVisible();
   expect({ box: await map(page).boundingBox(), y: await page.evaluate(() => scrollY) }).toEqual(

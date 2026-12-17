@@ -31,7 +31,7 @@ export function RoundOptions({
     <>
       {/* The middle one is wider: «Las que fallé la última vez» fits whole. With two or four, two by two. */}
       <div
-        className={`mt-6 grid gap-4 ${kinds || !timed ? 'sm:grid-cols-2' : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]'}`}
+        className={`mt-6 grid gap-4 ${kinds || !timed ? '@xl:grid-cols-2' : '@xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]'}`}
       >
         <div className="grid gap-1.5 text-sm font-medium">
           <span aria-hidden="true">{s.count}</span>

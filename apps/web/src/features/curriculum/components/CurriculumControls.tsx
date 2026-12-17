@@ -1,6 +1,6 @@
 // Over the curriculum: «Mi avance», the area filter, «Ver a lo ancho» (with the map's size there), a short legend
 // and, with «Mi avance», how far the student is.
-import { Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { Select } from '../../../shared/ui/Select';
 import type { SelectOption } from '../../../shared/ui/Select';
 import { Switch } from '../../../shared/ui/Switch';
@@ -49,13 +49,17 @@ export function CurriculumControls({
   ];
   return (
     <div className="mb-3 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <label className="flex items-center gap-2.5 text-sm font-medium">
-          <Switch label={s.progress} checked={showProgress} onChange={onShowProgress} />
-          <span aria-hidden="true">{s.progress}</span>
-        </label>
-        <Select label={s.area} value={area} options={options} onChange={onArea} />
-        <WideTools wide={wide} />
+      {/* What the student has on the left, the buttons on the right: at full width «Cerrar» ends up in the corner. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <Summary progress={progress} />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <label className="flex items-center gap-2.5 text-sm font-medium">
+            <Switch label={s.progress} checked={showProgress} onChange={onShowProgress} />
+            <span aria-hidden="true">{s.progress}</span>
+          </label>
+          <Select label={s.area} value={area} options={options} onChange={onArea} />
+          <WideTools wide={wide} />
+        </div>
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
         {CURRICULUM_AREAS.map((a) => (
@@ -73,37 +77,37 @@ export function CurriculumControls({
             ))
           : null}
       </ul>
-      {/* The hint keeps its place, invisible, under the summary (always shorter): the map does not move when it comes. */}
-      <div className="grid text-sm text-muted">
-        <p
-          className={`col-start-1 row-start-1 ${progress ? 'invisible' : ''}`}
-          aria-hidden={progress !== null}
-        >
-          {s.hint}
+    </div>
+  );
+}
+
+/** The hint keeps its place, invisible, under the summary (always shorter): the map does not move when it comes. */
+function Summary({ progress }: { progress: CurriculumProgress | null }) {
+  return (
+    <div className="grid min-w-0 flex-1 basis-72 text-sm text-muted">
+      <p
+        className={`col-start-1 row-start-1 ${progress ? 'invisible' : ''}`}
+        aria-hidden={progress !== null}
+      >
+        {s.hint}
+      </p>
+      {progress ? (
+        <p className="col-start-1 row-start-1">
+          {s.summary(
+            progress.passedCredits,
+            progress.totalCredits,
+            progress.studying,
+            progress.available,
+          )}
         </p>
-        {progress ? (
-          <p className="col-start-1 row-start-1">
-            {s.summary(
-              progress.passedCredits,
-              progress.totalCredits,
-              progress.studying,
-              progress.available,
-            )}
-          </p>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
 }
 
 function WideTools({ wide: { on, toggle, zoom } }: { wide: WideControl }) {
-  const Icon = on ? Minimize2 : Maximize2;
   return (
     <div className="flex items-center gap-2">
-      <button type="button" className={TOOL} onClick={toggle}>
-        <Icon aria-hidden="true" className="size-4" />
-        {on ? s.leaveWide : s.wide}
-      </button>
       {zoom ? (
         <div className="flex items-center gap-1">
           <button
@@ -129,6 +133,23 @@ function WideTools({ wide: { on, toggle, zoom } }: { wide: WideControl }) {
           </button>
         </div>
       ) : null}
+      {on ? (
+        // At full width it closes like a window: an «×» in the top right corner.
+        <button
+          type="button"
+          aria-label={s.leaveWide}
+          title={s.leaveWide}
+          className={`${TOOL} ml-2 w-8 px-0`}
+          onClick={toggle}
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      ) : (
+        <button type="button" className={TOOL} onClick={toggle}>
+          <Maximize2 aria-hidden="true" className="size-4" />
+          {s.wide}
+        </button>
+      )}
     </div>
   );
 }

@@ -35,7 +35,7 @@ function ClozeText({ text, hide }: { text: string; hide: boolean }) {
 }
 
 const ROW_BUTTON =
-  'flex h-full w-full items-center gap-3 border-b border-border/70 px-2 text-left outline-none hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset';
+  'flex h-full w-full items-center gap-3 border-b border-border/70 px-(--pad) text-left outline-none hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset';
 
 export function NoteRow({
   m,

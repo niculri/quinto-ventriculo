@@ -609,6 +609,7 @@ describe('who is not an administrator gets nothing of the admin mode', () => {
     usageOpen: ['POST', '/api/usage/open', '{"kind":"note","id":"ap-fi-1"}'],
     clientError: ['POST', '/api/client-error', '{}'],
     usage: ['GET', '/api/admin/usage'],
+    usageRefresh: ['POST', '/api/admin/usage/refresh'],
     clientErrors: ['GET', '/api/admin/errors'],
     cardQuality: ['GET', '/api/admin/card-quality?deck=20'],
     release: ['GET', '/api/admin/release'],

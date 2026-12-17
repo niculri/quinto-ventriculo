@@ -3,6 +3,7 @@
 import { Skeleton } from '../../../shared/ui/Loading';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { page } from '../../../shared/ui/styles';
+import { readingColumn } from '../../../shared/ui/frame';
 import { PageLoading } from '../../../shared/ui/PageStates';
 import type { NoteLocation } from '../../catalog/model/catalog';
 import { noteCrumbs } from '../model/noteCrumbs';
@@ -15,7 +16,7 @@ export function NoteSkeleton({ location }: { location: NoteLocation | null }) {
   return (
     <div className={page}>
       <Breadcrumbs items={noteCrumbs(location, location.note.title)} />
-      <div role="status" aria-label={noteSkeletonStrings.loading}>
+      <div role="status" aria-label={noteSkeletonStrings.loading} className={readingColumn}>
         <div className={HEADER_BOX} aria-hidden="true">
           <HeaderLines note={location.note} ghost />
           <div className="mt-1.5 flex h-5 items-center">

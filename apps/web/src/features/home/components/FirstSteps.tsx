@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { Check, Play } from 'lucide-react';
 import { Link } from 'react-router';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { nextStep } from '../model/firstSteps';
 import type { Steps } from '../model/firstSteps';
 import { firstStepsStrings as s } from './strings/FirstSteps.strings';
@@ -66,7 +66,7 @@ export function FirstSteps({
 }) {
   const next = nextStep(steps);
   return (
-    <section className={`${card} mt-6 p-4 sm:mt-8 sm:p-6`} aria-labelledby="first-steps">
+    <section className={`${card} mt-6 ${boxPad}`} aria-labelledby="first-steps">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="first-steps" className="font-serif text-xl font-semibold">
           {s.steps.title}

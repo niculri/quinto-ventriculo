@@ -85,7 +85,7 @@ describe('the map at full width', () => {
     expect(screen.getByText('60 %')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: FIRST }));
     expect(screen.getByRole('status')).toHaveTextContent('1.er semestre: todo pasado.');
-    const back = screen.getByRole('button', { name: 'Volver' });
+    const back = screen.getByRole('button', { name: 'Cerrar la vista a lo ancho' });
     await user.click(back);
     expect(screen.getByRole('heading', { level: 1, name: 'La carrera' })).toBeInTheDocument();
     expect(back).toHaveAccessibleName('Ver a lo ancho');
@@ -103,7 +103,7 @@ describe('the map at full width', () => {
     await user.click(quimica);
     await user.keyboard('{Escape}');
     expect(quimica).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Volver' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar la vista a lo ancho' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Ver a lo ancho' })).toBeInTheDocument();
     await user.keyboard('{Escape}');

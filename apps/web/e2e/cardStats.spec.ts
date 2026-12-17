@@ -16,7 +16,10 @@ const places = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('main section')].map((s) => {
       const b = s.getBoundingClientRect();
-      return [b.y + window.scrollY, b.height].map(Math.round);
+      return [
+        b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        b.height,
+      ].map(Math.round);
     }),
   );
 

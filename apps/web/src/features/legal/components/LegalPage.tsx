@@ -10,7 +10,7 @@ import { SiteFooter } from '../../nav/components/SiteFooter';
 import { legalPageStrings as s } from './strings/LegalPage.strings';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { LegalFrameContext } from '../model/frame';
 
 export function LegalPage({
@@ -38,7 +38,7 @@ export function LegalPage({
     return (
       <div className={page}>
         <Breadcrumbs items={[{ label: s.crumb, to: paths.home }, { label: title }]} />
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className={pageTitle}>{title}</h1>
         {versionLine}
         <div className="mt-8 space-y-8 leading-relaxed text-ink">{children}</div>
       </div>

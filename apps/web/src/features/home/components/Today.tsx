@@ -1,7 +1,7 @@
 // «Hoy» on the home page: a row for each course with something on or answered, or a way to choose what to study.
 
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { useTodayCounts } from '../hooks/useTodayCounts';
 import { todayStrings as s } from './strings/Today.strings';
@@ -12,7 +12,7 @@ import { TodayRow } from './TodayRow';
 export function Today({ courses, choose }: { courses: CourseDeckNode[]; choose: string }) {
   const { study, results } = useTodayCounts(courses);
   return (
-    <section className={`${card} mt-6 p-4 sm:mt-8 sm:p-6`} aria-labelledby="today">
+    <section className={`${card} mt-6 ${boxPad}`} aria-labelledby="today">
       <h2 id="today" className="font-serif text-xl font-semibold">
         {s.today.title}
       </h2>

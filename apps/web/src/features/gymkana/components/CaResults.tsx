@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { score, wrongStations } from '@qv/gymkana';
 import type { CaResult, CaRound } from '@qv/gymkana';
-import { button, card } from '../../../shared/ui/styles';
+import { pageTitle, button, card } from '../../../shared/ui/styles';
 import type { Station } from '../model/stations';
 import { RIGHT, WRONG } from '../model/verdict';
 import { caResultsStrings as s } from './strings/CaResults.strings';
@@ -35,7 +35,7 @@ export function CaResults({
       : [...rows.filter((r) => !r.result?.correct), ...rows.filter((r) => r.result?.correct)];
   return (
     <div className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-2 pb-10">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.title(right, total)}</h1>
+      <h1 className={pageTitle}>{s.title(right, total)}</h1>
       <ScoreBoxes right={right} total={total} />
       <div className="mt-5 flex flex-wrap gap-2">
         {wrong ? (

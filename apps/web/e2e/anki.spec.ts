@@ -99,7 +99,7 @@ test('course → Certamen 1 → study → browse → options', async ({ page, is
   await expect(page).toHaveURL(/\/settings\/anki$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Anki general' })).toBeVisible();
   await expect(
-    page.getByRole('spinbutton', { name: 'El siguiente día empieza a las' }),
+    page.getByRole('button', { name: 'Tu día de estudio termina a las: 4:00' }),
   ).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' })).toHaveCount(0);
   await sections.getByRole('link', { name: 'Configuración de mazos' }).click();

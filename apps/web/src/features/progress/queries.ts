@@ -269,6 +269,8 @@ export function useStudyData(shown: DeckDetail | undefined, keepPrevious = false
   return {
     data: data ?? (keepPrevious && error ? kept?.data : undefined),
     error,
+    /** Whether a part is being read again: what is cached may be from before the last session's answers. */
+    fetching: [cards, answers, progress].some((p) => p.isFetching),
     retry: () => parts.forEach((p) => p.isError && void p.refetch()),
   };
 }

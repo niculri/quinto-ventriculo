@@ -50,9 +50,10 @@ function StudyLoader({
   const earlier = useEarlierSaves();
   const exit = useStudyExit(node);
   const study = useStudyData(deck);
-  // The session starts from what the database said when it was opened; afterwards it keeps its own state.
+  // The session starts from what the database says when it is opened, never from a copy being read again (one from
+  // before the last session's answers); afterwards it keeps its own state.
   const [initial, setInitial] = useState<StudyData | null>(null);
-  if (!initial && !earlier && study.data) setInitial(study.data);
+  if (!initial && !earlier && study.data && !study.fetching) setInitial(study.data);
   if (!initial) {
     return (
       <StudyFallback back={exit.to} label={exit.label}>

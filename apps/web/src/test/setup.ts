@@ -26,4 +26,6 @@ if (typeof window.matchMedia !== 'function') {
     }) as unknown as MediaQueryList;
 }
 window.scrollTo = () => {};
+Element.prototype.scrollTo = () => {};
+Element.prototype.scrollBy = () => {};
 Element.prototype.scrollIntoView = () => {};

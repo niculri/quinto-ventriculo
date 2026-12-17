@@ -7,14 +7,32 @@ import { renderApp } from '../../test/render';
 const STUDY = '/semesters/1/courses/anatomia-1/anki/study';
 
 describe('the frame', () => {
-  it('a page has the bar with the phone’s menu button, the site’s menu, the right column and the footer', async () => {
+  it('a page has the bar with the phone’s menu button, the site’s menu and the footer; no right column', async () => {
     renderApp('/home');
     expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeInTheDocument();
     expect(screen.getByRole('banner')).not.toHaveClass('max-sm:hidden');
     expect(screen.getByRole('button', { name: 'Abrir el menú' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Menú del sitio' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Columna derecha' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Columna derecha' })).toBeNull();
     expect(screen.getByRole('contentinfo')).not.toHaveClass('hidden');
+  });
+
+  it('the site’s menu folds to its icons, opens its tree over the page and stays folded on the next visit', async () => {
+    const user = userEvent.setup();
+    renderApp('/home');
+    await user.click(await screen.findByRole('button', { name: 'Plegar el menú lateral' }));
+    expect(screen.queryByRole('navigation', { name: 'Menú del sitio' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'La carrera' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver los ramos y certámenes' }));
+    expect(await screen.findByRole('navigation', { name: 'Menú del sitio' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Menú del sitio' })).toBeNull(),
+    );
+    expect(localStorage.getItem('qv-menu-folded')).toBe('1');
+    await user.click(screen.getByRole('button', { name: 'Desplegar el menú lateral' }));
+    expect(screen.getByRole('navigation', { name: 'Menú del sitio' })).toBeInTheDocument();
+    expect(localStorage.getItem('qv-menu-folded')).toBeNull();
   });
 
   it('studying hides the menu, the right column, the footer and, on a phone, the bar', async () => {

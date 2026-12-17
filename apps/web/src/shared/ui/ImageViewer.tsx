@@ -2,8 +2,7 @@
 // Opened from a note, a card or a test.
 
 import * as Dialog from '@radix-ui/react-dialog';
-import { QueryClientContext } from '@tanstack/react-query';
-import { use, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import {
   Contrast,
@@ -15,10 +14,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useImageZoom } from '../hooks/useImageZoom';
-import { useViewerImage } from '../hooks/useViewerImage';
-import { renewFromCache } from '../lib/mediaRenewal';
-import { MediaFallback } from './MediaFallback';
 import type { Point, Size } from '../lib/zoom';
+import { ZoomStage } from './ZoomStage';
 import { imageViewerStrings } from './strings/ImageViewer.strings';
 import { sharedStrings } from '../strings/shared.strings';
 
@@ -174,78 +171,6 @@ function Footer({
   ) : null;
 }
 
-function Stage({
-  image,
-  natural,
-  zoom,
-  stageRef,
-  onLoaded,
-}: {
-  image: OpenImage;
-  natural: Size | null;
-  zoom: ReturnType<typeof useImageZoom>;
-  stageRef: RefObject<HTMLDivElement | null>;
-  onLoaded: (size: Size) => void;
-}) {
-  // Without a query client (a piece drawn alone) a failed image is only tried again as it is.
-  const client = use(QueryClientContext);
-  const picture = useViewerImage(image.src, client ? renewFromCache(client) : null);
-  const placed =
-    zoom.view && natural
-      ? {
-          width: natural.width,
-          height: natural.height,
-          transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})`,
-        }
-      : null;
-
-  return (
-    <div
-      ref={stageRef}
-      data-testid="image-stage"
-      className={`relative min-h-0 flex-1 touch-none overflow-hidden select-none ${
-        zoom.fitted ? 'cursor-zoom-in' : 'cursor-grab active:cursor-grabbing'
-      }`}
-      {...zoom.handlers}
-    >
-      <img
-        key={picture.attempt}
-        src={picture.src}
-        alt={image.alt}
-        draggable={false}
-        onError={picture.onError}
-        onLoad={(e) => {
-          picture.onLoad();
-          onLoaded({
-            width: e.currentTarget.naturalWidth || 1,
-            height: e.currentTarget.naturalHeight || 1,
-          });
-        }}
-        style={placed && picture.state === 'shown' ? placed : { visibility: 'hidden' }}
-        className="absolute top-0 left-0 max-w-none origin-top-left bg-white"
-      />
-      {image.overlay && placed ? (
-        <div
-          aria-hidden="true"
-          style={placed}
-          className="pointer-events-none absolute top-0 left-0 origin-top-left"
-        >
-          {image.overlay}
-        </div>
-      ) : null}
-      {picture.state === 'shown' ? null : (
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          <MediaFallback
-            alt={image.alt}
-            retrying={picture.state === 'retrying'}
-            onRetry={picture.retry}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Viewer({
   image,
   onClose,
@@ -279,7 +204,7 @@ function Viewer({
     >
       <Dialog.Title className="sr-only">{image.alt || imageViewerStrings.title}</Dialog.Title>
       <Toolbar zoom={zoom} closeRef={closeRef} toggle={image.toggle} />
-      <Stage
+      <ZoomStage
         image={image}
         natural={natural}
         zoom={zoom}

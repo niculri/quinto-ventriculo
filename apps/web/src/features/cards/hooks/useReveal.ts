@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { BAR } from '../model/list';
 import type { ListItem } from '../model/list';
+import { pageScrollTop, scrollPageTo } from '../../../shared/lib/pageScroll';
 
 export function useReveal({
   reveal,
@@ -28,7 +29,7 @@ export function useReveal({
     );
     if (!it || !boxRef.current) return;
     revealedRef.current = reveal;
-    const listTop = boxRef.current.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: Math.max(0, listTop + it.top - BAR - lectureHeight - 8) });
+    const listTop = boxRef.current.getBoundingClientRect().top + pageScrollTop();
+    scrollPageTo({ top: Math.max(0, listTop + it.top - BAR - lectureHeight - 8) });
   }, [reveal, items, width, lectureHeight, boxRef]);
 }

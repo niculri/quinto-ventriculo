@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { CaRound } from '@qv/gymkana';
 import { Loading } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { useGymkanaResults } from '../hooks/useGymkanaResults';
 import type { Cut, Tally } from '../../quiz/model/tallies';
 import { percent } from '../../quiz/model/tallies';
@@ -44,7 +44,7 @@ export function ResultsView({
 
 function NoRounds({ ca }: { ca: string }) {
   return (
-    <div className={`${card} p-4 sm:p-6`}>
+    <div className={`${card} ${boxPad}`}>
       <h2 className="font-serif text-lg font-semibold">{s.emptyTitle}</h2>
       <p className="mt-2 text-sm text-muted">{s.emptyText}</p>
       <Link to={ca} className={`${button.base} ${button.primary} mt-4`}>

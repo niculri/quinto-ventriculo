@@ -66,7 +66,12 @@ test('turning a topic on moves nothing in its row nor the rows below', async ({ 
       [rows.first(), row, rows.last(), topic].map((l) =>
         l.evaluate((e) => {
           const r = e.getBoundingClientRect();
-          return { y: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
+          return {
+            y: Math.round(
+              r.top + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+            ),
+            height: Math.round(r.height),
+          };
         }),
       ),
     );

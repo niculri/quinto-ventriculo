@@ -5,10 +5,10 @@ import { Breadcrumbs } from './Breadcrumbs';
 import type { Crumb } from './Breadcrumbs';
 import { Loading, Skeleton } from './Loading';
 import { ErrorWithRetry } from './Notice';
-import { page } from './styles';
+import { pageTitle, page } from './styles';
 
 /**
- * The breadcrumbs' row (one line of `text-sm`) and the title (a line of `text-3xl`), as tall as the real ones; an
+ * The breadcrumbs' row (one line of `text-sm`) and the title (a line of `text-2xl`), as tall as the real ones; an
  * unknown title is a gray bar while loading and nothing after an error.
  */
 function Frame({
@@ -26,10 +26,10 @@ function Frame({
     <div className={page}>
       {crumbs ? <Breadcrumbs items={crumbs} /> : <div aria-hidden="true" className="mb-4 h-5" />}
       {title ? (
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className={pageTitle}>{title}</h1>
       ) : loading ? (
-        <div aria-hidden="true" className="flex h-9 items-center">
-          <Skeleton className="h-7 w-64 max-w-full" />
+        <div aria-hidden="true" className="flex h-8 items-center">
+          <Skeleton className="h-6 w-64 max-w-full" />
         </div>
       ) : null}
       {children}

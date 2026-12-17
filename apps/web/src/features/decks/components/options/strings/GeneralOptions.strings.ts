@@ -17,10 +17,10 @@ export const generalOptionsStrings = {
     fourButtonsHelp: 'Agrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.',
     answerTimer: 'Mostrar el temporizador',
     answerTimerHelp: 'Cuenta los segundos de cada tarjeta hasta que muestras la respuesta.',
-    dayStartsAt: 'El siguiente día empieza a las',
-    dayStartsAtHelp:
-      'Lo que respondas de madrugada, antes de esta hora, cuenta para el día anterior.',
-    hours: 'h',
+    dayStartsAt: 'Tu día de estudio termina a las',
+    dayStartsAtHelp: (zone: string) =>
+      `En tu hora local (${zone}). Lo que respondas antes de esa hora cuenta para el día anterior.`,
+    hour: (h: string) => (h === '0' ? '0:00 (medianoche)' : `${h}:00`),
     advanced: 'Avanzado',
     learnAhead: 'Límite del estudio por adelantado',
     learnAheadHelp:

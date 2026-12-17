@@ -7,6 +7,8 @@ import type { Matched } from './filters';
 export const BAR = 64;
 
 export interface ListMetrics {
+  /** A box's inner margin, the same on the left and over the lecture's title (shared/ui/styles.ts `boxPad`). */
+  pad: number;
   lecture: number;
   topic: number;
   row: number;
@@ -15,10 +17,14 @@ export interface ListMetrics {
 }
 
 export function listMetrics(width: number, wide: boolean): ListMetrics {
-  const columns = Math.max(2, Math.floor(width / (wide ? 168 : 150)));
-  const cellWidth = width / columns;
+  const pad = width < 560 ? 16 : 20;
+  const inner = Math.max(1, width - 2 * pad);
+  const columns = Math.max(2, Math.floor(inner / (wide ? 168 : 150)));
+  const cellWidth = inner / columns;
   return {
-    lecture: 48,
+    pad,
+    // The title's line (28 px) under the box's margin, and a little less under it, over the line.
+    lecture: pad + 28 + 14,
     topic: 36,
     row: wide ? 76 : 100,
     columns,
@@ -26,8 +32,20 @@ export function listMetrics(width: number, wide: boolean): ListMetrics {
   };
 }
 
-export type ListItem =
-  | { kind: 'lecture'; key: string; lectureId: string; notes: number; top: number; height: number }
+/** Room between two lectures' boxes, and under the last item of each. */
+const LECTURE_GAP = 16;
+export const LECTURE_END = 8;
+
+export type ListItem = (
+  | {
+      kind: 'lecture';
+      key: string;
+      lectureId: string;
+      notes: number;
+      open: boolean;
+      top: number;
+      height: number;
+    }
   | {
       kind: 'topic';
       key: string;
@@ -38,7 +56,8 @@ export type ListItem =
       height: number;
     }
   | { kind: 'row'; key: string; item: Matched; position: number; top: number; height: number }
-  | { kind: 'cells'; key: string; items: Matched[]; position: number; top: number; height: number };
+  | { kind: 'cells'; key: string; items: Matched[]; position: number; top: number; height: number }
+) & { /** The last item of its lecture's box. */ last?: boolean };
 
 interface Cursor {
   items: ListItem[];
@@ -91,20 +110,34 @@ function pushGroup(c: Cursor, lectureId: string, g: Lecture['groups'][number], m
   }
 }
 
-/** Every height is known before anything is drawn, so nothing moves when rows come into view. */
-export function listItems(lectures: readonly Lecture[], m: ListMetrics) {
+/**
+ * Every height is known before anything is drawn, so nothing moves when rows come into view. Each lecture is a box of
+ * its own; a folded one is only its heading.
+ */
+export function listItems(
+  lectures: readonly Lecture[],
+  m: ListMetrics,
+  folded: ReadonlySet<string> = new Set(),
+) {
   const c: Cursor = { items: [], top: 0, position: 0 };
-  for (const l of lectures) {
+  lectures.forEach((l, i) => {
+    if (i > 0) c.top += LECTURE_GAP;
+    const open = !folded.has(l.id);
     push(c, {
       kind: 'lecture',
       key: `l:${l.id}`,
       lectureId: l.id,
       notes: l.notes,
+      open,
       top: c.top,
       height: m.lecture,
     });
-    for (const g of l.groups) pushGroup(c, l.id, g, m);
-  }
+    if (open) for (const g of l.groups) pushGroup(c, l.id, g, m);
+    const end = c.items.at(-1)!;
+    end.last = true;
+    end.height += LECTURE_END;
+    c.top += LECTURE_END;
+  });
   return { items: c.items, total: c.top };
 }
 
@@ -123,17 +156,21 @@ export function itemAt(items: readonly ListItem[], y: number): number {
 export function headingAt(
   items: readonly ListItem[],
   y: number,
-): { lectureId: string; topic: string | null } | null {
+): { lectureId: string; topic: string | null; top: number; below: number } | null {
   if (!items.length) return null;
   let lectureId: string | null = null;
   let topic: string | null = null;
+  let top = 0;
+  let below = 0;
   for (let i = itemAt(items, y); i >= 0; i--) {
     const it = items[i]!;
     if (it.kind === 'topic' && topic === null) topic = it.title;
     if (it.kind === 'lecture') {
       lectureId = it.lectureId;
+      top = it.top;
+      below = it.top + it.height;
       break;
     }
   }
-  return lectureId === null ? null : { lectureId, topic };
+  return lectureId === null ? null : { lectureId, topic, top, below };
 }

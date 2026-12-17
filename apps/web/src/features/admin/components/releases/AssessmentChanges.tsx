@@ -4,7 +4,7 @@ import { lastName } from '@qv/release-review';
 import type { DeckImpact, ReleaseAssessment, ReleaseOverview } from '@qv/schema';
 import { plural } from '../../../../shared/lib/plural';
 import { Reserved } from '../../../../shared/ui/Reserved';
-import { card } from '../../../../shared/ui/styles';
+import { boxPad, card } from '../../../../shared/ui/styles';
 import { useReleaseImpact } from '../../hooks/useReleases';
 import { assessmentTitle } from '../../model/releases';
 import type { CountLine } from '../../model/releases';
@@ -41,7 +41,7 @@ export function AssessmentChanges({
       </button>
     ) : null;
   return (
-    <article aria-labelledby={`a-${a.id}`} className={`${card} p-4 sm:p-5`}>
+    <article aria-labelledby={`a-${a.id}`} className={`${card} ${boxPad}`}>
       <h4 id={`a-${a.id}`} className="font-semibold">
         {assessmentTitle(a)}
       </h4>

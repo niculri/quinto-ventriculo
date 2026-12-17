@@ -30,7 +30,9 @@ async function readAt(page: Page, index: number) {
     ({ index, line }) => {
       const block = document.querySelector('.note-article')!.children[index]!;
       const r = block.getBoundingClientRect();
-      window.scrollBy(0, r.top + r.height / 3 - line);
+      ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+        document.getElementById('page-scroller'),
+      ).scrollBy(0, r.top + r.height / 3 - line);
     },
     { index, line: LINE },
   );
@@ -75,7 +77,11 @@ test('«Atrás» and «Adelante» come back to it; a new visit starts at the top
   await page.goto('/home');
   await openArticle(page);
   await page.waitForTimeout(500);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(
+    await page.evaluate(
+      () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+    ),
+  ).toBe(0);
 });
 
 test('a link to a section goes to the section, not to what was being read', async ({ page }) => {

@@ -67,12 +67,20 @@ export {
 export type { ClientErrorKind, ClientErrorPeriod } from './clientErrors';
 export type { ApiRouteName } from './routes';
 export {
+  ACTIVITY_DAYS,
+  ACTIVITY_DEVICES,
+  ACTIVITY_SECTIONS,
+  ActivityDay,
+  AdminActivityRow,
   AdminAtlasUsageRow,
   AdminUsageRow,
+  AdminUsageSnapshotRow,
   AtlasUsage,
   FEW,
   SEARCH_CONTEXTS,
   USAGE_EVENT_KINDS,
+  UsageActivity,
+  UsageCloudflareFigures,
   UsageCount,
   UsageFigures,
   UsageOpenAck,
@@ -96,6 +104,7 @@ export type { AdminCardQualityCard, CardQualityReason } from './cardQuality';
 export type {
   AdminUsageFigures,
   AdminUsageGroup,
+  ActivitySection,
   SearchContext,
   UsageEventKind,
 } from './usage';

@@ -6,7 +6,19 @@
   text-align: center;
 }
 .quiz .qz-crumbs {
-  padding-top: 20px;
+  padding-top: 16px;
+}
+/* The same room above as on the side, as on every page (`page` in styles.ts). */
+@media (min-width: 640px) {
+  .quiz .qz-crumbs {
+    padding-top: 20px;
+  }
+}
+/* 16 px above, as on every page on a wide screen. */
+@media (min-width: 1024px) {
+  .quiz .qz-crumbs {
+    padding-top: 16px;
+  }
 }
 .quiz .qz-warn {
   margin-top: 12px;

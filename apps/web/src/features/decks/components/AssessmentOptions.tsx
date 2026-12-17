@@ -30,15 +30,20 @@ export function AssessmentOptions({
   node,
   plan,
   view,
+  className = '',
 }: {
   node: DeckNode;
   plan: StudyPlan | undefined;
   view: AssessmentView | null;
+  className?: string;
 }) {
   const o = useAssessmentOptions(node, plan, view);
   return (
-    <section aria-label={s.assessment.label(node.label)} className={`${card} mt-6 p-4 sm:p-6`}>
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:gap-8">
+    <section
+      aria-label={s.assessment.label(node.label)}
+      className={`${card} @container p-4 sm:p-6 ${className}`}
+    >
+      <div className="grid gap-4 @xl:grid-cols-[1fr_auto] @xl:gap-8">
         <NewPerDayField
           o={o}
           note={s.assessment.shared(node.label, switchKind(descendants(node)))}
@@ -62,9 +67,9 @@ export function AssessmentOptions({
 function ExamDateField({ o, plan }: { o: Options; plan: StudyPlan | undefined }) {
   const { suggested, date, dateText } = o;
   return (
-    <div className="flex items-start justify-between gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:border-t max-sm:border-border max-sm:pt-4">
+    <div className="flex items-start justify-between gap-x-4 gap-y-2 max-@xl:flex-wrap max-@xl:border-t max-@xl:border-border max-@xl:pt-4">
       <div className="min-w-0">
-        <label htmlFor={o.dateId} className="text-sm font-medium sm:whitespace-nowrap">
+        <label htmlFor={o.dateId} className="text-sm font-medium @xl:whitespace-nowrap">
           {s.assessment.examDate}
         </label>
         <p className="mt-0.5 text-meta text-muted">{s.assessment.examDateHelp}</p>

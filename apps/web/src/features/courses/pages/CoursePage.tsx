@@ -7,7 +7,7 @@ import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
 import { Canonical } from '../../../shared/ui/Canonical';
 import { PageError, PageLoading } from '../../../shared/ui/PageStates';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { NotFoundPage } from '../../../shared/ui/NotFoundPage';
 import { PageCrumbs } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, findCourse, quizIdsOf } from '../../catalog/model/catalog';
@@ -66,8 +66,8 @@ function CourseView({
           { label: course.name },
         ]}
       />
-      <h1 className="flex items-center gap-3 font-serif text-3xl font-semibold tracking-tight">
-        <CourseIcon emoji={course.emoji} className="size-7 text-brand" />
+      <h1 className={`flex items-center gap-3 ${pageTitle}`}>
+        <CourseIcon emoji={course.emoji} className="size-7" />
         {course.name}
       </h1>
       <p className="mt-1 text-sm text-muted">{material}</p>

@@ -8,7 +8,7 @@ import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { Select } from '../../../shared/ui/Select';
-import { card, page } from '../../../shared/ui/styles';
+import { pageTitle, card, page } from '../../../shared/ui/styles';
 import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { NewsItem } from '../components/NewsItem';
 import { useNews } from '../hooks/useNews';
@@ -34,7 +34,7 @@ export function NewsPage() {
   return (
     <div className={page}>
       <Breadcrumbs items={[{ label: s.home, to: paths.home }, { label: s.title }]} />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.title}</h1>
+      <h1 className={pageTitle}>{s.title}</h1>
       <p className="mt-1 text-sm text-muted">{s.subtitle}</p>
       <div className="mt-5 flex">
         <Select

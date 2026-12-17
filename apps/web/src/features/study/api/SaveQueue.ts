@@ -16,6 +16,8 @@ import type {
 const UNSAVED_MAX = 30;
 
 const unsettled = new Set<SaveQueue>();
+/** What a session does on leaving after its saves (its priorities, reading the figures again): a new one waits too. */
+const leaving = new Set<Promise<unknown>>();
 
 type SaveAnswerCommand = Extract<Command, { kind: 'saveAnswer' }>;
 
@@ -38,7 +40,13 @@ export interface SaveEvents {
  * anything left. A session left without a connection goes on saving: a new one must not read the cards before.
  */
 export function earlierSaves(): Promise<unknown> | null {
-  return unsettled.size ? Promise.all([...unsettled].map((queue) => queue.saved())) : null;
+  const all = [...[...unsettled].map((queue) => queue.saved()), ...leaving];
+  return all.length ? Promise.all(all) : null;
+}
+
+export function waitOnLeaving(exit: Promise<unknown>): void {
+  const settled = exit.catch(() => undefined).finally(() => leaving.delete(settled));
+  leaving.add(settled);
 }
 
 export class SaveQueue {

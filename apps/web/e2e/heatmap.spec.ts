@@ -60,7 +60,12 @@ const places = (page: Page) =>
     const at = (e: Element | null | undefined) => {
       if (!e) return null;
       const b = e.getBoundingClientRect();
-      return [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round);
+      return [
+        b.x,
+        b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        b.width,
+        b.height,
+      ].map(Math.round);
     };
     const section = document
       .querySelector('section[aria-labelledby] [role="grid"]')

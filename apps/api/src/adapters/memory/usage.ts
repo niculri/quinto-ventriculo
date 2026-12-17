@@ -1,11 +1,16 @@
-// Made-up «Uso» figures, atlas and opens for the local demo, over the demo catalog's units, tests and courses.
+// Made-up «Uso» figures, atlas, activity and opens for the local demo, over the demo catalog's units, tests and courses.
 import type { AdminUsageRow, ContentBundle } from '@qv/schema';
 import type { UsageEvent, UsageGroups, UsageStatsSource } from '../../ports/usage';
 import { siteDay } from '../../services/usageReport';
+import { demoActivityRow } from './demoActivity';
 import { resolved } from './resolved';
 import { memoryUsageEvents } from './usageEvents';
 
-export function demoUsageStats(now: () => number = Date.now): UsageStatsSource {
+/** `courses`: the slugs the made-up students' pages go to. */
+export function demoUsageStats(
+  now: () => number = Date.now,
+  courses: string[] = [],
+): UsageStatsSource {
   return {
     stats: (_token, groups) => resolved(() => demoUsageRow(groups, now())),
     atlas: () =>
@@ -14,6 +19,7 @@ export function demoUsageStats(now: () => number = Date.now): UsageStatsSource {
         last_7: { searches: 46, plates_opened: 112, students: 9 },
         last_30: { searches: 180, plates_opened: 431, students: 17 },
       })),
+    activity: () => resolved(() => demoActivityRow(now(), courses)),
   };
 }
 

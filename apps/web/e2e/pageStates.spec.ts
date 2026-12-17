@@ -35,7 +35,7 @@ for (const [name, url] of [
     await page.goto(url);
     const main = page.getByRole('main');
     await expect(main.getByRole('status')).toContainText('Cargando…');
-    const waiting = await top(page, '.h-9');
+    const waiting = await top(page, '.h-8');
     release();
     await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await top(page, 'h1')).toEqual(waiting);

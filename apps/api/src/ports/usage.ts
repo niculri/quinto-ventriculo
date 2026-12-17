@@ -1,6 +1,7 @@
 // What the API counts of how the site is used: opens and searches as anonymous points, the users' database figures and
 // the Worker's own requests against what the plan includes.
 import type { SearchContext, UsageEventKind, WorkerRequestDay } from '@qv/schema';
+import type { UsageCloudflareFigures } from '@qv/schema/http';
 
 export interface UsageEvent {
   kind: UsageEventKind;
@@ -36,6 +37,8 @@ export interface UsageStatsSource {
   stats(token: string, groups: UsageGroups): Promise<unknown>;
   /** The atlas' searches, plates opened and students (`admin_atlas_usage()`). */
   atlas(token: string): Promise<unknown>;
+  /** What the students did, day by day and over the last 30 days (`admin_activity_report()`). */
+  activity(token: string): Promise<unknown>;
 }
 
 /** The Worker's requests of the last days, by UTC day: what Cloudflare counts against the plan. */
@@ -58,4 +61,25 @@ export const NO_USAGE_OPENS: UsageOpensReader = {
 export const NO_USAGE_STATS: UsageStatsSource = {
   stats: () => Promise.reject(new Error('The usage figures are not configured')),
   atlas: () => Promise.reject(new Error('The usage figures are not configured')),
+  activity: () => Promise.reject(new Error('The usage figures are not configured')),
+};
+
+/**
+ * «Uso» as the users' database keeps it, computed every 10 minutes: the row of admin_usage_snapshot() (null before the
+ * first) and admin_refresh_usage(), which keeps the catalog's groups with their hash and computes it now.
+ */
+export interface UsageSnapshots {
+  read(token: string): Promise<unknown>;
+  refresh(token: string, groups: UsageGroups, hash: string): Promise<unknown>;
+}
+
+/** The Cloudflare part of «Uso», kept between visits (the Worker's cron writes it every 10 minutes). */
+export interface UsageCloudflareStore {
+  get(): Promise<unknown>;
+  put(figures: UsageCloudflareFigures): Promise<void>;
+}
+
+export const NO_USAGE_CLOUDFLARE_STORE: UsageCloudflareStore = {
+  get: () => Promise.resolve(null),
+  put: () => Promise.resolve(),
 };

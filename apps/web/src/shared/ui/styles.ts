@@ -38,15 +38,28 @@ export const fingerArea =
 /** «There is something new» (the bell, the logo, «Más»): one size and one color, ringed with the background behind. */
 export const newDot = 'size-2.5 rounded-full bg-accent ring-2';
 
+/** Every page's title, under its breadcrumbs: one size across the site (24 px, a line of 32). */
+export const pageTitle = 'font-serif text-2xl font-semibold tracking-tight';
+
 export const card = 'rounded-xl border border-border bg-surface shadow-soft';
+
+/**
+ * A box's inner margin: the same on the left and on top (16 px on a phone, 20 px from 640 px). Rows that a line
+ * divides go from edge to edge, with this margin inside them (cards/model/list.ts uses the same numbers).
+ */
+export const boxPad = 'p-4 sm:p-5';
 
 export const linkCard = `${card} block transition-colors hover:border-border-strong`;
 
+/** A grid of cards on a wide page: as many columns as fit, never a card narrower than 20rem nor stretched across. */
+export const cardGrid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4';
+
 /**
- * Every page's column: the same width and padding on every page, centered between the site's menu and the right
- * column, so that the breadcrumbs and the title start at the same place everywhere.
+ * Every page's column, as wide as its frame allows (`--page-max` and `--page-start`: centered at the reading width, or
+ * from the left), the same padding on every page: the breadcrumbs and the title start at one place.
  */
-export const page = 'mx-auto w-full max-w-[55.5rem] px-4 pt-5 pb-10 sm:px-5';
+export const page =
+  'ms-[var(--page-start,auto)] me-auto w-full max-w-(--page-max) px-4 pt-4 pb-10 sm:px-5 sm:pt-5 lg:px-8 lg:pt-4';
 
 /**
  * The screens where one answers (studying, the final review, practicing): the window under the site's bar, as Anki's

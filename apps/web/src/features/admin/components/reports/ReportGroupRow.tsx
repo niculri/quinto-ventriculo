@@ -27,6 +27,7 @@ import { CopyButton } from './CopyButton';
 import { PlaceAnchor } from './PlaceAnchor';
 import { ReportItem } from './ReportItem';
 import { ResolveDialog } from './ReportDialogs';
+import { canPreview, PreviewButton, ReportPreview } from './ReportPreview';
 import { Badge, badgeClass } from '../../../../shared/ui/Badge';
 
 /** The version of the content today: a card's from the API, an article's from the catalog; a test's has none. */
@@ -109,6 +110,7 @@ export function ReportGroupRow({ group: g, names }: { group: ReportGroup; names:
 }
 
 function GroupHead({ group: g }: { group: ReportGroup }) {
+  const [previewing, setPreviewing] = useState(false);
   const link = placeLink(g.kind, g.targetId, g.code, g.reports[0]?.location ?? {});
   const code = codeWithVersion(g.code, g.version) ?? g.targetId;
   return (
@@ -123,7 +125,9 @@ function GroupHead({ group: g }: { group: ReportGroup }) {
           <span className="font-mono text-sm font-medium">{code}</span>
         )}
         {g.title ? <span className="min-w-0 text-sm text-ink">{g.title}</span> : null}
+        {canPreview(g) ? <PreviewButton onClick={() => setPreviewing(true)} /> : null}
       </div>
+      {previewing ? <ReportPreview group={g} onClose={() => setPreviewing(false)} /> : null}
       <span className="text-xs text-muted">
         {s.people(g.reporters)}
         {s.sep}

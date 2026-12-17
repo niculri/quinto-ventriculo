@@ -2,13 +2,13 @@
 import type { ReactNode } from 'react';
 import { formatDateTime } from '../../../shared/lib/dates';
 import { initials } from '../../../shared/lib/initials';
-import { card } from '../../../shared/ui/styles';
+import { boxPad, card } from '../../../shared/ui/styles';
 import type { SessionUser } from '../../session/api/service';
 import { accountCardStrings as s } from './strings/AccountCard.strings';
 
 export function AccountCard({ user }: { user: SessionUser }) {
   return (
-    <section aria-label={s.card.label} className={`${card} mt-6 p-5 sm:p-6`}>
+    <section aria-label={s.card.label} className={`${card} mt-6 ${boxPad}`}>
       <div className="flex items-center gap-4">
         {user.avatar ? (
           <img

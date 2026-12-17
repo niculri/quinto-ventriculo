@@ -195,7 +195,7 @@ describe('the usage of a student', () => {
     renderApp('/plates', { api, activity });
     await user.type(
       await screen.findByRole('searchbox', { name: 'Buscar en las láminas' }),
-      'frenico',
+      'frenico{Enter}',
     );
     const card = await screen.findByRole('button', { name: /^Abrir la lámina/ });
     await user.click(card);

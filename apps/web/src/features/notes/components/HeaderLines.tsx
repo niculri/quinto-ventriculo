@@ -1,5 +1,6 @@
 // The lines of an article's header above its fold: its kind or the line under the title, the title and the subtitle.
 // The loading state draws the same lines as gray bars, so they wrap where the article's will and take its room.
+import { pageTitle } from '../../../shared/ui/styles';
 import type { NoteSummary } from '@qv/schema';
 import { kindStrings } from '../../../shared/strings/noteKinds.strings';
 import { headerParts } from '../model/header';
@@ -41,7 +42,7 @@ export function HeaderLines({ note, ghost = false }: { note: NoteSummary; ghost?
           <Run ghost={ghost} text={kindStrings[note.kind]} />
         </p>
       )}
-      <Title className="font-serif text-3xl leading-tight font-semibold tracking-tight">
+      <Title className={pageTitle}>
         <Run ghost={ghost} text={note.title} />
       </Title>
       {note.subtitle ? (

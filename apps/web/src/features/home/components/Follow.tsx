@@ -3,7 +3,7 @@
 import { ArrowRight, BookOpen, ListChecks } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Catalog } from '@qv/schema';
-import { linkCard } from '../../../shared/ui/styles';
+import { linkCard, cardGrid } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import { lastNote } from '../../notes/api/lastNote';
 import { followItems } from '../model/follow';
@@ -18,7 +18,7 @@ export function Follow({ catalog, rounds }: { catalog: Catalog; rounds: readonly
       <h2 id="follow" className="font-serif text-xl font-semibold">
         {s.follow.title}
       </h2>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+      <ul className={`mt-3 ${cardGrid}`}>
         {items.map((it) => (
           <li key={it.key} className="min-w-0">
             <Link to={it.to} className={`${linkCard} group flex items-center gap-3 p-4`}>

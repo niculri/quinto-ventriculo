@@ -14,7 +14,9 @@ const box = (l: Locator) =>
     const b = e.getBoundingClientRect();
     return {
       x: Math.round(b.x + window.scrollX),
-      y: Math.round(b.y + window.scrollY),
+      y: Math.round(
+        b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      ),
       w: Math.round(b.width),
       h: Math.round(b.height),
     };
@@ -152,7 +154,14 @@ async function movedWhile(page: Page, act: () => Promise<void>) {
       (sel) =>
         [...document.querySelectorAll(sel)].map((e) => {
           const b = e.getBoundingClientRect();
-          const where = [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round).join(',');
+          const where = [
+            b.x,
+            b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+            b.width,
+            b.height,
+          ]
+            .map(Math.round)
+            .join(',');
           return `${e.textContent.trim().slice(0, 40)}@${where}`;
         }),
       SEL,
@@ -165,7 +174,14 @@ async function movedWhile(page: Page, act: () => Promise<void>) {
       w.frames_.push(
         [...document.querySelectorAll(sel)].map((e) => {
           const b = e.getBoundingClientRect();
-          const where = [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round).join(',');
+          const where = [
+            b.x,
+            b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+            b.width,
+            b.height,
+          ]
+            .map(Math.round)
+            .join(',');
           return `${e.textContent.trim().slice(0, 40)}@${where}`;
         }),
       );
@@ -226,7 +242,14 @@ async function boxesWhile(page: Page, selectors: string[], act: () => Promise<vo
         const e = document.querySelector(s);
         const b = e?.getBoundingClientRect();
         const where = b
-          ? [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round).join(',')
+          ? [
+              b.x,
+              b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+              b.width,
+              b.height,
+            ]
+              .map(Math.round)
+              .join(',')
           : 'none';
         if (!w.boxes_[s]!.includes(where)) w.boxes_[s]!.push(where);
       }

@@ -25,23 +25,27 @@ test('the search: the correction, «as typed», the books and the URL, with the 
   isMobile,
 }) => {
   await signIn(page);
-  await page.goto('/search');
-  await expect(main(page).getByRole('heading', { level: 1, name: 'Buscar' })).toBeVisible();
+  // A wide page, as the atlas.
+  await page.goto('/home');
+  await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
   const search = await frame(page, isMobile);
+  const crumbs = await frame(page, true);
 
+  // Before the first search the box sits alone in the middle, under the breadcrumbs every page has.
   await page.goto('/plates');
   await expect(main(page).getByRole('heading', { level: 1, name: 'Atlas anatomía' })).toBeVisible();
-  expect(await frame(page, isMobile)).toEqual(search);
+  expect(await frame(page, true)).toEqual(crumbs);
   await expect(main(page)).toContainText('todas las láminas que nombran lo que buscas');
-  const title = await main(page).getByRole('heading', { level: 1 }).boundingBox();
 
   await box(page).fill('nervio frenco');
+  await expect(page).toHaveURL(/\/plates$/);
+  await box(page).press('Enter');
   await expect(page).toHaveURL(/\/plates\?q=nervio\+frenco$/);
   const correction = main(page).getByTestId('plate-correction');
   await expect(correction).toContainText('Mostrando resultados de «nervio frénico»');
   await expect(cards(page)).toHaveCount(3);
   await expect(main(page)).toContainText('3 láminas nombran «nervio frénico»');
-  expect(await main(page).getByRole('heading', { level: 1 }).boundingBox()).toEqual(title);
+  expect(await frame(page, isMobile)).toEqual(search);
   await expect(
     main(page).getByRole('button', { name: /^Atlas de prueba: 1 lámina$/ }),
   ).toBeVisible();
@@ -73,11 +77,12 @@ test('the synonyms and the meanings of an acronym under the box', async ({ page 
   await expect(line).toHaveText('Resultados de «teres major» y sus sinónimos: redondo mayor.');
   await expect(cards(page)).toHaveCount(2);
   await box(page).fill('vc');
+  await box(page).press('Enter');
   await expect(line).toHaveText('«vc» se busca como vena cava o vertebra cervical.');
   await expect(main(page).getByText('Ninguna lámina nombra')).toHaveCount(0);
 });
 
-test('the viewer: «1 de N», arrows, D and N remembered, a label the page does not draw, the zoom with its highlight button and Esc', async ({
+test('the viewer: «1 de N», arrows, D and N remembered, a label the page does not draw, zoomed in place, and Esc', async ({
   page,
 }) => {
   await signIn(page);
@@ -101,7 +106,7 @@ test('the viewer: «1 de N», arrows, D and N remembered, a label the page does 
   await expect(dialog.getByText('2 de 2')).toBeVisible();
 
   // «Músculo redondo mayor» is not drawn on the page: the viewer writes it.
-  const stage = dialog.getByRole('button', { name: 'Acercar la lámina' });
+  const stage = dialog.getByTestId('image-stage');
   await expect(stage.locator('svg text', { hasText: 'Músculo redondo mayor' })).toHaveCount(1);
   const names = dialog.getByRole('switch', { name: 'Mostrar nombres agregados' });
   const highlight = dialog.getByRole('switch', { name: 'Mostrar destacados' });
@@ -114,22 +119,16 @@ test('the viewer: «1 de N», arrows, D and N remembered, a label the page does 
   await expect(names).toBeDisabled();
   await expect(stage.locator('svg')).toHaveCount(0);
 
-  await stage.click();
-  const zoom = page.getByRole('dialog').filter({ has: page.getByTestId('image-stage') });
-  await expect(zoom.getByTestId('image-stage')).toBeVisible();
   await page.keyboard.press('d');
-  await expect(zoom.locator('svg text', { hasText: 'Músculo redondo mayor' })).toHaveCount(1);
-  // (without a keyboard, as on a phone, the bar's button does what D does)
-  const toggle = zoom.getByRole('button', { name: 'Mostrar destacados' });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(zoom.locator('svg text')).toHaveCount(0);
-  await toggle.click();
-  await expect(zoom.locator('svg text', { hasText: 'Músculo redondo mayor' })).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(zoom).toHaveCount(0);
-  await expect(dialog).toBeVisible();
+  await expect(stage.locator('svg text', { hasText: 'Músculo redondo mayor' })).toHaveCount(1);
+  // The plate zooms right there, with its highlight zoomed with it: no second window.
+  const img = stage.locator('img');
+  const fitted = await img.evaluate((e) => e.style.transform);
+  await dialog.getByRole('button', { name: 'Acercar', exact: true }).click();
+  await expect.poll(() => img.evaluate((e) => e.style.transform)).not.toBe(fitted);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.keyboard.press('0');
+  await expect.poll(() => img.evaluate((e) => e.style.transform)).toBe(fitted);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(card).toBeFocused();
@@ -141,14 +140,14 @@ test('the viewer: «1 de N», arrows, D and N remembered, a label the page does 
   await expect(main(page).getByRole('switch', { name: 'Mostrar destacados' })).not.toBeChecked();
 });
 
-test('«Atlas anatomía» in the menu, under «Inicio»', async ({ page, isMobile }) => {
+test('«Atlas anatomía» in the menu, among its first rows', async ({ page, isMobile }) => {
   await signIn(page);
   if (isMobile) await page.getByRole('button', { name: 'Abrir el menú' }).click();
   const menu = page.getByRole('navigation', { name: 'Menú del sitio' });
   const links = menu.getByRole('link');
   await expect(links.nth(0)).toHaveText('Inicio');
-  await expect(links.nth(1)).toHaveText('Atlas anatomía');
-  await links.nth(1).click();
+  await expect(links.nth(2)).toHaveText('Atlas anatomía');
+  await links.nth(2).click();
   await expect(page).toHaveURL(/\/plates$/);
   await expect(main(page).getByRole('heading', { level: 1, name: 'Atlas anatomía' })).toBeVisible();
 });
@@ -159,6 +158,7 @@ test('a search is kept as a usage event without its text, and so is the plate op
   await signIn(page);
   await page.goto('/plates');
   await box(page).fill('nervio frenco');
+  await box(page).press('Enter');
   await expect(cards(page)).toHaveCount(3);
   await cards(page).first().click();
   await expect(viewer(page)).toBeVisible();

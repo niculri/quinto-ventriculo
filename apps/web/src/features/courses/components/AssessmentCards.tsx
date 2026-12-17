@@ -35,6 +35,7 @@ export function AssessmentCards({
         {a.name}
         <ListMark thing={['assessment', a.id]} holder={['course', course.id]} />
       </h2>
+      {/* Three columns at most, always the same: an assessment's cards line up with the panels above at every width. */}
       <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {a.notes.length ? (
           <SectionCard

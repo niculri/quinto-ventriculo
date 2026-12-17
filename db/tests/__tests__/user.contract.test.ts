@@ -419,6 +419,9 @@ describe('activity', () => {
     expect(await rpc(owner, 'admin_atlas_usage', undefined)).toMatchObject({
       last_7: { searches: 1, plates_opened: 1, students: 1 },
     });
+    const activity = await rpc(owner, 'admin_activity_report', undefined);
+    expect(activity.days.at(-1)).toMatchObject({ dau: 1, page_views: 1, study_minutes: 2 });
+    expect(activity.sessions.reading).toEqual({ sessions: 1, minutes: 1, students: 1 });
   });
 });
 

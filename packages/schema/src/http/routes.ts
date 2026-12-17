@@ -35,6 +35,7 @@ export const API_ROUTES = {
   usageOpen: route('POST', '/usage/open'),
   clientError: route('POST', '/client-error'),
   usage: route('GET', '/admin/usage'),
+  usageRefresh: route('POST', '/admin/usage/refresh'),
   clientErrors: route('GET', '/admin/errors'),
   cardQuality: route('GET', '/admin/card-quality'),
   release: route('GET', '/admin/release'),
@@ -112,6 +113,7 @@ export const apiPaths = {
   usageOpen: () => fill(R.usageOpen.pattern),
   clientError: () => fill(R.clientError.pattern),
   usage: () => fill(R.usage.pattern),
+  usageRefresh: () => fill(R.usageRefresh.pattern),
   clientErrors: (days: number) =>
     `${fill(R.clientErrors.pattern)}?${new URLSearchParams({ days: String(days) }).toString()}`,
   cardQuality: (deckId: string) =>

@@ -24,6 +24,8 @@
   // stops a runaway request well before it costs anything, and is far above what any route uses.
   "limits": { "cpu_ms": 15000 },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // The Cloudflare part of «Uso» (src/worker.ts, `scheduled`); the users' database computes its own with pg_cron.
+  "triggers": { "crons": ["*/10 * * * *"] },
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "quinto-ventriculo-media" },
     // It has to exist before deploying, with its lifecycle and lock rules.

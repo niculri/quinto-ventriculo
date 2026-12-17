@@ -13,7 +13,7 @@ import {
 import type { ReviewInput, StoredCard, StudyRepository } from '../../../progress/api/repository';
 import { blankRow, cardKey, EMPTY_PLAN, treeDecks } from '@qv/study';
 import { StudyDriver } from '../../../../test/StudyDriver';
-import { SaveQueue } from '../SaveQueue';
+import { earlierSaves, SaveQueue, waitOnLeaving } from '../SaveQueue';
 import type { SaveEvents } from '../SaveQueue';
 import type { SaveFailure } from '@qv/study';
 
@@ -795,5 +795,35 @@ describe('what an answer saves for the statistics', () => {
       expect(x.rBefore).toBeNull();
       expect(x.cardVersion).toBe(1);
     }
+  });
+});
+
+describe('leaving a session', () => {
+  it('a new session waits for what the last one does on leaving, and then for nothing', async () => {
+    let finish = () => {};
+    waitOnLeaving(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const earlier = earlierSaves();
+    expect(earlier).not.toBeNull();
+    let settled = false;
+    void earlier!.then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    finish();
+    await earlier;
+    await Promise.resolve();
+    expect(earlierSaves()).toBeNull();
+  });
+
+  it('a leaving that fails does not hold the next session', async () => {
+    waitOnLeaving(Promise.reject(new Error('offline')));
+    await expect(earlierSaves()).resolves.toBeDefined();
+    await Promise.resolve();
+    expect(earlierSaves()).toBeNull();
   });
 });

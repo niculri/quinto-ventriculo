@@ -138,7 +138,12 @@ test.describe('a student who just arrived', () => {
 const placeOf = (locator: ReturnType<Page['locator']>) =>
   locator.evaluate((e) => {
     const r = e.getBoundingClientRect();
-    return { x: Math.round(r.left), y: Math.round(r.top + window.scrollY) };
+    return {
+      x: Math.round(r.left),
+      y: Math.round(
+        r.top + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      ),
+    };
   });
 const samePlaces = (a: Record<string, { x: number; y: number }>, b: typeof a) => {
   for (const k of Object.keys(b)) {
@@ -403,20 +408,40 @@ test.describe('one-time tips', () => {
     const end = page.getByRole('button', { name: /Reportar un error en este apunte/ });
     const before = await end.boundingBox();
     const after = page.locator('footer').first();
-    const footer = await after.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(tip).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    expect(await end.boundingBox()).toEqual(before);
-    expect(await after.evaluate((e) => e.getBoundingClientRect().top + window.scrollY)).toBe(
-      footer,
+    const footer = await after.evaluate(
+      (e) =>
+        e.getBoundingClientRect().top +
+        ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
     );
+    await page.evaluate(() =>
+      ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+        document.getElementById('page-scroller'),
+      ).scrollTo(0, 1e9),
+    );
+    await expect(tip).toBeVisible();
+    await page.evaluate(() =>
+      ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+        document.getElementById('page-scroller'),
+      ).scrollTo(0, 0),
+    );
+    expect(await end.boundingBox()).toEqual(before);
+    expect(
+      await after.evaluate(
+        (e) =>
+          e.getBoundingClientRect().top +
+          ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      ),
+    ).toBe(footer);
     await page.getByRole('button', { name: 'Cerrar el consejo' }).click();
     await expect(tip).toHaveCount(0);
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Traducción' })).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() =>
+      ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+        document.getElementById('page-scroller'),
+      ).scrollTo(0, 1e9),
+    );
     await page.waitForTimeout(500);
     await expect(tip).toHaveCount(0);
   });

@@ -82,7 +82,7 @@ test('a row under the sticky «Guardar» bar takes none of its clicks, nor paint
   await page.goto('/settings/anki');
   await expect(page.getByRole('switch', { name: 'Mostrar los 4 botones' })).toBeChecked();
   const hits = await page.evaluate(async () => {
-    document.body.style.minHeight = '300vh';
+    document.getElementById('content')!.style.minHeight = '300vh';
     const input = document.querySelector<HTMLElement>('[aria-label="Mostrar los 4 botones"]')!;
     const restore = input
       .closest('.relative')!
@@ -95,7 +95,9 @@ test('a row under the sticky «Guardar» bar takes none of its clicks, nor paint
     };
     // Where the bar sticks, not where it is before scrolling.
     const stuck = parseFloat(getComputedStyle(bar).top) + bar.getBoundingClientRect().height / 2;
-    window.scrollBy(0, middle(restore)[1] - stuck);
+    ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+      document.getElementById('page-scroller'),
+    ).scrollBy(0, middle(restore)[1] - stuck);
     await new Promise(requestAnimationFrame);
     const lands = (el: HTMLElement) => bar.contains(document.elementFromPoint(...middle(el)));
     return {

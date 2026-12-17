@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { PastRound } from '@qv/schema/user';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { plainText } from '../model/cover';
 import { shareOf } from '../model/share';
 import type { HardQuestion, KeyTally, QuizStats as Stats } from '../model/stats';
@@ -175,7 +175,7 @@ export function NoRounds({
   weeks: boolean;
 }) {
   return (
-    <div className={`${card} p-4 sm:p-6`}>
+    <div className={`${card} ${boxPad}`}>
       <h2 className="font-serif text-lg font-semibold">{s.emptyTitle(tabs)}</h2>
       <p className="mt-2 text-sm text-muted">{s.emptyText(weeks)}</p>
       <Link to={test} className={`${button.base} ${button.primary} mt-4`}>

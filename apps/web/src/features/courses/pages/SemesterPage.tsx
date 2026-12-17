@@ -5,13 +5,13 @@ import { courseHasMaterial, semesterHasMaterial } from '@qv/schema/http';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
 import { PageError, PageLoading } from '../../../shared/ui/PageStates';
-import { linkCard, page } from '../../../shared/ui/styles';
+import { pageTitle, linkCard, page, cardGrid } from '../../../shared/ui/styles';
 import { NotFoundPage } from '../../../shared/ui/NotFoundPage';
 import { ListMark, PageCrumbs } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
 import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { semesterPageStrings as s } from './strings/SemesterPage.strings';
-import { CourseIcon } from '../../../shared/ui/CourseIcon';
+import { CourseIcon, courseChip } from '../../../shared/ui/CourseIcon';
 
 export function SemesterPage() {
   const { number } = useParams();
@@ -30,8 +30,8 @@ export function SemesterPage() {
         thing={['semester', semester.number]}
         items={[{ label: s.home, to: paths.home }, { label: semester.name }]}
       />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{semester.name}</h1>
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+      <h1 className={pageTitle}>{semester.name}</h1>
+      <ul className={`mt-8 ${cardGrid}`}>
         {semester.courses.map((c) => {
           const material = materialLabel(
             countNotes(c),
@@ -42,7 +42,7 @@ export function SemesterPage() {
           const body = (
             <>
               <span
-                className={`flex size-10 items-center justify-center rounded-lg ${has ? 'bg-brand-soft text-brand' : 'bg-surface-2 text-muted'}`}
+                className={`flex size-10 items-center justify-center rounded-lg ${has ? courseChip(c.emoji) : 'bg-surface-2 opacity-60 grayscale'}`}
               >
                 <CourseIcon emoji={c.emoji} className="size-5" />
               </span>

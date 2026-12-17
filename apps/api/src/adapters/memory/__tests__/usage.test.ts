@@ -1,7 +1,7 @@
 // Tests for the made-up «Uso» figures and opens of the demo: valid, repeatable and exact.
 import { describe, expect, it } from 'vitest';
 import { AdminUsageRow } from '@qv/schema';
-import { AdminAtlasUsageRow } from '@qv/schema/http';
+import { AdminActivityRow, AdminAtlasUsageRow } from '@qv/schema/http';
 import type { ContentBundle } from '@qv/schema';
 import type { UsageGroups } from '../../../ports/usage';
 import { bundle } from '../../../test/draftApp';
@@ -43,6 +43,14 @@ describe('demoUsageStats', () => {
       last_7: { searches: 46, plates_opened: 112, students: 9 },
       last_30: { searches: 180, plates_opened: 431, students: 17 },
     });
+  });
+
+  it('the activity: a valid row whose course pages are those of the courses it was given', async () => {
+    const activity = AdminActivityRow.parse(
+      await demoUsageStats(() => NOW, ['ramo']).activity('t'),
+    );
+    expect(activity.days.at(-1)!.day).toBe('2026-11-19');
+    expect(activity.courses.map((c) => c.course_slug)).toEqual(['ramo']);
   });
 
   it('is a valid usage row, the same one every time for the same moment', async () => {

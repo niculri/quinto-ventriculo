@@ -2,7 +2,7 @@
 import type { Announcement, Catalog } from '@qv/schema';
 import { Link } from 'react-router';
 import { formatDateTime } from '../../../shared/lib/dates';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { newsLinks } from '../model/news';
 import { newsItemStrings as s } from './strings/NewsItem.strings';
 import { badgeClass } from '../../../shared/ui/Badge';
@@ -18,7 +18,7 @@ export function NewsItem({
 }) {
   const links = newsLinks(a, catalog);
   return (
-    <li className={`${card} p-4 sm:p-5`} data-news={a.id}>
+    <li className={`${card} ${boxPad}`} data-news={a.id}>
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
         <span className="font-medium text-brand">{s.kind[a.kind]}</span>
         <span aria-hidden="true">·</span>

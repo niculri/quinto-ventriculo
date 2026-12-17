@@ -171,7 +171,7 @@ describe('what is unread, as the bell shows it', () => {
     renderApp('/home', { api: apiWith(FEED), news: await seenAt(null) });
     expect(await screen.findByRole('heading', { level: 1, name: /^Hola/ })).toBeInTheDocument();
     await screen.findByRole('button', { name: 'Novedades: hay algo nuevo' });
-    expect(screen.queryByRole('link', { name: /^Novedades/ })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /^Novedades/ })).toBeNull();
   });
 });
 

@@ -40,11 +40,13 @@ const USERS: Record<string, Domain> = {
   news: { table: 'news_reads', function: 'mark_news_seen' },
   activity: {
     table: 'activity_events',
-    function: 'activity_limits admin_atlas_usage record_activity',
+    function:
+      'activity_limits admin_activity_report admin_atlas_usage record_activity usage_activity_figures usage_atlas_figures',
   },
   admin: {
+    table: 'usage_snapshot',
     function:
-      'admin_account_labels admin_deck_impact admin_studied_notes admin_usage health site_day site_day_start storage_health studied_notes',
+      'admin_account_labels admin_deck_impact admin_refresh_usage admin_studied_notes admin_usage admin_usage_snapshot health refresh_usage_snapshot site_day site_day_start storage_health studied_notes usage_figures',
   },
   quality: {
     table: 'card_quality card_quality_refresh',

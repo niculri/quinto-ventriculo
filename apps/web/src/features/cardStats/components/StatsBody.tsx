@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import type { CardStatsData } from '@qv/study';
-import { card } from '../../../shared/ui/styles';
+import { boxPad, card } from '../../../shared/ui/styles';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { descendants } from '../../catalog/model/tree';
 import type { HardCardRow } from '../model/hardCards';
@@ -18,7 +18,7 @@ import { statsBodyStrings as s } from './strings/StatsBody.strings';
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={`${card} mt-6 p-4 sm:p-6`}>
+    <section aria-labelledby={id} className={`${card} mt-6 ${boxPad}`}>
       <h2 id={id} className="mb-3 font-serif text-xl font-semibold">
         {title}
       </h2>

@@ -13,6 +13,7 @@ import type { Matched } from '../model/filters';
 import { queryOf } from '../model/urlState';
 import { failedOf } from '../model/dayCards';
 import type { CardsBodyState } from '../hooks/useCardsBody';
+import { useFoldedLectures } from '../hooks/useFoldedLectures';
 import { CardList } from './CardList';
 import { ListSkeleton } from './ListSkeleton';
 import { cardsListViewStrings } from './strings/CardsListView.strings';
@@ -34,6 +35,7 @@ export function CardsListView({
   const failedWaiting = state === 'failed' && !failedOf(day.value, failed.data) && !failed.isError;
   const shown = text.waiting || day.waiting || failedWaiting ? null : result;
   const waiting = shown === null;
+  const { folded, allFolded, fold, foldAll } = useFoldedLectures(b.lectures);
   return (
     <>
       <div className="mt-3 flex h-10 items-center justify-between gap-3">
@@ -41,10 +43,24 @@ export function CardsListView({
           {shown === null ? (
             <Skeleton className="h-4 w-40" />
           ) : (
-            cardsListViewStrings.page.found(
-              cardListStrings.notes(shown.matched.length),
-              cardsListViewStrings.cards(cardCount(shown.matched)),
-            )
+            <>
+              {cardsListViewStrings.page.found(
+                cardListStrings.notes(shown.matched.length),
+                cardsListViewStrings.cards(cardCount(shown.matched)),
+              )}
+              {b.lectures.length > 1 ? (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={foldAll}
+                    className="font-medium text-ink underline-offset-2 hover:underline"
+                  >
+                    {allFolded ? cardsListViewStrings.unfoldAll : cardsListViewStrings.foldAll}
+                  </button>
+                </>
+              ) : null}
+            </>
           )}
         </div>
         {b.practice.length && !waiting ? (
@@ -80,6 +96,8 @@ export function CardsListView({
           thumbs={b.thumbs}
           onOpen={onOpen}
           reveal={reveal}
+          folded={folded}
+          onFold={fold}
         />
       )}
     </>

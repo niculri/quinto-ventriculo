@@ -23,7 +23,14 @@ async function watchPlaces(page: Page, selectors: string[]) {
       for (const s of fontsIn() ? sels : []) {
         const b = document.querySelector(s)?.getBoundingClientRect();
         if (!b) continue;
-        const where = [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round).join(',');
+        const where = [
+          b.x,
+          b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+          b.width,
+          b.height,
+        ]
+          .map(Math.round)
+          .join(',');
         if (!w.places_[s]!.includes(where)) w.places_[s]!.push(where);
       }
       if (++n < 600) requestAnimationFrame(take);
@@ -52,9 +59,9 @@ test('loading «Calidad de las tarjetas» from nothing: the title, the choices a
   await watchPlaces(page, PLACES);
   await late(page, 900);
   await page.goto('/admin/cards');
-  const list = page.getByRole('list', { name: 'Las más difíciles' });
-  await expect(list.getByRole('listitem').first()).toBeVisible();
-  await expect(page.locator('main p[aria-live]')).toContainText('Calculado el');
+  const list = page.getByRole('table', { name: 'Las más difíciles' });
+  await expect(list.getByRole('rowheader').first()).toBeVisible();
+  await expect(page.locator('main p[aria-live]:not(.tabular-nums)')).toContainText('Calculado el');
   await page.waitForTimeout(800);
   const seen = await places(page);
   for (const s of PLACES) expect(seen[s], s).toHaveLength(1);
@@ -72,14 +79,19 @@ test('narrowing to an assessment and a week, and the suspicious: the list change
   await signIn(page);
   await page.goto('/admin/cards');
   await expect(
-    page.getByRole('list', { name: 'Las más difíciles' }).getByRole('listitem').first(),
+    page.getByRole('table', { name: 'Las más difíciles' }).getByRole('row').first(),
   ).toBeVisible();
   const place = (sel: string) =>
     page.locator(sel).evaluate((e) => {
       const b = e.getBoundingClientRect();
-      return [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round);
+      return [
+        b.x,
+        b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        b.width,
+        b.height,
+      ].map(Math.round);
     });
-  const before = await place('main p[aria-live]');
+  const before = await place('main p[aria-live]:not(.tabular-nums)');
   const asked: string[] = [];
   page.on('request', (r) => {
     const url = new URL(r.url());
@@ -88,20 +100,19 @@ test('narrowing to an assessment and a week, and the suspicious: the list change
   await late(page, 600);
   await page.getByRole('button', { name: 'Certamen: Todo el ramo' }).click();
   await page.getByRole('menuitemradio', { name: 'Certamen 1' }).click();
-  await expect(page.locator('main p[aria-live]')).toContainText('Calculado el');
+  await expect(page.locator('main p[aria-live]:not(.tabular-nums)')).toContainText('Calculado el');
   await page.getByRole('button', { name: 'Semana o clase: Todo el certamen' }).click();
   await page.getByRole('menuitemradio').nth(1).click();
-  await page.getByRole('button', { name: 'Lista: Las más difíciles' }).click();
-  await page.getByRole('menuitemradio', { name: 'Las sospechosas' }).click();
-  const suspicious = page.getByRole('list', { name: 'Las sospechosas' });
-  await expect(suspicious.getByRole('listitem').first()).toBeVisible();
-  expect(await place('main p[aria-live]')).toEqual(before);
+  await page.getByRole('button', { name: /^Las sospechosas/ }).click();
+  const suspicious = page.getByRole('table', { name: 'Las sospechosas' });
+  await expect(suspicious.getByRole('rowheader').first()).toBeVisible();
+  expect(await place('main p[aria-live]:not(.tabular-nums)')).toEqual(before);
   expect(asked).toHaveLength(2);
-  const first = suspicious.getByRole('listitem').first();
+  const first = suspicious.getByRole('rowheader').first();
   await expect(
     first.getByText(/Falla más|Respuesta en menos|Muchos la suspenden|Sanguijuela/).first(),
   ).toBeVisible();
-  await first.getByRole('link').first().click();
+  await first.getByRole('link', { name: 'Abrir en el explorador' }).click();
   await expect(page).toHaveURL(/\/anki\/.+\/cards\?card=/);
 });
 
@@ -110,7 +121,7 @@ test('the CSV of the list: one row per card with its code, opened as Spanish by 
 }) => {
   await signIn(page);
   await page.goto('/admin/cards');
-  const items = page.getByRole('list', { name: 'Las más difíciles' }).getByRole('listitem');
+  const items = page.getByRole('table', { name: 'Las más difíciles' }).getByRole('rowheader');
   await expect(items.first()).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar la lista (CSV)' }).click();
@@ -137,5 +148,5 @@ test('a student does not have «Calidad de las tarjetas» in the menu, nor opens
   await expect(
     page.getByRole('heading', { level: 1, name: 'Esta página no aparece ni en el Netter' }),
   ).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Las más difíciles' })).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Las más difíciles' })).toHaveCount(0);
 });

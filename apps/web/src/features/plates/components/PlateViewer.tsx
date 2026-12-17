@@ -1,22 +1,21 @@
 // The viewer of a plate: the whole plate with the marks found, the current one in orange, and beside it (below, on a
-// phone) «1 de N», the switches and the list. ← → go from mark to mark, D and N turn the switches, a click zooms in.
+// phone) «1 de N», the switches and the list. ← → go from mark to mark, D and N turn the switches; the plate zooms in place.
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { PlateResult } from '@qv/schema/plates';
 import { useApi } from '../../../shared/hooks/useApi';
 import { useSignedImage } from '../../../shared/hooks/useSignedImage';
 import { renewFromCache } from '../../../shared/lib/mediaRenewal';
-import type { Point } from '../../../shared/lib/zoom';
-import { ImageViewer } from '../../../shared/ui/ImageViewer';
+import { useImageZoom } from '../../../shared/hooks/useImageZoom';
+import type { Size } from '../../../shared/lib/zoom';
 import { plateQuery } from '../api/queries';
 import type { PlateViewState } from '../hooks/usePlateView';
 import { litMarks } from '../model/plateMarks';
 import { PlateOverlay } from './PlateOverlay';
 import { ViewerPanel } from './ViewerPanel';
 import { ViewerStage } from './ViewerStage';
-import { viewSwitchesStrings } from './strings/ViewSwitches.strings';
 
 export interface OpenPlate {
   plate: PlateResult;
@@ -61,7 +60,9 @@ function ViewerContent({
   );
   const marks = litMarks(plate);
   const [current, setCurrent] = useState(0);
-  const [zoomAt, setZoomAt] = useState<Point | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [natural, setNatural] = useState<Size | null>(null);
+  const zoom = useImageZoom(stageRef, natural, () => undefined);
   // Radix gives the focus back only to a Dialog.Trigger: the card that opened it is none.
   const [opener] = useState(() => document.activeElement);
   const go = (i: number) => {
@@ -69,6 +70,8 @@ function ViewerContent({
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    zoom.onKeyDown(e);
+    if (e.isDefaultPrevented()) return;
     if (e.key === 'ArrowRight') go(current + 1);
     else if (e.key === 'ArrowLeft') go(current - 1);
     else if (e.key === 'd' || e.key === 'D') view.toggle('highlight');
@@ -98,7 +101,14 @@ function ViewerContent({
       }}
       className="fixed inset-0 z-50 flex flex-col bg-bg outline-none md:grid md:grid-cols-[minmax(0,1fr)_20rem]"
     >
-      <ViewerStage plate={plate} image={image} title={title} onZoom={setZoomAt}>
+      <ViewerStage
+        src={image.src ?? null}
+        title={title}
+        zoom={zoom}
+        stageRef={stageRef}
+        natural={natural}
+        onLoaded={setNatural}
+      >
         {overlay}
       </ViewerStage>
       <ViewerPanel
@@ -109,25 +119,6 @@ function ViewerContent({
         query={query}
         view={view}
         onGo={go}
-      />
-      <ImageViewer
-        image={
-          zoomAt && image.src
-            ? {
-                src: image.src,
-                alt: title,
-                caption: title ? `${source} · ${title}` : source,
-                focus: zoomAt,
-                overlay,
-                toggle: {
-                  label: viewSwitchesStrings.highlight,
-                  on: view.view.highlight,
-                  onToggle: () => view.toggle('highlight'),
-                },
-              }
-            : null
-        }
-        onClose={() => setZoomAt(null)}
       />
     </Dialog.Content>
   );

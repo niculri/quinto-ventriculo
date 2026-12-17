@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { signIn } from './helpers';
 
 /** The article's column on a computer: the whole page (53rem). */
-const COLUMN = 848;
+const COLUMN = 768;
 
 /** The fonts of a test, and an article's (its text is QV Sans). */
 const TEST_FACES = [
@@ -81,16 +81,33 @@ test('an article: QV Sans in its column, thumbnails on the right, and its late i
       [...document.querySelectorAll('.note-body > *, .note-body figure:not(.gallery-slide)')].map(
         (e) => {
           const r = e.getBoundingClientRect();
-          return [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.height)];
+          return [
+            Math.round(r.left),
+            Math.round(
+              r.top + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+            ),
+            Math.round(r.height),
+          ];
         },
       ),
     );
   const before = await places();
   expect(await page.evaluate(() => [...document.images].some((i) => !i.complete))).toBe(true);
 
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const height = await page.evaluate(() =>
+    Math.max(
+      document.documentElement.scrollHeight,
+      document.getElementById('page-scroller')?.scrollHeight ?? 0,
+    ),
+  );
   for (let y = 0; y < height; y += 400) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.evaluate(
+      (top) =>
+        ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+          document.getElementById('page-scroller'),
+        ).scrollTo(0, top),
+      y,
+    );
     await page.waitForTimeout(50);
   }
   await page.waitForFunction(() =>
@@ -397,7 +414,7 @@ test('the text and the tables fill the column, and a wide figure stops short of 
   expect(full.table).toBeCloseTo(full.column, 0);
   expect(full.figure).toBeCloseTo(COLUMN * 0.85, 0);
   for (const left of full.lefts) expect(Math.abs(left)).toBeLessThanOrEqual(1);
-  const narrow = await widths(700);
+  const narrow = await widths(680);
   expect(narrow.column).toBeLessThan(COLUMN * 0.85);
   expect(narrow.figure).toBeCloseTo(narrow.column, 0);
 });

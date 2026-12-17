@@ -913,7 +913,7 @@ describe('«Opciones» in simple mode', () => {
     expect(screen.getByRole('region', { name: 'Modo avanzado' })).toBeInTheDocument();
     const general = screen.getByRole('region', { name: 'General' });
     expect(within(general).getByRole('switch', { name: 'Mostrar los 4 botones' })).toBeEnabled();
-    expect(within(general).getByLabelText('El siguiente día empieza a las')).toBeVisible();
+    expect(within(general).getByLabelText('Tu día de estudio termina a las')).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Avanzado' })).toBeNull();
     expect(screen.queryByLabelText('Límite del estudio por adelantado')).toBeNull();
     expect(screen.queryByText('Configuración de mazos')).toBeNull();

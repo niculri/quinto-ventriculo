@@ -1,82 +1,83 @@
-// The viewer's stage: the whole plate, as big as fits, with its highlight; a click (or Enter) zooms in where it was.
-import { useRef } from 'react';
-import type { ReactNode } from 'react';
-import type { PlateResult } from '@qv/schema/plates';
-import type { useSignedImage } from '../../../shared/hooks/useSignedImage';
-import type { Point } from '../../../shared/lib/zoom';
-import { MediaFallback } from '../../../shared/ui/MediaFallback';
-import { useBoxSize } from '../hooks/useBoxSize';
+// The viewer's stage: the plate as big as fits, zoomed right there by pinch, drag, double tap, wheel or its buttons, with
+// its highlight drawn over it, and the close button in its corner.
+import * as Dialog from '@radix-ui/react-dialog';
+import { Maximize2, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import type { ReactNode, RefObject } from 'react';
+import type { useImageZoom } from '../../../shared/hooks/useImageZoom';
+import type { Size } from '../../../shared/lib/zoom';
+import { ZoomStage } from '../../../shared/ui/ZoomStage';
+import { imageViewerStrings } from '../../../shared/ui/strings/ImageViewer.strings';
 import { plateViewerStrings as s } from './strings/PlateViewer.strings';
 
-/** The stage's padding on each side (p-4). */
-const PAD = 16;
+const TOOL =
+  'inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-surface-2 aria-disabled:pointer-events-none aria-disabled:opacity-40';
 
 export function ViewerStage({
-  plate,
-  image,
+  src,
   title,
-  onZoom,
+  zoom,
+  stageRef,
+  natural,
+  onLoaded,
   children,
 }: {
-  plate: Pick<PlateResult, 'width' | 'height'>;
-  image: ReturnType<typeof useSignedImage>;
+  src: string | null;
   title: string;
-  onZoom: (at: Point) => void;
+  zoom: ReturnType<typeof useImageZoom>;
+  stageRef: RefObject<HTMLDivElement | null>;
+  natural: Size | null;
+  onLoaded: (size: Size) => void;
   /** The highlight. */
   children: ReactNode;
 }) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const box = useBoxSize(stageRef);
-  const scale = box
-    ? Math.max(
-        0,
-        Math.min((box.width - 2 * PAD) / plate.width, (box.height - 2 * PAD) / plate.height),
-      )
-    : 0;
   return (
-    <div
-      ref={stageRef}
-      className="relative grid h-[55dvh] min-h-0 flex-none place-items-center overflow-hidden bg-surface-2 p-4 md:h-auto md:flex-auto dark:bg-chrome"
-    >
-      {image.failure ? (
-        <MediaFallback
-          alt={title}
-          width={plate.width * scale}
-          height={plate.height * scale}
-          retrying={image.failure.retrying}
-          onRetry={image.retry}
+    <div className="relative flex h-[64dvh] min-h-0 flex-none flex-col bg-surface-2 md:h-auto md:flex-auto dark:bg-chrome">
+      {src ? (
+        <ZoomStage
+          image={{ src, alt: title, overlay: children }}
+          natural={natural}
+          zoom={zoom}
+          stageRef={stageRef}
+          onLoaded={onLoaded}
         />
       ) : (
+        <div className="flex-1" />
+      )}
+      <div className="absolute top-2 right-2 flex items-center gap-0.5 rounded-full border border-border bg-surface/95 p-1 shadow-float">
         <button
           type="button"
-          aria-label={s.zoom}
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            // From the keyboard (no pointer), the middle.
-            const pointed = e.detail > 0 && r.width > 0 && r.height > 0;
-            onZoom(
-              pointed
-                ? { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }
-                : { x: 0.5, y: 0.5 },
-            );
-          }}
-          style={{ width: plate.width * scale, height: plate.height * scale }}
-          className="relative cursor-zoom-in bg-white shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className={TOOL}
+          onClick={zoom.zoomOut}
+          aria-disabled={zoom.fitted}
+          aria-label={imageViewerStrings.zoomOut}
         >
-          {image.src ? (
-            <img
-              key={image.attempt}
-              src={image.src}
-              alt={title}
-              draggable={false}
-              onError={image.onError}
-              onLoad={image.onLoad}
-              className="absolute inset-0 size-full"
-            />
-          ) : null}
-          {children}
+          <ZoomOut className="size-5" aria-hidden="true" />
         </button>
-      )}
+        <button
+          type="button"
+          className={TOOL}
+          onClick={zoom.zoomIn}
+          aria-disabled={zoom.atMax}
+          aria-label={imageViewerStrings.zoomIn}
+        >
+          <ZoomIn className="size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={TOOL}
+          onClick={zoom.fitted ? zoom.toggle : zoom.toFit}
+          aria-label={zoom.fitted ? s.zoom : imageViewerStrings.fit}
+        >
+          {zoom.fitted ? (
+            <Maximize2 className="size-5" aria-hidden="true" />
+          ) : (
+            <Minimize2 className="size-5" aria-hidden="true" />
+          )}
+        </button>
+        <Dialog.Close aria-label={s.close} className={`${TOOL} ml-1 bg-surface-2`}>
+          <X className="size-5" aria-hidden="true" />
+        </Dialog.Close>
+      </div>
     </div>
   );
 }

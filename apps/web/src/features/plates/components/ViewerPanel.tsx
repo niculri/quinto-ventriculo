@@ -1,7 +1,7 @@
-// The viewer's side: close, the book and the title, «1 de N» between ← and →, the switches, the marks found (the current
+// The viewer's side: the book and the title, «1 de N» between ← and →, the switches, the marks found (the current
 // one in orange) and how to use the keys.
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { button } from '../../../shared/ui/styles';
 import type { PlateViewState } from '../hooks/usePlateView';
@@ -35,11 +35,6 @@ export function ViewerPanel({
   }, [current]);
   return (
     <aside className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto border-border p-4 md:border-l md:p-[18px]">
-      <div>
-        <Dialog.Close className={small}>
-          <X className="size-4" aria-hidden="true" /> {s.close}
-        </Dialog.Close>
-      </div>
       <div>
         <p className="text-xs text-muted">{source}</p>
         <Dialog.Title className="mt-0.5 text-read font-semibold">{title}</Dialog.Title>

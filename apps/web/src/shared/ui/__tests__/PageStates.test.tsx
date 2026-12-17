@@ -15,7 +15,7 @@ describe('PageLoading', () => {
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Cargando…');
     expect(container.querySelector('.mb-4.h-5')).not.toBeNull();
-    expect(container.querySelector('.h-9 .animate-pulse')).not.toBeNull();
+    expect(container.querySelector('.h-8 .animate-pulse')).not.toBeNull();
   });
 
   it('with what is known: the real breadcrumbs and title', () => {

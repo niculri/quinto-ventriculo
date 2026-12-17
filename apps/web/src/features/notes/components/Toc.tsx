@@ -2,11 +2,11 @@
 // being read.
 
 import { useEffect, useRef } from 'react';
-import { ArrowUp } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { TocEntry } from '@qv/schema';
 import { activeLevel2, groupByLevel2 } from '../model/toc';
 import { tocStrings as s } from './strings/Toc.strings';
+import { BackToTop } from '../../../shared/ui/BackToTop';
 
 export function Toc({
   toc,
@@ -38,30 +38,21 @@ export function Toc({
     }
   }, [active]);
 
-  const toTop = () => {
+  // Without the section's #anchor, so that reloading does not jump back to it.
+  const dropHash = () => {
     onSelect?.();
-    // Without the section's #anchor, so that reloading does not jump back to it.
     if (window.location.hash) {
       void navigate(
         { search: window.location.search, hash: '' },
         { replace: true, preventScrollReset: true },
       );
     }
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   };
 
   if (!toc.length) return null;
   return (
     <nav aria-label={s.toc.label}>
-      <button
-        type="button"
-        onClick={toTop}
-        className="mb-3 inline-flex items-center gap-1.5 rounded-md py-1 text-meta text-muted transition-colors hover:text-ink"
-      >
-        <ArrowUp className="size-3.5" aria-hidden="true" />
-        {s.toc.top}
-      </button>
+      <BackToTop onClick={dropHash} />
       <p className="mb-2 text-meta font-semibold text-muted">{s.toc.heading}</p>
       {progress !== undefined ? (
         <div

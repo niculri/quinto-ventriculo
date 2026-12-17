@@ -97,7 +97,12 @@ test('the assessment’s «Estudiar» keeps its size with either label, and the 
       )!;
       const shown = label.getBoundingClientRect();
       return {
-        box: [box.x, box.y + window.scrollY, box.width, box.height].map(Math.round),
+        box: [
+          box.x,
+          box.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+          box.width,
+          box.height,
+        ].map(Math.round),
         off: [
           shown.x + shown.width / 2 - (box.x + box.width / 2),
           shown.y + shown.height / 2 - (box.y + box.height / 2),

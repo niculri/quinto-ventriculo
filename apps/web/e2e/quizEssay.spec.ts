@@ -11,7 +11,11 @@ async function capture(page: Page, name: string, project: string) {
   if (!CAPTURES) return;
   // The switches' transitions end first.
   await page.waitForTimeout(400);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() =>
+    ((s) => (s && getComputedStyle(s).overflowY === 'auto' ? s : window))(
+      document.getElementById('page-scroller'),
+    ).scrollTo(0, 0),
+  );
   await page.screenshot({ path: `${CAPTURES}/qv-${project}-${name}.png`, fullPage: true });
 }
 
@@ -47,7 +51,13 @@ test('an essay: written, reloaded halfway, its rubric marked, its score, and the
   const at = (l: typeof next) =>
     l.evaluate((el) => {
       const b = el.getBoundingClientRect();
-      return [Math.round(b.x), Math.round(b.y + window.scrollY), Math.round(b.height)];
+      return [
+        Math.round(b.x),
+        Math.round(
+          b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+        ),
+        Math.round(b.height),
+      ];
     });
   const unseen = [await at(box), await at(next)];
   await page.getByRole('button', { name: 'Ver pauta' }).click();

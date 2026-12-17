@@ -13,7 +13,7 @@ import { Loading } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { NotFoundPage } from '../../../shared/ui/NotFoundPage';
 import { PageError, PageLoading } from '../../../shared/ui/PageStates';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { PageCrumbs } from '../../catalog/components/AdminMarks';
 import { HISTORY_ANSWERS, HISTORY_ROUNDS } from '../api/repository';
 import type { SavedSection } from '../api/repository';
@@ -130,7 +130,7 @@ function StatsFrame({ view, children }: { view: Ready; children: ReactNode }) {
           { label: s.title },
         ]}
       />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.title}</h1>
+      <h1 className={pageTitle}>{s.title}</h1>
       <p className="mt-1 text-sm text-muted">
         {course.name} · {assessment.name}
       </p>

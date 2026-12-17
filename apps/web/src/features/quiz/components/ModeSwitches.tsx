@@ -16,7 +16,7 @@ export function ModeSwitches({
     <div
       role="group"
       aria-label={s.cover.mode}
-      className="mt-5 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2"
+      className="mt-5 grid gap-x-8 gap-y-2 text-sm @xl:grid-cols-2"
     >
       <label
         className="flex cursor-pointer items-center justify-between gap-4"

@@ -6,6 +6,7 @@ import { NavigationType, useLocation, useNavigationType } from 'react-router';
 import { readingPlace, saveReadingPlace } from '../api/readingPlace';
 import { placeAt, restores, scrollToPlace } from '../model/readingPlace';
 import type { ReadingPlace } from '../model/readingPlace';
+import { onPageScroll, scrollPageBy } from '../../../shared/lib/pageScroll';
 
 /** What comes below the article (its tests, its neighbors) can still make the page longer for this long. */
 const RETRY_MS = 1500;
@@ -31,7 +32,7 @@ function bringBack(body: HTMLElement, place: ReadingPlace, done: () => void): ()
   };
   const step = () => {
     const by = scrollToPlace(boxes(body), place) ?? 0;
-    if (Math.abs(by) >= 1) window.scrollBy(0, by);
+    if (Math.abs(by) >= 1) scrollPageBy(by);
     if (performance.now() > until) stop();
     else frame = requestAnimationFrame(step);
   };
@@ -62,11 +63,11 @@ export function useReadingPlace(bodyRef: RefObject<HTMLElement | null>) {
         saveReadingPlace(key, place && { ...place, path: pathname });
       });
     };
-    window.addEventListener('scroll', save, { passive: true });
+    const stopScroll = onPageScroll(save);
     return () => {
       stopRestoring?.();
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', save);
+      stopScroll();
     };
   }, [bodyRef, key, pathname, hash, pop]);
 }

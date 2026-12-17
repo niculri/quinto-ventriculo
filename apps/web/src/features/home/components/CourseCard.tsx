@@ -7,7 +7,7 @@ import { paths } from '../../../shared/lib/paths';
 import { linkCard } from '../../../shared/ui/styles';
 import { ListMark } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, countTests, materialLabel } from '../../catalog/model/catalog';
-import { CourseIcon } from '../../../shared/ui/CourseIcon';
+import { CourseIcon, courseChip } from '../../../shared/ui/CourseIcon';
 
 export function CourseCard({
   catalog,
@@ -26,7 +26,9 @@ export function CourseCard({
       to={paths.course(course)}
       className={`${linkCard} group flex items-center gap-3 p-4 pr-12`}
     >
-      <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
+      <span
+        className={`flex size-10 flex-none items-center justify-center rounded-lg ${courseChip(course.emoji)}`}
+      >
         <CourseIcon emoji={course.emoji} className="size-5" />
       </span>
       <span className="min-w-0 flex-1">

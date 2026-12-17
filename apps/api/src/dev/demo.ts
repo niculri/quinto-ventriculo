@@ -123,7 +123,9 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
     admins: {
       isAdmin: (token) => Promise.resolve(!options.supabaseUrl && token === DEMO_TOKEN),
     },
-    usageStats: demoUsageStats(),
+    usageStats: demoUsageStats(Date.now, [
+      ...new Set(bundle.ankiDecks.flatMap((d) => (d.courseId ? [d.courseId] : []))),
+    ]),
     cardQuality: demoCardQuality(bundle),
     usageOpens: usageEvents,
     usageEvents,

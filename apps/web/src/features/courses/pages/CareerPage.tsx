@@ -5,7 +5,7 @@ import { paths } from '../../../shared/lib/paths';
 import type { Catalog, SemesterWithCourses } from '@qv/schema';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { Loading } from '../../../shared/ui/Loading';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { yearOfSemester } from '../../catalog/model/catalog';
 import { careerPageStrings as s } from './strings/CareerPage.strings';
@@ -31,7 +31,7 @@ export function CareerPage() {
       {wide ? null : (
         <>
           <Breadcrumbs items={[{ label: s.home, to: paths.home }, { label: s.title }]} />
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.title}</h1>
+          <h1 className={pageTitle}>{s.title}</h1>
         </>
       )}
       <CareerBody catalog={catalog} curriculum={curriculum} wide={wide} onWide={setWide} />
@@ -95,8 +95,7 @@ function CareerCurriculum({
   onWide: (on: boolean) => void;
 }) {
   return (
-    <div className={wide ? 'flex min-h-0 flex-1 flex-col' : 'mt-2'}>
-      {wide ? null : <p className="mb-6 text-muted">{s.lead}</p>}
+    <div className={wide ? 'flex min-h-0 flex-1 flex-col' : 'mt-4'}>
       <CurriculumView curriculum={curriculum} catalog={catalog} wide={wide} onWide={onWide} />
       {wide ? null : (
         <p className="mt-3 text-xs text-muted">

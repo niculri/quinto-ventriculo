@@ -7,7 +7,7 @@ import { Select } from '../../../shared/ui/Select';
 import { card } from '../../../shared/ui/styles';
 import type { CourseStatus } from '../model/myCourses';
 import { courseStatusListStrings as s } from './strings/CourseStatusList.strings';
-import { CourseIcon } from '../../../shared/ui/CourseIcon';
+import { CourseIcon, courseChip } from '../../../shared/ui/CourseIcon';
 
 const OPTIONS = [
   { value: 'studying', label: s.studying },
@@ -43,7 +43,9 @@ export function CourseStatusList({
             key={c.id}
             className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 ${moved.has(c.id) ? 'bg-brand-soft' : ''}`}
           >
-            <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <span
+              className={`flex size-10 flex-none items-center justify-center rounded-lg ${courseChip(c.emoji)}`}
+            >
               <CourseIcon emoji={c.emoji} className="size-5" />
             </span>
             <span className="min-w-0 flex-1">

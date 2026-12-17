@@ -7,7 +7,7 @@ import { headingAt, itemAt, listItems, listMetrics } from '../list';
 import type { ListItem } from '../list';
 
 const matched = (guid: string) => ({ note: { note: { guid } }, cards: [] }) as unknown as Matched;
-const M = { lecture: 50, topic: 30, row: 100, columns: 2, cell: 80 };
+const M = { pad: 20, lecture: 50, topic: 30, row: 100, columns: 2, cell: 80 };
 
 const LECTURES: Lecture[] = [
   {
@@ -33,11 +33,26 @@ const LECTURES: Lecture[] = [
 
 describe('the list’s sizes', () => {
   it.each([
-    ['fits a column per 150 px', 900, false, { columns: 6, row: 100, cell: 149 }],
-    ['fits a column per 168 px when wide', 900, true, { columns: 5, row: 76, cell: 171 }],
-    ['never has fewer than two columns', 100, false, { columns: 2, row: 100, cell: 74 }],
+    [
+      'fits a column per 150 px',
+      900,
+      false,
+      { pad: 20, lecture: 62, columns: 5, row: 100, cell: 165 },
+    ],
+    [
+      'fits a column per 168 px when wide',
+      900,
+      true,
+      { pad: 20, lecture: 62, columns: 5, row: 76, cell: 165 },
+    ],
+    [
+      'never has fewer than two columns',
+      100,
+      false,
+      { pad: 16, lecture: 58, columns: 2, row: 100, cell: 62 },
+    ],
   ])('%s', (_, width, wide, sizes) => {
-    expect(listMetrics(width, wide)).toEqual({ lecture: 48, topic: 36, ...sizes });
+    expect(listMetrics(width, wide)).toEqual({ topic: 36, ...sizes });
   });
 });
 
@@ -50,12 +65,23 @@ describe('the list’s items', () => {
       ['row', 'r:a', 50, 100],
       ['topic', 't:g2', 150, 30],
       ['cells', 'c:g2:0', 180, 80],
-      ['cells', 'c:g2:2', 260, 80],
-      ['lecture', 'l:L2', 340, 50],
-      ['topic', 't:g3', 390, 30],
-      ['row', 'r:e', 420, 100],
+      ['cells', 'c:g2:2', 260, 88],
+      ['lecture', 'l:L2', 364, 50],
+      ['topic', 't:g3', 414, 30],
+      ['row', 'r:e', 444, 108],
     ]);
-    expect(total).toBe(520);
+    expect(total).toBe(552);
+    expect(items.filter((i) => i.last).map((i) => i.key)).toEqual(['c:g2:2', 'r:e']);
+  });
+
+  it('a folded lecture is only its title, which ends its box', () => {
+    const folded = listItems(LECTURES, M, new Set(['L1']));
+    expect(folded.items.map((i) => [i.key, i.top, i.height, i.last ?? false])).toEqual([
+      ['l:L1', 0, 58, true],
+      ['l:L2', 74, 50, false],
+      ['t:g3', 124, 30, false],
+      ['r:e', 154, 108, true],
+    ]);
   });
 
   it('count the notes’ places across groups and lectures, a row of cells by all its notes', () => {
@@ -100,10 +126,15 @@ describe('what is at a height', () => {
   });
 
   it('the heading is the lecture above, with the topic only when it is that lecture’s nearest one', () => {
-    expect(headingAt(items, 60)).toEqual({ lectureId: 'L1', topic: null });
-    expect(headingAt(items, 200)).toEqual({ lectureId: 'L1', topic: 'Imágenes' });
-    expect(headingAt(items, 395)).toEqual({ lectureId: 'L2', topic: 'Tema' });
-    expect(headingAt(items, 360)).toEqual({ lectureId: 'L2', topic: null });
+    expect(headingAt(items, 60)).toEqual({ lectureId: 'L1', topic: null, top: 0, below: 50 });
+    expect(headingAt(items, 200)).toEqual({
+      lectureId: 'L1',
+      topic: 'Imágenes',
+      top: 0,
+      below: 50,
+    });
+    expect(headingAt(items, 420)).toEqual({ lectureId: 'L2', topic: 'Tema', top: 364, below: 414 });
+    expect(headingAt(items, 360)).toEqual({ lectureId: 'L2', topic: null, top: 364, below: 414 });
   });
 
   it('there is no heading in an empty list, nor above a list that does not start with a lecture', () => {

@@ -126,6 +126,7 @@ describe('«Administración», the texts of each section', () => {
       invited: { signedIn: 30, never: FEW },
       activation: { eligible: 20, activated: 15, notActivated: 5, percent: 75 },
       atlas: null,
+      activity: null,
       opens: {
         totals: {
           today: { notes: FEW, decks: 0, quizzes: FEW, searches: 3 },

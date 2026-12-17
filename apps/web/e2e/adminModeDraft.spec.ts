@@ -18,7 +18,12 @@ test.use({
 const place = (e: Locator) =>
   e.evaluate((x) => {
     const b = x.getBoundingClientRect();
-    return [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round);
+    return [
+      b.x,
+      b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      b.width,
+      b.height,
+    ].map(Math.round);
   });
 
 test('a note that is only in the draft says «Borrador»; one published with changes says nothing', async ({
@@ -32,8 +37,11 @@ test('a note that is only in the draft says «Borrador»; one published with cha
   const title = page.getByRole('main').getByRole('heading', { level: 1 });
   await expect(title).toContainText('Regulación');
   await expect(page.locator('[data-admin-tag]')).toHaveText('Borrador');
-  const menu = page.getByRole('navigation', { name: 'Menú del sitio' });
-  if (!isMobile) await expect(menu.locator('[data-admin-mark]')).toHaveText('Borrador');
+  // Only the draft's marks: another test may leave a semester hidden, with its own mark in the menu.
+  const drafts = page
+    .getByRole('navigation', { name: 'Menú del sitio' })
+    .locator('[data-admin-mark]', { hasText: 'Borrador' });
+  if (!isMobile) await expect(drafts).toHaveCount(1);
   const tagged = (await place(title))[1];
 
   await page.goto(CHANGED_NOTE);
@@ -42,7 +50,7 @@ test('a note that is only in the draft says «Borrador»; one published with cha
   await expect(page.getByRole('main').locator('[data-admin-tag], [data-admin-mark]')).toHaveCount(
     0,
   );
-  if (!isMobile) await expect(menu.locator('[data-admin-mark]')).toHaveCount(1);
+  if (!isMobile) await expect(drafts).toHaveCount(1);
   // The title is where it is under a tag, on a page whose route takes one line as the tagged one does (on a phone, the
   // route of a note is longer than a line, and the course's is not).
   if (isMobile) await page.goto('/semesters/2/courses/biologia-celular');

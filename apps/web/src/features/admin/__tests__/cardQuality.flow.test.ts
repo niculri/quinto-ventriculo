@@ -87,44 +87,47 @@ describe('«Calidad de las tarjetas»', () => {
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Calidad de las tarjetas' }),
     ).toBeInTheDocument();
-    const list = await screen.findByRole('list', { name: 'Las más difíciles' });
-    const [first, second] = within(list).getAllByRole('listitem');
+    const table = await screen.findByRole('table', { name: 'Las más difíciles' });
+    const rows = () => within(table).getAllByRole('row').slice(1);
+    const [first, second] = rows();
     expect(asked).toEqual(['3']);
     expect(
-      await within(first!).findByRole('link', {
-        name: /^La columna tiene \[…\] vértebras \[…\]\s*T-PR-01-002/,
-      }),
+      await within(first!).findByRole('link', { name: 'Abrir en el explorador' }),
     ).toHaveAttribute(
       'href',
       '/semesters/1/courses/anatomia-1/anki/certamen-1/cards?card=1%3Acloze-1',
     );
     expect(first).toHaveTextContent('La columna tiene […] vértebras […]');
-    expect(first).toHaveTextContent('T-PR-01-002 · versión 2 · Certamen 1 › S1 - Semana de prueba');
-    expect(first).toHaveTextContent('Otra vez, 1.ª vista33 %14–61 %');
-    expect(first).toHaveTextContent('Otra vez, repasos25 %14–40 %');
-    expect(first).toHaveTextContent('FSRS esperaba10 %de 30');
-    expect(first).toHaveTextContent('Mediana1,5 s');
-    expect(first).toHaveTextContent('La suspendieron31 la enterraron');
+    expect(first).toHaveTextContent('T-PR-01-002 · v2 · Certamen 1 › S1 - Semana de prueba');
+    const cells = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
+    expect(cells(first!)).toEqual([
+      '12',
+      '33 %14–61 %',
+      '25 %14–40 %',
+      '10 %de 30',
+      '1,5 s',
+      '43 suspendidas, 1 enterrada',
+    ]);
     expect(first).toHaveTextContent('Falla más de lo esperado');
     expect(first).toHaveTextContent('2 con bandera · 1 sanguijuela');
-    expect(within(first!).getByRole('link', { name: '1 reporte abierto' })).toHaveAttribute(
+    expect(within(first!).getByRole('link', { name: '1 reporte' })).toHaveAttribute(
       'href',
       '/admin/reports',
     );
     expect(second).toHaveTextContent('Vértebra de prueba');
     expect(second).not.toHaveTextContent('bandera');
-    // A card of a deck the catalog no longer has: its figures without a link, and «—» where there are none.
-    const third = within(list).getAllByRole('listitem')[2]!;
+    // A card of a deck the catalog no longer has: its figures without the explorer, and «—» where there are none.
+    const third = rows()[2]!;
     expect(
       within(third)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['3 reportes abiertos']);
-    expect(third).toHaveTextContent('Otra vez, 1.ª vista—');
-    expect(third).toHaveTextContent('FSRS esperaba—');
-    expect(third).toHaveTextContent('Mediana—');
+    ).toEqual(['3 reportes']);
+    expect(cells(third).slice(1, 5)).toEqual(['—', '—', '—', '—']);
     expect(third).toHaveTextContent('2 sanguijuelas');
-    expect(within(third).getByRole('link', { name: '3 reportes abiertos' })).toBeInTheDocument();
     expect(
       screen.getByText(
         'Calculado el 26 de noviembre de 2026 a las 06:37 · 2 tarjetas con cifras · 4 con menos de 5 estudiantes',
@@ -134,7 +137,7 @@ describe('«Calidad de las tarjetas»', () => {
 
   it('narrows to the assessment and the week, and the suspicious list says why', async () => {
     const asked = open(async (deck) => report(deck));
-    await screen.findByRole('list', { name: 'Las más difíciles' });
+    await screen.findByRole('table', { name: 'Las más difíciles' });
     await userEvent.click(screen.getByRole('button', { name: 'Certamen: Todo el ramo' }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Certamen 1' }));
     await waitFor(() => expect(asked).toEqual(['3', '4']));
@@ -146,11 +149,38 @@ describe('«Calidad de las tarjetas»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ramo: Anatomía I' }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Anatomía I' }));
     expect(screen.getByRole('button', { name: 'Semana o clase: Todo el certamen' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Lista: Las más difíciles' }));
-    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Las sospechosas' }));
-    const list = await screen.findByRole('list', { name: 'Las sospechosas' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
-    expect(list).toHaveTextContent('Respuesta en menos de 2 s');
+    await userEvent.click(screen.getByRole('button', { name: /^Las sospechosas/ }));
+    const table = await screen.findByRole('table', { name: 'Las sospechosas' });
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(table).toHaveTextContent('Respuesta en menos de 2 s');
+  });
+
+  it('searches the list by text or code, sorts by a column and opens a card over the page', async () => {
+    open(async (deck) => report(deck));
+    const table = await screen.findByRole('table', { name: 'Las más difíciles' });
+    const fronts = () =>
+      within(table)
+        .getAllByRole('rowheader')
+        .map((h) => h.textContent);
+    await waitFor(() => expect(fronts()[0]).toContain('La columna'));
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: /Buscar por texto/ }),
+      'vertebra de PRUEBA',
+    );
+    expect(fronts()).toHaveLength(1);
+    expect(fronts()[0]).toContain('Vértebra de prueba');
+    await userEvent.clear(screen.getByRole('searchbox', { name: /Buscar por texto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ordenar por Estudiantes' }));
+    expect(within(table).getByRole('columnheader', { name: /Estudiantes/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    await userEvent.click(within(table).getAllByRole('rowheader')[0]!.querySelector('button')!);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/1 de 3/);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Las más difíciles' })).toBeInTheDocument();
   });
 
   it('exports the list shown as a CSV file named after the scope and the list', async () => {
@@ -169,7 +199,7 @@ describe('«Calidad de las tarjetas»', () => {
       saved.push(this.download);
     });
     open(async (deck) => report(deck));
-    await screen.findByRole('list', { name: 'Las más difíciles' });
+    await screen.findByRole('table', { name: 'Las más difíciles' });
     await userEvent.click(screen.getByRole('button', { name: /Exportar la lista/ }));
     expect(saved).toEqual(['Las más difíciles - Anatomía I.csv']);
     const text = await blobs[0]!.text();
@@ -212,7 +242,7 @@ describe('«Calidad de las tarjetas»', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     fail = false;
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('list', { name: 'Las más difíciles' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Las más difíciles' })).toBeInTheDocument();
   });
 
   it('without any course with cards there is nothing to ask for', async () => {

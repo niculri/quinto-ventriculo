@@ -10,14 +10,14 @@ import { useListKeys } from '../useListKeys';
 
 const m = (guid: string) => ({ note: { note: { guid } } }) as unknown as Matched;
 const ITEMS: ListItem[] = [
-  { kind: 'lecture', key: 'l', lectureId: 'l1', notes: 6, top: 0, height: 48 },
+  { kind: 'lecture', open: true, key: 'l', lectureId: 'l1', notes: 6, top: 0, height: 48 },
   { kind: 'topic', key: 't', lectureId: 'l1', title: 'T', notes: 2, top: 48, height: 36 },
   { kind: 'row', key: 'r:a', item: m('a'), position: 0, top: 84, height: 76 },
   { kind: 'row', key: 'r:b', item: m('b'), position: 1, top: 160, height: 76 },
   { kind: 'cells', key: 'c', items: [m('c'), m('d'), m('e')], position: 2, top: 236, height: 150 },
   { kind: 'row', key: 'r:f', item: m('f'), position: 5, top: 2000, height: 76 },
 ];
-const METRICS: ListMetrics = { lecture: 48, topic: 36, row: 76, columns: 3, cell: 150 };
+const METRICS: ListMetrics = { pad: 20, lecture: 48, topic: 36, row: 76, columns: 3, cell: 150 };
 const VIEW = { top: 0, height: 768 };
 
 let box: HTMLElement;

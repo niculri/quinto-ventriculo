@@ -105,7 +105,8 @@ test('a round: right and wrong, «Saltar», continuing after reloading, «Volver
   await expect(title.locator('xpath=following-sibling::p[1]')).toHaveText(
     'Pautas de prueba · 3 de 3 respondidas',
   );
-  expect(Math.round((await title.boundingBox())!.y)).toBe(121);
+  // Under the bar, the page's room above (16 px on a phone and on a wide screen) and the breadcrumbs' line.
+  expect(Math.round((await title.boundingBox())!.y)).toBe(117);
   const cells = await page
     .locator('.mcell')
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)));

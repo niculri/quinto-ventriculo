@@ -129,6 +129,7 @@ export function fakeApi(changes: Partial<ApiClient> = {}): ApiClient {
     setSiteSettings: notAdmin,
     unpublishedLog: notAdmin,
     usage: notAdmin,
+    refreshUsage: notAdmin,
     clientErrors: notAdmin,
     cardQuality: notAdmin,
     announcements: notAdmin,

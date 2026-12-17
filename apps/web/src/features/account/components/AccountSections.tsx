@@ -5,13 +5,13 @@ import { ACCOUNT_DELETION_DAYS, LEGAL_VERSIONS } from '@qv/schema';
 import type { AccountState } from '@qv/schema/user';
 import { paths } from '../../../shared/lib/paths';
 import { formatDateTime } from '../../../shared/lib/dates';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { acceptedNow } from '../model/accepted';
 import { accountSectionsStrings as s } from './strings/AccountSections.strings';
 
 export function TermsSection({ state }: { state: AccountState | undefined }) {
   return (
-    <section aria-labelledby="legal-title" className={`${card} mt-6 p-5 sm:p-6`}>
+    <section aria-labelledby="legal-title" className={`${card} mt-6 ${boxPad}`}>
       <h3 id="legal-title" className="font-semibold">
         {s.terms.title}
       </h3>
@@ -46,7 +46,7 @@ export function DataSection({
   onDelete: () => void;
 }) {
   return (
-    <section aria-labelledby="data-title" className={`${card} mt-6 p-5 sm:p-6`}>
+    <section aria-labelledby="data-title" className={`${card} mt-6 ${boxPad}`}>
       <h3 id="data-title" className="font-semibold">
         {s.data.title}
       </h3>
@@ -84,7 +84,7 @@ export function DataSection({
 
 export function SessionSection({ leaving, onLeave }: { leaving: boolean; onLeave: () => void }) {
   return (
-    <section aria-label={s.session.label} className={`${card} mt-6 p-5 sm:p-6`}>
+    <section aria-label={s.session.label} className={`${card} mt-6 ${boxPad}`}>
       <h3 className="font-semibold">{s.session.label}</h3>
       <p className="mt-1 text-sm text-muted">{s.session.text}</p>
       <button

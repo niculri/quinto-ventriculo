@@ -39,6 +39,22 @@ describe('supabaseUsageStats', () => {
     expect(JSON.parse(seen[0]!.body)).toEqual({});
   });
 
+  it('asks admin_activity_report() without arguments, with the same token', async () => {
+    const seen: { url: string; headers: Headers; body: string }[] = [];
+    const stats = supabaseUsageStats({
+      supabaseUrl: 'https://u.example.co',
+      publishableKey: 'k',
+      fetch: async (url, init) => {
+        seen.push({ url: urlOf(url), headers: new Headers(init?.headers), body: bodyOf(init) });
+        return Response.json({ days: [] });
+      },
+    });
+    expect(await stats.activity('token-de-ana')).toEqual({ days: [] });
+    expect(seen[0]!.url).toBe('https://u.example.co/rest/v1/rpc/admin_activity_report');
+    expect(seen[0]!.headers.get('Authorization')).toBe('Bearer token-de-ana');
+    expect(JSON.parse(seen[0]!.body)).toEqual({});
+  });
+
   it('a refusal is an error with its status', async () => {
     const stats = supabaseUsageStats({
       supabaseUrl: 'https://u.example.co',
@@ -47,5 +63,6 @@ describe('supabaseUsageStats', () => {
     });
     await expect(stats.stats('t', groups)).rejects.toThrow('admin_usage: 403');
     await expect(stats.atlas('t')).rejects.toThrow('admin_atlas_usage: 403');
+    await expect(stats.activity('t')).rejects.toThrow('admin_activity_report: 403');
   });
 });

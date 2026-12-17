@@ -5,7 +5,7 @@ import { useTitle } from '../../../shared/hooks/useTitle';
 import { firstName } from '../../../shared/lib/firstName';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { useUser } from '../../session/context';
 import { HomeBody } from '../components/HomeBody';
@@ -20,9 +20,7 @@ export function HomePage() {
     <div className={page}>
       <Breadcrumbs items={[{ label: s.crumb }]} />
       <div>
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">
-          {s.hello(firstName(user.name))}
-        </h1>
+        <h1 className={pageTitle}>{s.hello(firstName(user.name))}</h1>
         <p className="mt-1.5 text-muted">{s.question}</p>
       </div>
       {catalog.isError ? (

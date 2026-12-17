@@ -299,6 +299,9 @@ export function createApiClient(
       request(apiPaths.unpublished(), UnpublishedLog, signal),
     /** Usage figures, only of groups of 5 students or more. */
     usage: (signal?: AbortSignal) => request(apiPaths.usage(), UsageReport, signal),
+    /** The usage figures computed now, instead of the ones kept every 10 minutes. */
+    refreshUsage: () =>
+      request(apiPaths.usageRefresh(), UsageReport, undefined, { method: 'POST' }),
     clientErrors: (days: ClientErrorPeriod, signal?: AbortSignal) =>
       request(apiPaths.clientErrors(days), ClientErrorsReport, signal),
     /** Which cards of a deck (and those below it) work, in sums of 5 students or more. */

@@ -60,6 +60,7 @@ const REPORT: UsageReport = {
     last7: { searches: 14, platesOpened: 31, students: 3 },
     last30: { searches: 52, platesOpened: 1240, students: 9 },
   },
+  activity: null,
   opensStatus: 'not_configured',
   workerRequests: null,
 };

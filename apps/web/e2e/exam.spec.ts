@@ -34,7 +34,12 @@ const top = async (l: Locator) => (await l.boundingBox())!.y;
 const positions = (page: Page) =>
   page.evaluate(() => {
     const y = (e: Element | null) =>
-      e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null;
+      e
+        ? Math.round(
+            e.getBoundingClientRect().top +
+              ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+          )
+        : null;
     return {
       options: Math.round(
         document.querySelector('[aria-label="Opciones de Certamen 1"]')!.getBoundingClientRect()

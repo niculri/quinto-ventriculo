@@ -17,7 +17,7 @@ import type {
   WorkerRequestDay,
 } from '@qv/schema';
 import { AdminAtlasUsageRow } from '@qv/schema/http';
-import type { AtlasUsage } from '@qv/schema/http';
+import type { AtlasUsage, UsageActivity } from '@qv/schema/http';
 import type { OpenCounts, UsageGroups } from '../ports/usage';
 
 const HOUR_MS = 3_600_000;
@@ -173,7 +173,11 @@ export function atlasUsage(stats: unknown): AtlasUsage {
 export function usageReport(
   stats: unknown,
   opens: { status: 'ok'; counts: OpenCounts } | { status: 'not_configured' | 'unavailable' },
-  extra: { workerRequests?: WorkerRequestDay[] | null; atlas?: AtlasUsage | null } = {},
+  extra: {
+    workerRequests?: WorkerRequestDay[] | null;
+    atlas?: AtlasUsage | null;
+    activity?: UsageActivity | null;
+  } = {},
 ): UsageReport {
   const raw = AdminUsageRow.parse(stats);
   return UsageReport.parse({
@@ -214,6 +218,7 @@ export function usageReport(
     },
     opens: opens.status === 'ok' ? opensFigures(opens.counts, raw) : null,
     atlas: extra.atlas ?? null,
+    activity: extra.activity ?? null,
     opensStatus: opens.status,
     workerRequests: extra.workerRequests ?? null,
   });

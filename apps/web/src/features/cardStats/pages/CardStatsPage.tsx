@@ -4,7 +4,7 @@
 import { useSearchParams } from 'react-router';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { StatsUnavailableError } from '../../progress/api/repository';
 import { deckCrumbs } from '../../catalog/model/tree';
@@ -24,7 +24,7 @@ export function CardStatsPage({ node }: { node: CourseDeckNode }) {
   return (
     <div className={page}>
       <Breadcrumbs items={gymkana ? gymkana.crumbs(crumb) : deckCrumbs(node, crumb)} />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.heading}</h1>
+      <h1 className={pageTitle}>{s.heading}</h1>
       <p className="mt-2 text-muted">{s.scope(title)}</p>
       {query.isError && !query.data ? (
         <ErrorWithRetry

@@ -2,7 +2,35 @@
 import { describe, expect, it } from 'vitest';
 import { UsageReport } from '@qv/schema';
 import { memoryUsageEvents } from '../../../adapters/memory/usageEvents';
-import { ADMIN, STUDENT, appWith, get, open, row } from '../../../test/usageApp';
+import type { UsageSnapshots } from '../../../ports/usage';
+import { ADMIN, STUDENT, appWith, get, open, post, row } from '../../../test/usageApp';
+
+/** A users' database that keeps the snapshot it was last asked to compute. */
+function keptSnapshots() {
+  const s = {
+    refreshed: 0,
+    kept: null as {
+      computed_at: string;
+      groups_hash: string;
+      usage: unknown;
+      atlas: null;
+      activity: null;
+    } | null,
+    read: async () => s.kept,
+    refresh: async (_token: string, _groups: unknown, hash: string) => {
+      s.refreshed++;
+      s.kept = {
+        computed_at: new Date().toISOString(),
+        groups_hash: hash,
+        usage: row(),
+        atlas: null,
+        activity: null,
+      };
+      return s.kept;
+    },
+  };
+  return s satisfies UsageSnapshots;
+}
 
 describe('GET /api/admin/usage', () => {
   it('the Worker requests are null when their reader fails, and the rest of the report still comes', async () => {
@@ -51,15 +79,57 @@ describe('GET /api/admin/usage', () => {
     });
   });
 
-  it('kept a minute: the database is not asked again', async () => {
+  it('reads what the users’ database keeps; computes it only the first time and when the catalog changes', async () => {
+    const snapshots = keptSnapshots();
+    const { app } = appWith({ usageSnapshots: snapshots });
+    expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(200);
+    expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(200);
+    expect(snapshots.refreshed).toBe(1);
+    snapshots.kept!.groups_hash = 'de otro catálogo';
+    await get(app, '/api/admin/usage', ADMIN);
+    expect(snapshots.refreshed).toBe(2);
+  });
+
+  it('«Recalcular» computes it now, also with a snapshot that is up to date, only for an administrator', async () => {
+    const snapshots = keptSnapshots();
+    const { app } = appWith({ usageSnapshots: snapshots });
+    await get(app, '/api/admin/usage', ADMIN);
+    const r = await post(app, '/api/admin/usage/refresh', ADMIN);
+    expect(r.status).toBe(200);
+    expect(UsageReport.parse(await r.json()).totals.today.activeStudents).toBe(6);
+    expect(snapshots.refreshed).toBe(2);
+    expect((await post(app, '/api/admin/usage/refresh', STUDENT)).status).toBe(404);
+    expect(snapshots.refreshed).toBe(2);
+  });
+
+  it('the Cloudflare part: what the cron kept if it is recent, else read again and kept', async () => {
+    let reads = 0;
     let t = 1_800_000_000;
-    const { app, asked } = appWith({ now: () => t });
-    await get(app, '/api/admin/usage', ADMIN);
-    await get(app, '/api/admin/usage', ADMIN);
-    expect(asked).toHaveLength(1);
-    t += 61;
-    await get(app, '/api/admin/usage', ADMIN);
-    expect(asked).toHaveLength(2);
+    const store = {
+      kept: null as unknown,
+      get: async () => store.kept,
+      put: async (f: unknown) => {
+        store.kept = f;
+      },
+    };
+    const { app } = appWith({
+      now: () => t,
+      usageCloudflare: store,
+      usageOpens: {
+        read: async () => {
+          reads++;
+          return { hourly: [], items: [], searches: [] };
+        },
+      },
+    });
+    const opensStatus = async () =>
+      UsageReport.parse(await (await get(app, '/api/admin/usage', ADMIN)).json()).opensStatus;
+    expect(await opensStatus()).toBe('ok');
+    expect(await opensStatus()).toBe('ok');
+    expect(reads).toBe(1);
+    t += 21 * 60;
+    await opensStatus();
+    expect(reads).toBe(2);
   });
 
   it('the opens that cannot be read: the database figures and «unavailable»', async () => {
@@ -85,6 +155,7 @@ describe('GET /api/admin/usage', () => {
           return row();
         },
         atlas: async () => ({}),
+        activity: async () => ({}),
       },
     });
     expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(503);
@@ -106,9 +177,32 @@ describe('GET /api/admin/usage', () => {
       },
       async () => ({ last_7: { searches: -1 } }),
     ]) {
-      const { app } = appWith({ usageStats: { stats: async () => row(), atlas } });
+      const { app } = appWith({
+        usageStats: { stats: async () => row(), atlas, activity: async () => ({}) },
+      });
       const other = UsageReport.parse(await (await get(app, '/api/admin/usage', ADMIN)).json());
       expect(other.atlas).toBeNull();
+      expect(other.totals.last30.activeStudents).toBe(9);
+    }
+  });
+
+  it('the students’ activity of 90 days; without it (or out of shape), the rest of the report and «activity: null»', async () => {
+    const body = UsageReport.parse(
+      await (await get(appWith().app, '/api/admin/usage', ADMIN)).json(),
+    );
+    expect(body.activity?.days).toHaveLength(90);
+    expect(body.activity?.days.at(-1)?.day).toBe(body.today);
+    for (const activity of [
+      async () => {
+        throw new Error('admin_activity_report: 404');
+      },
+      async () => ({ days: [] }),
+    ]) {
+      const { app } = appWith({
+        usageStats: { stats: async () => row(), atlas: async () => ({}), activity },
+      });
+      const other = UsageReport.parse(await (await get(app, '/api/admin/usage', ADMIN)).json());
+      expect(other.activity).toBeNull();
       expect(other.totals.last30.activeStudents).toBe(9);
     }
   });

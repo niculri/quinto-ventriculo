@@ -1,7 +1,7 @@
-// The menu of the whole app, on the left: Inicio, the semester, the course, its assessments and their notes, tests and
-// decks. Only the path to the page open unfolds; in an assessment, its other parts are always there.
+// The menu of the whole app, on the left: its first rows (Inicio, La carrera…) and «Medicina» with every semester; the
+// open one shows its courses, and the open course its assessments with their notes, tests and decks.
 
-import { CalendarDays, House, Images } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useLocation } from 'react-router';
 import type { Catalog } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
@@ -16,6 +16,7 @@ import type { Where } from '../model/where';
 import { useActiveInSight } from '../hooks/useActiveInSight';
 import { NavLink, icon } from './NavLink';
 import { SemesterBranch } from './SemesterBranch';
+import { topLinks } from './topLinks';
 import { AdminBranch, SettingsBranch } from './SectionBranches';
 
 export function AppNav({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
@@ -58,58 +59,63 @@ function NavTree({
   const link = { onNavigate };
   return (
     <ul className="space-y-0.5">
-      <li>
-        <NavLink
-          to={paths.home}
-          active={pathname === paths.home}
-          icon={<House className={icon} aria-hidden="true" />}
-          {...link}
+      {topLinks.map(({ to, label, Icon }, i) => (
+        <li
+          key={to}
+          className={i === topLinks.length - 1 ? 'mb-2 border-b border-border pb-2' : undefined}
         >
-          {appNavStrings.home}
-        </NavLink>
-      </li>
-      <li className="mb-2 border-b border-border pb-2">
-        <NavLink
-          to={paths.plates}
-          active={pathname === paths.plates}
-          icon={<Images className={icon} aria-hidden="true" />}
-          {...link}
-        >
-          {appNavStrings.plates}
-        </NavLink>
-      </li>
+          <NavLink
+            to={to}
+            active={pathname === to}
+            icon={<Icon className={icon} aria-hidden="true" />}
+            {...link}
+          >
+            {label}
+          </NavLink>
+        </li>
+      ))}
       {where.settings ? (
         <SettingsBranch pathname={pathname} onNavigate={onNavigate} />
       ) : where.admin ? (
         <AdminBranch pathname={pathname} onNavigate={onNavigate} />
-      ) : catalog && semester && tree ? (
-        <SemesterBranch
-          catalog={catalog}
-          semester={semester}
-          where={where}
-          tree={tree}
-          pathname={pathname}
-          onNavigate={onNavigate}
-        />
       ) : (
-        <>
-          {semesters.map((s) => (
-            <li key={s.number}>
-              <NavLink
-                to={paths.semester(s.number)}
-                active={false}
-                icon={<CalendarDays className={icon} aria-hidden="true" />}
-                {...link}
-              >
-                {s.name}
-                <ListMark thing={['semester', s.number]} />
-              </NavLink>
-            </li>
-          ))}
-          {catalog?.hiddenSemesters ? (
-            <li className="px-2.5 py-1.5 text-xs text-muted">{catalogStrings.moreSemestersSoon}</li>
-          ) : null}
-        </>
+        <li>
+          <p className="px-2.5 pt-1 pb-1 text-meta font-semibold text-muted">
+            {appNavStrings.medicine}
+          </p>
+          <ul className="space-y-0.5">
+            {semesters.map((s) =>
+              catalog && tree && s.number === semester?.number ? (
+                <SemesterBranch
+                  key={s.number}
+                  catalog={catalog}
+                  semester={s}
+                  where={where}
+                  tree={tree}
+                  pathname={pathname}
+                  onNavigate={onNavigate}
+                />
+              ) : (
+                <li key={s.number}>
+                  <NavLink
+                    to={paths.semester(s.number)}
+                    active={false}
+                    icon={<CalendarDays className={icon} aria-hidden="true" />}
+                    {...link}
+                  >
+                    {s.name}
+                    <ListMark thing={['semester', s.number]} />
+                  </NavLink>
+                </li>
+              ),
+            )}
+            {catalog?.hiddenSemesters ? (
+              <li className="px-2.5 py-1.5 text-xs text-muted">
+                {catalogStrings.moreSemestersSoon}
+              </li>
+            ) : null}
+          </ul>
+        </li>
       )}
     </ul>
   );

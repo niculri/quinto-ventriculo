@@ -50,28 +50,35 @@ export function Heatmap({
   const groups = heatmapGroups(catalog, groupBy, courseId);
 
   return (
-    <section className={`${card} p-4 sm:p-6 ${className}`} aria-labelledby={headingId}>
-      {/* One line of a fixed height: a web font arriving late cannot wrap the title and move the grid. */}
+    <section className={`${card} @container p-4 sm:p-6 ${className}`} aria-labelledby={headingId}>
+      {/* One line of a fixed height: a web font arriving late cannot wrap the title and move the grid. With room, the
+        figures go next to the calendar, as tiles that fill the side. */}
       <div className="flex h-9 items-center justify-between gap-2">
         <h2 id={headingId} className="min-w-0 truncate font-serif text-xl font-semibold">
           {s.title}
         </h2>
         <YearNav year={year} thisYear={thisYear} range={range} onChoose={setChosen} />
       </div>
-      <HeatmapGrid
-        key={year}
-        year={year}
-        today={today}
-        ready={ready}
-        studied={studied}
-        due={due}
-        scale={stats?.scale ?? 20}
-        data={data}
-        groups={groups}
-        error={query.isError && !data}
-        onRetry={() => void query.refetch()}
-      />
-      <Figures stats={ready ? stats : null} split={ready ? split : null} />
+      <div className="@[70rem]:flex @[70rem]:items-stretch @[70rem]:gap-8">
+        <div className="min-w-0 @[70rem]:flex-none">
+          <HeatmapGrid
+            key={year}
+            year={year}
+            today={today}
+            ready={ready}
+            studied={studied}
+            due={due}
+            scale={stats?.scale ?? 20}
+            data={data}
+            groups={groups}
+            error={query.isError && !data}
+            onRetry={() => void query.refetch()}
+          />
+        </div>
+        <div className="@[70rem]:flex @[70rem]:min-w-0 @[70rem]:flex-1 @[70rem]:flex-col @[70rem]:border-l @[70rem]:border-border @[70rem]:pl-8">
+          <Figures stats={ready ? stats : null} split={ready ? split : null} />
+        </div>
+      </div>
     </section>
   );
 }

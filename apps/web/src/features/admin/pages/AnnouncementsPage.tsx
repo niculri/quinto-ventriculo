@@ -6,7 +6,7 @@ import { AnnouncementDraft } from '@qv/schema';
 import { formatDateTime } from '../../../shared/lib/dates';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { Reserved } from '../../../shared/ui/Reserved';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { AdminSectionTitle } from '../components/AdminSectionTitle';
 import { AnnouncementFields } from '../components/announcements/AnnouncementFields';
 import { ConfirmDialog } from '../components/releases/ConfirmDialog';
@@ -66,7 +66,7 @@ function SiteForm() {
   const valid = AnnouncementDraft.safeParse(draft);
   const status = save.isError ? failure(save.error, s.notSaved) : save.isSuccess ? s.saved : '';
   return (
-    <section aria-labelledby="site-announcement" className={`${card} mt-6 p-4 sm:p-5`}>
+    <section aria-labelledby="site-announcement" className={`${card} mt-6 ${boxPad}`}>
       <h3 id="site-announcement" className="font-semibold text-ink">
         {s.write}
       </h3>

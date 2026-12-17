@@ -3,8 +3,6 @@
 export const platesPageStrings = {
   home: 'Inicio',
   title: 'Atlas anatomía',
-  placeholder: 'Busca una estructura: arteria femoral, hígado, proceso espinoso, nervio vago…',
-  label: 'Buscar en las láminas',
   tryWith: 'Prueba con',
   examples: [
     'plexo braquial',
@@ -15,7 +13,7 @@ export const platesPageStrings = {
     'articulación de la rodilla',
   ],
   intro:
-    'Netter, Prometheus, Feneis, Atlas de imagenología y Rojas: todas las láminas que nombran lo que buscas.',
+    'Atlas y libros de anatomía, histología y embriología: todas las láminas que nombran lo que buscas.',
   results: 'Láminas',
   updating: {
     title: 'Atlas en actualización',

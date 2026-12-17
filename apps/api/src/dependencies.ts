@@ -29,13 +29,22 @@ import { NO_SETTINGS_REPOSITORY } from './ports/settings';
 import type { SiteSettingsRepository } from './ports/settings';
 import { NO_UNPUBLISHED } from './ports/unpublished';
 import type { UnpublishedRepository } from './ports/unpublished';
-import { NO_USAGE_EVENTS, NO_USAGE_OPENS, NO_USAGE_STATS, NO_WORKER_REQUESTS } from './ports/usage';
+import {
+  NO_USAGE_CLOUDFLARE_STORE,
+  NO_USAGE_EVENTS,
+  NO_USAGE_OPENS,
+  NO_USAGE_STATS,
+  NO_WORKER_REQUESTS,
+} from './ports/usage';
 import type {
+  UsageCloudflareStore,
   UsageOpensReader,
   UsageRecorder,
+  UsageSnapshots,
   UsageStatsSource,
   WorkerRequestsReader,
 } from './ports/usage';
+import { liveUsageSnapshots } from './services/liveUsageSnapshots';
 import type { MediaSigner } from './services/mediaSigner';
 
 export interface AppOptions {
@@ -59,8 +68,10 @@ export interface AppOptions {
   usageStats?: UsageStatsSource;
   usageOpens?: UsageOpensReader | null;
   usageEvents?: UsageRecorder;
-  /** Seconds the usage report is kept (60 by default). */
-  usageTtl?: number;
+  /** «Uso» as the users' database keeps it; without it, computed on each visit with `usageStats`. */
+  usageSnapshots?: UsageSnapshots;
+  /** The Cloudflare part of «Uso» as the cron keeps it; without it, read from Cloudflare on each visit. */
+  usageCloudflare?: UsageCloudflareStore;
   cardQuality?: CardQualitySource;
   /** Seconds the summary of a deck's cards is kept (60 by default). */
   cardQualityTtl?: number;
@@ -121,7 +132,8 @@ export interface Dependencies {
   usageStats: UsageStatsSource;
   usageOpens: UsageOpensReader;
   usageEvents: UsageRecorder;
-  usageTtl: number;
+  usageSnapshots: UsageSnapshots;
+  usageCloudflare: UsageCloudflareStore;
   cardQuality: CardQualitySource;
   cardQualityTtl: number;
   settingsTtl: number;
@@ -140,12 +152,14 @@ export interface Dependencies {
 }
 
 export function resolveDependencies(options: AppOptions): Dependencies {
+  const now = options.now ?? (() => Math.floor(Date.now() / 1000));
+  const usageStats = options.usageStats ?? NO_USAGE_STATS;
   return {
     verifier: options.verifier,
     repository: options.repository,
     media: options.media,
     signer: options.signer,
-    now: options.now ?? (() => Math.floor(Date.now() / 1000)),
+    now,
     preview: options.preview ?? null,
     plates: options.plates ?? NO_PLATES,
     platesPreview: options.platesPreview ?? options.plates ?? NO_PLATES,
@@ -156,10 +170,13 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     settings: options.settings ?? NO_SETTINGS_REPOSITORY,
     unpublished: options.unpublished ?? NO_UNPUBLISHED,
     version: options.version ?? null,
-    usageStats: options.usageStats ?? NO_USAGE_STATS,
+    usageStats,
     usageOpens: options.usageOpens ?? NO_USAGE_OPENS,
     usageEvents: options.usageEvents ?? NO_USAGE_EVENTS,
-    usageTtl: options.usageTtl ?? 60,
+    usageSnapshots:
+      options.usageSnapshots ??
+      liveUsageSnapshots(usageStats, !!options.usageStats, () => now() * 1000),
+    usageCloudflare: options.usageCloudflare ?? NO_USAGE_CLOUDFLARE_STORE,
     cardQuality: options.cardQuality ?? NO_CARD_QUALITY,
     cardQualityTtl: options.cardQualityTtl ?? 60,
     settingsTtl: options.settingsTtl ?? 3000,

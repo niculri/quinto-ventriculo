@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { Link } from 'react-router';
 import { chosenOf, defaultPriorities, switchKind } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
-import { card } from '../../../shared/ui/styles';
+import { boxPad, card } from '../../../shared/ui/styles';
 import { useDraftOnly } from '../../catalog/hooks/useDraftOnly';
 import { descendants } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
@@ -28,7 +28,7 @@ export function GymkanaOptions({ node, data }: { node: CourseDeckNode; data: Gym
   const titleId = useId();
   if (draftOnly) return null;
   return (
-    <section aria-labelledby={titleId} className={`${card} mt-4 p-4 sm:p-6`}>
+    <section aria-labelledby={titleId} className={`${card} mt-4 ${boxPad}`}>
       <h2 id={titleId} className="text-sm font-semibold">
         {s.title}
       </h2>

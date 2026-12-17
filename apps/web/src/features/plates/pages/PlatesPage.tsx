@@ -1,25 +1,24 @@
-// «Atlas anatomía»: every plate of the atlases that names what one searches, with its labels highlighted. The search, the
-// books kept and «as typed» live in the URL; the text goes there 250 ms after the last key.
+// «Atlas anatomía»: every plate of the atlases that names what one searches, with its labels highlighted. Before the
+// first search the box sits alone in the middle; Enter searches, and while reading the results the box stays on top.
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useApi } from '../../../shared/hooks/useApi';
-import { useDebounced } from '../../../shared/hooks/useDebounced';
 import { useTitle } from '../../../shared/hooks/useTitle';
+import { scrollPageTo } from '../../../shared/lib/pageScroll';
 import { paths } from '../../../shared/lib/paths';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
-import { chip, page } from '../../../shared/ui/styles';
+import { pageTitle, chip, page } from '../../../shared/ui/styles';
 import { Notice } from '../../../shared/ui/Notice';
 import { atlasUpdating, plateBooksQuery } from '../api/queries';
 import { PlateResults } from '../components/PlateResults';
+import { PlateSearchBox } from '../components/PlateSearchBox';
 import { usePlateSearch } from '../hooks/usePlateSearch';
 import { usePlateView } from '../hooks/usePlateView';
 import { queryParams, readQuery } from '../model/searchState';
 import type { PlateQuery } from '../model/searchState';
 import { platesPageStrings as s } from './strings/PlatesPage.strings';
-
-const TYPING_MS = 250;
 
 export function PlatesPage() {
   const [params, setParams] = useSearchParams();
@@ -30,7 +29,6 @@ export function PlatesPage() {
     setShown(query.q);
     if (text.trim() !== query.q) setText(query.q);
   }
-  const typed = useDebounced(text, TYPING_MS);
   const search = usePlateSearch(query);
   const booksQuery = useQuery(plateBooksQuery(useApi()));
   const books = booksQuery.data?.books ?? [];
@@ -39,30 +37,48 @@ export function PlatesPage() {
   useTitle(s.title);
 
   const change = (next: PlateQuery) => setParams(queryParams(next), { replace: true });
-  const afterTyping = useEffectEvent((q: string) => {
-    if (q.trim() !== query.q.trim()) change({ ...query, q, literal: false });
-  });
-  useEffect(() => afterTyping(typed), [typed]);
+  const submit = (q: string) => {
+    setText(q);
+    if (q.trim() === query.q.trim() && !query.literal) return;
+    change({ ...query, q, literal: false });
+    scrollPageTo({ top: 0 });
+  };
+
+  if (!search.active && !updating)
+    return (
+      <div className={page}>
+        <Breadcrumbs items={[{ label: s.home, to: paths.home }, { label: s.title }]} />
+        <div className="mx-auto flex min-h-[calc(100dvh-16rem)] max-w-2xl flex-col items-center justify-center pb-16 text-center">
+          <h1 className={`${pageTitle} text-3xl`}>{s.title}</h1>
+          <p className="mt-2 text-sm text-muted">{s.intro}</p>
+          <div className="mt-6 w-full">
+            <PlateSearchBox text={text} onText={setText} onSearch={submit} big />
+          </div>
+          <h2 className="mt-6 text-meta font-semibold text-muted">{s.tryWith}</h2>
+          <ul className="mt-2 flex flex-wrap justify-center gap-2">
+            {s.examples.map((term) => (
+              <li key={term}>
+                <button
+                  type="button"
+                  onClick={() => submit(term)}
+                  className={`${chip.base} ${chip.off}`}
+                >
+                  <Search className="size-3.5 text-muted" aria-hidden="true" />
+                  {term}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
 
   return (
     <div className={page}>
       <Breadcrumbs items={[{ label: s.home, to: paths.home }, { label: s.title }]} />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">{s.title}</h1>
-      <div className="relative mt-5">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          autoFocus
-          autoComplete="off"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={s.placeholder}
-          aria-label={s.label}
-          className="h-12 w-full rounded-xl border border-border bg-surface pr-4 pl-11 text-base outline-none focus:border-brand focus-visible:outline-none"
-        />
+      <h1 className={pageTitle}>{s.title}</h1>
+      <div className="sticky top-16 z-20 -mx-2 mt-3 bg-bg px-2 py-2">
+        <PlateSearchBox text={text} onText={setText} onSearch={submit} big={false} />
       </div>
       {updating ? (
         <div className="mt-5">
@@ -70,7 +86,7 @@ export function PlatesPage() {
             {s.updating.text}
           </Notice>
         </div>
-      ) : search.active ? (
+      ) : (
         <section aria-label={s.results}>
           <PlateResults
             search={search}
@@ -83,27 +99,6 @@ export function PlatesPage() {
             }}
           />
         </section>
-      ) : (
-        <>
-          <p className="mt-3 text-sm text-muted">{s.intro}</p>
-          <div className="mt-6">
-            <h2 className="text-meta font-semibold text-muted">{s.tryWith}</h2>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {s.examples.map((term) => (
-                <li key={term}>
-                  <button
-                    type="button"
-                    onClick={() => setText(term)}
-                    className={`${chip.base} ${chip.off}`}
-                  >
-                    <Search className="size-3.5 text-muted" aria-hidden="true" />
-                    {term}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ type Props = Parameters<typeof useReveal>[0];
 
 const matched = (guid: string) => ({ note: { note: { guid } } }) as unknown as Matched;
 const ITEMS: ListItem[] = [
-  { kind: 'lecture', key: 'l', lectureId: 'l1', notes: 3, top: 0, height: 48 },
+  { kind: 'lecture', open: true, key: 'l', lectureId: 'l1', notes: 3, top: 0, height: 48 },
   { kind: 'row', key: 'r:a', item: matched('a'), position: 0, top: 48, height: 76 },
   {
     kind: 'cells',

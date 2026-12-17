@@ -8,7 +8,9 @@ import { Link } from 'react-router';
 import { paths } from '../../../../shared/lib/paths';
 import { card } from '../../../../shared/ui/styles';
 import { NumberRow } from '../../../../shared/ui/form/NumberRow';
+import { SelectRow } from '../../../../shared/ui/form/SelectRow';
 import { SwitchRow } from '../../../../shared/ui/form/SwitchRow';
+import { DAY_END_HOURS, zoneName } from '../../model/dayEnd';
 import { defaultPreferences } from '../../../progress/api/repository';
 import type { usePresetDrafts } from '../../hooks/usePresetDrafts';
 import { OptionsSection as Section, SaveFailure } from './OptionsParts';
@@ -71,14 +73,13 @@ export function GeneralOptions({ f, savedFullAnki }: { f: Form; savedFullAnki: b
           onChange={(v) => f.changePrefs({ ...prefs, showAnswerTimer: v })}
           help={o.general.answerTimerHelp}
         />
-        <NumberRow
+        <SelectRow
           label={o.general.dayStartsAt}
-          value={prefs.dayStartsAt}
-          range={[0, 23]}
-          fallback={defaultPreferences().dayStartsAt}
-          unit={o.general.hours}
-          onChange={(v) => f.changePrefs({ ...prefs, dayStartsAt: v })}
-          help={o.general.dayStartsAtHelp}
+          value={String(prefs.dayStartsAt)}
+          fallback={String(defaultPreferences().dayStartsAt)}
+          choices={DAY_END_HOURS.map((h) => [h, o.general.hour(h)] as const)}
+          onChange={(v) => f.changePrefs({ ...prefs, dayStartsAt: Number(v) })}
+          help={o.general.dayStartsAtHelp(zoneName(prefs.timeZone))}
         />
       </Section>
       {prefs.fullAnki ? <AdvancedPreferences f={f} /> : null}

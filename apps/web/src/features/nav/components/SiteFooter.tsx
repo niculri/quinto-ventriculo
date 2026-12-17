@@ -23,74 +23,93 @@ export function SiteFooter({
   const { state } = useSession();
   const signedIn = state.status === 'signed-in';
   const landing = variant === 'landing';
-  const item = (key: string, node: ReactNode) => <li key={key}>{node}</li>;
+
+  const links = <FooterLinks signedIn={signedIn} />;
+  if (!landing) {
+    // One line as tall as the menu's bottom bar beside it: the name and its author on the left, the links on the right.
+    return (
+      <footer
+        id="site-footer"
+        className={`border-t border-border bg-chrome ${hidden ? 'hidden' : ''}`}
+      >
+        <div className="flex flex-col gap-2 px-4 py-4 text-xs text-muted sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-8 sm:px-5 sm:py-2 lg:px-8">
+          <p>
+            {sharedStrings.siteName} · {CREDITS}
+          </p>
+          <div className="flex flex-wrap gap-x-4">{links}</div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
-    <footer
-      className={`border-t border-border ${landing ? '' : 'bg-chrome'} ${hidden ? 'hidden' : ''}`}
-    >
-      <div
-        className={`mx-auto flex flex-col gap-4 px-4 text-muted sm:px-6 ${
-          landing ? 'max-w-6xl py-8 text-sm' : 'max-w-[90rem] py-6 text-xs'
-        }`}
-      >
+    <footer className="border-t border-border">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          {landing ? <LogoMark className="size-6" /> : null}
+          <LogoMark className="size-6" />
           <p>
             {sharedStrings.siteName} · {siteFooterStrings.footer.siteLine} · {CREDITS}
           </p>
         </div>
-        <div className="flex flex-wrap justify-between gap-x-8 gap-y-1">
-          <nav aria-label={siteFooterStrings.footer.aboutTheSite}>
-            <ul className="flex flex-wrap gap-x-4">
-              {signedIn
-                ? item(
-                    'help',
-                    <Link to={paths.help} className={linkClass}>
-                      {siteFooterStrings.help}
-                    </Link>,
-                  )
-                : null}
-              {item(
-                'about',
-                <Link to={paths.about} className={linkClass}>
-                  {siteFooterStrings.footer.about}
-                </Link>,
-              )}
-              {item(
-                'report',
-                <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
-                  {siteFooterStrings.footer.report}
-                </a>,
-              )}
-            </ul>
-          </nav>
-          <nav aria-label={siteFooterStrings.footer.legal}>
-            <ul className="flex flex-wrap gap-x-4">
-              <li>
-                <Link to={paths.privacy} className={linkClass}>
-                  {siteFooterStrings.footer.privacy}
-                </Link>
-              </li>
-              <li>
-                <Link to={paths.terms} className={linkClass}>
-                  {siteFooterStrings.footer.terms}
-                </Link>
-              </li>
-              <li>
-                <Link to={paths.licenses} className={linkClass}>
-                  {siteFooterStrings.footer.licenses}
-                </Link>
-              </li>
-              <li>
-                <a href={SOURCE_CODE_URL} className={linkClass}>
-                  {siteFooterStrings.footer.source}
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+        <div className="flex flex-wrap justify-between gap-x-8 gap-y-1">{links}</div>
       </div>
     </footer>
+  );
+}
+
+/** The site's links and the legal ones, with the source code. */
+function FooterLinks({ signedIn }: { signedIn: boolean }) {
+  const item = (key: string, node: ReactNode) => <li key={key}>{node}</li>;
+  return (
+    <>
+      <nav aria-label={siteFooterStrings.footer.aboutTheSite}>
+        <ul className="flex flex-wrap gap-x-4">
+          {signedIn
+            ? item(
+                'help',
+                <Link to={paths.help} className={linkClass}>
+                  {siteFooterStrings.help}
+                </Link>,
+              )
+            : null}
+          {item(
+            'about',
+            <Link to={paths.about} className={linkClass}>
+              {siteFooterStrings.footer.about}
+            </Link>,
+          )}
+          {item(
+            'report',
+            <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
+              {siteFooterStrings.footer.report}
+            </a>,
+          )}
+        </ul>
+      </nav>
+      <nav aria-label={siteFooterStrings.footer.legal}>
+        <ul className="flex flex-wrap gap-x-4">
+          <li>
+            <Link to={paths.privacy} className={linkClass}>
+              {siteFooterStrings.footer.privacy}
+            </Link>
+          </li>
+          <li>
+            <Link to={paths.terms} className={linkClass}>
+              {siteFooterStrings.footer.terms}
+            </Link>
+          </li>
+          <li>
+            <Link to={paths.licenses} className={linkClass}>
+              {siteFooterStrings.footer.licenses}
+            </Link>
+          </li>
+          <li>
+            <a href={SOURCE_CODE_URL} className={linkClass}>
+              {siteFooterStrings.footer.source}
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </>
   );
 }

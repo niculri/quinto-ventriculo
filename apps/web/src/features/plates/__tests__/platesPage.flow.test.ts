@@ -92,13 +92,16 @@ beforeEach(() => localStorage.removeItem(storageKeys.plateView));
 afterEach(() => vi.restoreAllMocks());
 
 describe('the page «Atlas anatomía»', () => {
-  it('tells what it searches; typing puts the text in the URL and shows the plates with the words in bold', async () => {
+  it('tells what it searches; Enter puts the text in the URL and shows the plates with the words in bold', async () => {
     const user = userEvent.setup();
     const { api } = atlas((s) => response(s.q));
     const { router } = renderApp('/plates', { api });
     expect(await screen.findByRole('heading', { level: 1, name: 'Atlas anatomía' })).toBeVisible();
     expect(screen.getByText(/todas las láminas que nombran lo que buscas/)).toBeInTheDocument();
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar en las láminas' }), 'frenico');
+    const box = screen.getByRole('searchbox', { name: 'Buscar en las láminas' });
+    await user.type(box, 'frenico');
+    expect(router.state.location.search).toBe('');
+    await user.type(box, '{Enter}');
     await waitFor(() => expect(cards()).toHaveLength(1));
     expect(router.state.location.search).toBe('?q=frenico');
     expect(screen.getByText('1 lámina nombra «frenico»')).toBeInTheDocument();
@@ -257,7 +260,7 @@ describe('the page «Atlas anatomía»', () => {
     const user = userEvent.setup();
     const box = screen.getByRole('searchbox');
     await user.clear(box);
-    await user.type(box, 'zzz');
+    await user.type(box, 'zzz{Enter}');
     expect(await screen.findByText('Ninguna lámina nombra «zzz».')).toBeVisible();
   });
 
@@ -492,6 +495,21 @@ describe('the viewer', () => {
     ],
   });
 
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  });
+
+  /** The plate loads at 1000 × 1300 in its 400 × 300 stage, as a browser would. */
+  const loadPlate = async (dialog: HTMLElement) => {
+    const stage = await within(dialog).findByTestId('image-stage');
+    const img = stage.querySelector('img')!;
+    vi.spyOn(img, 'naturalWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(img, 'naturalHeight', 'get').mockReturnValue(1300);
+    fireEvent.load(img);
+    return { stage, img };
+  };
+
   it('goes from mark to mark with the arrows; D and N turn the switches, remembered; Esc gives the card back', async () => {
     const user = userEvent.setup();
     const { api } = atlas((s) => response(s.q, { plates: [shoulder] }));
@@ -499,6 +517,7 @@ describe('the viewer', () => {
     await waitFor(() => expect(cards()).toHaveLength(1));
     await user.click(cards()[0]!);
     const dialog = await screen.findByRole('dialog', { name: 'Hombro' });
+    await loadPlate(dialog);
     expect(within(dialog).getByText('Atlas 2.ª ed. · lám. P-2')).toBeInTheDocument();
     expect(within(dialog).getByText('1 de 2')).toBeInTheDocument();
     const list = within(dialog).getByRole('list', { name: 'Rótulos hallados' });
@@ -563,20 +582,13 @@ describe('the viewer', () => {
     expect(within(dialog).getByRole('switch', { name: 'Mostrar destacados' })).toBeChecked();
   });
 
-  it('a plate without labels found nor title: «sin rótulos», and the zoom says only where it is from', async () => {
+  it('a plate without labels found nor title: «sin rótulos», and «Cerrar» in the corner closes it', async () => {
     const { user, dialog } = await openShoulder({ title: null, marks: [], hits: [] });
     expect(within(dialog).getByText('sin rótulos')).toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
     expect(within(dialog).getByText('sin rótulos')).toBeInTheDocument();
-    await waitFor(() => expect(dialog.querySelector('img')).not.toBeNull());
-    await user.click(within(dialog).getByRole('button', { name: 'Acercar la lámina' }));
-    const zoomed = (await screen.findByTestId('image-stage')).closest<HTMLElement>(
-      '[role="dialog"]',
-    )!;
-    expect(within(zoomed).getByText('Atlas 2.ª ed. · lám. P-2')).toBeInTheDocument();
-    await user.click(within(zoomed).getByRole('button', { name: 'Cerrar' }));
-    await waitFor(() => expect(screen.queryByTestId('image-stage')).toBeNull());
-    expect(screen.getByRole('dialog')).toBe(dialog);
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('a plate without a signed image: no image, and nothing to zoom', async () => {
@@ -587,8 +599,9 @@ describe('the viewer', () => {
     );
     expect(document.querySelector('[data-plate="atlas:p-2"] img')).toBeNull();
     expect(dialog.querySelector('img')).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: 'Acercar la lámina' }));
-    expect(screen.queryByTestId('image-stage')).toBeNull();
+    expect(within(dialog).queryByTestId('image-stage')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Acercar' }));
+    expect(screen.getByRole('dialog')).toBe(dialog);
   });
 
   it('an image that does not load says so in the viewer, with «Reintentar»', async () => {
@@ -599,57 +612,22 @@ describe('the viewer', () => {
     expect(within(dialog).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 
-  it('a click zooms in where it was, with the highlight drawn over the zoomed plate', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  it('the plate zooms in right there, with the highlight zoomed with it, and «Ajustar a la pantalla» puts it back', async () => {
     const { user, dialog } = await openShoulder();
-    const zoom = within(dialog).getByRole('button', { name: 'Acercar la lámina' });
-    vi.spyOn(zoom, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      width: 200,
-      height: 260,
-    } as DOMRect);
-    await user.pointer({ keys: '[MouseLeft]', target: zoom, coords: { clientX: 50, clientY: 65 } });
-    const stage = await screen.findByTestId('image-stage');
-    const img = stage.querySelector('img')!;
-    vi.spyOn(img, 'naturalWidth', 'get').mockReturnValue(1000);
-    vi.spyOn(img, 'naturalHeight', 'get').mockReturnValue(1300);
-    fireEvent.load(img);
-    // (at its natural size, with the point clicked, a quarter of the way in, in the middle of the 400 × 300 stage)
-    expect(img.style.transform).toBe('translate(-50px, -175px) scale(1)');
+    const { stage, img } = await loadPlate(dialog);
+    // (the 1000 × 1300 plate fitted in the 400 × 300 stage)
+    const fitted = img.style.transform;
+    expect(fitted).toMatch(/scale\(0\.2/);
+    expect(within(dialog).getByRole('button', { name: 'Alejar' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Acercar' }));
+    expect(img.style.transform).not.toBe(fitted);
     const layer = stage.querySelector<HTMLElement>('div[aria-hidden="true"]')!;
     expect(layer.style.transform).toBe(img.style.transform);
     expect(layer.querySelectorAll('svg rect, svg circle').length).toBeGreaterThan(0);
-  });
-
-  it('a click on the plate opens it zoomed, with the highlight over it and a button to turn it off', async () => {
-    const user = userEvent.setup();
-    const { api } = atlas((s) => response(s.q, { plates: [shoulder] }));
-    renderApp('/plates?q=musculo', { api });
-    await waitFor(() => expect(cards()).toHaveLength(1));
-    await user.click(cards()[0]!);
-    const dialog = await screen.findByRole('dialog', { name: 'Hombro' });
-    await waitFor(() =>
-      expect(within(dialog).getByRole('img', { name: 'Hombro' })).toHaveAttribute(
-        'src',
-        '/media/plates/2.webp',
-      ),
-    );
-    await user.click(within(dialog).getByRole('button', { name: 'Acercar la lámina' }));
-    const stage = await screen.findByTestId('image-stage');
-    expect(stage.querySelector('img')).toHaveAttribute('src', '/media/plates/2.webp');
-    const zoomed = stage.closest<HTMLElement>('[role="dialog"]')!;
-    expect(zoomed).not.toBe(dialog);
-    const toggle = within(zoomed).getByRole('button', { name: 'Mostrar destacados' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    // (the viewer behind the zoom is hidden from the accessibility tree while the zoom is open)
-    expect(
-      within(dialog).getByRole('switch', { name: 'Mostrar destacados', hidden: true }),
-    ).not.toBeChecked();
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(dialog).getByRole('button', { name: 'Ajustar a la pantalla' }));
+    expect(img.style.transform).toBe(fitted);
   });
 });

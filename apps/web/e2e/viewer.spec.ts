@@ -92,7 +92,10 @@ test('from a note: fitted, pinch, drag, double tap, keys; closing goes back wher
   await page.goto(ARTICLE);
   const figure = page.getByRole('button', { name: 'Ampliar la imagen: Ribosoma' });
   await figure.scrollIntoViewIfNeeded();
-  const scrolled = await page.evaluate(() => window.scrollY);
+  const shownWidth = (await figure.boundingBox())!.width;
+  const scrolled = await page.evaluate(
+    () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+  );
   await figure.click();
 
   const dialog = viewer(page);
@@ -100,10 +103,11 @@ test('from a note: fitted, pinch, drag, double tap, keys; closing goes back wher
   await expect(dialog.getByRole('heading', { name: 'Ribosoma' })).toBeAttached();
   await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused();
   await expect(dialog).toHaveAccessibleDescription('Un ribosoma');
+  // The test image is 640 px wide: at most its natural size, or the size it had on the page when that was larger
+  // (it never opens smaller than it was shown).
   await expect.poll(() => scale(page)).toBeGreaterThan(0);
   const fitted = await scale(page);
-  // The test image is 640 px wide: at most its natural size, and the whole image in sight.
-  expect(fitted).toBeLessThanOrEqual(1);
+  expect(fitted).toBeLessThanOrEqual(Math.max(1, shownWidth / 640) + 0.01);
   await expect(dialog.getByRole('button', { name: 'Alejar' })).toBeDisabled();
 
   await pinchOut(page);
@@ -138,7 +142,11 @@ test('from a note: fitted, pinch, drag, double tap, keys; closing goes back wher
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(figure).toBeFocused();
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(
+    await page.evaluate(
+      () => (document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY,
+    ),
+  ).toBe(scrolled);
 
   await page.keyboard.press('Enter');
   await expect(viewer(page)).toBeVisible();

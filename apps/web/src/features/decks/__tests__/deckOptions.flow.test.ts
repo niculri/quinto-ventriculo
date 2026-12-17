@@ -112,11 +112,13 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
   it('«Anki general» has only the preferences of every deck, and saves them', async () => {
     const study = fullAnkiStudy();
     renderApp('/settings/anki', { study });
-    const hour = await screen.findByLabelText('El siguiente día empieza a las');
+    const hour = await screen.findByRole('button', {
+      name: 'Tu día de estudio termina a las: 4:00',
+    });
+    expect(screen.getByText(/^En tu hora local \(/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Configuración:/ })).toBeNull();
     expect(screen.queryByLabelText('Tarjetas nuevas/día')).toBeNull();
-    await userEvent.clear(hour);
-    await userEvent.type(hour, '5{Enter}');
+    await chooseIn(hour, '5:00');
     await userEvent.click(screen.getByRole('switch', { name: 'Límites empiezan desde arriba' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
     await screen.findByText('Guardado');
@@ -184,7 +186,7 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
 
   it('values out of range go to the nearest valid one; steps are written as in Anki', async () => {
     renderApp('/settings/deck-options');
-    expect(screen.queryByLabelText('El siguiente día empieza a las')).toBeNull();
+    expect(screen.queryByLabelText('Tu día de estudio termina a las')).toBeNull();
     const retention = await screen.findByLabelText('Retención deseada');
     await userEvent.clear(retention);
     await userEvent.type(retention, '1.5{Enter}');

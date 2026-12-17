@@ -5,8 +5,8 @@
 /* The title of every page (as the cover's), right under the breadcrumbs. */
 .quiz .res h1 {
   font-family: var(--font-serif);
-  font-size: 1.875rem;
-  line-height: 2.25rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
   letter-spacing: -0.025em;
 }
 /* The three figures in one row from 360 px: «33 %» never alone on a second one. */

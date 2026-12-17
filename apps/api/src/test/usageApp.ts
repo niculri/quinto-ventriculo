@@ -1,6 +1,7 @@
 // The app of the tests of the usage counts and figures: a catalog with a deck tree, a users' database double that
 // records what it was asked, and helpers to read and to open.
 import type { AdminUsageRow, Catalog, Note, QuizDetail } from '@qv/schema';
+import { demoActivityRow } from '../adapters/memory/demoActivity';
 import { createApp } from '../app';
 import type { AppOptions } from '../dependencies';
 import type { ContentRepository } from '../ports/content';
@@ -135,6 +136,7 @@ export function appWith(deps: Partial<AppOptions> = {}) {
       last_7: { searches: 4, plates_opened: 6, students: 2 },
       last_30: { searches: 9, plates_opened: 15, students: 3 },
     }),
+    activity: async () => demoActivityRow(Date.now(), ['anatomia-2']),
   };
   const preview = content();
   const app = createApp({
@@ -160,6 +162,15 @@ export const get = (app: ReturnType<typeof createApp>, path: string, who: string
       'CF-IPCountry': 'CL',
       'User-Agent': 'Navegador de prueba/1.0',
       ...h,
+    },
+  });
+
+export const post = (app: ReturnType<typeof createApp>, path: string, who: string | null) =>
+  app.request(path, {
+    method: 'POST',
+    headers: {
+      ...(who ? { Authorization: `Bearer ${who}` } : {}),
+      'CF-Connecting-IP': '203.0.113.7',
     },
   });
 

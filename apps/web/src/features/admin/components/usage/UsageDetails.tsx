@@ -1,9 +1,8 @@
 // The details of «Uso» in 30 days: the most used, by course and assessment, the atlas, activation and the invited (the
-// accounts, with the site open). While they come, the same headings with skeletons.
+// accounts, with the site open).
 import { Link } from 'react-router';
 import type { Catalog, UsageReport } from '@qv/schema';
 import { paths } from '../../../../shared/lib/paths';
-import { Skeleton } from '../../../../shared/ui/Loading';
 import { card } from '../../../../shared/ui/styles';
 import { buildAnkiTree } from '../../../catalog/model/tree';
 import { findCourse } from '../../../catalog/model/catalog';
@@ -12,31 +11,6 @@ import { usageDetailsStrings } from './strings/UsageDetails.strings';
 import { usageStrings } from '../../model/strings/usage.strings';
 import { Pairs, UsageTable } from './UsageTable';
 import type { UsageRow } from './UsageTable';
-
-/** The first heading has the real one's id, so the e2e test follows it from the first frame. */
-export function DetailsLoading() {
-  return (
-    <div className="mt-8 min-h-[40rem]">
-      {[
-        usageDetailsStrings.details.top,
-        usageDetailsStrings.details.courses,
-        usageDetailsStrings.details.atlas,
-        usageDetailsStrings.details.activation,
-        usageDetailsStrings.details.invited,
-      ].map((t, i) => (
-        <section key={t} className="mt-8 first:mt-0">
-          <h3 id={i === 0 ? 'usage-top' : undefined} className="text-base font-semibold">
-            {t}
-          </h3>
-          <div className={`${card} mt-3 space-y-3 px-4 py-4 sm:px-5`}>
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
 
 /** `accounts` is how many exist when the site is open to the domain, null while it is only for the invited. */
 export function UsageDetails({

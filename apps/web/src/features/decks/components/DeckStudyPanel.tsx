@@ -7,7 +7,7 @@ import { paths } from '../../../shared/lib/paths';
 import { preloadOnIntent } from '../../../shared/lib/preload';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import type { AssessmentView } from '@qv/study';
 import { DayLoad } from '../../progress/components/DeckCounts';
 import type { useDeckCounts } from '../../progress/hooks/useDeckCounts';
@@ -36,7 +36,7 @@ export function DeckStudyPanel({
   const choose = !!plan.data && nothingOnToStudy(node, plan.data, visibleChildren(node).length > 0);
   const studyClass = `${button.base} ${button.primary} order-1 flex-1 py-3 text-base sm:flex-none sm:px-10`;
   return (
-    <section aria-label={s.panel.study} className={`${card} mt-6 p-4 sm:p-6`}>
+    <section aria-label={s.panel.study} className={`${card} ${boxPad}`}>
       {error ? (
         <ErrorWithRetry error={error} onRetry={retry} />
       ) : (

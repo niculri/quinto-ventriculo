@@ -18,8 +18,11 @@
   margin: 0 auto;
   padding-inline: 8px;
 }
+/* The cover and the results sit where every page does: from the left, at the frame's width (`page` in styles.ts). */
 .quiz .wrap.wide {
-  max-width: 55.5rem;
+  max-width: var(--page-max, 55.5rem);
+  margin-left: var(--page-start, auto);
+  margin-right: auto;
   padding-inline: 16px;
 }
 @media (min-width: 640px) {
@@ -28,6 +31,11 @@
   }
   .quiz .wrap.wide {
     padding-inline: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .quiz .wrap.wide {
+    padding-inline: 32px;
   }
 }
 .quiz button {

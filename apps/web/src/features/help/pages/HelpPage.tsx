@@ -6,7 +6,7 @@ import { ContactLink } from '../../../shared/ui/ContactLink';
 import { HowToUse } from '../components/HowToUse';
 import { keys } from '../../../shared/ui/keys';
 import { useTitle } from '../../../shared/hooks/useTitle';
-import { page } from '../../../shared/ui/styles';
+import { pageTitle, page } from '../../../shared/ui/styles';
 import { paths } from '../../../shared/lib/paths';
 import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { Play } from 'lucide-react';
@@ -73,7 +73,7 @@ export function HelpPage() {
   return (
     <div className={page}>
       <Breadcrumbs items={[{ label: 'Inicio', to: paths.home }, { label: 'Ayuda' }]} />
-      <h1 className="font-serif text-3xl font-semibold tracking-tight">Ayuda</h1>
+      <h1 className={pageTitle}>Ayuda</h1>
       <p className="mt-2 text-muted">
         Todo lo que hay que saber para sacarle partido a El Quinto Ventrículo.
       </p>

@@ -1,21 +1,28 @@
 // The frame of the signed-in app: top bar, the site's menu on the left (a drawer on the phone), the page, the right
 // column and the footer. Answering a test or studying a deck hides the menu and the column; a wide page, the bar too.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { SearchPalette } from '../features/search/components/SearchPalette';
-import { AppNav } from '../features/nav/components/AppNav';
 import { SiteFooter } from '../features/nav/components/SiteFooter';
 import { FocusContext } from '../shared/ui/focus';
 import type { FocusMode } from '../shared/ui/focus';
 import { RailContext } from '../shared/ui/Rail';
+import { FRAME_STYLE, pageFrame } from '../shared/ui/frame';
 import { useAdminMode } from '../features/adminMode/adminMode';
 import { isAnswerScreen } from '../shared/ui/answerScreen';
 import { appShellStrings } from './strings/AppShell.strings';
 import { TopBar } from './shell/TopBar';
 import { PhoneMenu } from './shell/PhoneMenu';
+import { SideMenu } from './shell/SideMenu';
+import { useMenuFolded } from './shell/useMenuFolded';
 import { useRevalidateOnNavigation } from './shell/useRevalidateOnNavigation';
 import { useSearchShortcut } from './shell/useSearchShortcut';
 import { ActivityProvider } from './shell/ActivityProvider';
+import { RightColumn } from './shell/RightColumn';
+import { usePageScrollRestore } from './shell/usePageScrollRestore';
+import { useFooterShown } from './shell/useFooterShown';
+import { PAGE_SCROLLER_ID } from '../shared/lib/pageScroll';
 
 export function AppShell() {
   const [searching, setSearching] = useState(false);
@@ -28,10 +35,22 @@ export function AppShell() {
   // Studying a deck is as answering a test: nothing but the card (no menu, no right column, no footer, and on a phone
   // no top bar: «Volver» is on the screen, at the same place in both).
   const hideNav = focus !== 'off' || studying;
-  // A wide page (the curriculum at full width) has the whole window: no bar, and not the site's width.
+  // A wide page (the curriculum at full width) has the whole window: no bar.
   const wide = focus === 'wide';
+  const frame = pageFrame(pathname);
+  const [menuFolded, toggleMenu] = useMenuFolded();
+  // Answering a test or studying a deck keeps the reading width; the curriculum at full width, the whole window.
+  const width = hideNav ? (wide ? 'full' : 'focus') : frame.width;
+  const pageWidth = {
+    '--page-max': FRAME_STYLE[width].max,
+    '--page-start': FRAME_STYLE[width].start,
+    '--menu-w': menuFolded ? '3.5rem' : '16rem',
+  } as CSSProperties;
 
   useSearchShortcut(setSearching);
+  usePageScrollRestore();
+  const frameRef = useRef<HTMLDivElement>(null);
+  useFooterShown(frameRef, pathname);
   useRevalidateOnNavigation(pathname, adminMode.active);
 
   return (
@@ -51,44 +70,38 @@ export function AppShell() {
             onSearch={() => setSearching(true)}
           />
         )}
-
         <FocusContext value={setFocus}>
           <RailContext value={rail}>
-            {/* Menu | page | right column: the same three columns on every page (only the questions of a test
-              and studying a deck take the whole width). At least a screen tall below the bar, so the footer never
-              shows while a page loads and then jumps away. */}
-            <div
-              className={`mx-auto flex w-full flex-1 ${wide ? 'min-h-dvh' : 'min-h-[calc(100dvh-4rem)] max-w-[90rem]'}`}
-            >
-              {hideNav ? null : (
-                <aside className="hidden w-64 flex-none border-r border-border lg:block">
-                  <div className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 pt-5 pb-6">
-                    <AppNav />
-                  </div>
-                </aside>
-              )}
-              <main id="content" className="min-w-0 flex-1">
-                <Outlet />
-              </main>
-              {hideNav ? null : (
-                <aside
-                  aria-label={appShellStrings.rightColumn}
-                  className="hidden w-64 flex-none xl:block"
-                >
+            {/* Menu | middle column | right column. On a wide screen the middle column is what scrolls (with the
+              footer at its end), from the window's top under the bar: the menus and the bar never move. */}
+            <div ref={frameRef} className="flex w-full flex-1 lg:h-dvh" style={pageWidth}>
+              {hideNav ? null : <SideMenu folded={menuFolded} onToggle={toggleMenu} />}
+              <div
+                id={PAGE_SCROLLER_ID}
+                className="flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto lg:overscroll-contain"
+              >
+                {/* The bar is fixed to the window: this keeps its room. */}
+                {wide ? null : (
                   <div
-                    ref={setRail}
-                    data-toc-scroll
-                    className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto pt-5 pr-6 pb-10 pl-2"
+                    aria-hidden="true"
+                    className={`h-[calc(4rem+1px)] flex-none ${hideNav ? 'max-sm:hidden' : ''}`}
                   />
-                </aside>
-              )}
+                )}
+                {/* At least a screen tall below the bar, so the footer never shows while a page loads. */}
+                <main
+                  id="content"
+                  className={`min-w-0 flex-none ${wide ? 'min-h-dvh' : 'min-h-[calc(100dvh-4rem)]'}`}
+                >
+                  <Outlet />
+                </main>
+                <SiteFooter hidden={hideNav} />
+              </div>
+              {hideNav || !frame.rail ? null : <RightColumn setRail={setRail} />}
             </div>
           </RailContext>
         </FocusContext>
 
         <PhoneMenu open={menuOpen && !hideNav} onOpenChange={setMenuOpen} />
-
-        <SiteFooter hidden={hideNav} />
 
         <SearchPalette open={searching} onOpenChange={setSearching} />
       </div>

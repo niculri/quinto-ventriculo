@@ -5,7 +5,7 @@ import { ChartColumn, Play } from 'lucide-react';
 import { COUNT_CHOICES, SECONDS_CHOICES } from '@qv/gymkana';
 import type { CaPreferences, Correction } from '@qv/gymkana';
 import { Select } from '../../../shared/ui/Select';
-import { button, card } from '../../../shared/ui/styles';
+import { boxPad, button, card } from '../../../shared/ui/styles';
 import { chosenStations, countBy, countWithin } from '../model/stations';
 import type { GymkanaStations } from '../model/stations';
 import { FilterList } from '../../../shared/ui/FilterList';
@@ -42,7 +42,7 @@ export function CaStart({
   const chosen = chosenStations(data.stations, p.filter).length;
   return (
     <form
-      className={`${card} mt-4 p-4 sm:p-6`}
+      className={`${card} mt-4 ${boxPad}`}
       onSubmit={(e) => {
         e.preventDefault();
         onStart();

@@ -20,7 +20,12 @@ test.describe.configure({ mode: 'serial' });
 const place = (e: Locator) =>
   e.evaluate((x) => {
     const b = x.getBoundingClientRect();
-    return [b.x, b.y + window.scrollY, b.width, b.height].map(Math.round);
+    return [
+      b.x,
+      b.y + ((document.getElementById('page-scroller')?.scrollTop ?? 0) + window.scrollY),
+      b.width,
+      b.height,
+    ].map(Math.round);
   });
 
 const marks = (page: Page) =>

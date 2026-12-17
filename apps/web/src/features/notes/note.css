@@ -199,7 +199,7 @@
 /*
  * Figures (notes/figures.ts, model/balance.ts): a thumbnail on the right with the text around it, or wide across the
  * column (a plate that does not read small, a panorama, a row), centered and below every float. Where the column is
- * too narrow for text beside a thumbnail (under 45rem: the phone and narrow windows), nothing floats. The
+ * too narrow for text beside a thumbnail (under 42rem: the phone and narrow windows), nothing floats. The
  * <img> keeps its width and height attributes, so its height is known before it loads in every browser.
  *
  * No image is taller than the window under the site's bars, with room for a few lines of caption (`--fit-h`): its
@@ -272,7 +272,7 @@
   margin-top: 0.6rem;
 }
 /* At the side, 40 % of the column (or of its callout) at most, with a sign that a tap enlarges it (model/balance.ts). */
-@container (min-width: 45rem) {
+@container (min-width: 42rem) {
   .note-body .figure.is-thumb {
     float: right;
     clear: right;
@@ -333,15 +333,15 @@
   opacity: 1;
 }
 /*
- * A wide figure is at most 85 % of the full column (53rem), so that at the column's full width it stops short of the
+ * A wide figure is at most 85 % of the full column (48rem), so that at the column's full width it stops short of the
  * text's edges; in a narrower window the column reaches that width and the figure is as wide as the text again.
  */
 .note-body > .figure.is-wide,
 .note-body > .side > .figure.is-wide {
-  width: min(100%, calc(53rem * 0.85), var(--fig, 100%), var(--fit-w));
+  width: min(100%, calc(48rem * 0.85), var(--fig, 100%), var(--fit-w));
 }
 /* Where nothing floats, every figure takes the column; on a phone, the screen's width, without its frame. */
-@container (max-width: 44.99rem) {
+@container (max-width: 41.99rem) {
   .note-body .figure:not(.gallery-slide) {
     width: min(100%, var(--fit-w));
   }

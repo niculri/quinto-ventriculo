@@ -31,12 +31,14 @@ import { supabaseVerifier } from './adapters/supabase/session';
 import { supabaseSiteSettingsRepository } from './adapters/supabase/settings';
 import { supabaseUnpublishedRepository } from './adapters/supabase/unpublished';
 import { supabaseCardQuality } from './adapters/supabase/cardQuality';
-import { supabaseUsageStats } from './adapters/supabase/usageStats';
+import { supabaseUsageSnapshots, supabaseUsageStats } from './adapters/supabase/usageStats';
+import { r2UsageCloudflareStore } from './adapters/cloudflare/usageStore';
 import { createApp } from './app';
 import { ACCESS_UNAVAILABLE } from './ports/access';
 import { NO_ADMINS } from './ports/admin';
 import { deepHealth } from './services/health';
 import { MediaSigner } from './services/mediaSigner';
+import { computeCloudflareUsage } from './services/usageCloudflare';
 
 export interface Env {
   ASSETS: Fetcher;
@@ -178,6 +180,10 @@ function getApp(env: Env, origin: string) {
             supabaseUrl: env.USERS_SUPABASE_URL,
             publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
           }),
+          usageSnapshots: supabaseUsageSnapshots({
+            supabaseUrl: env.USERS_SUPABASE_URL,
+            publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
+          }),
           cardQuality: supabaseCardQuality({
             supabaseUrl: env.USERS_SUPABASE_URL,
             publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
@@ -191,6 +197,7 @@ function getApp(env: Env, origin: string) {
         }
       : {}),
     ...analyticsReaders(env),
+    usageCloudflare: r2UsageCloudflareStore(env.MEDIA),
     ...rateLimiters(env),
     contentCache: cloudflareContentCache(dataCenterCache(), origin, env.MEDIA_SECRET),
     deepHealth: deepHealth(healthChecks(env), {
@@ -217,5 +224,16 @@ export default {
       });
     }
     return env.ASSETS.fetch(request);
+  },
+  // Every 10 minutes (`triggers` in wrangler.jsonc): the Cloudflare part of «Uso», so the panel only reads it.
+  scheduled(_controller, env, ctx) {
+    // Both or neither: they need the same analytics token.
+    const { usageOpens, workerRequests } = analyticsReaders(env);
+    if (!usageOpens) return;
+    ctx.waitUntil(
+      computeCloudflareUsage({ usageOpens, workerRequests, now: Date.now }).then((figures) =>
+        r2UsageCloudflareStore(env.MEDIA).put(figures),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;

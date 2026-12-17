@@ -20,6 +20,7 @@ export function DeckPage({ node }: { node: CourseDeckNode }) {
   const { deck, plan, study, view, goTo } = useDeckPage(node);
   const draftOnly = useDraftOnly(['deck', node.id]);
   if (goTo) return <Navigate replace to={paths.deck(goTo)} />;
+  const options = !draftOnly && (node.depth === 2 || node.depth === 3);
 
   return (
     <div className={page}>
@@ -32,18 +33,33 @@ export function DeckPage({ node }: { node: CourseDeckNode }) {
         </div>
       ) : null}
 
-      {!draftOnly && node.depth === 3 ? (
-        <AssessmentOptions node={node} plan={plan.data} view={view} />
-      ) : null}
-      {!draftOnly && node.depth === 2 ? <CourseOptions node={node} plan={plan.data} /> : null}
-
-      {draftOnly ? null : deck.isError ? (
-        <div className="mt-6">
+      {/* On a wide screen the options of a course or an assessment are a panel on the right, beside its decks. */}
+      <div
+        className={`mt-6 grid gap-6 ${options ? 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start' : ''}`}
+      >
+        {options && node.depth === 3 ? (
+          <AssessmentOptions
+            node={node}
+            plan={plan.data}
+            view={view}
+            className="xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1"
+          />
+        ) : null}
+        {!draftOnly && node.depth === 2 ? (
+          <CourseOptions
+            node={node}
+            plan={plan.data}
+            className="xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1"
+          />
+        ) : null}
+        {draftOnly ? null : deck.isError ? (
           <ErrorWithRetry error={deck.error} onRetry={() => void deck.refetch()} />
-        </div>
-      ) : (
-        <DeckStudyPanel node={node} study={study} view={view} />
-      )}
+        ) : (
+          <div className={options ? 'xl:col-start-1 xl:row-start-1' : ''}>
+            <DeckStudyPanel node={node} study={study} view={view} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

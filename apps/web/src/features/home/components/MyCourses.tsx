@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import type { Catalog } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
 import { Select } from '../../../shared/ui/Select';
-import { tapArea } from '../../../shared/ui/styles';
+import { tapArea, cardGrid } from '../../../shared/ui/styles';
 import type { StudyPreferences } from '../../progress/api/repository';
 import { useAddFocus } from '../hooks/useAddFocus';
 import { addableOptions, semesterOptions } from '../model/courseOptions';
@@ -70,7 +70,7 @@ export function MyCourses({
       </div>
       {nothing ? <p className="mt-3 text-sm text-muted">{s.mine.empty}</p> : null}
       {courses.cards.length ? (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        <ul className={`mt-4 ${cardGrid}`}>
           {courses.cards.map((c) => (
             <li key={c.id} className="relative min-w-0">
               <CourseCard catalog={catalog} course={c} />

@@ -13,24 +13,26 @@ export function SelectRow<T extends string>({
   value,
   fallback,
   choices,
+  help,
   onChange,
 }: {
   label: string;
   value: T;
   fallback: T;
   choices: readonly (readonly [T, string])[];
+  help?: string;
   onChange: (v: T) => void;
 }) {
   const id = useId();
   return (
-    <Row label={label} id={id}>
+    <Row label={label} id={id} help={help}>
       <Select
         id={id}
         label={label}
         value={value}
         options={choices.map(([v, text]) => ({ value: v, label: text }))}
         onChange={onChange}
-        className="w-64 max-w-full sm:w-72"
+        className="w-64 max-w-full min-w-0 sm:w-72"
       />
       <Revert value={value} fallback={fallback} onChange={onChange} />
     </Row>

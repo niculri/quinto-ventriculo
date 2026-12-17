@@ -101,6 +101,75 @@ const AtlasFigures = z.object({
 export const AtlasUsage = z.object({ last7: AtlasFigures, last30: AtlasFigures });
 export type AtlasUsage = z.infer<typeof AtlasUsage>;
 
+const Count = z.number().int().nonnegative();
+
+/** One site day (Santiago, 4:00 to 4:00): active students that day and in the 7 and 30 days up to it. */
+export const ActivityDay = z.object({
+  day: Day,
+  dau: Count,
+  wau: Count,
+  mau: Count,
+  /** Students whose first activity ever was that day. */
+  newStudents: Count,
+  pageViews: Count,
+  studyMinutes: Count,
+  readingMinutes: Count,
+  /** Every event recorded that day: page views, sessions, atlas searches and plates, Anki answers. */
+  events: Count,
+});
+export type ActivityDay = z.infer<typeof ActivityDay>;
+
+export const ACTIVITY_DEVICES = ['phone', 'tablet', 'computer'] as const;
+export const ACTIVITY_SECTIONS = [
+  'home',
+  'career',
+  'course',
+  'notes',
+  'anki',
+  'tests',
+  'atlas',
+  'search',
+  'news',
+  'settings',
+  'other',
+] as const;
+export type ActivitySection = (typeof ACTIVITY_SECTIONS)[number];
+
+/**
+ * What the students did, from activity_events and the Anki answers: totals over students, never who. The days go back
+ * `ACTIVITY_DAYS`, oldest first; the rest is over the last 30 days unless it says otherwise.
+ */
+export const UsageActivity = z.object({
+  days: z.array(ActivityDay),
+  /** The last 12 calendar months, oldest first: distinct active students and new ones in each. */
+  months: z.array(z.object({ month: Day, mau: Count, newStudents: Count })),
+  /**
+   * Weekly cohorts (a week starts on Monday) of the students first active in it, the last 8, oldest first; `weeks[k]`
+   * is how many of them were active again k + 1 weeks later (only the weeks already past).
+   */
+  retention: z.array(z.object({ week: Day, students: Count, weeks: z.array(Count).max(8) })),
+  devices: z.array(
+    z.object({ device: z.enum(ACTIVITY_DEVICES), students: Count, pageViews: Count }),
+  ),
+  /** Page views by weekday (0 = Monday) and hour (0–23, site time). */
+  hours: z.array(z.array(Count).length(24)).length(7),
+  sections: z.array(
+    z.object({ section: z.enum(ACTIVITY_SECTIONS), pageViews: Count, students: Count }),
+  ),
+  /** Page views of each course's pages (its slug, from the path). */
+  courses: z.array(z.object({ courseSlug: z.string(), pageViews: Count, students: Count })),
+  sessions: z.object({
+    study: z.object({ sessions: Count, minutes: Count, cards: Count, students: Count }),
+    reading: z.object({ sessions: Count, minutes: Count, students: Count }),
+  }),
+  /** Students with at least one event in the period, by how many distinct days they came. */
+  frequency: z.array(z.object({ days: z.number().int().positive(), students: Count })),
+});
+export type UsageActivity = z.infer<typeof UsageActivity>;
+
+/** How many site days `UsageActivity.days` covers, today included. */
+export const ACTIVITY_DAYS = 90;
+
 export const UsageReport = z.object({
   generatedAt: z.iso.datetime({ offset: true }),
   /** In Santiago, from 4:00 to 4:00, like Anki's day. */
@@ -138,6 +207,8 @@ export const UsageReport = z.object({
   opens: UsageOpens.nullable(),
   /** Null when admin_atlas_usage() could not be read (a database without it, or its query failed). */
   atlas: AtlasUsage.nullable(),
+  /** Null when admin_activity_report() could not be read (a database without it, or its query failed). */
+  activity: UsageActivity.nullable(),
   opensStatus: z.enum(['ok', 'not_configured', 'unavailable']),
   /** Oldest first; null when they could not be read (no Analytics token, or its query failed). */
   workerRequests: z.array(WorkerRequestDay).nullable(),
@@ -213,3 +284,78 @@ export const AdminAtlasUsageRow = z.object({
   last_30: AdminAtlasFiguresRow,
 });
 export type AdminAtlasUsageRow = z.infer<typeof AdminAtlasUsageRow>;
+
+/** `UsageActivity` as admin_activity_report() gives it, in snake_case. */
+export const AdminActivityRow = z.object({
+  days: z.array(
+    z.object({
+      day: z.iso.date(),
+      dau: Count,
+      wau: Count,
+      mau: Count,
+      new_students: Count,
+      page_views: Count,
+      study_minutes: Count,
+      reading_minutes: Count,
+      events: Count,
+    }),
+  ),
+  months: z.array(z.object({ month: z.iso.date(), mau: Count, new_students: Count })),
+  retention: z.array(
+    z.object({ week: z.iso.date(), students: Count, weeks: z.array(Count).max(8) }),
+  ),
+  devices: z.array(
+    z.object({ device: z.enum(ACTIVITY_DEVICES), students: Count, page_views: Count }),
+  ),
+  hours: z.array(z.array(Count).length(24)).length(7),
+  sections: z.array(
+    z.object({ section: z.enum(ACTIVITY_SECTIONS), page_views: Count, students: Count }),
+  ),
+  courses: z.array(z.object({ course_slug: z.string(), page_views: Count, students: Count })),
+  sessions: z.object({
+    study: z.object({ sessions: Count, minutes: Count, cards: Count, students: Count }),
+    reading: z.object({ sessions: Count, minutes: Count, students: Count }),
+  }),
+  frequency: z.array(z.object({ days: z.number().int().positive(), students: Count })),
+});
+export type AdminActivityRow = z.infer<typeof AdminActivityRow>;
+
+/** What admin_usage_snapshot() and admin_refresh_usage() give: the three functions' figures as they were computed. */
+export const AdminUsageSnapshotRow = z.object({
+  computed_at: z.iso.datetime({ offset: true }),
+  groups_hash: z.string().min(1).max(128),
+  usage: z.unknown(),
+  atlas: z.unknown(),
+  activity: z.unknown(),
+});
+export type AdminUsageSnapshotRow = z.infer<typeof AdminUsageSnapshotRow>;
+
+/** What «Uso» reads from Cloudflare (the opens and the Worker's requests), as the Worker keeps it between visits. */
+export const UsageCloudflareFigures = z.object({
+  computedAt: z.iso.datetime(),
+  opens: z.discriminatedUnion('status', [
+    z.object({
+      status: z.literal('ok'),
+      counts: z.object({
+        hourly: z.array(
+          z.object({
+            hour: z.string(),
+            kind: z.enum(USAGE_EVENT_KINDS),
+            count: z.number().int().nonnegative(),
+          }),
+        ),
+        items: z.array(
+          z.object({
+            kind: z.enum(['note', 'deck', 'quiz']),
+            path: z.string(),
+            count: z.number().int().nonnegative(),
+          }),
+        ),
+        searches: z.array(z.object({ context: z.string(), count: z.number().int().nonnegative() })),
+      }),
+    }),
+    z.object({ status: z.enum(['not_configured', 'unavailable']) }),
+  ]),
+  workerRequests: z.array(WorkerRequestDay).nullable(),
+});
+export type UsageCloudflareFigures = z.infer<typeof UsageCloudflareFigures>;

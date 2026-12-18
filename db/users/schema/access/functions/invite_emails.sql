@@ -45,7 +45,7 @@ begin
       v_rejected := v_rejected || jsonb_build_array(jsonb_build_object('email', v_item #>> '{}', 'reason', 'empty'));
     elsif not public.is_allowed_email(v_email) then
       v_rejected := v_rejected || jsonb_build_array(jsonb_build_object('email', v_email, 'reason', 'domain'));
-    elsif v_email !~ '^[a-z0-9._%+-]+@ug\.uchile\.cl$' then
+    elsif v_email !~ '^[a-z0-9._%+-]+@(ug\.)?uchile\.cl$' then
       v_rejected := v_rejected || jsonb_build_array(jsonb_build_object('email', v_email, 'reason', 'invalid'));
     elsif v_email = any(v_seen) then
       v_rejected := v_rejected || jsonb_build_array(jsonb_build_object('email', v_email, 'reason', 'repeated'));

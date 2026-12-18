@@ -84,6 +84,21 @@ describe('invite list', () => {
     await setOpen(false);
   });
 
+  it('lets in an invited @uchile.cl account, but opening it to the domain does not', async () => {
+    expect((await hook('docente@uchile.cl')).error?.message).toContain(ACCOUNT_REFUSED_CODE);
+    await setOpen(true);
+    expect((await hook('docente@uchile.cl')).error?.message).toContain(ACCOUNT_REFUSED_CODE);
+    await setOpen(false);
+    const r = await db.query<{ r: { added: number } }>('select public.invite_emails($1) as r', [
+      { emails: ['Docente@UChile.cl'], list: 'Docentes', by: 'dueno@ug.uchile.cl' },
+    ]);
+    expect(r.rows[0]!.r.added).toBe(1);
+    expect(await hook('docente@uchile.cl')).toEqual({});
+    expect((await hook('docente@med.uchile.cl')).error?.message).toMatch(
+      /solo para cuentas @ug.uchile.cl/,
+    );
+  });
+
   it('an account that is not invited cannot read or save progress', async () => {
     await expect(
       asUser(db, OTHER, (tx) =>

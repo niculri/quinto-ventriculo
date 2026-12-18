@@ -9,7 +9,8 @@ AS $function$
   select public.is_allowed_email(email)
      and not exists (select 1 from public.blocked_emails b where b.email = lower(trim(is_invited.email)))
      and (
-       coalesce((select s.open_to_domain from public.access_settings s), false)
+       (coalesce((select s.open_to_domain from public.access_settings s), false)
+          and split_part(lower(trim(is_invited.email)), '@', 2) = 'ug.uchile.cl')
        or exists (select 1 from public.invited_emails i where i.email = lower(trim(is_invited.email)))
      );
 $function$;

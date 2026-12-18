@@ -1,7 +1,6 @@
 // The authentication service the web uses, and its Supabase implementation (Google's button, or the redirect).
 import type { Session as SupabaseSession, SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
-import { ALLOWED_DOMAIN } from '@qv/schema';
 import { storageKeys } from '../../../shared/lib/storage';
 import { lastSeenAt } from '../model/lastSeen';
 
@@ -68,8 +67,8 @@ export function supabaseSessionService(client: SupabaseClient<Database>): Sessio
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
-          // `hd` makes Google show only accounts of the domain; the real rule lives on the server.
-          queryParams: { hd: ALLOWED_DOMAIN, prompt: 'select_account' },
+          // Without `hd`: invited @uchile.cl teachers come too; who enters is decided by the users' database.
+          queryParams: { prompt: 'select_account' },
         },
       });
       if (error) throw error;

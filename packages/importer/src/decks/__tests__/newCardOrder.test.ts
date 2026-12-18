@@ -2,7 +2,13 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { ImportError } from '../../ImportError';
-import { PACKAGE_ROOM, PRIORITY_ROOM, cardPriority, placeNewCards } from '../newCardOrder';
+import {
+  PACKAGE_ROOM,
+  PRIORITY_ROOM,
+  cardPriority,
+  keepCardPriority,
+  placeNewCards,
+} from '../newCardOrder';
 
 const spans = (priorities: number[]) =>
   priorities
@@ -10,6 +16,14 @@ const spans = (priorities: number[]) =>
     .join('');
 
 describe('a card’s priority', () => {
+  it('keeps in the card’s html only its own number, the site’s viewer having no body for the CSS', () => {
+    const tema =
+      '<div class="tema">Prioridad <span class="prio-c" data-c="1">3</span><span class="prio-c" data-c="2">1</span> · TC</div>';
+    expect(keepCardPriority(tema, 0)).toBe('<div class="tema">Prioridad 3 · TC</div>');
+    expect(keepCardPriority(tema, 1)).toBe('<div class="tema">Prioridad 1 · TC</div>');
+    expect(keepCardPriority('<p>Prioridad 2</p>', 4)).toBe('<p>Prioridad 2</p>');
+  });
+
   it('is the field’s number when the note has one for all its cards', () => {
     expect(cardPriority('2', 0)).toBe(2);
     expect(cardPriority(' 3 ', 5)).toBe(3);

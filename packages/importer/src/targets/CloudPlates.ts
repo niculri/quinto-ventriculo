@@ -28,6 +28,8 @@ export interface CloudPlatesOptions {
   maxBatchBytes?: number;
   /** The database accepts at most 500. */
   maxBatchItems?: number;
+  /** Images sent to the store at once: one at a time, each small image waits mostly on the network. */
+  uploadConcurrency?: number;
 }
 
 export class CloudPlates {
@@ -51,16 +53,17 @@ export class CloudPlates {
     const plan = planPlates(bundle, await this.call<PlatesState>('plate_import_state', {}));
     report.unchanged = plan.unchanged;
     // Images first: a plate saved with its hash already has its images in the store.
-    for (const key of new Set(plan.changed.flatMap((p) => [p.imageKey, p.thumbKey]))) {
+    const keys = [...new Set(plan.changed.flatMap((p) => [p.imageKey, p.thumbKey]))];
+    await eachAtOnce(keys, this.options.uploadConcurrency ?? 8, async (key) => {
       if (await this.options.store.has(key)) {
         report.mediaExisting++;
-        continue;
+        return;
       }
       const img = media.get(key);
       if (!img) throw new ImportError('material', `Falta la imagen ${key} en el paquete.`);
       await this.options.store.put(key, await img.read(), img.contentType);
       report.mediaUploaded++;
-    }
+    });
     if (plan.catalog) {
       report.catalogChanged = await this.call<boolean>('save_plate_catalog', {
         c: { books: bundle.books, vocabulary: bundle.vocabulary },
@@ -98,4 +101,22 @@ export class CloudPlates {
       left = step.left;
     }
   }
+}
+
+/** Runs `work` on every item, `limit` at a time; the first failure stops what has not started and is thrown. */
+async function eachAtOnce<T>(items: readonly T[], limit: number, work: (item: T) => Promise<void>) {
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const item = items[next++]!;
+      try {
+        await work(item);
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }

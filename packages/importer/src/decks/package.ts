@@ -18,7 +18,7 @@ import type { NewestNoteTypes } from './noteTypes';
 import { forSite } from './siteNoteTypes';
 import { uncoverFrontImage } from './uncoverFrontImage';
 import { gymkanaOf, gymkanaWarnings, withFacets } from './gymkana';
-import { cardPriority, placeNewCards } from './newCardOrder';
+import { cardPriority, keepCardPriority, placeNewCards } from './newCardOrder';
 import type { AssessmentPlace, DecksOptions, DecksState } from './types';
 
 type Entry = DecksManifest['decks'][number];
@@ -171,7 +171,7 @@ async function renderCards(
     else if (r.isEmpty) ctx.warn(`${where}: Anki la mostraría vacía.`);
     const sides: string[] = [];
     for (const html of [r.question, uncoverFrontImage(r.answer)]) {
-      const clean = await sanitizeCard(html, image);
+      const clean = await sanitizeCard(keepCardPriority(html, card.ord), image);
       clean.missing.forEach((m) => ctx.warn(`${where}: falta la imagen ${m}.`));
       clean.media.forEach((k) => media.add(k));
       sides.push(clean.html);

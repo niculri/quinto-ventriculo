@@ -18,6 +18,12 @@ export function cardPriority(field: string | undefined, ord: number): number | n
   return null;
 }
 
+/** The card's own number where the note has one per card: the template's CSS picks it with `body:has(…)`, and the
+ * site's viewer has no body (a shadow root), so it would show none. */
+export function keepCardPriority(html: string, ord: number): string {
+  return html.replace(PER_CARD, (_, c: string, p: string) => (Number(c) === ord + 1 ? p : ''));
+}
+
 /** Room for each package and each priority: a position says priority, package and place in the package at once. */
 export const PACKAGE_ROOM = 100_000;
 export const PRIORITY_ROOM = 100_000_000;

@@ -92,7 +92,7 @@ function fakeCloud(
     has: async (k: string) => stored.has(k),
     put: async (k: string) => void stored.add(k),
   };
-  return { calls, stored, target: new CloudPlates({ db, store, maxBatchItems: 1 }) };
+  return { db, calls, stored, target: new CloudPlates({ db, store, maxBatchItems: 1 }) };
 }
 
 describe('CloudPlates', () => {
@@ -201,6 +201,26 @@ describe('CloudPlates', () => {
         mediaOf(b),
       ),
     ).rejects.toMatchObject({ kind: 'cloud', message: 'save_plates: no' });
+  });
+
+  it('an image the store refuses stops the rest, and no plate is saved without its images', async () => {
+    const b = bundle(Array.from({ length: 6 }, (_, i) => plate(`atlas:p-${i}`, `h${i}`)));
+    const cloud = fakeCloud({ books: { atlas: 'b1' }, vocabulary: 'v1', plates: {} });
+    const tried: string[] = [];
+    const target = new CloudPlates({
+      db: cloud.db,
+      store: {
+        has: async () => false,
+        put: async (key) => {
+          tried.push(key);
+          throw new Error('the store is down');
+        },
+      },
+      uploadConcurrency: 2,
+    });
+    await expect(target.save(b, mediaOf(b))).rejects.toThrow('the store is down');
+    expect(tried).toHaveLength(2);
+    expect(cloud.calls).toEqual(['plate_import_state']);
   });
 
   it('fromConfig builds it with the real clients, which only connect when they are used', () => {

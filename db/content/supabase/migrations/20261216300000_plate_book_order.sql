@@ -1,5 +1,6 @@
 -- Plates with the same score come in the order of the books, and the main atlases (Netter, Prometheus, Feneis,
 -- imaging and Rojas: the first five) come before the other books within each layer.
+-- Rebuilding the draft copies every card and plate: it gets more than the session's statement time.
 
 CREATE OR REPLACE FUNCTION public.plate_search_all(query text, books text[] DEFAULT NULL::text[], subject text DEFAULT NULL::text, after integer DEFAULT 0, max_results integer DEFAULT 24, literal boolean DEFAULT false)
  RETURNS jsonb
@@ -203,4 +204,5 @@ begin
 end;
 $function$;
 
+set local statement_timeout = '15min';
 select public.rebuild_draft();

@@ -8,7 +8,7 @@ exports[`«Anki general», what it says > while it loads it says so; then where 
   ],
   [
     "General",
-    "Mostrar los 4 botonesAgrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.Mostrar el temporizadorCuenta los segundos de cada tarjeta hasta que muestras la respuesta.Tu día de estudio termina a lasEn tu hora local (hora de Chile). Lo que respondas antes de esa hora cuenta para el día anterior.4:00",
+    "Mostrar los 4 botonesAgrega «Difícil» y «Fácil» a «Otra vez» y «Bien» al responder.Mostrar el temporizadorCuenta los segundos de cada tarjeta hasta que muestras la respuesta.Tu día de estudio termina a lasEn tu hora local (<zone name>). Lo que respondas antes de esa hora cuenta para el día anterior.4:00",
   ],
   [
     "Avanzado",

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultConfig } from '@qv/srs';
 import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { renderApp } from '../../../test/render';
+import { zoneName } from '../model/dayEnd';
 
 const sectionTexts = () =>
   within(screen.getByRole('main'))
@@ -190,10 +191,13 @@ describe('«Anki general», what it says', () => {
       'href',
       '/settings/deck-options',
     );
-    // The zone is the machine's: the snapshot keeps a placeholder, so that it holds anywhere.
+    // The zone and its name are the machine's: the snapshot keeps placeholders, so that it holds anywhere.
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     expect(
-      sectionTexts().map(([label, text]) => [label, text?.replace(zone, '<zone>')]),
+      sectionTexts().map(([label, text]) => [
+        label,
+        text?.replace(`(${zoneName(zone)})`, '(<zone name>)').replace(zone, '<zone>'),
+      ]),
     ).toMatchSnapshot();
   });
 

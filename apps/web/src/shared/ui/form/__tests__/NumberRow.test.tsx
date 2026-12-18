@@ -64,4 +64,24 @@ describe('a number of an options form', () => {
     );
     expect(box).toHaveValue(35);
   });
+
+  it('steps with its buttons, inside its range, telling each new number', async () => {
+    const { onChange, box } = setup({ range: [18, 22] });
+    await userEvent.click(screen.getByRole('button', { name: /^Sumar/ }));
+    expect(onChange).toHaveBeenLastCalledWith(21);
+    expect(box).toHaveValue(21);
+    await userEvent.click(screen.getByRole('button', { name: /^Sumar/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Sumar/ }));
+    expect(box).toHaveValue(22);
+    expect(screen.getByRole('button', { name: /^Sumar/ })).toBeDisabled();
+  });
+
+  it('says nothing when a step lands on the number it already has', async () => {
+    const { onChange, box } = setup();
+    await userEvent.clear(box);
+    await userEvent.type(box, '21');
+    await userEvent.click(screen.getByRole('button', { name: /^Restar/ }));
+    expect(box).toHaveValue(20);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

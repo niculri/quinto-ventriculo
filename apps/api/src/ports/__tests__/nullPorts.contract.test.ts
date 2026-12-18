@@ -41,6 +41,7 @@ describe('the parts that read or write', () => {
     ['opens', () => NO_USAGE_OPENS.read(), 'opens'],
     ['usage figures', () => NO_USAGE_STATS.stats('t', { decks: {}, quizzes: {} }), 'usage figures'],
     ['atlas figures', () => NO_USAGE_STATS.atlas('t'), 'usage figures'],
+    ['activity figures', () => NO_USAGE_STATS.activity('t'), 'usage figures'],
     ['card quality', () => NO_CARD_QUALITY.read('t', { decks: [], limit: 1 }), 'card quality'],
     ['errors of the browsers', () => NO_CLIENT_ERRORS_READER.read(30), 'errors'],
     ["the Worker's requests", () => NO_WORKER_REQUESTS.read(), 'Worker requests'],

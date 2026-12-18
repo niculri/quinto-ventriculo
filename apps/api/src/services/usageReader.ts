@@ -11,7 +11,7 @@ import { atlasUsage, usageGroups, usageReport } from './usageReport';
 type UsageReading = { ok: true; report: UsageReport } | { ok: false };
 
 export interface UsageReader {
-  read(token: string, options?: { fresh?: boolean }): Promise<UsageReading>;
+  read(token: string, options: { fresh: boolean }): Promise<UsageReading>;
 }
 
 /** The groups' hash: a different one tells the users' database that the catalog changed. */
@@ -46,8 +46,7 @@ export function usageReader(deps: Dependencies): UsageReader {
   };
 
   return {
-    async read(token, options = {}) {
-      const fresh = options.fresh ?? false;
+    async read(token, { fresh }) {
       const [kept, cloudflare] = await Promise.all([
         snapshot(token, fresh).then(
           (s) => ({ ok: true as const, s }),

@@ -56,7 +56,7 @@ export function readWaiting(owner: string, quizId: string): KeptSteps[] {
 
 function parse(text: string | null): z.infer<typeof Kept> | null {
   try {
-    const kept = Kept.safeParse(JSON.parse(text ?? 'null'));
+    const kept = Kept.safeParse(JSON.parse(String(text)));
     return kept.success ? kept.data : null;
   } catch {
     return null;

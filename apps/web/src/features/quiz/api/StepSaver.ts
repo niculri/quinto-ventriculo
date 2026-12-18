@@ -6,7 +6,6 @@ import type { QuizRepository, QuizStep } from './repository';
 import { sendKept } from './sendKept';
 import { keepWaiting } from './waitingSteps';
 
-const noop = (): void => undefined;
 /** What a save gives back when the session is no longer the one of the student who gave the batch. */
 const ANOTHER_SESSION = Symbol('another session');
 
@@ -64,11 +63,11 @@ function asBatch(step: QuizStep): QuizStep {
   return answers.length ? { ...rest, answers } : rest;
 }
 
-/** A step joined to the batch waiting: the answers added up; the round, its choices and its info the last given. */
+/** A step joined to the batch waiting (of the same round): the answers added up; its choices the last given. */
 function join(batch: QuizStep, step: QuizStep): QuizStep {
   const answers = [...(batch.answers ?? []), ...(step.answers ?? [])];
   const preferences = step.preferences ?? batch.preferences;
-  const roundInfo = step.roundInfo ?? batch.roundInfo;
+  const roundInfo = step.roundInfo;
   const moved = batch.moved ?? step.moved;
   return {
     quizId: step.quizId,
@@ -121,7 +120,7 @@ export class StepSaver {
    * By student, what tells this saver's copy in this browser apart from another page's (or tab's) of the same section;
    * a student's batches let go keep theirs, and anything given after goes under a new one.
    */
-  private keepers = new Map<string, string>();
+  private keepers = new Map<string | null, string>();
   private batches: Batch[] = [];
   private sending: Batch | null = null;
   private running = false;
@@ -225,8 +224,10 @@ export class StepSaver {
   }
 
   private open(step: QuizStep, owner: string | null): Batch {
-    let resolve = noop;
-    const saved = new Promise<void>((r) => (resolve = r));
+    let resolve!: () => void;
+    const saved = new Promise<void>((r) => {
+      resolve = r;
+    });
     const batch: Batch = { step, owner, ready: false, saved, resolve };
     this.batches.push(batch);
     this.timer ??= setTimeout(() => {
@@ -255,7 +256,7 @@ export class StepSaver {
     const steps = this.batches
       .filter((b) => b.owner === owner && sectionOf(b.step) === section)
       .map((b) => b.step);
-    const keptAt = this.keptAt.get(section) ?? Date.now();
+    const keptAt = this.keptAt.get(section)!;
     const { quizId, sectionId } = step;
     keepWaiting(owner, { quizId, sectionId, keeper: this.keeperOf(owner), keptAt }, steps);
   }
@@ -341,7 +342,7 @@ export class StepSaver {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    if (owner) this.keepers.delete(owner);
+    this.keepers.delete(owner);
     for (const b of theirs) b.resolve();
     this.emit();
   }

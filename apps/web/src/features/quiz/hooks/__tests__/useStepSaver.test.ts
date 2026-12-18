@@ -87,6 +87,30 @@ describe('useStepSaver', () => {
     expect(sent.map((s) => s.keepalive)).toEqual([true]);
   });
 
+  it('a page restored from the cache is shown again only if it is visible', async () => {
+    const { repo, sent } = repository();
+    const { result } = renderHook(() => useStepSaver(repo));
+    visibility = 'hidden';
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    await act(async () => {
+      result.current.saver.push(step);
+      await result.current.saver.flush();
+    });
+    expect(sent.map((s) => s.keepalive)).toEqual([true]);
+    visibility = 'visible';
+    act(() => {
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    await act(async () => {
+      result.current.saver.push(step);
+      await result.current.saver.flush();
+    });
+    expect(sent.map((s) => s.keepalive)).toEqual([true, false]);
+  });
+
   it('sends what waits when the page is left inside the site', async () => {
     const { repo, sent } = repository();
     const { result, unmount } = renderHook(() => useStepSaver(repo));

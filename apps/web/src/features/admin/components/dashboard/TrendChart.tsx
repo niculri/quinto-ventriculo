@@ -44,16 +44,16 @@ function Legend({ series, kind }: { series: readonly Series[]; kind: Kind }) {
 
 function Tip({
   at,
-  n,
+  left,
   when,
   series,
 }: {
   at: number;
-  n: number;
+  /** Where the point sits, in percent of the width. */
+  left: number;
   when: string;
   series: readonly Series[];
 }) {
-  const left = n > 1 ? (100 * at) / (n - 1) : 50;
   const side =
     left > 60
       ? { right: `calc(${String(100 - left)}% + 10px)` }
@@ -272,7 +272,7 @@ export function TrendChart({
                     className="absolute inset-y-0 w-px bg-border-strong"
                     style={{ left: `${String(xOf(at))}%` }}
                   />
-                  <Tip at={at} n={n} when={labels[at] ?? ''} series={series} />
+                  <Tip at={at} left={xOf(at)} when={labels[at]!} series={series} />
                 </>
               ) : null}
             </div>

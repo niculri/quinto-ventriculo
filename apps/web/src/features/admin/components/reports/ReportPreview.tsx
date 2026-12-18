@@ -56,9 +56,7 @@ export function ReportPreview({ group, onClose }: { group: ReportGroup; onClose:
       kind: 'basic' as const,
       text: group.title ?? '',
     };
-    return (
-      <CardViewer cards={[card]} index={0} onIndexChange={() => undefined} onClose={onClose} />
-    );
+    return <CardViewer cards={[card]} index={0} onIndexChange={onClose} onClose={onClose} />;
   }
   const question = questionOf(group);
   if (!question) return null;

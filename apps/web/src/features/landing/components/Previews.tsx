@@ -72,9 +72,9 @@ export function CardsPreview() {
 }
 
 const ANSWERS = [
-  { tone: 'border-border', icon: null },
-  { tone: 'border-[var(--mal-l)] bg-[var(--mal-b)] text-[var(--mal)]', icon: X },
-  { tone: 'border-[var(--ok-l)] bg-[var(--ok-b)] text-[var(--ok)]', icon: Check },
+  { tone: 'border-border', icon: null, width: '48%' },
+  { tone: 'border-[var(--mal-l)] bg-[var(--mal-b)] text-[var(--mal)]', icon: X, width: '62%' },
+  { tone: 'border-[var(--ok-l)] bg-[var(--ok-b)] text-[var(--ok)]', icon: Check, width: '40%' },
 ] as const;
 
 export function TestsPreview() {
@@ -85,13 +85,13 @@ export function TestsPreview() {
         <Line width="58%" className="bg-border-strong" />
       </div>
       <div className="space-y-1.5">
-        {ANSWERS.map(({ tone, icon: Icon }, i) => (
+        {ANSWERS.map(({ tone, icon: Icon, width }, i) => (
           <span
             key={s.tests.letters[i]}
             className={`flex h-7 items-center gap-2 rounded-sm border px-2 ${tone}`}
           >
             <span className="w-3 font-semibold">{s.tests.letters[i]}</span>
-            <Line width={['48%', '62%', '40%'][i] ?? '50%'} className="bg-current opacity-30" />
+            <Line width={width} className="bg-current opacity-30" />
             {Icon ? <Icon className="ml-auto size-3.5" /> : null}
           </span>
         ))}
@@ -126,16 +126,19 @@ export function GymkanaPreview() {
   );
 }
 
+type Level = 0 | 1 | 2 | 3 | 4;
+
 /** Three weeks of studied days, from none (0) to many (4). */
-const DAYS = [0, 2, 1, 3, 0, 2, 4, 1, 3, 4, 2, 0, 3, 2, 4, 3, 2, 4, 3, 1, 4].map((level, day) => ({
-  day,
-  level,
-}));
-const SHADES = ['var(--surface-2)', '30%', '55%', '78%', '100%'];
-const shade = (level: number) =>
+const DAYS = (
+  [
+    0, 2, 1, 3, 0, 2, 4, 1, 3, 4, 2, 0, 3, 2, 4, 3, 2, 4, 3, 1, 4,
+  ] as const satisfies readonly Level[]
+).map((level, day) => ({ day, level }));
+const MIX: Record<Exclude<Level, 0>, string> = { 1: '30%', 2: '55%', 3: '78%', 4: '100%' };
+const shade = (level: Level) =>
   level === 0
-    ? SHADES[0]
-    : `color-mix(in oklab, var(--heat) ${SHADES[level] ?? '100%'}, var(--brand-soft))`;
+    ? 'var(--surface-2)'
+    : `color-mix(in oklab, var(--heat) ${MIX[level]}, var(--brand-soft))`;
 
 export function StatsPreview() {
   return (

@@ -42,6 +42,21 @@ describe('the number field', () => {
     expect(screen.getByRole('button', { name: 'Sumar 1 (Nuevas por día)' })).toBeEnabled();
   });
 
+  it('names its buttons without the field’s name when it has none', () => {
+    render(
+      <NumberField
+        value="3"
+        min={0}
+        max={9}
+        onChange={() => {}}
+        onCommit={() => {}}
+        onStep={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Restar 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sumar 1' })).toBeInTheDocument();
+  });
+
   it('commits what is typed on Enter and when it is left', async () => {
     const onCommit = vi.fn();
     render(<Field onCommit={onCommit} />);

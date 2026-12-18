@@ -12,7 +12,8 @@ export function usePageScrollRestore() {
   useLayoutEffect(() => {
     const column = pageColumn();
     if (!column) return;
-    if (pop && places.has(key)) column.scrollTo(0, places.get(key) ?? 0);
+    const saved = places.get(key);
+    if (pop && saved !== undefined) column.scrollTo(0, saved);
     else if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
     else column.scrollTo(0, 0);
   }, [key, hash, pop]);

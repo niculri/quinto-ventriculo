@@ -25,15 +25,12 @@ export function CourseOptions({
 }: {
   node: CourseDeckNode;
   plan: StudyPlan | undefined;
-  className?: string;
+  className: string;
 }) {
   const assessments = node.children.filter(hasPage);
   if (!assessments.length) return null;
   return (
-    <section
-      aria-label={s.label(deckTitle(node))}
-      className={`${card} ${boxPad} ${className ?? ''}`}
-    >
+    <section aria-label={s.label(deckTitle(node))} className={`${card} ${boxPad} ${className}`}>
       <p className="text-sm font-medium">{s.newPerDay}</p>
       <p className="mt-0.5 text-meta text-muted">{s.help(switchKind(descendants(node)))}</p>
       <ul className="mt-3 divide-y divide-border">

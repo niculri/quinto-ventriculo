@@ -16,6 +16,7 @@ import {
   qualitySummary,
   rateText,
   seconds,
+  shownRows,
 } from '../cardQuality';
 
 const tree = buildAnkiTree(CATALOG);
@@ -104,6 +105,24 @@ describe('qualityRows', () => {
     const withoutIndex = structuredClone(CATALOG);
     delete withoutIndex.semesters[0]!.courses[0]!.assessments[0]!.cardIndex;
     expect(indexRefs([card()], buildAnkiTree(withoutIndex))).toEqual([]);
+  });
+
+  it('a photo note is shown as a basic card, the other types as they are', () => {
+    const photo = {
+      ...CARD_INDEX,
+      notes: CARD_INDEX.notes.map((n) =>
+        n.guid === 'oclusion-1' ? { ...n, kind: 'photo' as const } : n,
+      ),
+    };
+    const kinds = qualityRows(
+      [card({ noteGuid: 'oclusion-1', ord: 0 }), card(), card({ noteGuid: 's@/AqX%n?#', ord: 0 })],
+      [photo],
+      tree,
+    ).map((r) => r.kind);
+    expect(kinds).toEqual(['basic', 'cloze', 'basic']);
+    expect(
+      qualityRows([card({ noteGuid: 'oclusion-1', ord: 0 })], [CARD_INDEX], tree)[0]!.kind,
+    ).toBe('occlusion');
   });
 
   it('before its index, or of a deck the tree does not have: no text, no explorer', () => {
@@ -230,5 +249,77 @@ describe('qualityCsv', () => {
     expect(cells({ code: 'T-1=2' })[0]).toBe('T-1=2');
     expect(cells({ students: -3, suspended: -1.5 })[4]).toBe('-3');
     expect(cells({ students: -3, suspended: -1.5 })[15]).toBe('-1,5');
+  });
+});
+
+describe('shownRows', () => {
+  const rows = qualityRows(
+    [
+      card({ noteGuid: 'a', ord: 0, students: 5, medianMs: 3000, suspended: 0, buried: 0 }),
+      card({
+        noteGuid: 'b',
+        ord: 0,
+        students: 20,
+        firstView: { n: 10, again: 8, low: 0.5, high: 0.9 },
+        reviews: null,
+        predicted: null,
+        medianMs: null,
+        suspended: 4,
+        buried: 2,
+      }),
+      card({
+        noteGuid: 'c',
+        ord: 0,
+        students: 10,
+        firstView: null,
+        reviews: { n: 10, again: 1, low: 0, high: 0.4 },
+        predicted: { n: 10, again: 5, expected: 0.6 },
+        medianMs: 1000,
+        suspended: 1,
+        buried: 0,
+      }),
+    ],
+    [],
+    tree,
+  );
+  const order = (sort: Parameters<typeof shownRows>[2], descending: boolean) =>
+    shownRows(rows, '', sort, descending).map((r) => r.noteGuid);
+
+  it('keeps the order it came in when there is no column to sort by', () => {
+    expect(order('order', true)).toEqual(['a', 'b', 'c']);
+    expect(order('order', false)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('sorts by each column, in either direction, with what has no figure last when descending', () => {
+    expect(order('students', true)).toEqual(['b', 'c', 'a']);
+    expect(order('students', false)).toEqual(['a', 'c', 'b']);
+    expect(order('first', true)).toEqual(['b', 'a', 'c']);
+    expect(order('reviews', true)).toEqual(['a', 'c', 'b']);
+    expect(order('reviews', false)).toEqual(['b', 'c', 'a']);
+    expect(order('expected', true)).toEqual(['c', 'a', 'b']);
+    expect(order('expected', false)).toEqual(['b', 'a', 'c']);
+    expect(order('time', true)).toEqual(['b', 'a', 'c']);
+    expect(order('time', false)).toEqual(['c', 'a', 'b']);
+    expect(order('hidden', true)).toEqual(['b', 'c', 'a']);
+    expect(order('hidden', false)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('filters by a text without accents or case, in the front, code or deck, before sorting', () => {
+    const [a, b] = rows;
+    const text = [
+      { ...a!, text: 'Núcleo celular' },
+      { ...b!, text: 'Membrana', code: 'T-XX-9' },
+      rows[2]!,
+    ];
+    expect(shownRows(text, '  NUCLEO ', 'order', true)).toEqual([text[0]]);
+    expect(shownRows(text, 't-xx', 'order', true)).toEqual([text[1]]);
+    expect(shownRows(text, 'MAZO DE prueba', 'students', false)).toHaveLength(3);
+    expect(shownRows(text, 'nada', 'order', true)).toEqual([]);
+  });
+
+  it('does not reorder the rows it was given', () => {
+    const before = rows.map((r) => r.noteGuid);
+    shownRows(rows, '', 'students', true);
+    expect(rows.map((r) => r.noteGuid)).toEqual(before);
   });
 });

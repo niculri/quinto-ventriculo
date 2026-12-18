@@ -61,7 +61,7 @@ export function RetentionGrid({
               {Array.from({ length: weeks }, (_, k) => {
                 const back = c.back[k];
                 if (back === undefined || c.students === 0) return <td key={k} />;
-                const share = c.students ? back / c.students : 0;
+                const share = back / c.students;
                 const dark = share >= 0.5;
                 const mix = Math.round(dark ? 75 + share * 20 : 8 + share * 50);
                 return (

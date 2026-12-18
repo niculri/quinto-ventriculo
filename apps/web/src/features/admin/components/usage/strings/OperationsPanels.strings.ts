@@ -11,7 +11,6 @@ export const operationsPanelsStrings = {
     loading: 'Cargando los errores…',
     failed: 'No se pudieron leer los errores.',
     all: 'Ver todos',
-    times: (n: number) => (n === 1 ? '1 vez' : `${String(n)} veces`),
   },
   ingest: {
     title: 'Datos registrados',

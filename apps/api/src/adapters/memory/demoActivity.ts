@@ -51,13 +51,9 @@ function rand(...parts: number[]): number {
 }
 
 function weighted<T>(options: [T, number][], r: number): T {
-  const total = options.reduce((a, [, w]) => a + w, 0);
-  let left = r * total;
-  for (const [value, w] of options) {
-    left -= w;
-    if (left < 0) return value;
-  }
-  return options[options.length - 1]![0];
+  let left = r * options.reduce((a, [, w]) => a + w, 0);
+  const picked = options.slice(0, -1).find(([, w]) => (left -= w) < 0);
+  return (picked ?? options.at(-1)!)[0];
 }
 
 const shift = (day: string, n: number) =>
@@ -138,7 +134,7 @@ function groupBy<T, K>(items: T[], key: (x: T) => K): Map<K, T[]> {
 }
 
 const minutes = (seconds: number) => Math.round(seconds / 60);
-const distinct = (visits: Visit[]) => new Set(visits.map((v) => v.student)).size;
+const distinct = (visits: { student: number }[]) => new Set(visits.map((v) => v.student)).size;
 
 function dayFigures(today: string, visits: Visit[], firsts: Map<number, number>) {
   const byBack = groupBy(visits, (v) => v.back);
@@ -203,13 +199,10 @@ function lastMonth(today: string, recent: Visit[]) {
   const pages = recent.flatMap((v) =>
     v.pages.map((p) => ({ ...p, student: v.student, back: v.back })),
   );
-  const count = <T>(items: T[], key: (x: T) => string | null) => {
-    const groups = groupBy(
-      items.filter((x) => key(x) !== null),
-      (x) => key(x)!,
-    );
-    return (k: string) => groups.get(k) ?? [];
-  };
+  const count =
+    <T>(items: T[], key: (x: T) => string | null) =>
+    (k: string) =>
+      items.filter((x) => key(x) === k);
   const bySection = count(pages, (p) => p.section);
   const byDevice = count(pages, (p) => p.device);
   const byCourse = count(pages, (p) => p.course);
@@ -240,13 +233,13 @@ function lastMonth(today: string, recent: Visit[]) {
 }
 
 function sessions(recent: Visit[]): AdminActivityRow['sessions'] {
-  const study = recent.filter((v) => v.study);
+  const study = recent.flatMap((v) => (v.study ? [{ student: v.student, ...v.study }] : []));
   const reading = recent.filter((v) => v.reading > 0);
   return {
     study: {
       sessions: study.length,
-      minutes: minutes(study.reduce((a, v) => a + (v.study?.seconds ?? 0), 0)),
-      cards: study.reduce((a, v) => a + (v.study?.cards ?? 0), 0),
+      minutes: minutes(study.reduce((a, v) => a + v.seconds, 0)),
+      cards: study.reduce((a, v) => a + v.cards, 0),
       students: distinct(study),
     },
     reading: {

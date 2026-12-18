@@ -29,8 +29,12 @@ const photo = (guid: string) =>
     cards: [explorerCard(0, { noteGuid: guid, key: `${guid}/0` })],
   });
 
-function list(lectures = groupNotes([photo('p1'), photo('p2'), photo('p3')])) {
+function list(
+  lectures = groupNotes([photo('p1'), photo('p2'), photo('p3')]),
+  folded: ReadonlySet<string> = new Set(),
+) {
   const onOpen = vi.fn();
+  const onFold = vi.fn();
   render(
     <CardList
       lectures={lectures}
@@ -39,17 +43,17 @@ function list(lectures = groupNotes([photo('p1'), photo('p2'), photo('p3')])) {
       thumbs={null}
       onOpen={onOpen}
       reveal={null}
-      folded={new Set()}
-      onFold={vi.fn()}
+      folded={folded}
+      onFold={onFold}
     />,
     { wrapper: QueriesWrapper },
   );
   const section = screen.getByRole('region', { name: /Tarjetas|Lista/ });
   const pinned = section.querySelector<HTMLElement>('.sticky > div');
-  return { section, pinned, onOpen };
+  return { section, pinned, onOpen, onFold };
 }
 
-function listAt(top: number, lectures?: Parameters<typeof list>[0]) {
+function listAt(top: number, lectures?: Parameters<typeof list>[0], folded?: ReadonlySet<string>) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     top,
     width: 360,
@@ -61,7 +65,7 @@ function listAt(top: number, lectures?: Parameters<typeof list>[0]) {
     y: top,
     toJSON: () => ({}),
   });
-  return list(lectures);
+  return list(lectures, folded);
 }
 
 afterEach(() => {
@@ -100,6 +104,52 @@ describe('CardList', () => {
     // From under the bar, the lecture folds or takes back to its title.
     expect(screen.getByRole('button', { name: 'Plegar Clase 20' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ir al título de Clase 20' })).toBeInTheDocument();
+  });
+
+  it('the pinned title folds its lecture and brings the page back to the lecture’s title', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+    const { onFold } = listAt(-200);
+    await userEvent.click(screen.getByRole('button', { name: 'Plegar Clase 20' }));
+    expect(onFold).toHaveBeenCalledWith('20');
+    expect(scrollTo).toHaveBeenCalledWith({ top: -264 });
+  });
+
+  it('the pinned title takes the page to the lecture’s title without folding it', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+    const { onFold } = listAt(-200);
+    await userEvent.click(screen.getByRole('button', { name: 'Ir al título de Clase 20' }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: -264 });
+    expect(onFold).not.toHaveBeenCalled();
+  });
+
+  const inLecture = (guid: string, lectureId: string) => {
+    const m = photo(guid);
+    return { ...m, note: { ...m.note, lectureId } };
+  };
+
+  it('the title of a lecture below the top of the page folds it and the page stays', async () => {
+    const lectures = groupNotes([inLecture('a', '20'), inLecture('b', '21')]);
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+    const { section, onFold } = listAt(500, lectures);
+    const [, second] = within(section).getAllByRole('button', { expanded: true });
+    await userEvent.click(second!);
+    expect(onFold).toHaveBeenCalledWith('21');
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('the title of a lecture already scrolled past folds it and brings the page back to it', async () => {
+    const lectures = groupNotes([inLecture('a', '20'), inLecture('b', '21')]);
+    const scrollTo = vi.spyOn(window, 'scrollTo');
+    const { section, onFold } = listAt(-200, lectures);
+    await userEvent.click(within(section).getAllByRole('button', { expanded: true })[0]!);
+    expect(onFold).toHaveBeenCalledWith('20');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('a folded lecture says it is closed', () => {
+    const { section } = list(undefined, new Set(['20']));
+    expect(within(section).getByRole('button', { expanded: false })).toBeInTheDocument();
+    expect(section.querySelectorAll('[data-position]')).toHaveLength(0);
   });
 
   it('a lecture whose notes have no topic pins only the lecture', () => {

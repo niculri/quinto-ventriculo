@@ -1,9 +1,10 @@
 // The texts of QualityTable.
+import { plural } from '../../../../../shared/lib/plural';
 
 export const qualityTableStrings = {
   search: 'Buscar por texto, código o mazo',
   shown: (shown: number, all: number) =>
-    shown === all ? `${String(all)} tarjetas` : `${String(shown)} de ${String(all)} tarjetas`,
+    `${shown === all ? '' : `${String(shown)} de `}${plural(all, 'tarjeta', 'tarjetas')}`,
   noMatch: 'Ninguna tarjeta de la lista tiene ese texto.',
   open: 'Ver la tarjeta',
   explorer: 'Abrir en el explorador',

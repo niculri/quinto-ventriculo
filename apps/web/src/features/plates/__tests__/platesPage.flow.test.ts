@@ -111,6 +111,38 @@ describe('the page «Atlas anatomía»', () => {
     expect(within(card).getByText('frénico').tagName).toBe('B');
   });
 
+  it('an example below the box searches for it', async () => {
+    const user = userEvent.setup();
+    const { api, calls } = atlas((s) => response(s.q));
+    const { router } = renderApp('/plates', { api });
+    await user.click(await screen.findByRole('button', { name: 'plexo braquial' }));
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(router.state.location.search).toBe('?q=plexo+braquial');
+    expect(screen.getByRole('searchbox')).toHaveValue('plexo braquial');
+    expect(calls.at(0)).toMatchObject({ q: 'plexo braquial', literal: false });
+  });
+
+  it('searching again for what is already shown asks for nothing, unless it was searched as typed', async () => {
+    const user = userEvent.setup();
+    const { api, calls } = atlas((s) =>
+      s.literal ? response(s.q) : response(s.q, { corrected: 'nervio frénico' }),
+    );
+    const { router } = renderApp('/plates?q=nervio+frenco', { api });
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    const asked = calls.length;
+    await user.type(screen.getByRole('searchbox'), '{Enter}');
+    expect(calls).toHaveLength(asked);
+    expect(router.state.location.search).toBe('?q=nervio+frenco');
+    await user.click(
+      within(await screen.findByTestId('plate-correction')).getByRole('button', {
+        name: 'nervio frenco',
+      }),
+    );
+    await waitFor(() => expect(router.state.location.search).toBe('?q=nervio+frenco&literal=1'));
+    await user.type(screen.getByRole('searchbox'), '{Enter}');
+    await waitFor(() => expect(router.state.location.search).toBe('?q=nervio+frenco'));
+  });
+
   it('the box follows the URL when the page opens again without a search', async () => {
     const { api } = atlas((s) => response(s.q));
     const { router } = renderApp('/plates?q=nervio', { api });
@@ -589,6 +621,39 @@ describe('the viewer', () => {
     expect(within(dialog).getByText('sin rótulos')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('the zoom takes its keys first: once zoomed in, the arrows are for the plate and not for the marks', async () => {
+    const { user, dialog } = await openShoulder();
+    const { img } = await loadPlate(dialog);
+    const fitted = img.style.transform;
+    await user.keyboard('+');
+    const zoomed = img.style.transform;
+    expect(zoomed).not.toBe(fitted);
+    await user.keyboard('{ArrowRight}');
+    expect(within(dialog).getByText('1 de 2')).toBeInTheDocument();
+    await user.keyboard('0');
+    expect(img.style.transform).toBe(fitted);
+    await user.keyboard('{ArrowRight}');
+    expect(within(dialog).getByText('2 de 2')).toBeInTheDocument();
+  });
+
+  it('a tap on the stage outside the plate does not close the viewer', async () => {
+    const { dialog } = await openShoulder();
+    const { stage } = await loadPlate(dialog);
+    for (const type of ['pointerdown', 'pointerup'] as const)
+      fireEvent(
+        stage,
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: 'touch',
+          clientX: 5,
+          clientY: 5,
+        }),
+      );
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(within(dialog).getByText('1 de 2')).toBeInTheDocument();
   });
 
   it('a plate without a signed image: no image, and nothing to zoom', async () => {

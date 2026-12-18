@@ -97,6 +97,32 @@ describe('createDemoApp', () => {
     expect(await finished.json()).toMatchObject({ id: 1, announcement: 'saved' });
   });
 
+  it('the made-up activity visits the courses of the folder’s decks, and not a deck without one', async () => {
+    const deck = (id: string, courseId: string | null) => ({
+      id,
+      name: `Mazo ${id}`,
+      description: '',
+      parentId: null,
+      semester: 2,
+      courseId,
+      assessmentId: null,
+      preset: null,
+      position: Number(id),
+    });
+    await writeFile(
+      join(folder, 'content.json'),
+      JSON.stringify({
+        ...bundle('Publicado'),
+        ankiDecks: [deck('1', 'biologia-celular'), deck('2', null)],
+      }),
+    );
+    const app = await createDemoApp(folder);
+    const report = await (await app.request('/api/admin/usage', as(DEMO_TOKEN))).json<{
+      activity: { courses: { courseSlug: string }[] };
+    }>();
+    expect(report.activity.courses.map((c) => c.courseSlug)).toEqual(['biologia-celular']);
+  });
+
   it('only the demo token is a session', async () => {
     const app = await createDemoApp(folder);
     expect((await app.request('/api/catalog', as(DEMO_TOKEN))).status).toBe(200);

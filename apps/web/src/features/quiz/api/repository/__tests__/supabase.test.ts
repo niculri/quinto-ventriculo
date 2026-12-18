@@ -1,5 +1,5 @@
 // Tests the test progress read from and saved to the users database: the rows as the app's, and each failure in words.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, StepRefusedError } from '../model';
 import { supabaseQuizRepository } from '../supabase';
 
@@ -76,6 +76,83 @@ describe('supabaseQuizRepository', () => {
     expect(calls).toEqual([
       ['rpc', 'save_quiz_progress', { p: { quizId: 'q', sectionId: 's', round: null } }],
     ]);
+  });
+
+  describe('a step sent as the page hides', () => {
+    const PROJECT = { url: 'https://users.example.test//', key: 'anon-key' };
+    const STEP = { quizId: 'q', sectionId: 's', round: null };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    /** A client that tells the repository, as Supabase does, who is signed in. */
+    function signedIn(token: string | null) {
+      const { client, calls } = fakeClient({ data: null, error: null });
+      const session = token ? { access_token: token, user: { id: 'u1' } } : null;
+      Object.assign(client, {
+        auth: {
+          onAuthStateChange: (listen: (event: string, session: unknown) => void) => {
+            listen('SIGNED_IN', session);
+            return { data: { subscription: { unsubscribe: () => {} } } };
+          },
+        },
+      });
+      return { client, calls };
+    }
+    const fetching = (status: number) => {
+      const fetch = vi.fn(async () => new Response(null, { status }));
+      vi.stubGlobal('fetch', fetch);
+      return fetch;
+    };
+
+    it('goes by fetch with `keepalive`, with the student’s token, and not through the client', async () => {
+      const fetch = fetching(204);
+      const { client, calls } = signedIn('tok');
+      await supabaseQuizRepository(client, PROJECT).save(STEP, { keepalive: true });
+      expect(calls).toEqual([]);
+      expect(fetch).toHaveBeenCalledWith(
+        'https://users.example.test/rest/v1/rpc/save_quiz_progress',
+        {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            apikey: 'anon-key',
+            Authorization: 'Bearer tok',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ p: STEP }),
+        },
+      );
+    });
+
+    it.each([
+      [400, true],
+      [503, false],
+    ])('a reply %i is a failure, refused for good: %s', async (status, forGood) => {
+      fetching(status);
+      const { client } = signedIn('tok');
+      const saving = supabaseQuizRepository(client, PROJECT).save(STEP, { keepalive: true });
+      await expect(saving).rejects.toThrow(`No se pudo guardar tu avance (${status}).`);
+      expect(await saving.catch((e: unknown) => e instanceof StepRefusedError)).toBe(forGood);
+    });
+
+    it('goes through the client when there is no project, no session or too much to send', async () => {
+      const fetch = fetching(204);
+      const noProject = signedIn('tok');
+      await supabaseQuizRepository(noProject.client).save(STEP, { keepalive: true });
+      const noSession = signedIn(null);
+      await supabaseQuizRepository(noSession.client, PROJECT).save(STEP, { keepalive: true });
+      const large = signedIn('tok');
+      await supabaseQuizRepository(large.client, PROJECT).save(
+        { ...STEP, preferences: { text: 'x'.repeat(61_000) } },
+        { keepalive: true },
+      );
+      for (const { calls } of [noProject, noSession, large]) {
+        expect(calls.map((c) => c[0])).toEqual(['rpc']);
+      }
+      expect(fetch).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

@@ -329,4 +329,47 @@ describe('«Uso»', () => {
     expect(await screen.findByRole('region', { name: 'Pedidos al Worker' })).toBeInTheDocument();
     expect(usage.mock.calls.length).toBeGreaterThan(before);
   });
+
+  it('«Recalcular» spins while it computes, disables itself, and then shows the new figures', async () => {
+    let finish: (report: UsageReport) => void = () => undefined;
+    const refreshUsage = vi.fn(
+      () =>
+        new Promise<UsageReport>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    renderApp('/admin/usage', {
+      admin: admin(),
+      api: fakeApi({ usage: async () => REPORT, refreshUsage }),
+    });
+    await screen.findByText('3.210');
+    const button = screen.getByRole('button', { name: 'Recalcular' });
+    expect(button.querySelector('svg')).not.toHaveClass('motion-safe:animate-spin');
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(button.querySelector('svg')).toHaveClass('motion-safe:animate-spin');
+    finish({ ...REPORT, totals: { ...REPORT.totals, last30: f(23, 7777) } });
+    expect(await screen.findByText('7.777')).toBeInTheDocument();
+    expect(screen.queryByText('3.210')).toBeNull();
+    expect(button).toBeEnabled();
+    expect(refreshUsage).toHaveBeenCalledTimes(1);
+  });
+
+  it('when «Recalcular» fails the page says so and keeps the figures it had', async () => {
+    renderApp('/admin/usage', {
+      admin: admin(),
+      api: fakeApi({
+        usage: async () => REPORT,
+        refreshUsage: async () => {
+          throw new ApiRequestError(503, 'unavailable', 'Sin conexión de prueba.');
+        },
+      }),
+    });
+    await screen.findByText('3.210');
+    await userEvent.click(screen.getByRole('button', { name: 'Recalcular' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudieron recalcular las cifras. Intenta de nuevo en un rato.',
+    );
+    expect(screen.getByText('3.210')).toBeInTheDocument();
+  });
 });

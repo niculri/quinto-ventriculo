@@ -54,7 +54,7 @@ export function FrequencyPanel({ activity }: { activity: UsageActivity }) {
             .reduce((t, f) => t + f.students, 0);
           return {
             key: String(from),
-            name: s.frequency.days(from, to),
+            name: from === to ? s.frequency.once : s.frequency.days(from, to),
             value: students,
             detail: s.frequency.students(students),
           };
@@ -72,7 +72,7 @@ export function HoursPanel({ activity }: { activity: UsageActivity }) {
         rows={s.hours.days}
         columns={HOURS}
         values={activity.hours}
-        describe={(day, hour, n) => s.hours.cell(s.hours.longDays[day] ?? '', hour, n)}
+        describe={(day, hour, n) => s.hours.cell(s.hours.longDays[day]!, hour, n)}
       />
     </Panel>
   );

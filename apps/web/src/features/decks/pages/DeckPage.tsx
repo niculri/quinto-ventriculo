@@ -55,7 +55,7 @@ export function DeckPage({ node }: { node: CourseDeckNode }) {
         {draftOnly ? null : deck.isError ? (
           <ErrorWithRetry error={deck.error} onRetry={() => void deck.refetch()} />
         ) : (
-          <div className={options ? 'xl:col-start-1 xl:row-start-1' : ''}>
+          <div className="xl:col-start-1 xl:row-start-1">
             <DeckStudyPanel node={node} study={study} view={view} />
           </div>
         )}

@@ -52,4 +52,14 @@ describe('demoActivityRow', () => {
   it('without courses, no course pages', () => {
     expect(demoActivityRow(NOW, []).courses).toEqual([]);
   });
+
+  it('the courses go from the most visited to the least, the ones with as many visits by name', () => {
+    const slugs = Array.from({ length: 40 }, (_, i) => `ramo-${String(i).padStart(2, '0')}`);
+    const { courses } = demoActivityRow(NOW, slugs);
+    const ranked = [...courses].sort(
+      (a, b) => b.page_views - a.page_views || a.course_slug.localeCompare(b.course_slug),
+    );
+    expect(courses).toEqual(ranked);
+    expect(new Set(courses.map((c) => c.page_views)).size).toBeLessThan(courses.length);
+  });
 });

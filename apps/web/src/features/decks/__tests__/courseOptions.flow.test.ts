@@ -77,6 +77,21 @@ describe('the new cards a day of a course', () => {
     );
   });
 
+  it('the buttons of a row add and take away one, saved at once for that assessment', async () => {
+    const study = await student();
+    renderApp(COURSE_PATH, { study, api: fakeApi({ catalog: async () => twoAssessments() }) });
+    await row('Certamen 2');
+    await waitFor(() => expect(numberOf('Certamen 2')).toBeEnabled());
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sumar 1 (Tarjetas nuevas por día en Certamen 2)' }),
+    );
+    await waitFor(async () =>
+      expect(await study.assessmentSettings()).toEqual([
+        expect.objectContaining({ deckId: '30', newPerDay: 21 }),
+      ]),
+    );
+  });
+
   it('a date fixes the number of its assessment; a past one gives it back to the student', async () => {
     const study = await student();
     const future = dateOfDay(roughToday() + 40);

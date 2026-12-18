@@ -59,6 +59,29 @@ describe('dashboard', () => {
     expect(byKey.stickiness!.value).toMatch(/%$/);
   });
 
+  it('with no days at all, every figure is 0 with nothing to compare against', () => {
+    const figures = keyFigures(activity([]), 0);
+    for (const k of figures) {
+      expect(k.change).toBeNull();
+      expect(k.trend).toEqual([]);
+    }
+    expect(figures.map((k) => k.value).filter((_, i) => i !== 3 && i !== 7)).toEqual([
+      '0',
+      '0',
+      '0',
+      '0',
+      '0',
+      '0',
+    ]);
+    expect(figures[3]?.value).toMatch(/^0\s?%$/);
+  });
+
+  it('a day with nobody active in the month counts as 0 % stickiness, not as a division by zero', () => {
+    const days = [day(0, { dau: 0, mau: 0 }), day(1, { dau: 3, mau: 6 })];
+    const stickiness = keyFigures(activity(days), 0).find((k) => k.key === 'stickiness');
+    expect(stickiness?.trend).toEqual([0, 50]);
+  });
+
   it('errors still unknown show an ellipsis', () => {
     const k = keyFigures(activity([day(0)]), null).find((x) => x.key === 'errors');
     expect(k?.value).toBe('…');

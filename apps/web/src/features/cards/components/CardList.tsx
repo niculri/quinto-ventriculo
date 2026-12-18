@@ -84,8 +84,8 @@ function Rows({
   // Only once the lecture's own title has gone under the bar: never two titles at once.
   const pinned = heading !== null && view.top + BAR >= heading.below;
   const jump = (top: number) => {
-    const box = boxRef.current;
-    if (box) scrollPageTo({ top: box.getBoundingClientRect().top + pageScrollTop() + top - BAR });
+    const boxTop = boxRef.current!.getBoundingClientRect().top;
+    scrollPageTo({ top: boxTop + pageScrollTop() + top - BAR });
   };
   // Folding a lecture already scrolled into brings its title back under the bar.
   const fold = (lectureId: string, top: number) => {
@@ -135,9 +135,7 @@ function Rows({
                 wide={wide}
                 columns={metrics.columns}
                 cell={metrics.cell}
-                onFold={() => {
-                  if (it.kind === 'lecture') fold(it.lectureId, it.top);
-                }}
+                onFold={fold}
               />
             </div>
           ))
@@ -210,29 +208,11 @@ function Item({
   wide: boolean;
   columns: number;
   cell: number;
-  onFold: () => void;
+  onFold: (lectureId: string, top: number) => void;
 }) {
   switch (it.kind) {
     case 'lecture':
-      return (
-        <h2
-          aria-label={cardListStrings.heading(lectureTitle(it.lectureId), it.notes)}
-          className={`h-full ${it.open ? 'border-b border-border' : ''}`}
-        >
-          <button type="button" onClick={onFold} aria-expanded={it.open} className={LECTURE_ROW}>
-            <ChevronDown
-              className={`mt-1.5 size-4 flex-none text-muted transition-transform ${it.open ? '' : '-rotate-90'}`}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1 truncate font-serif text-lg font-semibold">
-              {lectureTitle(it.lectureId)}
-            </span>
-            <span className="mt-1 flex-none text-sm text-muted tabular-nums">
-              {cardListStrings.notes(it.notes)}
-            </span>
-          </button>
-        </h2>
-      );
+      return <LectureRow it={it} title={lectureTitle(it.lectureId)} onFold={onFold} />;
     case 'topic':
       return (
         <h3
@@ -275,4 +255,39 @@ function Item({
         </div>
       );
   }
+}
+
+function LectureRow({
+  it,
+  title,
+  onFold,
+}: {
+  it: Extract<ListItem, { kind: 'lecture' }>;
+  title: string;
+  onFold: (lectureId: string, top: number) => void;
+}) {
+  return (
+    <h2
+      aria-label={cardListStrings.heading(title, it.notes)}
+      className={`h-full ${it.open ? 'border-b border-border' : ''}`}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          onFold(it.lectureId, it.top);
+        }}
+        aria-expanded={it.open}
+        className={LECTURE_ROW}
+      >
+        <ChevronDown
+          className={`mt-1.5 size-4 flex-none text-muted transition-transform ${it.open ? '' : '-rotate-90'}`}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1 truncate font-serif text-lg font-semibold">{title}</span>
+        <span className="mt-1 flex-none text-sm text-muted tabular-nums">
+          {cardListStrings.notes(it.notes)}
+        </span>
+      </button>
+    </h2>
+  );
 }

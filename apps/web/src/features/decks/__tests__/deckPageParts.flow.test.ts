@@ -66,6 +66,14 @@ describe('a deck’s page, what it says', () => {
     expect(box).toHaveTextContent(
       'Vale para todo Certamen 1, no por tema: las nuevas salen en orden de lo que tengas activado, y las de un tema solo también cuentan.',
     );
+    await userEvent.click(
+      within(box).getByRole('button', { name: 'Restar 1 (Tarjetas nuevas por día)' }),
+    );
+    await waitFor(() =>
+      expect(within(box).getByRole('spinbutton', { name: 'Tarjetas nuevas por día' })).toHaveValue(
+        19,
+      ),
+    );
     const tree = await screen.findByRole('list', { name: 'Submazos' });
     expect(await within(tree).findAllByRole('switch')).not.toHaveLength(0);
     await waitFor(() => expect(tree.textContent).toContain('Hoy: solo nuevas'));

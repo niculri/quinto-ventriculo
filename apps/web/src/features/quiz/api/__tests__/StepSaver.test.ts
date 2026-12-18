@@ -196,6 +196,17 @@ describe('when a batch leaves', () => {
     ]);
   });
 
+  it('steps that carry no round info (a discarded round) join into one that carries none', async () => {
+    const repo = repository();
+    const saver = new StepSaver(repo);
+    saver.push({ quizId: 'q', sectionId: 's', round: null, answer: answer(0) });
+    saver.push({ quizId: 'q', sectionId: 's', round: null, answer: answer(1) });
+    await flushed(saver);
+    expect(repo.sent.map((s) => s.step)).toEqual([
+      { quizId: 'q', sectionId: 's', round: null, answers: [answer(0), answer(1)] },
+    ]);
+  });
+
   it('steps given while a batch is on its way wait for the next one', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => (release = r));
@@ -398,6 +409,20 @@ describe('the copy kept in this browser', () => {
     ]);
   });
 
+  it('a step kept with a single answer and no round info goes as it is on the round saved later', async () => {
+    keepWaiting('u1', { quizId: 'q', sectionId: 's', keeper: 'gone', keptAt: Date.now() }, [
+      { quizId: 'q', sectionId: 's', round: 'vieja', answer: answer(3) },
+    ]);
+    const later = new Date(Date.now() + 1000).toISOString();
+    const next = repository({
+      load: async () => ({ s: { preferences: {}, round: { id: 'r9' }, updatedAt: later } }),
+    });
+    expect(await StepSaver.settle(next, 'q')).toBe(false);
+    expect(next.sent.map((s) => s.step)).toEqual([
+      { quizId: 'q', sectionId: 's', round: { id: 'r9' }, answer: answer(3) },
+    ]);
+  });
+
   it('what cannot be sent stays for the next time; a step refused is dropped', async () => {
     leftByAPage([batch('a', [0]), batch('b', [], { roundInfo: info('r2') })]);
     const down = repository({ fail: () => new Error('caída') });
@@ -514,6 +539,78 @@ describe('whose session sends it', () => {
     expect(await StepSaver.settle(repo, 'q')).toBe(true);
     expect(repo.sent.map(positions)).toEqual([[0]]);
     expect(readWaiting('u1', 'q').map((k) => k.steps.map(placesOf))).toEqual([[[1]]]);
+  });
+
+  /** A repository whose first save waits for `release()`, with a session that `who.now` changes. */
+  function gated(who: { now: string }) {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    let first = true;
+    const repo = repository({
+      owner: () => who.now,
+      save: async (s) => {
+        if (first) {
+          first = false;
+          await gate;
+        }
+        repo.sent.push({ step: structuredClone(s), keepalive: false });
+      },
+    });
+    return { repo, release };
+  }
+  const given = (
+    saver: StepSaver,
+    who: { now: string },
+    as: string,
+    section: string,
+    now = false,
+  ) => {
+    who.now = as;
+    saver.push({ quizId: 'q', sectionId: section, round: section, answers: [answer(0)] }, { now });
+  };
+
+  it('the batches of a student let go leave no timer behind', async () => {
+    const who = { now: 'u1' };
+    const { repo, release } = gated(who);
+    const saver = new StepSaver(repo);
+    given(saver, who, 'u2', 'g', true);
+    given(saver, who, 'u1', 'h', true);
+    given(saver, who, 'u1', 'x');
+    who.now = 'u2';
+    release();
+    await tick();
+    expect(repo.sent.map((s) => s.step.round)).toEqual(['g']);
+    expect(saver.pending).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(
+      readWaiting('u1', 'q')
+        .map((k) => k.sectionId)
+        .sort(),
+    ).toEqual(['h', 'x']);
+  });
+
+  it('what another student’s batch let go leaves behind is still saved, and its timer does nothing', async () => {
+    const who = { now: 'u1' };
+    const { repo, release } = gated(who);
+    const saver = new StepSaver(repo);
+    given(saver, who, 'u1', 'g', true);
+    given(saver, who, 'u2', 'h', true);
+    given(saver, who, 'u1', 'r');
+    given(saver, who, 'u2', 'l');
+    who.now = 'u1';
+    release();
+    await tick();
+    expect(repo.sent.map((s) => s.step.round)).toEqual(['g', 'r']);
+    expect(saver.pending).toBe(0);
+    await vi.advanceTimersByTimeAsync(BATCH_WAIT_MS);
+    expect(repo.sent).toHaveLength(2);
+    expect(
+      readWaiting('u2', 'q')
+        .map((k) => k.sectionId)
+        .sort(),
+    ).toEqual(['h', 'l']);
   });
 
   it('signing out sends first what waits on every page, and waits for it only a moment', async () => {

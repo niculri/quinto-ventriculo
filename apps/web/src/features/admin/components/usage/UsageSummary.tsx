@@ -2,24 +2,21 @@
 import type { UsageReport } from '@qv/schema';
 import { formatDateTime } from '../../../../shared/lib/dates';
 import { keyed } from '../../../../shared/lib/keyed';
-import { Skeleton } from '../../../../shared/ui/Loading';
 import { Reserved } from '../../../../shared/ui/Reserved';
 import { card } from '../../../../shared/ui/styles';
 import { OPEN_ROWS, PERIODS, ROWS, figure } from '../../model/usage';
 import { usageSummaryStrings as s } from './strings/UsageSummary.strings';
 import { usageStrings } from '../../model/strings/usage.strings';
 
-const statusOf = (report: UsageReport | null) =>
-  report
-    ? report.opensStatus === 'not_configured'
-      ? s.summary.notConfigured
-      : report.opensStatus === 'unavailable'
-        ? s.summary.unavailable
-        : s.summary.at(formatDateTime(report.generatedAt))
-    : '';
+const statusOf = (report: UsageReport) =>
+  report.opensStatus === 'not_configured'
+    ? s.summary.notConfigured
+    : report.opensStatus === 'unavailable'
+      ? s.summary.unavailable
+      : s.summary.at(formatDateTime(report.generatedAt));
 
-export function UsageSummary({ report }: { report: UsageReport | null }) {
-  const opens = report?.opens ?? null;
+export function UsageSummary({ report }: { report: UsageReport }) {
+  const opens = report.opens;
   return (
     <section aria-labelledby="usage-summary" className="mt-6">
       <h3 id="usage-summary" className="sr-only">
@@ -47,19 +44,13 @@ export function UsageSummary({ report }: { report: UsageReport | null }) {
           <tbody className="divide-y divide-border">
             {ROWS.map((row) => (
               <SummaryRow key={row.key} label={row.label}>
-                {PERIODS.map((p) =>
-                  report ? figure(report.totals[p.key][row.key], row.students) : null,
-                )}
+                {PERIODS.map((p) => figure(report.totals[p.key][row.key], row.students))}
               </SummaryRow>
             ))}
             {OPEN_ROWS.map((row) => (
               <SummaryRow key={row.key} label={row.label}>
                 {PERIODS.map((p) =>
-                  report
-                    ? opens
-                      ? figure(opens.totals[p.key][row.key])
-                      : usageStrings.none
-                    : null,
+                  opens ? figure(opens.totals[p.key][row.key]) : usageStrings.none,
                 )}
               </SummaryRow>
             ))}
@@ -78,7 +69,7 @@ export function UsageSummary({ report }: { report: UsageReport | null }) {
   );
 }
 
-function SummaryRow({ label, children }: { label: string; children: (string | null)[] }) {
+function SummaryRow({ label, children }: { label: string; children: string[] }) {
   return (
     <tr className="h-10">
       <th
@@ -87,9 +78,9 @@ function SummaryRow({ label, children }: { label: string; children: (string | nu
       >
         {label}
       </th>
-      {keyed(children, (v) => v ?? '').map(({ key, item: v }) => (
+      {keyed(children, (v) => v).map(({ key, item: v }) => (
         <td key={key} className="px-1.5 text-right whitespace-nowrap text-ink tabular-nums sm:px-2">
-          {v ?? <Skeleton className="ml-auto h-4 w-10" />}
+          {v}
         </td>
       ))}
       <td aria-hidden="true" />

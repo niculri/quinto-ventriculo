@@ -12,12 +12,8 @@ export const audiencePanelsStrings = {
     title: 'Frecuencia',
     hint: 'Alumnos activos en los últimos 30 días, por cuántos días distintos vinieron.',
     list: 'Alumnos por días que vinieron',
-    days: (from: number, to: number) =>
-      from === to
-        ? from === 1
-          ? '1 día'
-          : `${String(from)} días`
-        : `${String(from)} a ${String(to)} días`,
+    once: '1 día',
+    days: (from: number, to: number) => `${String(from)} a ${String(to)} días`,
     students: (n: number) => (n === 1 ? 'alumno' : 'alumnos'),
     empty: 'Nadie vino en los últimos 30 días.',
   },

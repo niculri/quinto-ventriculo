@@ -1,7 +1,7 @@
 // The user's practice test progress kept in the browser, for the demo, the admin mode and the tests.
 import { settle } from '../../../../shared/lib/settle';
 import type { QuizRepository } from './port';
-import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS } from './model';
+import { HISTORY_ANSWERS, HISTORY_ROUNDS, OPEN_ROUNDS, answersOf } from './model';
 import type {
   AnswerInfo,
   QuestionStatus,
@@ -103,13 +103,13 @@ function statusOf(d: LocalData, quizId: string): QuestionStatus[] {
 }
 
 /** As save_quiz_progress(): only a gymkana's writing mode changes the verdict of an answer it saved, at its station. */
-function turnsAround(kept: LocalData['answers'][number], step: QuizStep): boolean {
+function turnsAround(kept: LocalData['answers'][number], step: QuizStep, ans: AnswerInfo): boolean {
   return (
     kept.quizId.startsWith('gymkana-') &&
     kept.sectionId === 'write' &&
     kept.quizId === step.quizId &&
     kept.sectionId === step.sectionId &&
-    kept.questionId === step.answer?.questionId
+    kept.questionId === ans.questionId
   );
 }
 
@@ -141,10 +141,10 @@ function moveAnswers(d: LocalData, step: QuizStep, at: string) {
 }
 
 /**
- * A new round, and an answer once (a gymkana's turned verdict changes it). Each save of one marks its round as
- * changed, as quiz_rounds.updated_at.
+ * A new round, and each answer once, in the order given (a gymkana's turned verdict changes it). Each save of one marks
+ * its round as changed, as quiz_rounds.updated_at.
  */
-function keepRoundAndAnswer(d: LocalData, step: QuizStep, at: string) {
+function keepRoundAndAnswers(d: LocalData, step: QuizStep, at: string) {
   const info = step.roundInfo;
   if (info && !d.rounds.some((r) => r.id === info.id)) {
     d.rounds.push({
@@ -156,13 +156,13 @@ function keepRoundAndAnswer(d: LocalData, step: QuizStep, at: string) {
     });
   }
   moveAnswers(d, step, at);
-  const ans = step.answer;
-  if (!ans) return;
-  const kept = d.answers.find((a) => a.roundId === ans.roundId && a.position === ans.position);
-  if (!kept) d.answers.push({ ...ans, quizId: step.quizId, sectionId: step.sectionId });
-  else if (turnsAround(kept, step)) kept.correct = ans.correct;
-  const r = d.rounds.find((x) => x.id === ans.roundId);
-  if (r) r.updatedAt = at;
+  for (const ans of answersOf(step)) {
+    const kept = d.answers.find((a) => a.roundId === ans.roundId && a.position === ans.position);
+    if (!kept) d.answers.push({ ...ans, quizId: step.quizId, sectionId: step.sectionId });
+    else if (turnsAround(kept, step, ans)) kept.correct = ans.correct;
+    const r = d.rounds.find((x) => x.id === ans.roundId);
+    if (r) r.updatedAt = at;
+  }
 }
 
 function safeLocalStorage(): Storage | null {
@@ -204,6 +204,7 @@ export function localQuizRepository(storage: Storage | null = safeLocalStorage()
       : null;
 
   return {
+    owner: () => 'local',
     load: (quizId) => settle(() => structuredClone(read().progress[quizId] ?? {})),
     save: (step) =>
       settle(() => {
@@ -213,7 +214,7 @@ export function localQuizRepository(storage: Storage | null = safeLocalStorage()
         const before = quiz[step.sectionId];
         const info = step.roundInfo;
         const round = (id: string) => d.rounds.find((r) => r.id === id);
-        keepRoundAndAnswer(d, step, at);
+        keepRoundAndAnswers(d, step, at);
         const finished = info?.finished ? round(info.id) : undefined;
         if (finished && finished.status !== 'finished') {
           finished.status = 'finished';

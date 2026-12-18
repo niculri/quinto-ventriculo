@@ -8,7 +8,8 @@ import { fakeApi } from '../../../test/fakes/api';
 import { QUIZ } from '../../../test/fixtures/quiz';
 import { renderApp } from '../../../test/render';
 import { memoryStorage } from '../../../test/storage';
-import { localQuizRepository } from '../api/repository';
+import { pageHides } from '../../../test/pageHides';
+import { answersOf, localQuizRepository } from '../api/repository';
 import type { QuizRepository, QuizStep } from '../api/repository';
 
 const COURSE = '/semesters/2/courses/biologia-celular';
@@ -133,7 +134,10 @@ describe('a round restored without a question the author removed', () => {
     expect(await question('¿Qué es la lámina?')).toBeInTheDocument();
     expect(screen.getByLabelText('0 buenas y 1 malas')).toBeInTheDocument();
     await choose(user, /Filamentos intermedios/);
-    await waitFor(() => expect(steps.some((s) => s.answer?.questionId === 'A-p04-36')).toBe(true));
+    await pageHides();
+    await waitFor(() =>
+      expect(steps.flatMap(answersOf).some((a) => a.questionId === 'A-p04-36')).toBe(true),
+    );
 
     const moving = steps.filter((s) => s.moved);
     expect(moving).toHaveLength(1);

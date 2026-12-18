@@ -7,7 +7,6 @@ CREATE OR REPLACE FUNCTION public.lock_user_study()
 AS $function$
 begin
   perform pg_advisory_xact_lock(hashtextextended('study:' || auth.uid()::text, 0));
-  delete from public.review_undo where user_id = auth.uid() and created_at < now() - interval '48 hours';
 end;
 $function$;
 

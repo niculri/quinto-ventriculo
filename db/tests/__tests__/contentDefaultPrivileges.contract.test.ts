@@ -49,8 +49,15 @@ describe('default privileges of new functions in the content database', () => {
       const { existing, later } = split(was, await grants(db, schema));
       expect(was.length).toBeGreaterThan(10);
       expect(existing).toEqual(was);
-      // The functions the later migrations made are the new default's: only postgres and service_role.
-      expect(later.filter((g) => !['postgres', 'service_role'].includes(g.grantee))).toEqual([]);
+      // The functions the later migrations made are the new default's: only postgres and service_role. PostgREST's
+      // pre-request runs on every request as the role that asks, so anon and authenticated execute it too.
+      expect(
+        later.filter(
+          (g) =>
+            !['postgres', 'service_role'].includes(g.grantee) &&
+            !(g.fn === 'api_time_limit()' && ['anon', 'authenticated'].includes(g.grantee)),
+        ),
+      ).toEqual([]);
     }
   });
 

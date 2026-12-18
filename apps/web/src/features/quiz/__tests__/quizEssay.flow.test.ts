@@ -8,7 +8,8 @@ import type { QuizStep } from '@qv/schema/user';
 import { fakeApi } from '../../../test/fakes/api';
 import { ESSAY_DETAIL, ESSAY_SECTION, QUIZ } from '../../../test/fixtures/quiz';
 import { renderApp } from '../../../test/render';
-import { localQuizRepository } from '../api/repository';
+import { pageHides } from '../../../test/pageHides';
+import { answersOf, localQuizRepository } from '../api/repository';
 import type { QuizRepository } from '../api/repository';
 
 const URL = '/semesters/2/courses/biologia-celular/tests/certamen-2/practica/desarrollo';
@@ -114,14 +115,14 @@ describe('answering essays', () => {
     await user.keyboard('3');
     expect(switchOf(/^3\./)).not.toBeChecked();
     await user.click(switchOf(/^2\./));
-    expect(steps.some((s) => s.answer)).toBe(false);
+    expect(steps.flatMap(answersOf)).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Listo' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('Sacaste 0,4 de 1,5 (27 %)');
     expect(switchOf(/^1\./)).toBeDisabled();
     expect(screen.getByText('Idea clave: transporte activo.')).toBeInTheDocument();
-    const answered = steps.find((s) => s.answer)!;
-    expect(answered.answer).toMatchObject({
+    await pageHides();
+    expect(steps.flatMap(answersOf)[0]).toMatchObject({
       questionId: 'E-01',
       chosen: null,
       correct: false,

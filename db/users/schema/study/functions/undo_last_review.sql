@@ -19,7 +19,8 @@ begin
   end if;
   perform public.lock_user_study();
   select u.action_id into last_action from public.review_undo u
-   where u.user_id = auth.uid() order by u.log_id desc limit 1;
+   where u.user_id = auth.uid() and u.created_at >= now() - interval '48 hours'
+   order by u.log_id desc limit 1;
   if last_action is null then
     if expected is not null then
       raise exception 'undo_refused' using errcode = 'P0001';

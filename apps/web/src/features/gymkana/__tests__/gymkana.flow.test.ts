@@ -18,7 +18,8 @@ import {
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../../admin/api/repository';
 import { localStudyRepository } from '../../progress/api/repository';
-import { StepRefusedError, localQuizRepository } from '../../quiz/api/repository';
+import { pageHides } from '../../../test/pageHides';
+import { StepRefusedError, answersOf, localQuizRepository } from '../../quiz/api/repository';
 import type { QuizRepository, QuizStep } from '../../quiz/api/repository';
 
 function recording() {
@@ -26,6 +27,7 @@ function recording() {
   const steps: QuizStep[] = [];
   const repo: QuizRepository = {
     load: inner.load,
+    owner: inner.owner,
     openRounds: inner.openRounds,
     history: inner.history,
     questionStatus: inner.questionStatus,
@@ -310,7 +312,8 @@ describe('a round of writing the name', () => {
     expect(await screen.findByText('Estación 2 de 2')).toBeInTheDocument();
     await answer(user, 'carótida externa');
     expect(await screen.findByText(/^Mala$/)).toBeInTheDocument();
-    await waitFor(() => expect(steps.some((s) => s.answer?.correct === false)).toBe(true));
+    await pageHides();
+    await waitFor(() => expect(steps.flatMap(answersOf).some((a) => !a.correct)).toBe(true));
     first.unmount();
 
     // Reloading: the same round, where it was.
@@ -331,7 +334,8 @@ describe('a round of writing the name', () => {
     expect(await screen.findByRole('heading', { name: '0 de 1 buenas' })).toBeInTheDocument();
 
     // Saved as a test's steps, with the answers by code (again with each verdict turned); the cards' dates, never.
-    const answers = steps.flatMap((s) => (s.answer ? [s.answer] : []));
+    await pageHides();
+    const answers = steps.flatMap(answersOf);
     expect(answers.map((a) => [a.questionId, a.correct, a.chosen])).toEqual([
       ['T-PR-G2-1', true, null],
       ['T-PR-G2-1', false, null],
@@ -441,13 +445,14 @@ describe('a round of writing the name', () => {
     const repo: QuizRepository = {
       ...inner,
       save: async (s) => {
-        if (fail && s.answer) throw new Error('red');
+        if (fail && answersOf(s).length) throw new Error('red');
         await inner.save(s);
       },
     };
     renderApp(GYM_CA, { api: gymkanaApi(), quiz: repo });
     await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
     await answer(user, 'recto lateral');
+    await pageHides();
     const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
     expect(alert).toHaveTextContent('No se pudo guardar tu ronda.');
     fail = false;
@@ -463,7 +468,7 @@ describe('a round of writing the name', () => {
     const repo: QuizRepository = {
       ...inner,
       save: async (s) => {
-        if (refuse && s.answer) {
+        if (refuse && answersOf(s).length) {
           refuse = false;
           throw new StepRefusedError('demasiado grande');
         }
@@ -474,12 +479,16 @@ describe('a round of writing the name', () => {
     renderApp(GYM_CA, { api: gymkanaApi(), quiz: repo });
     await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
     await answer(user, 'recto lateral');
+    await pageHides();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Parte de tu ronda no se pudo guardar');
     expect(within(alert).queryByRole('button')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Siguiente estación' }));
     await answer(user, 'carótida externa');
-    await waitFor(() => expect(saved.map((s) => s.answer?.questionId)).toContain('T-PR-G2-2'));
-    expect(saved.some((s) => s.answer?.questionId === 'T-PR-G2-1')).toBe(false);
+    await pageHides();
+    await waitFor(() =>
+      expect(saved.flatMap(answersOf).map((a) => a.questionId)).toContain('T-PR-G2-2'),
+    );
+    expect(saved.flatMap(answersOf).some((a) => a.questionId === 'T-PR-G2-1')).toBe(false);
   });
 });

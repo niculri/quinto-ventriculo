@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { fakeApi } from '../../../test/fakes/api';
 import { renderApp } from '../../../test/render';
-import { localQuizRepository } from '../api/repository';
+import { answersOf, localQuizRepository } from '../api/repository';
 import type { QuizRepository, QuizStep } from '../api/repository';
 import type { QuizSectionDetail } from '@qv/schema';
 import { memoryStorage } from '../../../test/storage';
@@ -18,6 +18,7 @@ function recording(storage: Storage | null = null) {
   const steps: QuizStep[] = [];
   const repo: QuizRepository = {
     load: inner.load,
+    owner: inner.owner,
     openRounds: inner.openRounds,
     history: inner.history,
     questionStatus: inner.questionStatus,
@@ -159,9 +160,7 @@ describe('a practice test', () => {
     ).toBeInTheDocument();
 
     await waitFor(() => expect(steps.at(-1)?.roundInfo?.origin).toBe('repeat_wrong'));
-    const answers = steps
-      .filter((s) => s.answer)
-      .map((s) => [s.answer!.questionId, s.answer!.correct]);
+    const answers = steps.flatMap(answersOf).map((a) => [a.questionId, a.correct]);
     expect(answers).toEqual([
       ['D-p01-03', true],
       ['A-p04-36', false],
@@ -173,7 +172,7 @@ describe('a practice test', () => {
       'A-p04-36',
       'D-p02-04',
     ]);
-    expect(steps.filter((s) => s.answer).map((s) => s.answer!.position)).toEqual([0, 1, 2]);
+    expect(steps.flatMap(answersOf).map((a) => a.position)).toEqual([0, 1, 2]);
     expect(steps.some((s) => s.roundInfo?.finished)).toBe(true);
   });
 

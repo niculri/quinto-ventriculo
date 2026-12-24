@@ -37,16 +37,18 @@ begin
     section_count = excluded.section_count, document = excluded.document, hash = excluded.hash,
     updated_at = now();
   delete from public.quiz_questions where quiz_id = q ->> 'id';
+  -- Materialized: the ids are read here, before the sort. Without it the sort carries each question's whole section.
+  with x as materialized (
+    select s.value ->> 'id' as section_id, g.value ->> 'id' as group_id, qu.value as question,
+           s.ordinality as si, g.ordinality as gi, qu.ordinality as qi
+      from jsonb_array_elements(q -> 'sections') with ordinality as s
+      cross join lateral jsonb_array_elements(s.value -> 'groups') with ordinality as g
+      cross join lateral jsonb_array_elements(g.value -> 'questions') with ordinality as qu
+  )
   insert into public.quiz_questions (quiz_id, id, section_id, group_id, position, document)
   select q ->> 'id', x.question ->> 'id', x.section_id, x.group_id,
          (row_number() over (order by x.si, x.gi, x.qi) - 1)::integer, x.question
-    from (
-      select s.value ->> 'id' as section_id, g.value ->> 'id' as group_id, qu.value as question,
-             s.ordinality as si, g.ordinality as gi, qu.ordinality as qi
-        from jsonb_array_elements(q -> 'sections') with ordinality as s
-        cross join lateral jsonb_array_elements(s.value -> 'groups') with ordinality as g
-        cross join lateral jsonb_array_elements(g.value -> 'questions') with ordinality as qu
-    ) x;
+    from x;
   return true;
 end;
 $function$;

@@ -36,16 +36,22 @@ test.use({
 });
 
 test.describe('a course turned off', () => {
-  test.afterEach(async ({ page }) => {
-    await page.request.put('/api/admin/site-settings', {
+  const everyCourseOn = async (page: Page) => {
+    const r = await page.request.put('/api/admin/site-settings', {
       headers: AUTH,
       data: { hiddenCourses: [] },
     });
-  });
+    expect(r.ok()).toBe(true);
+  };
+  // Before too: a try cut short by the clock leaves them off for the next one.
+  test.beforeEach(({ page }) => everyCourseOn(page));
+  test.afterEach(({ page }) => everyCourseOn(page));
 
   test('the panel turns it off; the site forgets it, and turning it on brings it back as it was', async ({
     page,
   }) => {
+    // It opens a dozen pages.
+    test.slow();
     await signIn(page);
     const main = page.getByRole('main');
     const menu = page.getByRole('navigation', { name: 'Menú del sitio' });

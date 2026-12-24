@@ -27,6 +27,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
+    "test:content": "QV_TESTS=content QV_REQUIRE_PRIVATE=1 vitest run --project db --project importer",
     "coverage": "QV_COVERAGE=1 vitest run --coverage",
     "test:watch": "vitest",
     "e2e": "npm run e2e -w @qv/web",

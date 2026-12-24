@@ -298,13 +298,10 @@ describe('the base', () => {
 describe('where the ratchets run', () => {
   const read = (...path: string[]) => readFileSync(join(repositoryRoot(), ...path), 'utf8');
 
-  it('the CI and the pre-push hook run them, and npm run check too', () => {
+  it('the CI runs them, and npm run check too', () => {
     const ci = read('.github', 'workflows', 'ci.yml');
     expect(ci).toContain('npm run --silent suppressions -- --base');
     expect(ci).toContain('npm run --silent deps -- --base');
-    const hook = read('.githooks', 'pre-push');
-    expect(hook).toContain('npm run --silent suppressions');
-    expect(hook).toContain('npm run --silent deps');
     const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> })
       .scripts;
     expect(scripts.check).toContain('npm run suppressions');

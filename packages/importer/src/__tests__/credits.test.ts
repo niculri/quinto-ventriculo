@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CREDITS_FILE, checkCredits } from '../credits';
-import { privateMaterial } from '../privateFolder';
 
 const TODAY = '2026-11-09';
 const person = (over: object = {}) => ({
@@ -56,17 +55,4 @@ describe('content/credits.json: a name only with a written permission and its da
       'fila 1: sin decir cómo dio el permiso',
     ]);
   });
-
-  const PRIVATE = privateMaterial();
-  it.skipIf(!PRIVATE.content)(
-    PRIVATE.content
-      ? 'the private content/credits.json names nobody without a dated permission'
-      : `the private content/credits.json (se salta: ${PRIVATE.skipReason})`,
-    () => {
-      const file = join(PRIVATE.content!, CREDITS_FILE);
-      expect(existsSync(file)).toBe(true);
-      const today = new Date().toISOString().slice(0, 10);
-      expect(checkCredits(JSON.parse(readFileSync(file, 'utf8')), today)).toEqual([]);
-    },
-  );
 });

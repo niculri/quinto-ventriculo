@@ -1,4 +1,4 @@
-// Tests for the pre-push hook's two guards, with real pushes to a bare repository and a fake npm that logs its calls.
+// Tests for the pre-push hook's two guards, with real pushes to a bare repository and a fake npx that logs its calls.
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -59,10 +59,10 @@ beforeEach(() => {
   }
   chmodSync(join(code, '.githooks', 'pre-push'), 0o755);
   writeFileSync(
-    join(root, 'bin', 'npm'),
-    `#!/bin/sh\necho "npm $* QV_REQUIRE_PRIVATE=\${QV_REQUIRE_PRIVATE:-}" >> "${npmLog}"\necho "git-env GIT_DIR=\${GIT_DIR:-} GIT_INDEX_FILE=\${GIT_INDEX_FILE:-}" >> "${npmLog}"\nexit 0\n`,
+    join(root, 'bin', 'npx'),
+    `#!/bin/sh\necho "npx $* QV_REQUIRE_PRIVATE=\${QV_REQUIRE_PRIVATE:-}" >> "${npmLog}"\necho "git-env GIT_DIR=\${GIT_DIR:-} GIT_INDEX_FILE=\${GIT_INDEX_FILE:-}" >> "${npmLog}"\nexit 0\n`,
   );
-  chmodSync(join(root, 'bin', 'npm'), 0o755);
+  chmodSync(join(root, 'bin', 'npx'), 0o755);
   // Without CI, where the hook does nothing, and without this computer's private repository.
   const skip = new Set(['CI', 'GITHUB_ACTIONS', 'QV_PRIVATE_DIR', 'QV_REQUIRE_PRIVATE', 'GIT_DIR']);
   env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !skip.has(name)));
@@ -84,17 +84,31 @@ afterEach(() => {
 });
 
 describe('the pre-push hook', () => {
-  it('somebody without the private repository nor the setting pushes: the real-material checks are not required', () => {
+  it('a push runs no test on this computer: they run in the CI', () => {
     commit('a.ts', 'export const a = 1;\n');
     const r = push();
     expect(r.status, r.stderr).toBe(0);
     expect(remoteHead()).toBe(git('rev-parse', 'HEAD').trim());
-    expect(npmCalls()).toContain('npm test --silent QV_REQUIRE_PRIVATE=');
-    expect(npmCalls().some((c) => c.endsWith('=1'))).toBe(false);
+    expect(npmCalls()).toEqual([]);
   });
 
-  it('from a linked worktree the checks run without its git variables, so their own git never writes in it', () => {
+  it('only a push with an image is compared with the creator’s picture, where the private repository is', () => {
     commit('a.ts', 'export const a = 1;\n');
+    expect(push().status).toBe(0);
+    commit('b.png', 'no es una imagen');
+    expect(push().status).toBe(0);
+    expect(npmCalls()).toEqual([]);
+    privateList('');
+    commit('c.png', 'tampoco');
+    const r = push();
+    expect(r.status, r.stderr).toBe(0);
+    expect(npmCalls()).toContain('npx vitest run --project web creatorPhoto QV_REQUIRE_PRIVATE=1');
+  });
+
+  it('from a linked worktree the check runs without its git variables, so its own git never writes in it', () => {
+    privateList('');
+    commit('a.ts', 'export const a = 1;\n');
+    expect(push().status).toBe(0);
     const tree = join(root, 'tree');
     git('worktree', 'add', '-q', '-b', 'side', tree);
     mkdirSync(join(tree, '.githooks'));
@@ -102,23 +116,12 @@ describe('the pre-push hook', () => {
       copyFileSync(join(code, '.githooks', f), join(tree, '.githooks', f));
     }
     chmodSync(join(tree, '.githooks', 'pre-push'), 0o755);
-    writeFileSync(join(tree, 'b.ts'), 'export const b = 1;\n');
+    writeFileSync(join(tree, 'b.png'), 'no es una imagen');
     run('git', ['add', '-A'], tree);
     run('git', ['commit', '-q', '-m', 'side'], tree);
     const r = run('git', ['push', 'origin', 'side'], tree);
     expect(r.status, r.stderr).toBe(0);
-    const envLines = npmCalls().filter((c) => c.startsWith('git-env'));
-    expect(envLines.length).toBeGreaterThan(0);
-    expect(envLines.every((c) => c === 'git-env GIT_DIR= GIT_INDEX_FILE=')).toBe(true);
-  });
-
-  it('with qv.requirePrivate the checks run with QV_REQUIRE_PRIVATE=1', () => {
-    git('config', 'qv.requirePrivate', 'true');
-    commit('a.ts', 'export const a = 1;\n');
-    const r = push();
-    expect(r.status, r.stderr).toBe(0);
-    expect(npmCalls()).toContain('npm test --silent QV_REQUIRE_PRIVATE=1');
-    expect(r.stderr).toMatch(/no se revisó si el push trae datos prohibidos/);
+    expect(npmCalls()).toContain('git-env GIT_DIR= GIT_INDEX_FILE=');
   });
 
   it('a forbidden email stops the push before anything is sent, and is not printed whole', () => {

@@ -62,9 +62,9 @@ con `--content <carpeta>` o `QV_CONTENT_DIR`, y por omisión es `content/` del r
 este (`../quinto-ventriculo-privado/content`). Sin ella, el importador avisa y no hace nada. `npm run import` sin
 más opciones escribe en `.output/` (modo seco, sin cuentas); `--target draft` sube al borrador de Supabase y R2.
 
-Algunas pruebas comparan el código con el material real del autor (su `content/`, un test y dos mazos reales): corren
-donde está el repositorio privado y se saltan en la CI, diciendo por qué. El hook `pre-push` las exige en el clon del
-autor (`git config qv.requirePrivate true`); cualquier otro clon empuja sin ellas.
+Algunas pruebas comparan el código con el material real del autor (su `content/`, un test y dos mazos reales): se llaman
+`*.real.test.ts`, no son parte de la CI ni de `npm test`, y corren una vez al día desde el repositorio privado
+(`npm run test:content`).
 
 ## Comparar con Anki
 

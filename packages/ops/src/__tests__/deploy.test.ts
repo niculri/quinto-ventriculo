@@ -326,7 +326,7 @@ describe('npm run deploy refuses', () => {
 });
 
 describe('npm run deploy, with everything in order', () => {
-  it('asks GitHub for the CI of that commit, on main, of ci.yml, in the repository of origin', async () => {
+  it('asks GitHub for the CI of that commit, on any branch, of ci.yml, in the repository of origin', async () => {
     const f = fake(good());
     expect(await deploy(f.env, options({ dryRun: true }))).toBe(0);
     const args = f.ghArgs[0]!;
@@ -334,7 +334,7 @@ describe('npm run deploy, with everything in order', () => {
     expect(value('--repo')).toBe('niculri/quinto-ventriculo');
     expect(value('--workflow')).toBe('ci.yml');
     expect(value('--commit')).toBe(SHA);
-    expect(value('--branch')).toBe('main');
+    expect(args).not.toContain('--branch');
     expect(value('--json')).toContain('headSha');
   });
 

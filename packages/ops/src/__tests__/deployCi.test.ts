@@ -41,6 +41,10 @@ describe('ciVerdict', () => {
     expect(ciVerdict([run({ event: 'pull_request' })], SHA).kind).toBe('missing');
   });
 
+  it('the run of the ship/ branch that entered main counts', () => {
+    expect(ciVerdict([run({ headBranch: 'ship/a-change' })], SHA).kind).toBe('success');
+  });
+
   it('only runs of that commit on main count', () => {
     expect(ciVerdict([run({ headSha: OTHER })], SHA).kind).toBe('missing');
     expect(ciVerdict([run({ headBranch: 'main-copy' })], SHA).kind).toBe('missing');

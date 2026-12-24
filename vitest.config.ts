@@ -16,7 +16,10 @@ export default defineConfig({
         'packages/db-types/**',
       ],
       reporter: ['text-summary', 'json-summary'],
-      thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
+      // A part of the CI covers only its share: the 100 % is asked of the parts together (`--merge-reports`).
+      thresholds: process.env.QV_COVERAGE_PART
+        ? {}
+        : { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
   },
 });

@@ -9,7 +9,6 @@ import { buildBundle } from '../../bundle/build';
 import { readManifest } from '../../manifest/read';
 import type { Manifest } from '../../manifest/schemas';
 import { processCardImage, processImage } from '../../media/images';
-import { privateMaterial } from '../../privateFolder';
 import { A, createRoot, manifest, topicMap, tree } from '../../test/taxonomyFixtures';
 import { compareWithHistory, compareWithPrevious } from '../historyRules';
 import { readTaxonomies } from '../read';
@@ -434,20 +433,6 @@ describe('the files: content/taxonomy/ and content/topic-map/', () => {
       expect.objectContaining({ history: 'none' }),
     ]);
   });
-  const PRIVATE = privateMaterial();
-  it.skipIf(!PRIVATE.content)(
-    PRIVATE.content
-      ? 'the private content/ reads, and each taxonomy it has is of an assessment of the catalog'
-      : `the private content/ reads (se salta: ${PRIVATE.skipReason})`,
-    async () => {
-      const m = await readManifest(PRIVATE.content!);
-      const assessments = new Set(m.catalog.assessments.map((a) => a.id));
-      for (const t of m.taxonomies ?? []) {
-        expect(assessments.has(t.assessmentId)).toBe(true);
-        expect(t.map.taxonomyVersion).toBe(t.taxonomy.version);
-      }
-    },
-  );
 });
 
 describe('readTaxonomies on its own', () => {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Before every push: the forbidden-patterns check and the fast part of the CI (the end to end tests run only there).
+# Before every push: that nothing private goes to a public repository. It takes seconds; every test runs in the CI.
 # Turned on by .githooks/install.sh; in an emergency, `git push --no-verify` skips it.
 
 # A CI that pushes would run it twice.
@@ -9,15 +9,10 @@ fi
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-if ! command -v npm >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
-  echo "pre-push: no encuentro npm en el PATH de este git, así que no puedo correr las pruebas." >&2
+if ! command -v npx >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+  echo "pre-push: no encuentro Node en el PATH de este git, así que no puedo revisar el push." >&2
   echo "  Haz el push desde una terminal con Node (o, solo en una emergencia, git push --no-verify)." >&2
   exit 1
-fi
-
-# With qv.requirePrivate, a missing private repository fails the real-material checks instead of skipping them.
-if [ "$(git config --bool --get qv.requirePrivate 2>/dev/null)" = "true" ]; then
-  export QV_REQUIRE_PRIVATE=1
 fi
 
 # From a linked worktree the private repository is the neighbour of the main checkout, not of this folder.
@@ -34,18 +29,9 @@ node .githooks/forbidden.mjs "$1" || exit 1
 # git hands the hook its own repository through these; the tests run git in temporary folders and must not inherit them.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
-echo "pre-push: tipos, lint, supresiones, ciclos, nombres de pruebas, código sin uso, formato y Vitest (en una emergencia, git push --no-verify lo salta)…"
-fail() {
-  echo "" >&2
-  echo "pre-push: falló «$1». El push se canceló: arréglalo y vuelve a hacer push." >&2
-  exit 1
-}
-npm run --silent typecheck || fail "npm run typecheck"
-npm run --silent lint || fail "npm run lint"
-npm run --silent suppressions || fail "npm run suppressions (las supresiones de ESLint subieron)"
-npm run --silent deps || fail "npm run deps (un ciclo de imports nuevo)"
-npm run --silent test-names || fail "npm run test-names (una prueba que no sigue la regla de nombres)"
-npm run --silent knip || fail "npm run knip (archivos, exports o dependencias sin uso)"
-npm run --silent format:check || fail "npm run format:check"
-npm test --silent || fail "npm test (Vitest)"
-echo "pre-push: todo en orden."
+# The creator's picture is only in the private repository, so only this computer can tell whether an image is a copy.
+images=$(git diff --name-only --diff-filter=AM "$1/main...HEAD" -- '*.png' '*.jpg' '*.jpeg' '*.webp' '*.avif' '*.gif' 2>/dev/null)
+if [ -n "$images" ] && [ -d "${QV_PRIVATE_DIR:-../quinto-ventriculo-privado}" ]; then
+  QV_REQUIRE_PRIVATE=1 npx vitest run --project web creatorPhoto || exit 1
+fi
+echo "pre-push: sin datos prohibidos. Las pruebas corren en GitHub."

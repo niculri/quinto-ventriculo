@@ -4,6 +4,8 @@ import type { Commit, DeployEnvironment } from './deployEnvironment';
 
 // By file, since another workflow could be named «CI»; deploy.yml waits for it by name, so ci.yml keeps `name: CI`.
 export const CI_WORKFLOW_FILE = 'ci.yml';
+// A `ship/…` branch enters main by itself when its run is green, and main has no run of its own for that commit.
+const mainOrShipped = (branch: string) => branch === 'main' || branch.startsWith('ship/');
 const MAIN_EVENTS = new Set(['push', 'schedule', 'workflow_dispatch']);
 export const DEFAULT_WAIT_MINUTES = 30;
 const POLL_SECONDS = 20;
@@ -25,11 +27,10 @@ export type CiVerdict =
   | { kind: 'missing' }
   | { kind: 'failed'; run: CiRun };
 
-// The most recent run on main decides, so a newer failure beats an older success. Commit and branch are checked again
-// in case `gh` ignored a filter.
+// The most recent run on main, or of the branch that entered it, decides: a newer failure beats an older success.
 export function ciVerdict(runs: readonly CiRun[], sha: string): CiVerdict {
   const onMain = runs
-    .filter((r) => MAIN_EVENTS.has(r.event) && r.headSha === sha && r.headBranch === 'main')
+    .filter((r) => MAIN_EVENTS.has(r.event) && r.headSha === sha && mainOrShipped(r.headBranch))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const latest = onMain[0];
   if (!latest) return { kind: 'missing' };
@@ -98,8 +99,6 @@ async function ciRuns(env: DeployEnvironment, commit: Commit): Promise<CiRun[]> 
     CI_WORKFLOW_FILE,
     '--commit',
     commit.sha,
-    '--branch',
-    'main',
     '--limit',
     '20',
     '--json',

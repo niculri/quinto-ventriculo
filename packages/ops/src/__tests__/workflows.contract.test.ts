@@ -65,37 +65,37 @@ describe('GitHub workflows', () => {
     expect(deploy).not.toMatch(/^\s*schedule:/m);
   });
 
-  it('knip runs in npm run check, in the CI and in the pre-push hook', () => {
-    const hook = readFileSync(join(repositoryRoot(), '.githooks', 'pre-push'), 'utf8');
-    const scripts = (
-      JSON.parse(readFileSync(join(repositoryRoot(), 'package.json'), 'utf8')) as {
-        scripts: Record<string, string>;
-      }
-    ).scripts;
-    expect(scripts.check).toContain('npm run knip');
-    expect(ci).toContain('- run: npm run knip');
-    expect(hook).toContain('npm run --silent knip');
+  it('knip and the test names check run in npm run check and in the CI', () => {
+    const { scripts } = JSON.parse(
+      readFileSync(join(repositoryRoot(), 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> };
+    for (const script of ['knip', 'test-names']) {
+      expect(scripts.check).toContain(`npm run ${script}`);
+      expect(ci).toContain(`npm run ${script}`);
+    }
   });
 
-  it('the test names check runs in npm run check, in the CI against the base and in the pre-push hook', () => {
-    const hook = readFileSync(join(repositoryRoot(), '.githooks', 'pre-push'), 'utf8');
-    const scripts = (
-      JSON.parse(readFileSync(join(repositoryRoot(), 'package.json'), 'utf8')) as {
-        scripts: Record<string, string>;
-      }
-    ).scripts;
-    expect(scripts.check).toContain('npm run test-names');
-    expect(ci).toContain('npm run test-names');
-    expect(hook).toContain('npm run --silent test-names');
+  it('a ship/ branch enters main only after every other job', () => {
+    const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([\w-]+):$/gm)].map(
+      (m) => m[1]!,
+    );
+    const needs = /needs: \[(.+)\]/.exec(ci)![1]!.split(', ');
+    expect([...needs, 'to-main'].sort()).toEqual([...jobs].sort());
+    expect(ci).toContain("startsWith(github.ref, 'refs/heads/ship/')");
+  });
+
+  it('the parts of Vitest are as many as the ones asked for', () => {
+    expect(ci).toContain('shard: [1, 2, 3, 4, 5]\n');
+    expect(ci).toContain('--shard=${{ matrix.shard }}/5');
   });
 
   it("Chromium's end to end tests run in parallel parts that together run every spec", () => {
     const shards = /shard: \[([\d, ]+)\]/
-      .exec(ci)?.[1]
+      .exec(ci.slice(ci.indexOf('\n  e2e:')))?.[1]
       ?.split(',')
       .map((n) => Number(n.trim()));
-    expect(shards).toEqual([1, 2, 3]);
-    expect(ci).toContain('--project=desktop --project=phone --shard=${{ matrix.shard }}/3');
+    expect(shards).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ci).toContain('--project=desktop --project=phone --shard=${{ matrix.shard }}/6');
     expect(ci).toContain('name: playwright-report-${{ matrix.shard }}');
   });
 

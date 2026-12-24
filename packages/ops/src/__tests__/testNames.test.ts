@@ -36,6 +36,7 @@ describe('the test names rule', () => {
       ),
     ).toBe(true);
     expect(followsRule('apps/web/src/features/x/__tests__/review.flow.test.ts', exists)).toBe(true);
+    expect(followsRule('db/tests/__tests__/plates.real.test.ts', exists)).toBe(true);
     expect(
       followsRule('apps/web/src/features/x/api/repository/memory.contract.test.ts', exists),
     ).toBe(false);

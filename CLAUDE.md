@@ -75,11 +75,12 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   componentes lleva el nombre de su grupo, y uno que exporta un componente no es `camelCase`. Quedan fuera, con su razón
   en `eslintFileNames.js`, los `*.d.ts`, los archivos de configuración que una herramienta busca por nombre y
   `apps/web/public/error-report.js`, que se sirve en una URL que las páginas ya cargadas piden.
-- **Nombres de las pruebas** (`npm run test-names`, en `npm run check`, la CI y el `pre-push`): toda prueba va en
+- **Nombres de las pruebas** (`npm run test-names`, en `npm run check` y la CI): toda prueba va en
   `__tests__/` junto a lo que prueba, en todos lados (`packages/*/src/**/__tests__/`, `apps/*/src/**/__tests__/`,
   `db/tests/__tests__/`), y se llama como el archivo que prueba (`shared/ui/Toast.tsx` →
   `shared/ui/__tests__/Toast.test.tsx`). Si recorre un flujo entero, `<flujo>.flow.test.ts(x)`; si es una batería de
-  contrato (la web contra la API, un repositorio en memoria contra el SQL), `<nombre>.contract.test.ts(x)`. Un archivo
+  contrato (la web contra la API, un repositorio en memoria contra el SQL), `<nombre>.contract.test.ts(x)`; si mira el
+  contenido real del autor, `<nombre>.real.test.ts` (`npm run test:content`, una vez al día desde el privado). Un archivo
   de datos de pruebas (goldens, fixtures) puede quedarse en la carpeta `test/` de su paquete. Las pruebas de extremo a
   extremo de Playwright (`*.spec.ts`) van en `apps/web/e2e/`.
 - **Foto del esquema:** `db/users/schema/` y `db/content/schema/` guardan lo que dejan las migraciones en `public`, un
@@ -115,7 +116,7 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   `strings.ts` suelto.
 - **Trinquete:** todas las reglas están en `error`; lo que ya las violaba está en `eslint-suppressions.json`. Por cada
   regla, las supresiones de ese archivo más los `eslint-disable` en línea no pueden subir respecto de `origin/main`:
-  `npm run suppressions` (en `npm run check`, la CI y el `pre-push`). Un `eslint-disable` que ya no silencia nada es
+  `npm run suppressions` (en `npm run check` y la CI). Un `eslint-disable` que ya no silencia nada es
   un error. Al arreglar algo, `npx eslint . --prune-suppressions` (si queda una supresión sobrante, `npm run lint`
   falla). Mover un archivo con supresiones obliga a anotarlas de nuevo, pero ninguna regla puede subir. Una regla que
   se enciende por primera vez puede empezar con deuda: se anota su cifra en `eslintSuppressionsStart.json`, cuenta
@@ -131,14 +132,14 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
 - **Comentarios:** cada archivo empieza con un comentario breve (una o dos líneas) que dice qué hace; en los portados,
   después de la cabecera SPDX. Dentro, solo se comenta una función difícil o cuyo nombre no basta, diciendo qué hace o
   por qué es así. Nada de historia (pasos, revisiones, fechas, quién lo pidió) ni comentarios que repiten el código.
-- `npm run knip` lista archivos, exports y dependencias sin uso, y falla si hay alguno (en `npm run check`, la CI y el
-  `pre-push`); `npm run coverage`, la cobertura (sin umbral). Las reglas de comentarios son `qv/file-header` y
+- `npm run knip` lista archivos, exports y dependencias sin uso, y falla si hay alguno (en `npm run check` y la
+  CI); `npm run coverage`, la cobertura (100 %). Las reglas de comentarios son `qv/file-header` y
   `qv/no-history-comments`, de `packages/eslint-plugin` (también leen CSS, YAML, shell y JSON con comentarios), junto
   a `qv/no-cast-on-data` y `qv/no-literal-text`.
 
 ## Antes de subir un cambio
-`npm run typecheck`, `npm run lint`, `npm run format:check`, `npx vitest run` y `npm run e2e`. El hook `pre-push`
-corre los cuatro primeros, más `npm run suppressions`, `npm run deps`, `npm run test-names` y `npm run knip` (`npm run
-check` corre los mismos). En el clon del dueño (`git config qv.requirePrivate true`) exige además las pruebas del
-material real (`QV_REQUIRE_PRIVATE=1`), y si el privado tiene `tests/prohibidos.txt`, detiene el push que traiga uno de
-esos patrones en cualquiera de sus commits (`.githooks/forbidden.mjs`). No uses `--no-verify` para saltarlo.
+Las pruebas corren en GitHub, no en el computador del autor. Un cambio sube a una rama `ship/<nombre>`: la CI corre todo
+(tipos, lint, trinquetes, nombres, knip, formato, Vitest al 100 %, e2e y compilación) y, si queda en verde, la rama entra
+sola a `main` y se borra. Si `main` avanzó mientras tanto, se suma a la rama y se vuelve a subir. El hook `pre-push` solo
+revisa, en segundos, que no salga nada privado: si el privado tiene `tests/prohibidos.txt`, detiene el push que traiga uno
+de esos patrones en cualquiera de sus commits (`.githooks/forbidden.mjs`). No uses `--no-verify` para saltarlo.

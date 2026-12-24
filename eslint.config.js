@@ -134,7 +134,7 @@ export default tseslint.config(
   ...fileNames,
   {
     files: ['**/*.{ts,tsx}'],
-    ignores: ['**/vitest.config.ts', 'vitest.config.ts'],
+    ignores: ['**/vitest.config.ts', 'vitest.config.ts', 'vitest.groups.ts'],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
@@ -169,7 +169,7 @@ export default tseslint.config(
   // Configuration files outside every tsconfig, and plain JavaScript, are linted without type information.
   {
     ...tseslint.configs.disableTypeChecked,
-    files: ['**/*.{js,mjs,cjs}', '**/vitest.config.ts', 'vitest.config.ts'],
+    files: ['**/*.{js,mjs,cjs}', '**/vitest.config.ts', 'vitest.config.ts', 'vitest.groups.ts'],
   },
   {
     files: ['**/*.{ts,tsx,js,mjs}'],

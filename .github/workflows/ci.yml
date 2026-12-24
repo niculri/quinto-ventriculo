@@ -1,10 +1,12 @@
-# The CI: types, lint, ratchets, knip, format and Vitest; the end to end tests in Chromium and WebKit; the build.
+# The CI of the code: types, lint, ratchets, knip and format; Vitest at 100 % coverage; the end to end tests in Chromium and
+# WebKit; the build. Split in parts that run at once, and nothing of it runs on the author's computer. The checks of the
+# real content run once a day in the private repository (vitest.groups.ts). A `ship/…` branch enters main once green.
 name: CI
 
 on:
   # The same list as CI_IGNORED_PATHS in packages/ops/src/deployCi.ts: none of these goes into the build or a test.
   push:
-    branches: [main]
+    branches: [main, 'ship/**']
     paths-ignore: ['docs/**', '.claude/**', '*.md']
   pull_request:
     paths-ignore: ['docs/**', '.claude/**', '*.md']
@@ -20,10 +22,9 @@ concurrency:
 
 jobs:
   check:
-    name: Types, lint, format and tests
+    name: Types, lint and format
     runs-on: ubuntu-latest
     steps:
-      # Without the private repository, the checks of the real material are skipped (the pre-push hook runs them).
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -54,11 +55,37 @@ jobs:
           VITE_USERS_SUPABASE_URL: https://example.supabase.co
           VITE_USERS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_example
       - run: npm run format:check
-      - run: npm test
 
-  # The tests again without the React Compiler, measuring the source as written: under 100 % it fails.
+  # The source as written, without the React Compiler: each part leaves its results and what it covered.
+  test:
+    name: Tests (${{ matrix.shard }}/5)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/5
+        env:
+          QV_COVERAGE: '1'
+          QV_COVERAGE_PART: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vitest-${{ matrix.shard }}
+          path: .vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
   coverage:
     name: Coverage (100 %)
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,15 +94,39 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run coverage
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-*
+          path: .vitest/blob
+          merge-multiple: true
+      - run: npx vitest --merge-reports --coverage --reporter=dot
+        env:
+          QV_COVERAGE: '1'
 
-  e2e:
-    name: End to end (Playwright, ${{ matrix.shard }}/3)
+  # The web as it is published, through the React Compiler.
+  compiled:
+    name: Web tests, compiled (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --project web --shard=${{ matrix.shard }}/2
+
+  e2e:
+    name: End to end (Playwright, ${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,7 +136,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - run: npx playwright test --project=desktop --project=phone --shard=${{ matrix.shard }}/3
+      - run: npx playwright test --project=desktop --project=phone --shard=${{ matrix.shard }}/6
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -96,8 +147,12 @@ jobs:
 
   # A job of its own, so that it runs beside Chromium's and the CI does not take longer.
   e2e-iphone:
-    name: End to end (iPhone, WebKit)
+    name: End to end (iPhone, WebKit, ${{ matrix.part }}/2)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,12 +162,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
         working-directory: apps/web
-      - run: npx playwright test --project=iphone
+      - run: npx playwright test --project=iphone --shard=${{ matrix.part }}/2
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-iphone
+          name: playwright-report-iphone-${{ matrix.part }}
           path: apps/web/test-results
           retention-days: 7
 
@@ -132,3 +187,25 @@ jobs:
           VITE_USERS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_example
       - run: npx wrangler deploy --dry-run --outdir dist-worker
         working-directory: apps/api
+
+  # main only moves forward to a commit that passed everything. A push with this token starts no other workflow, so the
+  # commit is not tested twice: `npm run deploy` takes this run.
+  to-main:
+    name: Into main
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ship/')
+    needs: [check, test, coverage, compiled, e2e, e2e-iphone, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move main forward
+        run: |
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::main tiene cambios que esta rama no trae: súmalos a la rama y vuelve a subirla."
+            exit 1
+          fi
+          git push origin "HEAD:refs/heads/main"
+          git push origin --delete "$GITHUB_REF_NAME"

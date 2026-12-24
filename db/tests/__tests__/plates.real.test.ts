@@ -1,8 +1,11 @@
 // «Atlas anatomía» with the real export in PGlite: the decks' labels against their plates, the time of a search and
 // students' searches against the reference in Python. Without the private material or python3, it is skipped.
-import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { execFile, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -73,6 +76,47 @@ R = load(sys.argv[1])
 plates = R.cargar(sys.argv[2])
 print(json.dumps([R.sinonimos(plates, q, real) for q, real in json.loads(sys.argv[3])]))
 `;
+
+type ReferenceAnswer = [string | null, [string, number, number[]][]];
+
+/**
+ * The reference takes some twenty seconds a search, so it runs in every core and, with QV_REFERENCE_CACHE=<folder>,
+ * each answer is kept there. Whoever names the folder empties it when the export, the script or the vocabulary change
+ * (the private repository's workflow does, by their fingerprint).
+ */
+async function referenceSearches(queries: string[], literal: string[]) {
+  const folder = process.env.QV_REFERENCE_CACHE;
+  if (folder) mkdirSync(folder, { recursive: true });
+  const fileOf = (key: string) =>
+    join(folder!, `${createHash('sha256').update(key).digest('hex').slice(0, 32)}.json`);
+  const answers: Record<string, ReferenceAnswer> = {};
+  const missing: string[] = [];
+  for (const key of [...queries, ...literal.map((q) => `literal:${q}`)]) {
+    if (folder && existsSync(fileOf(key)))
+      answers[key] = JSON.parse(readFileSync(fileOf(key), 'utf8')) as ReferenceAnswer;
+    else missing.push(key);
+  }
+  const next = async (): Promise<void> => {
+    const keys = missing.splice(0, 4);
+    if (!keys.length) return;
+    const typed = keys.filter((k) => !k.startsWith('literal:'));
+    const asTyped = keys.filter((k) => k.startsWith('literal:')).map((k) => k.slice(8));
+    const { stdout } = await promisify(execFile)(
+      'python3',
+      ['-c', REFERENCE_RUN, REFERENCE, exportDir, JSON.stringify(typed), JSON.stringify(asTyped)],
+      { cwd: dirname(REFERENCE), maxBuffer: 1 << 28, encoding: 'utf8' },
+    );
+    for (const [key, answer] of Object.entries(
+      JSON.parse(stdout) as Record<string, ReferenceAnswer>,
+    )) {
+      answers[key] = answer;
+      if (folder) writeFileSync(fileOf(key), JSON.stringify(answer));
+    }
+    await next();
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, next));
+  return answers;
+}
 
 const REFERENCE_VOCABULARY = `${LOAD}
 R = load(sys.argv[1])
@@ -355,12 +399,7 @@ describe.skipIf(!available)('«Atlas anatomía» with the real export', () => {
   it('what students search gives what the reference gives: the correction, the same plates, scores and marks', async () => {
     const outcomes = REAL!.outcomes ?? {};
     const queries = [...new Set([...REAL!.queries, ...Object.keys(outcomes), ...EXTRA_QUERIES])];
-    const reference = python(REFERENCE_RUN, [
-      REFERENCE,
-      exportDir,
-      JSON.stringify(queries),
-      JSON.stringify(LITERAL_QUERIES),
-    ]) as Record<string, [string | null, [string, number, number[]][]]>;
+    const reference = await referenceSearches(queries, LITERAL_QUERIES);
     const shown: Record<string, unknown> = {};
     const synonyms: [string, string, unknown][] = [];
     for (const q of queries) {

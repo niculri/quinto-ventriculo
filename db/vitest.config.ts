@@ -1,6 +1,6 @@
 // Vitest for the database tests (PGlite).
 import { defineProject } from 'vitest/config';
-import { testGroup } from '../vitest.groups.ts';
+import { testGroup } from '../vitestGroups.ts';
 
 export default defineProject({
   test: {

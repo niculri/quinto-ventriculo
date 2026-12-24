@@ -109,8 +109,9 @@ function main() {
   if (!existsSync(file)) {
     if (process.env.QV_REQUIRE_PRIVATE === '1') {
       console.error(
-        `pre-push: aviso: no está ${file}; no se revisó si el push trae datos prohibidos.`,
+        `pre-push: no está ${file}, así que no puedo revisar si el push trae datos prohibidos. El push se canceló.`,
       );
+      return 1;
     }
     return 0;
   }

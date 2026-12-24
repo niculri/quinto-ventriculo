@@ -92,17 +92,23 @@ describe('the pre-push hook', () => {
     expect(npmCalls()).toEqual([]);
   });
 
-  it('only a push with an image is compared with the creator’s picture, where the private repository is', () => {
-    commit('a.ts', 'export const a = 1;\n');
-    expect(push().status).toBe(0);
-    commit('b.png', 'no es una imagen');
-    expect(push().status).toBe(0);
-    expect(npmCalls()).toEqual([]);
+  it('where the private repository is, every push is compared with the creator’s picture', () => {
     privateList('');
-    commit('c.png', 'tampoco');
+    commit('a.ts', 'export const a = 1;\n');
     const r = push();
     expect(r.status, r.stderr).toBe(0);
     expect(npmCalls()).toContain('npx vitest run --project web creatorPhoto QV_REQUIRE_PRIVATE=1');
+  });
+
+  it('with qv.requirePrivate, a push that cannot be checked is refused', () => {
+    git('config', 'qv.requirePrivate', 'true');
+    commit('a.ts', 'export const a = 1;\n');
+    const r = push();
+    expect(r.status).not.toBe(0);
+    expect(remoteHead()).toBe('');
+    expect(r.stderr).toMatch(/no puedo revisar si el push trae datos prohibidos/);
+    privateList('');
+    expect(push().status).toBe(0);
   });
 
   it('from a linked worktree the check runs without its git variables, so its own git never writes in it', () => {

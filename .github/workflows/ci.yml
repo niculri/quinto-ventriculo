@@ -1,6 +1,6 @@
 # The CI of the code: types, lint, ratchets, knip and format; Vitest at 100 % coverage; the end to end tests in Chromium and
 # WebKit; the build. Split in parts that run at once, and nothing of it runs on the author's computer. The checks of the
-# real content run once a day in the private repository (vitest.groups.ts). A `ship/…` branch enters main once green.
+# real content run once a day in the private repository (vitestGroups.ts). A `ship/…` branch enters main once green.
 name: CI
 
 on:
@@ -36,12 +36,16 @@ jobs:
       - run: npm run lint
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-      # Compared with the push's or pull request's base; the nightly run and a run by hand compare with themselves.
+      # Compared with the push's or pull request's base, and a ship/ branch always with main, however many times it is
+      # pushed; the nightly run and a run by hand compare with themselves.
       - name: Ratchets (lint suppressions and import cycles)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           base=HEAD
+          if [ "${GITHUB_REF#refs/heads/ship/}" != "$GITHUB_REF" ]; then
+            BASE_SHA=refs/heads/main
+          fi
           if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             base=FETCH_HEAD

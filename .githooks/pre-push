@@ -15,6 +15,11 @@ if ! command -v npx >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+# With qv.requirePrivate (the author's clone), a push that cannot be checked is refused instead of let through.
+if [ "$(git config --bool --get qv.requirePrivate 2>/dev/null)" = "true" ]; then
+  export QV_REQUIRE_PRIVATE=1
+fi
+
 # From a linked worktree the private repository is the neighbour of the main checkout, not of this folder.
 if [ -z "$QV_PRIVATE_DIR" ]; then
   main_top=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
@@ -29,9 +34,8 @@ node .githooks/forbidden.mjs "$1" || exit 1
 # git hands the hook its own repository through these; the tests run git in temporary folders and must not inherit them.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
-# The creator's picture is only in the private repository, so only this computer can tell whether an image is a copy.
-images=$(git diff --name-only --diff-filter=AM "$1/main...HEAD" -- '*.png' '*.jpg' '*.jpeg' '*.webp' '*.avif' '*.gif' 2>/dev/null)
-if [ -n "$images" ] && [ -d "${QV_PRIVATE_DIR:-../quinto-ventriculo-privado}" ]; then
+# The creator's picture is only in the private repository, so only that computer can tell whether an image is a copy.
+if [ "$QV_REQUIRE_PRIVATE" = "1" ] || [ -d "${QV_PRIVATE_DIR:-../quinto-ventriculo-privado}" ]; then
   QV_REQUIRE_PRIVATE=1 npx vitest run --project web creatorPhoto || exit 1
 fi
-echo "pre-push: sin datos prohibidos. Las pruebas corren en GitHub."
+echo "pre-push: revisión de datos privados terminada. Las pruebas corren en GitHub."

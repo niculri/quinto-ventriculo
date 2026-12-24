@@ -84,6 +84,13 @@ describe('GitHub workflows', () => {
     expect(ci).toContain("startsWith(github.ref, 'refs/heads/ship/')");
   });
 
+  it('the ratchets of a ship/ branch compare with main, not with its own previous push', () => {
+    const step = ci.slice(ci.indexOf('- name: Ratchets'), ci.indexOf('- run: npm run test-names'));
+    expect(step).toMatch(
+      /GITHUB_REF#refs\/heads\/ship\/[\s\S]*BASE_SHA=refs\/heads\/main[\s\S]*git fetch/,
+    );
+  });
+
   it('the parts of Vitest are as many as the ones asked for', () => {
     expect(ci).toContain('shard: [1, 2, 3, 4, 5]\n');
     expect(ci).toContain('--shard=${{ matrix.shard }}/5');

@@ -1,8 +1,6 @@
 // Tests the check of content/credits.json: a person is named only with a written, dated permission.
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CREDITS_FILE, checkCredits } from '../credits';
+import { checkCredits } from '../credits';
 
 const TODAY = '2026-11-09';
 const person = (over: object = {}) => ({

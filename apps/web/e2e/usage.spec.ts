@@ -51,7 +51,7 @@ test('entering «Uso» from another section: the figures come and nothing moves'
   await watchShifts(page);
   await signIn(page);
   await page.goto('/admin/reports');
-  await expect(page.getByRole('heading', { level: 2, name: 'Reportes' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reportes' })).toBeVisible();
   await fontsLoaded(page);
   await page.route('**/api/admin/usage', async (route) => {
     await new Promise((r) => setTimeout(r, 1200));
@@ -63,7 +63,7 @@ test('entering «Uso» from another section: the figures come and nothing moves'
     : page.getByRole('navigation', { name: 'Menú del sitio' });
   await menu.getByRole('link', { name: 'Uso', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/usage$/);
-  await expect(page.getByRole('heading', { level: 2, name: 'Uso' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Uso' })).toBeVisible();
   // The tiles and the first charts are there, without their figures yet: from here on, nothing may move.
   await expect(page.getByText('Activos hoy (DAU)')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Alumnos activos', exact: true })).toBeVisible();
@@ -93,7 +93,7 @@ test('entering «Uso» from another section: the figures come and nothing moves'
 test('loading «Uso» from nothing: the title, the tiles and the first chart in one place from their first frame', async ({
   page,
 }) => {
-  const PLACES = ['main h2', 'main h3', 'main section'];
+  const PLACES = ['main h1', 'main h2', 'main section'];
   await signIn(page);
   await page.addInitScript((sels) => {
     const w = window as unknown as { places_: Record<string, string[]> };

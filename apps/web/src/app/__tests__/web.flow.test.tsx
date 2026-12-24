@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { snippetParts } from '../../features/search/model/snippet';
 import { groupByNote } from '../../features/search/model/results';
-import { activeLevel2, activeTitle } from '../../features/notes/model/toc';
+import { activeLevel2, activeTitle } from '../../shared/lib/toc';
 import { headerParts, noteDates, versionedCode } from '../../features/notes/model/header';
 import { findPracticeDeck, practiceLink, topicsSection } from '../../features/notes/model/practice';
 import { buildAnkiTree } from '../../features/catalog/model/tree';

@@ -24,7 +24,7 @@ import { ErrorsPanel, IngestPanel, WorkerPanel } from './OperationsPanels';
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-8">
-      <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
+      <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
       {children}
     </div>
   );

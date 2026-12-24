@@ -31,7 +31,7 @@ describe('«Configuración de mazos», what it says', () => {
   it('the intro, the note on sharing, the author’s name and every section with its rows', async () => {
     renderApp('/settings/deck-options?preset=Default');
     const heading = await screen.findByRole('heading', {
-      level: 2,
+      level: 1,
       name: 'Configuración de mazos',
     });
     const intro = heading.nextElementSibling as HTMLElement;
@@ -182,7 +182,7 @@ describe('«Anki general», what it says', () => {
   it('while it loads it says so; then where the options of each deck are, and the time zone', async () => {
     renderApp('/settings/anki');
     expect(await screen.findByText('Cargando las opciones…')).toBeInTheDocument();
-    const heading = await screen.findByRole('heading', { level: 2, name: 'Anki general' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Anki general' });
     const intro = heading.closest('div')!.nextElementSibling as HTMLElement;
     expect(intro.textContent).toBe(
       'Valen para todos los mazos. Lo de cada tipo de mazo está en Configuración de mazos.',
@@ -215,7 +215,7 @@ describe('«Anki general», what it says', () => {
     const study = fullAnkiStudy();
     renderApp('/settings/anki', { study });
     const status = () => screen.getAllByRole('status')[0]!.textContent;
-    await screen.findByRole('heading', { level: 2, name: 'Anki general' });
+    await screen.findByRole('heading', { level: 1, name: 'Anki general' });
     expect(status()).toBe('');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     await userEvent.click(screen.getByRole('switch', { name: 'Mostrar los 4 botones' }));
@@ -238,7 +238,7 @@ describe('«Guardar» of the Anki options', () => {
       return save(p);
     };
     renderApp('/settings/anki', { study });
-    await screen.findByRole('heading', { level: 2, name: 'Anki general' });
+    await screen.findByRole('heading', { level: 1, name: 'Anki general' });
     await userEvent.click(screen.getByRole('switch', { name: 'Mostrar los 4 botones' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(disabledAtCall).toEqual([true]));
@@ -279,7 +279,7 @@ describe('«Guardar» of the Anki options', () => {
     const savePreset = vi.spyOn(study, 'savePreset');
     const savePreferences = vi.spyOn(study, 'savePreferences');
     renderApp('/settings/anki', { study });
-    await screen.findByRole('heading', { level: 2, name: 'Anki general' });
+    await screen.findByRole('heading', { level: 1, name: 'Anki general' });
     await userEvent.click(screen.getByRole('switch', { name: 'Mostrar los 4 botones' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(savePreferences).toHaveBeenCalledTimes(1));

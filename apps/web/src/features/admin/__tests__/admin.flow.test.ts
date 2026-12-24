@@ -53,10 +53,13 @@ describe('«Administración»: its own page, apart from «Opciones»', () => {
     await userEvent.click(await screen.findByRole('button', { name: /tu cuenta$/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /Administración/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/site'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeInTheDocument();
+    // The page's name is on its breadcrumbs, which take back to its first section.
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Administración' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Ajustes' })).toBeInTheDocument();
+      within(screen.getByRole('navigation', { name: 'Ruta' })).getByRole('link', {
+        name: 'Administración',
+      }),
+    ).toHaveAttribute('href', '/admin');
     const groups: [string, [string, string][]][] = [
       [
         'General',
@@ -127,7 +130,7 @@ describe('«Administración»: its own page, apart from «Opciones»', () => {
     });
     renderApp('/admin/reports', { admin: admin(), reports });
     expect(await screen.findByText('Dice 80S y es 60S')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Reportes' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Reportes' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'T-BC-C2-11-086.2' })).toBeInTheDocument();
   });
 

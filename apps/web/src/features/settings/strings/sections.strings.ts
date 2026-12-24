@@ -7,5 +7,6 @@ export const sectionsStrings = {
   courses: 'Tus ramos',
   reports: 'Mis reportes',
   general: 'General',
+  generalTitle: 'Anki general',
   deckOptions: 'Configuración de mazos',
 } as const;

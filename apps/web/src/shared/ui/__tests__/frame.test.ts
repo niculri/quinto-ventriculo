@@ -5,17 +5,19 @@ import { pageFrame } from '../frame';
 const C = '/semesters/2/courses/anatomia-2';
 
 describe('pageFrame', () => {
-  it('help and legal pages are reading pages, without the right column', () => {
-    for (const path of ['/help', '/privacy', '/terms', '/licenses', '/about'])
-      expect(pageFrame(path), path).toEqual({ width: 'reading', rail: false });
+  it('what is text to read (help, the legal pages, news) is as a note: its width and the right column', () => {
+    for (const path of ['/help', '/privacy', '/terms', '/licenses', '/about', '/news'])
+      expect(pageFrame(path), path).toEqual({ width: 'note', rail: true });
+    expect(pageFrame('/search')).toEqual({ width: 'note', rail: false });
   });
 
-  it('options, news and search are form pages', () => {
-    for (const path of ['/settings/anki', '/settings/account', '/news', '/search'])
-      expect(pageFrame(path), path).toEqual({ width: 'form', rail: false });
+  it('options are wide; the long one, a deck’s, has its index in the right column', () => {
+    for (const path of ['/settings/anki', '/settings/account', '/settings/courses'])
+      expect(pageFrame(path), path).toEqual({ width: 'wide', rail: false });
+    expect(pageFrame('/settings/deck-options')).toEqual({ width: 'wide', rail: true });
   });
 
-  it('a note has the note width and the right column; the career is full, with it', () => {
+  it('a note has the reading width and the right column; the career is full, with it', () => {
     expect(pageFrame(`${C}/notes/codo`)).toEqual({ width: 'note', rail: true });
     expect(pageFrame('/courses')).toEqual({ width: 'full', rail: true });
   });

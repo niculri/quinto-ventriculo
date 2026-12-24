@@ -86,7 +86,7 @@ export function QuizBar({
   return (
     <div className="qz-bar">
       <div className="wrap hrow">
-        <BackButton label={backLabel} onClick={onBack} />
+        <BackButton label={backLabel} onClick={onBack} className="sm:-ml-2.5" />
         <span className="hgrow" />
         <Counts
           round={round}

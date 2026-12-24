@@ -6,6 +6,7 @@ import { sectionsStrings as s } from './strings/sections.strings';
 
 interface SettingsSection {
   label: string;
+  title?: string;
   to: string;
   icon: LucideIcon;
   fullAnkiOnly?: boolean;
@@ -29,7 +30,7 @@ export const SETTINGS_GROUPS = [
   {
     title: s.anki,
     sections: [
-      { label: s.general, to: paths.ankiSettings, icon: Layers },
+      { label: s.general, title: s.generalTitle, to: paths.ankiSettings, icon: Layers },
       {
         label: s.deckOptions,
         to: paths.deckOptions(),

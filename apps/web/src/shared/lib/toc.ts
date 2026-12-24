@@ -1,4 +1,4 @@
-// An article's table of contents: its h2 with their h3, and which entries go with the section being read.
+// A page's table of contents: its h2 with their h3, and which entries go with the section being read.
 import type { TocEntry } from '@qv/schema';
 
 export function groupByLevel2(toc: TocEntry[]): { head: TocEntry; children: TocEntry[] }[] {

@@ -12,9 +12,9 @@ export function ReleaseLog() {
   const log = useReleaseLog();
   return (
     <section aria-labelledby="release-log" className="mt-10">
-      <h3 id="release-log" className="text-base font-semibold">
+      <h2 id="release-log" className="text-base font-semibold">
         {s.log.title}
-      </h3>
+      </h2>
       {log.isError ? (
         <div className="mt-3">
           <ErrorWithRetry error={log.error} onRetry={() => void log.refetch()} />

@@ -90,7 +90,7 @@ export function AppShell() {
                 {/* At least a screen tall below the bar, so the footer never shows while a page loads. */}
                 <main
                   id="content"
-                  className={`min-w-0 flex-none ${wide ? 'min-h-dvh' : 'min-h-[calc(100dvh-4rem)]'}`}
+                  className={`relative min-w-0 flex-none ${wide ? 'min-h-dvh' : 'min-h-[calc(100dvh-4rem)]'}`}
                 >
                   <Outlet />
                 </main>

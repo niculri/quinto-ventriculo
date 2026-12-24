@@ -138,6 +138,7 @@ test('a long route is cut, never goes past the page’s side, at every width', a
 
 test('nothing moves between pages: the breadcrumbs (from «Inicio») and the title at the same place', async ({
   page,
+  isMobile,
 }) => {
   await signIn(page);
   const where = async () => {
@@ -158,28 +159,35 @@ test('nothing moves between pages: the breadcrumbs (from «Inicio») and the tit
     await page.goto(path);
     return where();
   };
-  // A wide page (the whole width) and a reading page (its column centered) start at their own place, always the same,
-  // and the breadcrumbs and the title are at the same height on every page.
+  // The breadcrumbs start at the same point on every page; under them, a text to read has its column centered, and
+  // every other page starts where they do. Both at the same height everywhere.
   const wide = await visit('/semesters/2/courses/biologia-celular');
-  const reading = await visit(
-    '/semesters/2/courses/biologia-celular/tests/certamen-2/preguntas-de-practica/nuevas',
-  );
-  expect(reading.y).toEqual(wide.y);
-  expect(await visit('/semesters/1/courses/anatomia-1/anki/certamen-1')).toEqual(reading);
-  // A legal page's narrow column is centered: at the same height, never left of the wide pages.
-  const legal = await visit('/privacy');
-  expect(legal.y).toEqual(wide.y);
-  expect(legal.x[0]).toBeGreaterThanOrEqual(wide.x[0]!);
-  // A note's breadcrumbs start on the left, like the wide pages; the note itself (its title too) is centered below.
   const note = await visit(ARTICLE);
   expect([note.x[0], note.y]).toEqual([wide.x[0], wide.y]);
   expect(note.x[1]).toBeGreaterThanOrEqual(wide.x[1]!);
+  for (const path of ['/help', '/privacy', '/terms', '/licenses', '/about', '/news'])
+    expect(await visit(path), path).toEqual(note);
+  const search = await visit('/search');
+  expect([search.x[0], search.y]).toEqual([wide.x[0], wide.y]);
+  // On a phone the sections of «Opciones» are tabs over the title, so only the breadcrumbs keep their place there.
+  for (const path of [
+    '/settings/account',
+    '/settings/courses',
+    '/settings/reports',
+    '/settings/anki',
+  ]) {
+    const options = await visit(path);
+    if (isMobile) expect([options.x, options.y[0]], path).toEqual([wide.x, wide.y[0]]);
+    else expect(options, path).toEqual(wide);
+  }
   for (const path of [
     '/semesters/2/courses/biologia-celular/assessments/certamen-2/notes',
     '/semesters/1/courses/anatomia-1/anki/cards',
     // The longest route: the statistics of a deck inside a week.
     '/semesters/1/courses/anatomia-1/anki/certamen-1/s1-semana-de-prueba/mazo-de-prueba/stats',
     '/semesters/2/courses/inventado',
+    '/semesters/1/courses/anatomia-1/anki/certamen-1',
+    '/semesters/2/courses/biologia-celular/tests/certamen-2/preguntas-de-practica/nuevas',
     '/home',
   ]) {
     expect(await visit(path), path).toEqual(wide);

@@ -26,9 +26,9 @@ export function LastRelease() {
       className={`${card} mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5`}
     >
       <div className="min-w-0 flex-1">
-        <h3 id="last-release" className="font-semibold">
+        <h2 id="last-release" className="font-semibold">
           {s.last.title}
-        </h3>
+        </h2>
         <Reserved longest={s.last.longest} className="mt-1 text-sm text-muted">
           {log.isError ? (
             <p role="alert">{s.last.unreadable}</p>

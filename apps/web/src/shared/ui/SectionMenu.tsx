@@ -7,6 +7,8 @@ import { NavLink } from 'react-router';
 
 interface MenuSection {
   label: string;
+  /** The section's title, where its label needs the group's to be understood. */
+  title?: string;
   to: string;
   icon: LucideIcon;
   /** Drawn after the label, inside the link; it writes the link's description in the element `descriptionId`. */

@@ -8,15 +8,17 @@ import { useIsAdmin } from '../hooks/useIsAdmin';
 import { ADMIN_GROUPS } from '../sections';
 import { adminLayoutStrings as s } from './strings/AdminLayout.strings';
 
-/** Stays mounted while the sections change, so the breadcrumbs, the title and the menu do not move. */
+/** Stays mounted while the sections change, so the breadcrumbs and the menu do not move. */
 export function AdminLayout() {
   const isAdmin = useIsAdmin();
   if (isAdmin.isPending) return <Loading />;
   if (!isAdmin.data) return <NotFoundPage />;
   return (
     <SectionPage
-      crumbs={[{ label: s.layout.home, to: paths.home }, { label: s.layout.title }]}
-      title={s.layout.title}
+      crumbs={[
+        { label: s.layout.home, to: paths.home },
+        { label: s.layout.title, to: paths.admin },
+      ]}
       menuLabel={s.layout.sections}
       groups={ADMIN_GROUPS}
     >

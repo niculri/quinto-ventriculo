@@ -15,8 +15,11 @@ export function SaveControls({
   onSave: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <span role="status" className="inline-flex w-24 justify-end text-xs font-medium">
+    <div className="ml-auto flex items-center gap-3">
+      <span
+        role="status"
+        className="inline-flex w-20 justify-end whitespace-nowrap sm:w-24 text-xs font-medium"
+      >
         {dirty ? (
           <span className="inline-flex items-center gap-1 text-state-learn">
             <CircleDot className="size-3.5" aria-hidden="true" /> {s.unsaved}

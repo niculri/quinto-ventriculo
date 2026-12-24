@@ -1,7 +1,7 @@
 // «Mis reportes» settings page: the student's own reports and what happened with each one.
 import { Loading } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
-import { card } from '../../../shared/ui/styles';
+import { card, pageTitle } from '../../../shared/ui/styles';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { SettingsLayout } from '../../settings/components/SettingsLayout';
 import { useMyReports } from '../hooks/useReports';
@@ -13,7 +13,7 @@ export function MyReportsPage() {
   useTitle(s.title);
   return (
     <SettingsLayout>
-      <h2 className="font-serif text-2xl font-semibold tracking-tight">{s.title}</h2>
+      <h1 className={pageTitle}>{s.title}</h1>
       <p className="mt-1 text-sm text-muted">{s.intro}</p>
       {reports.isError ? (
         <div className="mt-6">

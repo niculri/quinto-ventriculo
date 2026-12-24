@@ -54,7 +54,7 @@ export function CardQualityPage() {
           type="button"
           onClick={download}
           disabled={!rows.length}
-          className={`${button.base} ${button.secondary}`}
+          className={`${button.base} ${button.small}`}
         >
           <Download className="size-4" aria-hidden="true" />
           {s.export}

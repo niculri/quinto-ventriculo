@@ -257,6 +257,16 @@ describe('the account menu', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/courses'));
   });
 
+  it('«Novedades» is here and not in the site’s menu, and goes to the news', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/home');
+    const account = await screen.findByRole('button', { name: /tu cuenta$/i });
+    expect(screen.queryByRole('link', { name: 'Novedades' })).toBeNull();
+    await user.click(account);
+    await user.click(await screen.findByRole('menuitem', { name: 'Novedades' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/news'));
+  });
+
   it('«Cerrar sesión» signs out and goes to the landing page', async () => {
     const user = userEvent.setup();
     const { router, session } = renderApp('/home');

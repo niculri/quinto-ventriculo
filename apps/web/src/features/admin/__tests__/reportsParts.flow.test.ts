@@ -278,7 +278,7 @@ describe('«Reportes», piece by piece', () => {
         },
       }),
     );
-    expect(await screen.findByRole('heading', { level: 2, name: 'Reportes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reportes' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Reintentar|Intentar/ })).toBeInTheDocument();
   });
 });

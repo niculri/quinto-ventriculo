@@ -14,6 +14,7 @@ export function TocBar({
   current,
   open,
   setOpen,
+  of = 'article',
 }: {
   bar: RefObject<HTMLDivElement | null>;
   toc: TocEntry[];
@@ -22,6 +23,7 @@ export function TocBar({
   current: string | null;
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
+  of?: 'article' | 'page';
 }) {
   return (
     // The `before:` strip covers the gap with the site's bar, so the text does not show through.
@@ -57,7 +59,7 @@ export function TocBar({
           data-toc-scroll
           className="absolute inset-x-0 mt-2 max-h-[65dvh] overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-soft"
         >
-          <Toc toc={toc} active={active} expandAll onSelect={() => setOpen(false)} />
+          <Toc of={of} toc={toc} active={active} expandAll onSelect={() => setOpen(false)} />
         </div>
       ) : null}
     </div>

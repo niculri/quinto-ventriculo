@@ -199,7 +199,7 @@ describe('accepting on entering', () => {
       within(dialog).getByRole('link', { name: 'Descargar mis datos o eliminar mi cuenta' }),
     );
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Datos de usuario' }),
+      await screen.findByRole('heading', { level: 1, name: 'Datos de usuario' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(/Todavía no aceptas la versión vigente/)).toBeInTheDocument();

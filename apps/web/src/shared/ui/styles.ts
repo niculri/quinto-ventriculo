@@ -54,9 +54,21 @@ export const linkCard = `${card} block transition-colors hover:border-border-str
 /** A grid of cards on a wide page: as many columns as fit, never a card narrower than 20rem nor stretched across. */
 export const cardGrid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4';
 
+/** An article's header: the rule under its lines and the room around it. */
+export const headerBox = 'mb-6 border-b border-border pb-3.5';
+
+/** An article's text: its letter, its headings, lists, tables and links (notes/note.css). */
+export const readingText = 'note-body note-article';
+
+/** The boxes of an options page: one under another, two beside each other where each still has a form's width. */
+export const boxGrid = 'mt-6 grid grid-cols-1 items-start gap-6 @6xl:grid-cols-2 [&>*]:mt-0';
+
+/** The room at a page's sides. */
+export const pageSides = 'px-4 sm:px-5 lg:px-8';
+
 /**
  * Every page's column, as wide as its frame allows (`--page-max` and `--page-start`: centered at the reading width, or
- * from the left), the same padding on every page: the breadcrumbs and the title start at one place.
+ * from the left), the same padding on every page; the breadcrumbs start at the page's left whatever the column.
  */
 export const page =
   'ms-[var(--page-start,auto)] me-auto w-full max-w-(--page-max) px-4 pt-4 pb-10 sm:px-5 sm:pt-5 lg:px-8 lg:pt-4';
@@ -73,7 +85,8 @@ export const studyScreen =
  * The top row of the screens where one answers (studying a deck, a final review): «Volver» on the left, what
  * is left in the middle of the screen whatever the length of the sides, the tools on the right. Three columns:
  * the two sides with the same width (at least `--bar-side`, room for the tools on the right), the middle as
- * wide as its text up to what is left (then cut).
+ * wide as its text up to what is left (then cut). Its buttons have no background until they are touched, so the row
+ * goes their padding (10 px) past the card at each side: the arrow starts where the card does.
  */
 export const answerBar =
-  'grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:7.5rem] sm:[--bar-side:14rem]';
+  'sm:-mx-2.5 grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:7.5rem] sm:[--bar-side:14rem]';

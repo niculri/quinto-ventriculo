@@ -21,9 +21,9 @@ export function BlockedSection({ blocked }: { blocked: AccessBlocked[] }) {
   const clean = normalizeEmail(email);
   return (
     <section aria-labelledby={`${id}-title`} className="mt-8">
-      <h3 id={`${id}-title`} className="text-base font-semibold">
+      <h2 id={`${id}-title`} className="text-base font-semibold">
         {s.title}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">{s.lead}</p>
       <form
         className={`${card} mt-3 grid gap-3 px-4 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:px-5`}

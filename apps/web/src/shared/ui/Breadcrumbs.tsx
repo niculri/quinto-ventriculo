@@ -6,6 +6,7 @@ import type { AdminReason } from '@qv/schema/http';
 import { keyed } from '../lib/keyed';
 import { breadcrumbsStrings } from './strings/Breadcrumbs.strings';
 import { AdminTag } from './AdminTag';
+import { pageSides } from './styles';
 
 export interface Crumb {
   label: string;
@@ -32,7 +33,9 @@ function CrumbLabel({ crumb }: { crumb: Crumb }) {
 }
 
 /**
- * The route is always one line, so the title right below is at the same place on every page: it is cut with «…», never
+ * The route starts at the left of the page's area, not of its column (a centered one starts further in), so it is at one
+ * place on every page: its row is as wide as `main`, over the line that keeps its room.
+ * It is always one line, so the title right below is at the same place on every page: it is cut with «…», never
  * wrapped. The page's own name only takes the room the others leave, so it is what gives way first (down to nothing, the
  * others only keep half the row at most): the title right below says it; when even that is not enough, the others are
  * cut too (each keeps its «›», 1.125rem). On a phone, where a long route does not fit, its middle is a «…» (the menu
@@ -46,14 +49,10 @@ export function Breadcrumbs({
   items: Crumb[];
   adminReasons?: readonly AdminReason[];
 }) {
-  const tagged = adminReasons.length > 0;
   const last = items.length - 1;
   const collapsed = items.length > 3;
   const route = (
-    <nav
-      aria-label={breadcrumbsStrings.breadcrumbs}
-      className={tagged ? 'min-w-0 text-sm text-muted' : 'mb-4 text-sm text-muted'}
-    >
+    <nav aria-label={breadcrumbsStrings.breadcrumbs} className="min-w-0 flex-1 text-sm text-muted">
       <ol className="flex items-center gap-1">
         {keyed(items, (c) => c.label).map(({ key, item: c }, i) => (
           <Fragment key={key}>
@@ -75,11 +74,14 @@ export function Breadcrumbs({
       </ol>
     </nav>
   );
-  if (!tagged) return route;
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      {route}
-      <AdminTag reasons={adminReasons} />
+    <div className="mb-4 h-5">
+      <div
+        className={`absolute inset-x-0 mx-auto flex max-w-[max(120rem,var(--page-max,0px))] items-center gap-3 ${pageSides}`}
+      >
+        {route}
+        <AdminTag reasons={adminReasons} />
+      </div>
     </div>
   );
 }

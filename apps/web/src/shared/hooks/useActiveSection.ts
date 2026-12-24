@@ -1,11 +1,14 @@
-// Where the reader is in an article, for the table of contents: the section being read and how much has been read.
+// Where the reader is in a page, for the table of contents: the section being read and how much has been read.
 
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import { atPageBottom, onPageScroll } from '../../../shared/lib/pageScroll';
+import { atPageBottom, onPageScroll } from '../lib/pageScroll';
 
 /** Just under the site's bar (5.75rem) and, below lg, the TOC's bar (8.5rem). */
 const readingLine = () => (window.innerWidth < 1024 ? 150 : 120);
+
+/** What the index lists: the headings one can go to. */
+export const HEADINGS = 'h2[id], h3[id]';
 
 export interface ReadingPosition {
   active: string | null;
@@ -21,10 +24,10 @@ export function useActiveSection(
   useEffect(() => {
     const el = container.current;
     if (!ready || !el) return;
-    const headings = [...el.querySelectorAll<HTMLElement>('h2[id], h3[id]')];
     let frame = 0;
     const measure = () => {
       frame = 0;
+      const headings = [...el.querySelectorAll<HTMLElement>(HEADINGS)];
       const READING_LINE = readingLine();
       let active: string | null = null;
       for (const h of headings) {

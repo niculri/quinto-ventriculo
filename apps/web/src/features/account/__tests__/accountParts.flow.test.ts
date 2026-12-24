@@ -28,7 +28,7 @@ describe('«Datos de usuario»', () => {
       },
     });
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Datos de usuario' }),
+      await screen.findByRole('heading', { level: 1, name: 'Datos de usuario' }),
     ).toBeInTheDocument();
     const card = main().getByRole('region', { name: 'Tu cuenta' });
     expect(within(card).getByRole('img', { name: 'Sin foto' })).toHaveTextContent('A');

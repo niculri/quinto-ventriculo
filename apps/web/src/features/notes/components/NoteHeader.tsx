@@ -2,12 +2,13 @@
 import type { Note } from '@qv/schema';
 import { tapArea } from '../../../shared/ui/styles';
 import { noteDates, versionedCode } from '../model/header';
-import { HEADER_BOX, HeaderLines } from './HeaderLines';
+import { headerBox } from '../../../shared/ui/styles';
+import { HeaderLines } from './HeaderLines';
 import { noteHeaderStrings as s } from './strings/NoteHeader.strings';
 
 export function NoteHeader({ note }: { note: Note }) {
   return (
-    <header className={HEADER_BOX}>
+    <header className={headerBox}>
       <HeaderLines note={note} />
       <details className="mt-1.5 text-sm text-muted">
         <summary

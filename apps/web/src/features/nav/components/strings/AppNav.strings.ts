@@ -5,6 +5,5 @@ export const appNavStrings = {
   home: 'Inicio',
   career: 'La carrera',
   plates: 'Atlas anatomía',
-  news: 'Novedades',
   medicine: 'Medicina',
 } as const;

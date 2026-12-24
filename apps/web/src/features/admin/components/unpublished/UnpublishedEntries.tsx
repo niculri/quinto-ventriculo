@@ -17,9 +17,9 @@ export function UnpublishedEntries({
   return (
     <>
       <section aria-labelledby="off-now" className="mt-6">
-        <h3 id="off-now" className="text-base font-semibold">
+        <h2 id="off-now" className="text-base font-semibold">
           {s.offNow}
-        </h3>
+        </h2>
         {now.length ? (
           <ul className={`${card} mt-3 divide-y divide-border`}>
             {now.map((e) => (
@@ -31,9 +31,9 @@ export function UnpublishedEntries({
         )}
       </section>
       <section aria-labelledby="off-log" className="mt-8">
-        <h3 id="off-log" className="text-base font-semibold">
+        <h2 id="off-log" className="text-base font-semibold">
           {s.record}
-        </h3>
+        </h2>
         {entries.length ? (
           <>
             <ul className={`${card} mt-3 divide-y divide-border`}>

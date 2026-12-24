@@ -96,7 +96,10 @@ export function tagGeometry(page: Page) {
     const crumbs = [...route.querySelectorAll('li')];
     return {
       tag: rect(tag),
-      row: rect(row),
+      row: {
+        ...rect(row),
+        right: rect(row).right - Number.parseFloat(getComputedStyle(row).paddingRight),
+      },
       route: rect(route),
       crumbs: crumbs.map((c) => rect(c)),
       cut: [...route.querySelectorAll('li span')].some((s) => s.scrollWidth > s.clientWidth),

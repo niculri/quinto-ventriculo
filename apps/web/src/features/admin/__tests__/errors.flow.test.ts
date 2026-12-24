@@ -85,7 +85,7 @@ describe('«Errores»', () => {
       admin: admin(),
       api: fakeApi({ clientErrors: async () => report([RENDER, OLD]) }),
     });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Errores' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Errores' })).toBeInTheDocument();
     await screen.findByText('2 errores · 4 veces');
     await listShown();
     const [first, old] = items();

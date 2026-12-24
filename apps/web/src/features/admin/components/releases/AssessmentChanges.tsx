@@ -42,9 +42,9 @@ export function AssessmentChanges({
     ) : null;
   return (
     <article aria-labelledby={`a-${a.id}`} className={`${card} ${boxPad}`}>
-      <h4 id={`a-${a.id}`} className="font-semibold">
+      <h3 id={`a-${a.id}`} className="font-semibold">
         {assessmentTitle(a)}
-      </h4>
+      </h3>
       {a.suggestedDate ? (
         <p className="mt-0.5 text-xs text-muted">
           {assessmentChangesStrings.assessment.suggested}

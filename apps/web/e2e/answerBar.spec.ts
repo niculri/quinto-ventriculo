@@ -56,7 +56,8 @@ test('studying a deck and answering a test: the same «Volver», the counts cent
   const bar = await box(page.locator('.qz-bar .pb'));
   expect(Math.abs(bar.x - card.x)).toBeLessThan(1);
   expect(Math.abs(bar.width - card.width)).toBeLessThan(1);
-  expect(Math.abs(b.x - card.x)).toBeLessThan(1);
+  // On a wide screen its arrow, not its padding (10 px), starts where the card does.
+  expect(Math.abs(b.x + (isMobile ? 0 : 10) - card.x)).toBeLessThan(1);
   const end = await box(page.getByRole('button', { name: 'Terminar ahora' }));
   expect(Math.abs(end.x + end.width - (card.x + card.width))).toBeLessThan(1);
 

@@ -26,9 +26,9 @@ export function UsageDetails({
     <>
       <TopUsed report={report} catalog={catalog} />
       <section aria-labelledby="usage-courses" className="mt-8">
-        <h3 id="usage-courses" className="text-base font-semibold">
+        <h2 id="usage-courses" className="text-base font-semibold">
           {usageDetailsStrings.details.courses}
-        </h3>
+        </h2>
         <div className="mt-3">
           <UsageTable
             title={usageDetailsStrings.details.coursesTable}
@@ -50,9 +50,9 @@ function TopUsed({ report, catalog }: { report: UsageReport; catalog: Catalog })
   const opens = report.opens;
   return (
     <section aria-labelledby="usage-top" className="mt-8">
-      <h3 id="usage-top" className="text-base font-semibold">
+      <h2 id="usage-top" className="text-base font-semibold">
         {usageDetailsStrings.details.top}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">{usageDetailsStrings.details.topHelp}</p>
       <div className="mt-3 grid gap-4">
         <UsageTable
@@ -122,9 +122,9 @@ function Atlas({ atlas }: { atlas: UsageReport['atlas'] }) {
   });
   return (
     <section aria-labelledby="usage-atlas" className="mt-8">
-      <h3 id="usage-atlas" className="text-base font-semibold">
+      <h2 id="usage-atlas" className="text-base font-semibold">
         {t.atlas}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">{t.atlasHelp}</p>
       <div className="mt-3">
         <UsageTable
@@ -186,9 +186,9 @@ function ActivationAndInvited({
   return (
     <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-4">
       <section aria-labelledby="usage-activation">
-        <h3 id="usage-activation" className="text-base font-semibold">
+        <h2 id="usage-activation" className="text-base font-semibold">
           {usageDetailsStrings.details.activation}
-        </h3>
+        </h2>
         <div className={`${card} mt-3 px-4 py-4 sm:px-5`}>
           <p className="font-serif text-3xl font-semibold tabular-nums">
             {report.activation.percent === null
@@ -206,11 +206,11 @@ function ActivationAndInvited({
         </div>
       </section>
       <section aria-labelledby="usage-invited">
-        <h3 id="usage-invited" className="text-base font-semibold">
+        <h2 id="usage-invited" className="text-base font-semibold">
           {accounts === null
             ? usageDetailsStrings.details.invited
             : usageDetailsStrings.details.accounts}
-        </h3>
+        </h2>
         <div className={`${card} mt-3 px-4 py-4 sm:px-5`}>
           <Pairs
             items={

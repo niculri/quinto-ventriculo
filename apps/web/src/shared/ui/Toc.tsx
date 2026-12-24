@@ -1,12 +1,12 @@
-// An article's table of contents, for the right column and the phone's panel: every h2, and only the h3 of the one
+// The table of contents of an article or of a page, for the right column and the phone's panel: every h2, and only the h3 of the one
 // being read.
 
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import type { TocEntry } from '@qv/schema';
-import { activeLevel2, groupByLevel2 } from '../model/toc';
+import { activeLevel2, groupByLevel2 } from '../lib/toc';
 import { tocStrings as s } from './strings/Toc.strings';
-import { BackToTop } from '../../../shared/ui/BackToTop';
+import { BackToTop } from './BackToTop';
 
 export function Toc({
   toc,
@@ -14,12 +14,14 @@ export function Toc({
   progress,
   onSelect,
   expandAll = false,
+  of = 'article',
 }: {
   toc: TocEntry[];
   active: string | null;
   progress?: number;
   onSelect?: () => void;
   expandAll?: boolean;
+  of?: 'article' | 'page';
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const navigate = useNavigate();
@@ -51,9 +53,9 @@ export function Toc({
 
   if (!toc.length) return null;
   return (
-    <nav aria-label={s.toc.label}>
+    <nav aria-label={s.toc.label[of]}>
       <BackToTop onClick={dropHash} />
-      <p className="mb-2 text-meta font-semibold text-muted">{s.toc.heading}</p>
+      <p className="mb-2 text-meta font-semibold text-muted">{s.toc.heading[of]}</p>
       {progress !== undefined ? (
         <div
           className="mb-3 h-1 overflow-hidden rounded-full bg-border"

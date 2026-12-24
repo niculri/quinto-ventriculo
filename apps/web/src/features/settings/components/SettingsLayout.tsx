@@ -10,8 +10,10 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const groups = useSettingsGroups();
   return (
     <SectionPage
-      crumbs={[{ label: s.home, to: paths.home }, { label: s.title }]}
-      title={s.title}
+      crumbs={[
+        { label: s.home, to: paths.home },
+        { label: s.title, to: paths.settings },
+      ]}
       menuLabel={s.sections}
       groups={groups}
     >

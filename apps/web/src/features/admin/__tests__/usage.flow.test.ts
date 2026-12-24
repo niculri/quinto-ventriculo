@@ -68,7 +68,7 @@ const REPORT: UsageReport = {
 describe('«Uso»', () => {
   it('the totals, exact also from 1 to 4, and that the opens are not configured', async () => {
     renderApp('/admin/usage', { admin: admin(), api: fakeApi({ usage: async () => REPORT }) });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Uso' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Uso' })).toBeInTheDocument();
     await screen.findByText('3.210');
     const active = screen.getByRole('row', { name: /Alumnos activos/ });
     expect(

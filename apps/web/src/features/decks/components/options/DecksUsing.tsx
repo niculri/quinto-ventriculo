@@ -9,7 +9,7 @@ export function DecksUsing({ decks }: { decks: CourseDeckNode[] }) {
   const path = (n: DeckNode) => n.name.split('::').slice(1).join(' › ');
   return (
     <section aria-label={o.decks.using} className={`${card} mt-6 px-4 py-3 sm:px-6`}>
-      <h3 className="text-sm font-semibold">{o.decks.usedBy(decks.length)}</h3>
+      <h2 className="text-sm font-semibold">{o.decks.usedBy(decks.length)}</h2>
       {decks.length ? (
         <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-sm">
           {decks.map((n) => (

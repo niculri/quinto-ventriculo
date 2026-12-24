@@ -42,9 +42,9 @@ export function ReportGroups({
   return (
     <section aria-labelledby="reports" className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="reports" className="text-base font-semibold">
+        <h2 id="reports" className="text-base font-semibold">
           {s.reported}
-        </h3>
+        </h2>
         <div role="group" aria-label={s.showing} className="flex gap-1">
           {tab('open', s.open, open.length)}
           {tab('resolved', s.resolved, resolved.length)}
@@ -81,9 +81,9 @@ export function BlockedList({ queue, names }: { queue: ReportQueue; names: boole
   if (!blocked.length) return null;
   return (
     <section aria-labelledby="reports-blocked" className="mt-10">
-      <h3 id="reports-blocked" className="text-base font-semibold">
+      <h2 id="reports-blocked" className="text-base font-semibold">
         {s.blocked(blocked.length)}
-      </h3>
+      </h2>
       <ul className={`${card} mt-3 divide-y divide-border`}>
         {blocked.map((b) => (
           <BlockedRow key={b.id} id={b.id} at={b.blockedAt}>

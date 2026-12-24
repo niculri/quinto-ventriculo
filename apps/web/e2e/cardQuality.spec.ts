@@ -54,7 +54,7 @@ test('loading «Calidad de las tarjetas» from nothing: the title, the choices a
   test.slow();
   // The summary's place (its paragraph grows inside it when the text comes) and the line under it.
   const SUMMARY = 'main div:has(> div > p[aria-live])';
-  const PLACES = ['main h2', 'main button[aria-label^="Ramo"]', SUMMARY, `${SUMMARY} + div`];
+  const PLACES = ['main h1', 'main button[aria-label^="Ramo"]', SUMMARY, `${SUMMARY} + div`];
   await signIn(page);
   await watchPlaces(page, PLACES);
   await late(page, 900);

@@ -43,7 +43,7 @@ describe('«Ayuda»', () => {
       await screen.findByRole('heading', { name: 'Las tarjetas: lo que cambia respecto de Anki' })
     ).parentElement!;
     for (const term of ['Dos botones', 'La fecha de la prueba', 'Deshacer', 'Modo avanzado']) {
-      expect(within(cards).getByText(term).tagName).toBe('DT');
+      expect(within(cards).getByText(term).tagName).toBe('H3');
     }
     expect(
       within(cards).getByText(/las demás de la misma nota siguen saliendo/),

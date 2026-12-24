@@ -9,8 +9,8 @@ import { Logo } from '../../../shared/ui/Logo';
 import { SiteFooter } from '../../nav/components/SiteFooter';
 import { legalPageStrings as s } from './strings/LegalPage.strings';
 import { useTitle } from '../../../shared/hooks/useTitle';
-import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
-import { pageTitle, page } from '../../../shared/ui/styles';
+import { ReadingPage } from '../../../shared/ui/ReadingPage';
+import { readingText } from '../../../shared/ui/styles';
 import { LegalFrameContext } from '../model/frame';
 
 export function LegalPage({
@@ -26,22 +26,13 @@ export function LegalPage({
 }) {
   useTitle(title);
   const framed = use(LegalFrameContext);
-  const versionLine =
-    version && date ? (
-      <p className={`${framed ? 'mt-1' : 'mt-2'} text-sm text-muted`}>
-        {s.version}
-        {version} · {formatDay(date)}
-      </p>
-    ) : null;
+  const versionLine = version && date ? `${s.version}${version} · ${formatDay(date)}` : null;
 
   if (framed) {
     return (
-      <div className={page}>
-        <Breadcrumbs items={[{ label: s.crumb, to: paths.home }, { label: title }]} />
-        <h1 className={pageTitle}>{title}</h1>
-        {versionLine}
-        <div className="mt-8 space-y-8 leading-relaxed text-ink">{children}</div>
-      </div>
+      <ReadingPage crumbs={[{ label: s.crumb, to: paths.home }]} title={title} lead={versionLine}>
+        {children}
+      </ReadingPage>
     );
   }
   return (
@@ -53,10 +44,10 @@ export function LegalPage({
           </Link>
         </div>
       </header>
-      <main id="content" className="mx-auto w-full max-w-[55.5rem] flex-1 px-4 pt-8 pb-16 sm:px-5">
+      <main id="content" className="mx-auto w-full max-w-[50.5rem] flex-1 px-4 pt-8 pb-16 sm:px-5">
         <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-        {versionLine}
-        <div className="mt-8 space-y-8 leading-relaxed text-ink">{children}</div>
+        {versionLine ? <p className="mt-2 text-sm text-muted">{versionLine}</p> : null}
+        <div className={`mt-8 ${readingText}`}>{children}</div>
       </main>
       <SiteFooter />
     </div>
@@ -66,12 +57,8 @@ export function LegalPage({
 export function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="scroll-mt-6 font-serif text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      <div className="mt-3 space-y-3 text-base text-ink [&_li]:mt-1.5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
-        {children}
-      </div>
+      <h2 id={id}>{title}</h2>
+      {children}
     </section>
   );
 }

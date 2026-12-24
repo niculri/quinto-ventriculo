@@ -4,6 +4,7 @@
 import { useImperativeHandle, useRef } from 'react';
 import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
+import { readingText } from '../../../shared/ui/styles';
 import { SafeHtml } from '../../../shared/ui/SafeHtml';
 import { useMediaRecovery } from '../../../shared/hooks/useMediaRecovery';
 import { useSignedHtml } from '../../../shared/hooks/useSignedHtml';
@@ -46,7 +47,7 @@ export function NoteContent({ html, onOpenImage, ref }: Props) {
       as="div"
       html={shown}
       ref={ownRef}
-      className="note-body note-article"
+      className={readingText}
       onClick={open}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && open(e)) e.preventDefault();

@@ -4,9 +4,11 @@
 // Spanish texts from Anki's translations (BSD-3-Clause and public domain, as Anki's LICENSE says).
 
 // «Configuración de mazos»: the chosen preset with its actions and name, the decks that use it and its sections.
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { paths } from '../../../../shared/lib/paths';
-import { card } from '../../../../shared/ui/styles';
+import { card, pageTitle } from '../../../../shared/ui/styles';
+import { PageIndex } from '../../../../shared/ui/PageIndex';
 import { Select } from '../../../../shared/ui/Select';
 import type { usePresetDrafts } from '../../hooks/usePresetDrafts';
 import { refKey } from '../../model/presets';
@@ -24,11 +26,11 @@ type Form = ReturnType<typeof usePresetDrafts>;
 
 export function DeckOptions({ f }: { f: Form }) {
   const { choice, naming, removing, users } = f;
+  const contentRef = useRef<HTMLDivElement>(null);
   return (
-    <div>
-      <h2 className="font-serif text-2xl font-semibold tracking-tight">
-        {usePresetDraftsStrings.decksTitle}
-      </h2>
+    <div ref={contentRef}>
+      <PageIndex content={contentRef} />
+      <h1 className={pageTitle}>{usePresetDraftsStrings.decksTitle}</h1>
       <p className="mt-1 text-sm text-muted">
         {o.decks.intro}{' '}
         <Link to={paths.ankiSettings} className="font-medium text-brand hover:underline">
@@ -75,7 +77,9 @@ export function DeckOptions({ f }: { f: Form }) {
 function PresetBar({ f }: { f: Form }) {
   const { choice, choices } = f;
   return (
-    <div className={`${card} sticky top-20 z-10 mt-6 flex flex-wrap items-center gap-3 p-3`}>
+    <div
+      className={`${card} sticky top-20 z-10 mt-6 flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6`}
+    >
       <div className="flex w-full min-w-0 items-center gap-2 text-sm sm:w-auto sm:flex-1">
         <span className="font-medium">{o.decks.preset}</span>
         <Select

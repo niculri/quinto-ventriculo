@@ -35,7 +35,7 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
     await userEvent.click(links[3]!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/anki'));
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Anki general' }),
+      await screen.findByRole('heading', { level: 1, name: 'Anki general' }),
     ).toBeInTheDocument();
     const after = screen.getByRole('navigation', { name: 'Secciones de las opciones' });
     expect(within(after).getByRole('link', { name: 'General' })).toHaveAttribute(
@@ -47,7 +47,7 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
   it('«Datos de usuario»: name, email, photo, dates of the account and «Cerrar sesión»', async () => {
     const { router } = renderApp('/settings');
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Datos de usuario' }),
+      await screen.findByRole('heading', { level: 1, name: 'Datos de usuario' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/settings/account');
     const account = screen.getByRole('region', { name: 'Tu cuenta' });

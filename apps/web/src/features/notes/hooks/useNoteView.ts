@@ -1,11 +1,13 @@
 // The state of an article's page: the open image, the report and its thanks, the selection, the index (and its
 // phone panel), the reading position and place, «Ponte a prueba», the last note, the tip and arriving at a section.
 import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 import { useLocation } from 'react-router';
 import type { Note, ReportCategory } from '@qv/schema';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
+import { useActiveSection } from '../../../shared/hooks/useActiveSection';
 import { useTitle } from '../../../shared/hooks/useTitle';
+import { useTocBar } from '../../../shared/hooks/useTocBar';
+import { activeTitle } from '../../../shared/lib/toc';
 import type { NoteLocation } from '../../catalog/model/catalog';
 import type { ReportLocation, ReportTarget } from '../../reports/api/repository';
 import { useTip } from '../../tips/hooks/useTip';
@@ -13,9 +15,7 @@ import { rememberNote } from '../api/lastNote';
 import { anchorOf } from '../model/anchor';
 import { flashHeading } from '../model/flash';
 import { PRACTICE_ANCHOR } from '../model/practice';
-import { activeTitle } from '../model/toc';
 import { useNoteViewStrings } from './strings/useNoteView.strings';
-import { useActiveSection } from './useActiveSection';
 import { useArticleSelection } from './useArticleSelection';
 import { usePractice } from './usePractice';
 import { useReadingPlace } from './useReadingPlace';
@@ -98,27 +98,6 @@ export function useNoteView(note: Note, location: NoteLocation | null, remember:
     current,
     tocBar,
   };
-}
-
-/** The phone's index bar: a touch outside it or Escape closes its panel. */
-function useTocBar(open: boolean, setOpen: Dispatch<SetStateAction<boolean>>) {
-  const tocBarRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!tocBarRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open, setOpen]);
-  return tocBarRef;
 }
 
 export type NoteViewState = ReturnType<typeof useNoteView>;

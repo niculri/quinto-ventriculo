@@ -101,17 +101,16 @@ test('from the account menu to «Administración»; changing section moves nothi
   await page.getByRole('button', { name: 'Tu cuenta' }).click();
   await page.getByRole('menuitem', { name: /Administración/ }).click();
   await expect(page).toHaveURL(/\/admin\/site$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Administración' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Ajustes' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
   await page.goto('/settings/account');
-  await expect(page.getByRole('heading', { level: 1, name: 'Opciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Datos de usuario' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Publicaciones' })).toHaveCount(0);
   await page.goto('/settings/admin/releases');
   await expect(page).toHaveURL(/\/admin\/releases$/);
   await expect(page.getByRole('heading', { name: 'Lista de revisión' })).toBeVisible();
 
   const menu = await sectionsMenu(page);
-  const FIXED = ['nav[aria-label="Ruta"]', 'main h1', 'main h2'];
+  const FIXED = ['nav[aria-label="Ruta"]', 'main h1'];
   for (const [label, url, title] of [...SECTIONS.slice(1), SECTIONS[0]]) {
     const boxes = await boxesWhile(
       page,
@@ -119,7 +118,7 @@ test('from the account menu to «Administración»; changing section moves nothi
       async () => {
         await menu.getByRole('link', { name: label, exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`${url}$`));
-        await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       },
       true,
     );
@@ -136,7 +135,7 @@ test('entering and loading «Administración»: every section in one frame, and 
   page,
   isMobile,
 }) => {
-  const PLACES = ['main nav[aria-label="Ruta"]', 'main h1', 'main h2'];
+  const PLACES = ['main nav[aria-label="Ruta"]', 'main h1'];
   await page.addInitScript((sels) => {
     const w = window as unknown as { places_: Record<string, string[]> };
     w.places_ = Object.fromEntries(sels.map((s) => [s, []]));
@@ -171,7 +170,7 @@ test('entering and loading «Administración»: every section in one frame, and 
   const wide = await frameOf();
   for (const [, url, title] of SECTIONS) {
     await page.goto(url);
-    await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.waitForTimeout(1000);
     const places = await page.evaluate(
       () => (window as unknown as { places_: Record<string, string[]> }).places_,
@@ -194,7 +193,7 @@ test('«Acceso»: invite into a new list, see what it did, and remove a person w
   await page.goto('/admin/access');
   await expect(page.getByText(/Solo las cuentas invitadas: 3 en 2 listas/)).toBeVisible();
   const button = page.getByRole('button', { name: 'Invitar', exact: true });
-  const boxes = await boxesWhile(page, ['form button[type="submit"]', 'main h3'], async () => {
+  const boxes = await boxesWhile(page, ['form button[type="submit"]', 'main h2'], async () => {
     // As Gmail copies them: only the emails between < > are sent.
     await page
       .getByLabel('Correos @ug.uchile.cl')

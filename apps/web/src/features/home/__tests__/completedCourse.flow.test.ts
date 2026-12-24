@@ -29,7 +29,7 @@ describe('«Tus ramos» in «Opciones»', () => {
     await waitFor(() => expect(first.router.state.location.pathname).toBe('/settings/courses'));
     // The home page also has a «Tus ramos» heading, shown until the lazy page arrives.
     expect(await screen.findByRole('region', { name: 'Estudiando' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Tus ramos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Tus ramos' })).toBeInTheDocument();
     expect(list('Completados')).toBeNull();
     expect(list('Fuera')).toBeNull();
     expect(save()).toBeDisabled();

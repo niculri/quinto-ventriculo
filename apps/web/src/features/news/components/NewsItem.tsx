@@ -26,7 +26,7 @@ export function NewsItem({
         {unread ? <span className={badgeClass('brand')}>{s.isNew}</span> : null}
       </p>
       <h3 className="mt-1.5 font-semibold text-ink">{a.title}</h3>
-      {a.body ? <p className="mt-1 text-sm whitespace-pre-line text-muted">{a.body}</p> : null}
+      {a.body ? <p className="mt-1 whitespace-pre-line text-ink">{a.body}</p> : null}
       {links.length ? (
         <ul className="mt-3 flex flex-wrap gap-2">
           {links.map((l) => (

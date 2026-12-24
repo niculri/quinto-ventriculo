@@ -1,9 +1,10 @@
-// The account menu of the top bar: theme, options, the career's curriculum, administration, help and signing out.
+// The account menu of the top bar: theme, options, the career's curriculum, the news, administration, help and signing out.
 import { useId } from 'react';
 import { fingerArea } from '../../../shared/ui/styles';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { paths } from '../../../shared/lib/paths';
-import { CircleHelp, LogOut, Network, Settings, ShieldCheck } from 'lucide-react';
+import { CircleHelp, LogOut, Network, Newspaper, Settings, ShieldCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { OpenReportsBadge, useIsAdmin } from '../../admin';
 import { useSession, useUser } from '../../session/context';
@@ -44,6 +45,19 @@ function Avatar({
   );
 }
 
+const item =
+  'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink outline-none data-[highlighted]:bg-surface-2';
+
+/** A row that goes to a page. */
+function PageItem({ to, label, Icon }: { to: string; label: string; Icon: LucideIcon }) {
+  const navigate = useNavigate();
+  return (
+    <Menu.Item className={item} onSelect={() => void navigate(to)}>
+      <Icon className="size-4 text-muted" aria-hidden="true" /> {label}
+    </Menu.Item>
+  );
+}
+
 export function UserMenu() {
   const user = useUser();
   const { signOut } = useSession();
@@ -54,8 +68,6 @@ export function UserMenu() {
   const mode = useAdminMode();
   const showMode = mode.available && (isAdmin.data === true || mode.active);
   const first = firstName(user.name);
-  const item =
-    'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink outline-none data-[highlighted]:bg-surface-2';
 
   return (
     <MenuRoot closeOnly={isAnswerScreen(pathname)}>
@@ -86,13 +98,9 @@ export function UserMenu() {
             <ThemePicker />
           </div>
           <Menu.Separator className="my-1 h-px bg-border" />
-          <Menu.Item className={item} onSelect={() => void navigate(paths.settings)}>
-            <Settings className="size-4 text-muted" aria-hidden="true" />{' '}
-            {sectionBranchesStrings.settings}
-          </Menu.Item>
-          <Menu.Item className={item} onSelect={() => void navigate(paths.courses)}>
-            <Network className="size-4 text-muted" aria-hidden="true" /> {userMenuStrings.career}
-          </Menu.Item>
+          <PageItem to={paths.settings} label={sectionBranchesStrings.settings} Icon={Settings} />
+          <PageItem to={paths.courses} label={userMenuStrings.career} Icon={Network} />
+          <PageItem to={paths.news} label={userMenuStrings.news} Icon={Newspaper} />
           {isAdmin.data === true ? (
             <Menu.Item
               className={item}
@@ -119,9 +127,7 @@ export function UserMenu() {
               <SwitchTrack checked={mode.active} />
             </Menu.CheckboxItem>
           ) : null}
-          <Menu.Item className={item} onSelect={() => void navigate(paths.help)}>
-            <CircleHelp className="size-4 text-muted" aria-hidden="true" /> {siteFooterStrings.help}
-          </Menu.Item>
+          <PageItem to={paths.help} label={siteFooterStrings.help} Icon={CircleHelp} />
           <Menu.Item
             className={item}
             onSelect={() => void signOut().then(() => navigate(paths.landing()))}

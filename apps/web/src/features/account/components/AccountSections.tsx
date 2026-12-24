@@ -12,9 +12,9 @@ import { accountSectionsStrings as s } from './strings/AccountSections.strings';
 export function TermsSection({ state }: { state: AccountState | undefined }) {
   return (
     <section aria-labelledby="legal-title" className={`${card} mt-6 ${boxPad}`}>
-      <h3 id="legal-title" className="font-semibold">
+      <h2 id="legal-title" className="font-semibold">
         {s.terms.title}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">
         {acceptedNow(state) && state?.accepted
           ? s.terms.accepted(
@@ -47,9 +47,9 @@ export function DataSection({
 }) {
   return (
     <section aria-labelledby="data-title" className={`${card} mt-6 ${boxPad}`}>
-      <h3 id="data-title" className="font-semibold">
+      <h2 id="data-title" className="font-semibold">
         {s.data.title}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">{s.data.text}</p>
       <button
         type="button"
@@ -67,7 +67,7 @@ export function DataSection({
       ) : null}
 
       <div className="mt-6 border-t border-border pt-5">
-        <h4 className="font-semibold">{s.data.deleteTitle}</h4>
+        <h3 className="font-semibold">{s.data.deleteTitle}</h3>
         <p className="mt-1 text-sm text-muted">
           {s.data.deleteBefore}
           {ACCOUNT_DELETION_DAYS}
@@ -85,7 +85,7 @@ export function DataSection({
 export function SessionSection({ leaving, onLeave }: { leaving: boolean; onLeave: () => void }) {
   return (
     <section aria-label={s.session.label} className={`${card} mt-6 ${boxPad}`}>
-      <h3 className="font-semibold">{s.session.label}</h3>
+      <h2 className="font-semibold">{s.session.label}</h2>
       <p className="mt-1 text-sm text-muted">{s.session.text}</p>
       <button
         type="button"

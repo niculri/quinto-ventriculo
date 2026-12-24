@@ -39,7 +39,7 @@ function FailedOne() {
   if (!failed) return null;
   return (
     <section className={`${card} mt-6 border-accent/50 p-4 sm:p-5`}>
-      <h3 className="font-semibold text-ink">{s.failedTitle(failed.releaseId)}</h3>
+      <h2 className="font-semibold text-ink">{s.failedTitle(failed.releaseId)}</h2>
       <p className="mt-1 text-sm text-muted">
         {s.failedHelp} «{failed.draft.title}»
       </p>
@@ -67,9 +67,9 @@ function SiteForm() {
   const status = save.isError ? failure(save.error, s.notSaved) : save.isSuccess ? s.saved : '';
   return (
     <section aria-labelledby="site-announcement" className={`${card} mt-6 ${boxPad}`}>
-      <h3 id="site-announcement" className="font-semibold text-ink">
+      <h2 id="site-announcement" className="font-semibold text-ink">
         {s.write}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">{s.writeHelp}</p>
       <div className="mt-4">
         <AnnouncementFields
@@ -107,9 +107,9 @@ function List() {
   const list = useAnnouncements();
   return (
     <section aria-labelledby="all-announcements" className="mt-8">
-      <h3 id="all-announcements" className="text-base font-semibold">
+      <h2 id="all-announcements" className="text-base font-semibold">
         {s.list}
-      </h3>
+      </h2>
       {list.isError ? (
         <p role="alert" className={`${card} mt-3 p-5 text-muted`}>
           {s.unreadable}

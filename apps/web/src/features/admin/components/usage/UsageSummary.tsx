@@ -19,9 +19,9 @@ export function UsageSummary({ report }: { report: UsageReport }) {
   const opens = report.opens;
   return (
     <section aria-labelledby="usage-summary" className="mt-6">
-      <h3 id="usage-summary" className="sr-only">
+      <h2 id="usage-summary" className="sr-only">
         {s.summary.title}
-      </h3>
+      </h2>
       <div className={`${card} overflow-hidden`}>
         <table className="w-full text-sm">
           <thead>

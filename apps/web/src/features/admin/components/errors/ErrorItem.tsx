@@ -45,7 +45,7 @@ export function ErrorItem({
     <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold">{e.kinds[g.kind]}</h3>
+          <h2 className="text-base font-semibold">{e.kinds[g.kind]}</h2>
           <p className="mt-0.5 text-sm text-muted tabular-nums">
             {e.times(g.count)} · {e.people(g.people)} · {s.last(when(g.lastSeen))}
           </p>

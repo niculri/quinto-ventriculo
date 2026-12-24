@@ -7,7 +7,8 @@ import { readingColumn } from '../../../shared/ui/frame';
 import { PageLoading } from '../../../shared/ui/PageStates';
 import type { NoteLocation } from '../../catalog/model/catalog';
 import { noteCrumbs } from '../model/noteCrumbs';
-import { HEADER_BOX, HeaderLines } from './HeaderLines';
+import { headerBox } from '../../../shared/ui/styles';
+import { HeaderLines } from './HeaderLines';
 import { noteSkeletonStrings } from './strings/NoteSkeleton.strings';
 
 /** The header's lines come from the catalog and wrap as the article's; under `xl`, the room of the index bar (`TocBar`). */
@@ -17,7 +18,7 @@ export function NoteSkeleton({ location }: { location: NoteLocation | null }) {
     <div className={page}>
       <Breadcrumbs items={noteCrumbs(location, location.note.title)} />
       <div role="status" aria-label={noteSkeletonStrings.loading} className={readingColumn}>
-        <div className={HEADER_BOX} aria-hidden="true">
+        <div className={headerBox} aria-hidden="true">
           <HeaderLines note={location.note} ghost />
           <div className="mt-1.5 flex h-5 items-center">
             <Skeleton className="h-4 w-44 max-w-full" />

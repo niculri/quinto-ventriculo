@@ -19,9 +19,9 @@ export function InviteForm({ lists }: { lists: string[] }) {
   const f = useInviteForm(lists);
   return (
     <section aria-labelledby={`${id}-title`} className={`${card} mt-6 px-4 py-4 sm:px-5`}>
-      <h3 id={`${id}-title`} className="font-semibold">
+      <h2 id={`${id}-title`} className="font-semibold">
         {s.form.title}
-      </h3>
+      </h2>
       <form
         className="mt-3 space-y-4"
         onSubmit={(e) => {

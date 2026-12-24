@@ -47,7 +47,7 @@ export function InviteList({
             disabled={busy}
           />
           <div className="min-w-0">
-            <h4 className="font-semibold break-words">{list}</h4>
+            <h3 className="font-semibold break-words">{list}</h3>
             <p className="text-xs text-muted">
               {s.invited.invitedCount(counts?.invited ?? people.length)}
               {inviteRowStrings.sep}

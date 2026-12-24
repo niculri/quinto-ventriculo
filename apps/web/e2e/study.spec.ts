@@ -170,7 +170,7 @@ test('a student reports an error in a card and the administrator sees it in the 
   await expect(page.getByRole('button', { name: 'Mostrar respuesta' })).toBeVisible();
 
   await page.goto('/admin/reports');
-  await expect(page.getByRole('heading', { level: 2, name: 'Reportes' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reportes' })).toBeVisible();
   await expect(page.getByText('La respuesta 1 está mal')).toBeVisible();
   await page.getByRole('button', { name: 'Resolver' }).click();
   const resolve = page.getByRole('dialog', { name: 'Resolver' });

@@ -29,9 +29,9 @@ export function MoveBar({ bar }: { bar: ReturnType<typeof useMoveBar> }) {
         }}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h4 id={`${id}-title`} className="font-semibold">
+          <h3 id={`${id}-title`} className="font-semibold">
             {s.title}
-          </h4>
+          </h3>
           <Reserved longest={s.longestChosen} className="text-sm text-muted">
             <p aria-live="polite">{s.chosen(bar.count)}</p>
           </Reserved>

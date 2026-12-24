@@ -19,7 +19,7 @@
   }
 }
 /*
- * An article's text (`NoteContent`, not the help pages): QV Sans, Source Sans 3 cut to the articles' characters, 17 px
+ * An article's text (`NoteContent`, and the site's own texts: help, privacy, terms): QV Sans, Source Sans 3 cut to the articles' characters, 17 px
  * with lines of 1.6, and 1.5 on a phone. Until it arrives the text is drawn in Arial sized to take its room (QV Sans
  * Fallback, fonts.css); Inter only draws the glyphs it lacks (ᵢ), and the letters where there is no Arial (Android).
  * The h2 are in the serif of the page's titles; the h3 and h4, captions, tables, callout labels and sources keep Inter.
@@ -55,7 +55,8 @@
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
-.note-body > h2:first-child {
+.note-body > h2:first-child,
+.note-body > section:first-child > h2 {
   margin-top: 0;
   border-top: 0;
   padding-top: 0;

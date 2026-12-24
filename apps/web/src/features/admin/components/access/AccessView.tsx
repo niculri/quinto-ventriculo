@@ -31,9 +31,9 @@ export function AccessView({ report }: { report: AccessReport }) {
       <section aria-labelledby="who" className={`${card} mt-6 flex gap-3 px-4 py-4 sm:px-5`}>
         <Users className="mt-0.5 size-5 flex-none text-brand" aria-hidden="true" />
         <div className="min-w-0">
-          <h3 id="who" className="font-semibold">
+          <h2 id="who" className="font-semibold">
             {s.who.title}
-          </h3>
+          </h2>
           <p className="mt-1 text-sm text-muted">
             {report.openToDomain
               ? s.who.open
@@ -43,9 +43,9 @@ export function AccessView({ report }: { report: AccessReport }) {
       </section>
       <InviteForm lists={report.lists.map((l) => l.list)} />
       <section aria-labelledby="invited" className="mt-8">
-        <h3 id="invited" className="text-base font-semibold">
+        <h2 id="invited" className="text-base font-semibold">
           {s.invited.title}
-        </h3>
+        </h2>
         {byList.length ? <MoveBar bar={bar} /> : null}
         {byList.length ? (
           <div className="mt-4 space-y-4">

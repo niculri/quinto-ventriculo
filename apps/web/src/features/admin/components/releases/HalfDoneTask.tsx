@@ -37,9 +37,9 @@ function Task({ task }: { task: ReleaseTask }) {
       className={`${card} mt-4 border-danger/40 p-4 sm:p-5`}
       data-testid="release-half-done"
     >
-      <h3 id="half-done" className="font-semibold">
+      <h2 id="half-done" className="font-semibold">
         {discarding ? s.titleDiscarding(what) : s.title(what)}
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted">
         <span className="text-ink">{s.head(task.releaseId, task.title)}</span>{' '}
         {s.started(formatDateTime(task.startedAt), task.startedBy)}

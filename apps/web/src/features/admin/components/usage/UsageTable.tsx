@@ -29,9 +29,9 @@ export function UsageTable({
   return (
     <div className={`${card} overflow-hidden`}>
       {hideTitle ? null : (
-        <h4 className="border-b border-border px-4 py-2.5 text-sm font-semibold sm:px-5">
+        <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold sm:px-5">
           {title}
-        </h4>
+        </h3>
       )}
       {rows.length ? (
         <table className="w-full text-sm sm:table-fixed">

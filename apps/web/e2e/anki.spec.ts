@@ -93,11 +93,11 @@ test('course → Certamen 1 → study → browse → options', async ({ page, is
     name: isMobile ? 'Secciones de las opciones' : 'Menú del sitio',
   });
   await expect(page).toHaveURL(/\/settings\/account$/);
-  await expect(page.getByRole('heading', { level: 2, name: 'Datos de usuario' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Datos de usuario' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tu cuenta' })).toContainText('demo@ug.uchile.cl');
   await sections.getByRole('link', { name: 'General' }).click();
   await expect(page).toHaveURL(/\/settings\/anki$/);
-  await expect(page.getByRole('heading', { level: 2, name: 'Anki general' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Anki general' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Tu día de estudio termina a las: 4:00' }),
   ).toBeVisible();
@@ -105,7 +105,7 @@ test('course → Certamen 1 → study → browse → options', async ({ page, is
   await sections.getByRole('link', { name: 'Configuración de mazos' }).click();
   await expect(page).toHaveURL(/\/settings\/deck-options/);
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Configuración de mazos' }),
+    page.getByRole('heading', { level: 1, name: 'Configuración de mazos' }),
   ).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' })).toHaveValue('20');
   await expect(page.getByRole('region', { name: 'Mazos que la usan' })).toContainText(
@@ -115,7 +115,7 @@ test('course → Certamen 1 → study → browse → options', async ({ page, is
     page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await sideways()).toBeLessThanOrEqual(0);
   await page.goto('/settings/account');
-  await expect(page.getByRole('heading', { level: 2, name: 'Datos de usuario' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Datos de usuario' })).toBeVisible();
   expect(await sideways()).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Lo que viene' })).toBeVisible();

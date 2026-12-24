@@ -10,7 +10,7 @@ const admin = (o: Parameters<typeof localAdminRepository>[0] = {}) =>
   localAdminRepository({ admin: true, email: 'demo@ug.uchile.cl', ...o });
 
 const section = async () =>
-  (await screen.findByRole('heading', { level: 3, name: 'Bloqueadas' })).parentElement!;
+  (await screen.findByRole('heading', { level: 2, name: 'Bloqueadas' })).parentElement!;
 
 describe('«Bloqueadas»', () => {
   it('blocks an email with its reason, says what was done, lists it and unblocks it', async () => {

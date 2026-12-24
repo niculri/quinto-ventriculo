@@ -5,9 +5,6 @@ import type { NoteSummary } from '@qv/schema';
 import { kindStrings } from '../../../shared/strings/noteKinds.strings';
 import { headerParts } from '../model/header';
 
-/** The header's box, the same in the loading state: the rule under the lines and the room around it. */
-export const HEADER_BOX = 'mb-6 border-b border-border pb-3.5';
-
 const LOOK = {
   shown: { kind: 'text-brand', subtitle: 'text-muted', line: 'text-ink', dot: 'text-muted' },
   ghost: { kind: '', subtitle: '', line: '', dot: 'invisible' },

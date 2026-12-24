@@ -462,7 +462,7 @@ describe('«Mis reportes»', () => {
       fixedVersion: null,
     });
     renderApp('/settings/reports', { reports });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Mis reportes' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mis reportes' })).toBeVisible();
     await screen.findByText('Primero');
     const items = screen
       .getAllByRole('listitem')

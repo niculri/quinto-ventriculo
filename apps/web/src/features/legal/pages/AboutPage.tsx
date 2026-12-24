@@ -23,10 +23,10 @@ export function AboutPage() {
       <Part id="quien" title="Quién lo hace">
         <div className="flex items-start gap-5">
           <CreatorPicture />
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 [&_p]:!mb-1">
             <p className="font-serif text-xl font-semibold text-ink">{AUTHOR}</p>
             <p className="text-sm text-muted">Creador y desarrollador</p>
-            <p className="pt-2">
+            <p>
               Estudiante de primer año de Medicina en la Universidad de Chile. Titulado de ingeniero
               civil en computación de Beauchef.
             </p>

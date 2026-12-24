@@ -3,12 +3,11 @@
 import { Link } from 'react-router';
 import { CALLOUT_LABELS } from '@qv/schema';
 import { ContactLink } from '../../../shared/ui/ContactLink';
-import { HowToUse } from '../components/HowToUse';
+import { ReadingPage } from '../../../shared/ui/ReadingPage';
+import { STEPS } from '../model/steps';
 import { keys } from '../../../shared/ui/keys';
 import { useTitle } from '../../../shared/hooks/useTitle';
-import { pageTitle, page } from '../../../shared/ui/styles';
 import { paths } from '../../../shared/lib/paths';
-import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { Play } from 'lucide-react';
 
 const CALLOUTS: { type: string; explanation: string }[] = [
@@ -66,32 +65,30 @@ const STUDY_SHORTCUTS: [string, string][] = [
   ['@', '«No mostrar más» (en el modo avanzado, suspender la tarjeta)'],
 ];
 
-const link = 'text-brand underline';
-
 export function HelpPage() {
   useTitle('Ayuda');
   return (
-    <div className={page}>
-      <Breadcrumbs items={[{ label: 'Inicio', to: paths.home }, { label: 'Ayuda' }]} />
-      <h1 className={pageTitle}>Ayuda</h1>
-      <p className="mt-2 text-muted">
-        Todo lo que hay que saber para sacarle partido a El Quinto Ventrículo.
-      </p>
-
-      <section className="mt-10" aria-labelledby="steps">
-        <h2 id="steps" className="mb-4 font-serif text-xl font-semibold">
-          En tres pasos
-        </h2>
-        <HowToUse />
+    <ReadingPage
+      crumbs={[{ label: 'Inicio', to: paths.home }]}
+      title="Ayuda"
+      lead="Todo lo que hay que saber para sacarle partido a El Quinto Ventrículo."
+    >
+      <section aria-labelledby="steps">
+        <h2 id="steps">En tres pasos</h2>
+        <ol>
+          {STEPS.map((step) => (
+            <li key={step.title}>
+              <strong>{step.title}.</strong> {step.text}
+            </li>
+          ))}
+        </ol>
       </section>
 
       <StudySection />
 
-      <section className="mt-12" aria-labelledby="callouts">
-        <h2 id="callouts" className="font-serif text-xl font-semibold">
-          Los recuadros de los apuntes
-        </h2>
-        <p className="mt-2 text-muted">
+      <section aria-labelledby="callouts">
+        <h2 id="callouts">Los recuadros de los apuntes</h2>
+        <p>
           Cada clase y cada seminario es un artículo: arriba, el número de la clase, quién la dio,
           el semestre y el año. Debajo, «Código, fechas y fuentes» abre el código del artículo con
           su versión (por ejemplo, QV-BC-C2-08.2: la versión sube cada vez que el artículo se
@@ -99,7 +96,7 @@ export function HelpPage() {
           y «Ponte a prueba», con las preguntas de práctica de esa materia. En el texto, el ícono y
           el nombre de cada recuadro dicen qué tipo de información es.
         </p>
-        <div className="note-body mt-6 grid gap-x-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-x-6 sm:grid-cols-2">
           {CALLOUTS.map((c) => (
             <aside
               key={c.type}
@@ -113,20 +110,16 @@ export function HelpPage() {
         </div>
       </section>
 
-      <section className="mt-12" aria-labelledby="shortcuts">
-        <h2 id="shortcuts" className="font-serif text-xl font-semibold">
-          Atajos de teclado
-        </h2>
-        <ShortcutList shortcuts={SHORTCUTS} />
-        <h3 className="mt-6 font-semibold">Al estudiar tarjetas</h3>
-        <ShortcutList shortcuts={STUDY_SHORTCUTS} />
+      <section aria-labelledby="shortcuts">
+        <h2 id="shortcuts">Atajos de teclado</h2>
+        <ShortcutList shortcuts={SHORTCUTS} label="Atajos de teclado" />
+        <h3 id="study-shortcuts">Al estudiar tarjetas</h3>
+        <ShortcutList shortcuts={STUDY_SHORTCUTS} label="Atajos al estudiar tarjetas" />
       </section>
 
-      <section className="mt-12" aria-labelledby="search-tips">
-        <h2 id="search-tips" className="font-serif text-xl font-semibold">
-          Cómo buscar mejor
-        </h2>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
+      <section aria-labelledby="search-tips">
+        <h2 id="search-tips">Cómo buscar mejor</h2>
+        <ul>
           <li>No importan los acentos ni las mayúsculas: «nucleolo» encuentra «nucléolo».</li>
           <li>Basta el comienzo de la palabra: «transcrip» encuentra «transcripción».</li>
           <li>Con varias palabras, aparecen las secciones que tienen todas.</li>
@@ -134,26 +127,19 @@ export function HelpPage() {
         </ul>
       </section>
 
-      <section className="mt-12" aria-labelledby="news">
-        <h2 id="news" className="font-serif text-xl font-semibold">
-          Novedades y la campana
-        </h2>
-        <p className="mt-3 leading-relaxed text-muted">
+      <section aria-labelledby="news">
+        <h2 id="news">Novedades y la campana</h2>
+        <p>
           Cuando se publica material nuevo o cambia algo de tus ramos, aparece un aviso en{' '}
-          <Link to={paths.news} className={link}>
-            Novedades
-          </Link>
-          . La campana de la barra de arriba, junto a tu nombre, muestra un punto mientras haya algo
-          que no has visto, y al abrirla ves los últimos avisos. Cada aviso lleva a la clase o al
-          certamen de que habla.
+          <Link to={paths.news}>Novedades</Link>, en el menú de tu nombre. La campana de la barra de
+          arriba, junto a tu nombre, muestra un punto mientras haya algo que no has visto, y al
+          abrirla ves los últimos avisos. Cada aviso lleva a la clase o al certamen de que habla.
         </p>
       </section>
 
-      <section className="mt-12" aria-labelledby="progress">
-        <h2 id="progress" className="font-serif text-xl font-semibold">
-          Tu avance
-        </h2>
-        <p className="mt-3 leading-relaxed text-muted">
+      <section aria-labelledby="progress">
+        <h2 id="progress">Tu avance</h2>
+        <p>
           Lo que respondes en las tarjetas se guarda en tu cuenta, con tus opciones de estudio (en
           «Opciones», en el menú de tu cuenta). Los apuntes no guardan hasta dónde leíste. Solo tú
           puedes ver tu avance.
@@ -161,123 +147,104 @@ export function HelpPage() {
       </section>
 
       <TroubleSection />
-    </div>
+    </ReadingPage>
   );
 }
 
-function ShortcutList({ shortcuts }: { shortcuts: [string, string][] }) {
+function ShortcutList({ shortcuts, label }: { shortcuts: [string, string][]; label: string }) {
   return (
-    <dl className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
-      {shortcuts.map(([key, what]) => (
-        <div key={key} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-          <dt>
-            <kbd className="rounded border border-border bg-surface-2 px-2 py-0.5 font-sans text-xs">
-              {key}
-            </kbd>
-          </dt>
-          <dd className="text-right text-muted">{what}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="table-scroll">
+      <table aria-label={label}>
+        <tbody>
+          {shortcuts.map(([key, what]) => (
+            <tr key={key}>
+              <td className="w-52">
+                <kbd className="rounded border border-border bg-surface-2 px-2 py-0.5 font-sans text-xs">
+                  {key}
+                </kbd>
+              </td>
+              <td>{what}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 function StudySection() {
   return (
-    <section className="mt-12" aria-labelledby="cards">
-      <h2 id="cards" className="font-serif text-xl font-semibold">
-        Las tarjetas: lo que cambia respecto de Anki
-      </h2>
-      <p className="mt-2 leading-relaxed text-muted">
+    <section aria-labelledby="cards">
+      <h2 id="cards">Las tarjetas: lo que cambia respecto de Anki</h2>
+      <p>
         Las tarjetas se programan con FSRS, uno de los algoritmos de Anki, pero el sitio parte en un
         modo más simple, con menos botones y opciones.
       </p>
-      <dl className="mt-4 space-y-4 leading-relaxed">
-        <div>
-          <dt className="font-semibold">Dos botones</dt>
-          <dd className="text-muted">
-            Intenta acordarte, muestra la respuesta y elige «Otra vez» si no te la sabías o «Bien»
-            si te la sabías. Si prefieres los cuatro de Anki, enciende «Mostrar los 4 botones» en
-            Opciones → Anki general.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">Tú eliges qué estudiar</dt>
-          <dd className="text-muted">
-            Todo parte desactivado. En la página de Anki de cada certamen, enciende lo que estás
-            viendo en clases y empezarán a salir sus tarjetas nuevas: cada tema de una semana tiene
-            su interruptor, y el de la semana enciende o apaga todos sus temas. Tocar el botón de
-            estudiar (<Play className="inline size-3.5 align-[-0.125em]" aria-hidden="true" />) en
-            algo desactivado lo activa y lo abre para estudiar (y puedes deshacerlo al volver). Cada
-            fila dice cuántas tarjetas te quedan por ver y sus repasos de hoy.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">Las tarjetas nuevas por día son de todo el certamen</dt>
-          <dd className="text-muted">
-            «Tarjetas nuevas por día» es un solo número para todo el certamen, no uno por tema o
-            clase. Si pones 20, salen 20 nuevas al día en total, de lo que tengas activado y en
-            orden. Si estudias un tema solo, sus nuevas también cuentan dentro de esas 20. Por eso
-            las nuevas de hoy aparecen una sola vez, junto a «Estudiar», y cada tema muestra solo
-            sus repasos.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">La fecha de la prueba</dt>
-          <dd className="text-muted">
-            En las opciones del certamen puedes poner la fecha de tu prueba. Con ella, el sitio
-            calcula cuántas tarjetas nuevas te tocan cada día para que alcances a ver todo lo
-            activado, y deja los últimos días solo para repasar lo que ya viste: 1 día (Fácil), 3
-            (Medio) o 7 (Intensivo), como elijas.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">«Saltar por hoy» y «No mostrar más»</dt>
-          <dd className="text-muted">
-            Reemplazan a enterrar y suspender: con la primera, la tarjeta vuelve mañana; con la
-            segunda, no vuelve a salir. Las dos valen solo para esa tarjeta: las demás de la misma
-            nota siguen saliendo (los otros huecos de un cloze, las otras máscaras de una imagen).
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">Deshacer</dt>
-          <dd className="text-muted">
-            «Deshacer» anula lo último que hiciste en esa sesión de estudio. Si después estudiaste
-            en otra pestaña o en otro dispositivo, no se deshace nada y el sitio te avisa: lo que
-            hiciste sigue guardado.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">«Reportar error»</dt>
-          <dd className="text-muted">
-            Está en cada tarjeta, pregunta y apunte. El reporte se revisa y, si hay un error, la
-            pieza se corrige y sube de versión. Lo que reportaste está en{' '}
-            <Link to={paths.myReports} className={link}>
-              Mis reportes
-            </Link>
-            .
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold">Modo avanzado</dt>
-          <dd className="text-muted">
-            Para quien viene de Anki: se enciende en Opciones → Anki general. Las páginas de los
-            mazos no cambian; se agregan una configuración para cada mazo, las banderas y la tabla
-            de tarjetas con la búsqueda de Anki.
-          </dd>
-        </div>
-      </dl>
+
+      <h3 id="dos-botones">Dos botones</h3>
+      <p>
+        Intenta acordarte, muestra la respuesta y elige «Otra vez» si no te la sabías o «Bien» si te
+        la sabías. Si prefieres los cuatro de Anki, enciende «Mostrar los 4 botones» en Opciones →
+        Anki general.
+      </p>
+      <h3 id="tu-eliges-que-estudiar">Tú eliges qué estudiar</h3>
+      <p>
+        Todo parte desactivado. En la página de Anki de cada certamen, enciende lo que estás viendo
+        en clases y empezarán a salir sus tarjetas nuevas: cada tema de una semana tiene su
+        interruptor, y el de la semana enciende o apaga todos sus temas. Tocar el botón de estudiar
+        (<Play className="inline size-3.5 align-[-0.125em]" aria-hidden="true" />) en algo
+        desactivado lo activa y lo abre para estudiar (y puedes deshacerlo al volver). Cada fila
+        dice cuántas tarjetas te quedan por ver y sus repasos de hoy.
+      </p>
+      <h3 id="las-tarjetas-nuevas-por-dia-son-de-todo-el-certamen">
+        Las tarjetas nuevas por día son de todo el certamen
+      </h3>
+      <p>
+        «Tarjetas nuevas por día» es un solo número para todo el certamen, no uno por tema o clase.
+        Si pones 20, salen 20 nuevas al día en total, de lo que tengas activado y en orden. Si
+        estudias un tema solo, sus nuevas también cuentan dentro de esas 20. Por eso las nuevas de
+        hoy aparecen una sola vez, junto a «Estudiar», y cada tema muestra solo sus repasos.
+      </p>
+      <h3 id="la-fecha-de-la-prueba">La fecha de la prueba</h3>
+      <p>
+        En las opciones del certamen puedes poner la fecha de tu prueba. Con ella, el sitio calcula
+        cuántas tarjetas nuevas te tocan cada día para que alcances a ver todo lo activado, y deja
+        los últimos días solo para repasar lo que ya viste: 1 día (Fácil), 3 (Medio) o 7
+        (Intensivo), como elijas.
+      </p>
+      <h3 id="saltar-por-hoy-y-no-mostrar-mas">«Saltar por hoy» y «No mostrar más»</h3>
+      <p>
+        Reemplazan a enterrar y suspender: con la primera, la tarjeta vuelve mañana; con la segunda,
+        no vuelve a salir. Las dos valen solo para esa tarjeta: las demás de la misma nota siguen
+        saliendo (los otros huecos de un cloze, las otras máscaras de una imagen).
+      </p>
+      <h3 id="deshacer">Deshacer</h3>
+      <p>
+        «Deshacer» anula lo último que hiciste en esa sesión de estudio. Si después estudiaste en
+        otra pestaña o en otro dispositivo, no se deshace nada y el sitio te avisa: lo que hiciste
+        sigue guardado.
+      </p>
+      <h3 id="reportar-error">«Reportar error»</h3>
+      <p>
+        Está en cada tarjeta, pregunta y apunte. El reporte se revisa y, si hay un error, la pieza
+        se corrige y sube de versión. Lo que reportaste está en{' '}
+        <Link to={paths.myReports}>Mis reportes</Link>.
+      </p>
+      <h3 id="modo-avanzado">Modo avanzado</h3>
+      <p>
+        Para quien viene de Anki: se enciende en Opciones → Anki general. Las páginas de los mazos
+        no cambian; se agregan una configuración para cada mazo, las banderas y la tabla de tarjetas
+        con la búsqueda de Anki.
+      </p>
     </section>
   );
 }
 
 function TroubleSection() {
   return (
-    <section className="mt-12" aria-labelledby="trouble">
-      <h2 id="trouble" className="font-serif text-xl font-semibold">
-        Si algo falla
-      </h2>
-      <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-muted">
+    <section aria-labelledby="trouble">
+      <h2 id="trouble">Si algo falla</h2>
+      <ul>
         <li>
           Vuelve a cargar la página: arregla casi todo. Lo que respondiste ya está guardado; si algo
           se está guardando todavía, el navegador te pregunta antes de salir.

@@ -85,7 +85,7 @@ describe('«Calidad de las tarjetas»', () => {
   it('the hardest of the course: front and code from the index, the rates with their intervals, the links', async () => {
     const asked = open(async (deck) => report(deck));
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Calidad de las tarjetas' }),
+      await screen.findByRole('heading', { level: 1, name: 'Calidad de las tarjetas' }),
     ).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'Las más difíciles' });
     const rows = () => within(table).getAllByRole('row').slice(1);

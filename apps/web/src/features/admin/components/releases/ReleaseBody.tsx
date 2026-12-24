@@ -41,9 +41,9 @@ function Release({ overview }: { overview: ReleaseOverview }) {
     <>
       <ReviewSection review={review} overview={overview} failed={errors.length > 0} />
       <section aria-labelledby="changes" className="mt-10">
-        <h3 id="changes" className="text-base font-semibold">
+        <h2 id="changes" className="text-base font-semibold">
           {s.changes}
-        </h3>
+        </h2>
         <SiteChanges overview={overview} />
         <div className="mt-4 space-y-4">
           {shownAssessments(overview.summary).map((a) => (

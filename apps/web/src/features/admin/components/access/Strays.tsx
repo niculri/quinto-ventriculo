@@ -14,9 +14,9 @@ export function Strays({ report }: { report: AccessReport }) {
       <div className="flex gap-3">
         <TriangleAlert className="mt-0.5 size-5 flex-none text-danger" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h3 id="strays" className="font-semibold">
+          <h2 id="strays" className="font-semibold">
             {s.strays.title(n)}
-          </h3>
+          </h2>
           <p className="mt-1 text-sm text-muted">{s.strays.text}</p>
           <ul className="mt-3 space-y-1 text-sm">
             {report.accountsWithoutInvite.map((a) => (

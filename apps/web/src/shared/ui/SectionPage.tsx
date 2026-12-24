@@ -1,35 +1,35 @@
-// A page with its own menu of sections («Opciones», «Administración»): the menu on the left from the top, and the
-// breadcrumbs, the title and the open section beside it; tabs under the title on the phone, none on wide screens.
+// A page with its own menu of sections («Opciones», «Administración»): the breadcrumbs to the open section and, under
+// them, the section with its title; its menu is a column beside it, tabs over it on the phone, none on wide screens.
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { Breadcrumbs } from './Breadcrumbs';
+import type { Crumb } from './Breadcrumbs';
 import type { MenuGroup } from './SectionMenu';
 import { SectionMenu } from './SectionMenu';
-import { page, pageTitle } from './styles';
+import { page } from './styles';
 
 export function SectionPage({
   crumbs,
-  title,
   menuLabel,
   groups,
   children,
 }: {
-  crumbs: Parameters<typeof Breadcrumbs>[0]['items'];
-  title: string;
+  /** Down to this page; the open section goes after them. */
+  crumbs: Crumb[];
   menuLabel: string;
   groups: readonly MenuGroup[];
   children: ReactNode;
 }) {
+  const { pathname } = useLocation();
+  const open = groups.flatMap((g) => g.sections).filter((s) => s.to === pathname);
   return (
-    <div className={`${page} flex flex-col md:flex-row md:gap-10 lg:block`}>
-      <div className="order-3 mt-6 md:order-none md:mt-0 md:pt-1 lg:hidden">
-        <SectionMenu label={menuLabel} groups={groups} />
-      </div>
-      <div className="contents md:block md:min-w-0 md:flex-1">
-        <div className="order-1">
-          <Breadcrumbs items={crumbs} />
+    <div className={page}>
+      <Breadcrumbs items={[...crumbs, ...open.map((s) => ({ label: s.title ?? s.label }))]} />
+      <div className="flex flex-col gap-5 md:flex-row md:gap-10 lg:block">
+        <div className="lg:hidden">
+          <SectionMenu label={menuLabel} groups={groups} />
         </div>
-        <h1 className={`order-2 ${pageTitle}`}>{title}</h1>
-        <div className="order-4 mt-6 min-w-0">{children}</div>
+        <div className="@container min-w-0 md:flex-1">{children}</div>
       </div>
     </div>
   );

@@ -2087,6 +2087,27 @@ export type Database = {
         }
         Relationships: []
       }
+      release_readings: {
+        Row: {
+          answer: Json
+          code_key: string
+          reading: string
+          snap: unknown
+        }
+        Insert: {
+          answer: Json
+          code_key: string
+          reading: string
+          snap: unknown
+        }
+        Update: {
+          answer?: Json
+          code_key?: string
+          reading?: string
+          snap?: unknown
+        }
+        Relationships: []
+      }
       release_tasks: {
         Row: {
           cursor_id: number
@@ -2575,6 +2596,7 @@ export type Database = {
         Args: { fields: Json; occlusion: boolean }
         Returns: Json
       }
+      release_code_key: { Args: never; Returns: string }
       release_curriculum_changes: { Args: never; Returns: Json }
       release_digest_columns: { Args: { tbl: string }; Returns: string[] }
       release_digest_key: { Args: never; Returns: string }
@@ -2598,6 +2620,7 @@ export type Database = {
         Returns: Json
       }
       release_json_text: { Args: { j: Json }; Returns: string }
+      release_kept_snapshot: { Args: never; Returns: unknown }
       release_log: { Args: { max_rows?: number }; Returns: Json }
       release_media: {
         Args: { after_key?: string; max_rows?: number }
@@ -2642,6 +2665,7 @@ export type Database = {
         Args: { new_doc: Json; old_doc: Json }
         Returns: string
       }
+      release_reading: { Args: { reading: string }; Returns: Json }
       release_revert_rest: {
         Args: { by_whom: string; counts: Json; dg_now: Json; rid: number }
         Returns: Json

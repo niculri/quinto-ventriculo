@@ -61,7 +61,7 @@ async function dump(schema: string) {
     `select c.relname as name, c.relkind::text as kind from pg_class c
       where c.relnamespace = $1::regnamespace and c.relkind in ('r', 'S')
         -- (what release_fingerprint() keeps to know when to compute again, not content)
-        and c.relname not in ('release_writes', 'release_fingerprint_cache')
+        and c.relname not in ('release_writes', 'release_fingerprint_cache', 'release_readings')
       order by 1`,
     [schema],
   );

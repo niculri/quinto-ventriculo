@@ -1120,7 +1120,9 @@ exports[`content database: the calls of each adapter > release 1`] = `
   {
     "calls": [
       {
-        "body": {},
+        "body": {
+          "reading": "summary",
+        },
         "headers": {
           "accept": "application/json",
           "apikey": "service-test-key",
@@ -1128,7 +1130,7 @@ exports[`content database: the calls of each adapter > release 1`] = `
           "content-type": "application/json",
         },
         "method": "POST",
-        "path": "/rest/v1/rpc/release_summary",
+        "path": "/rest/v1/rpc/release_reading",
       },
     ],
     "result": "stream: {"ok":true}",
@@ -1154,7 +1156,9 @@ exports[`content database: the calls of each adapter > release 1`] = `
   {
     "calls": [
       {
-        "body": {},
+        "body": {
+          "reading": "plates",
+        },
         "headers": {
           "accept": "application/json",
           "apikey": "service-test-key",
@@ -1162,7 +1166,7 @@ exports[`content database: the calls of each adapter > release 1`] = `
           "content-type": "application/json",
         },
         "method": "POST",
-        "path": "/rest/v1/rpc/release_plate_changes",
+        "path": "/rest/v1/rpc/release_reading",
       },
     ],
     "result": "stream: {"ok":true}",
@@ -1227,7 +1231,9 @@ exports[`content database: the calls of each adapter > release 1`] = `
   {
     "calls": [
       {
-        "body": {},
+        "body": {
+          "reading": "inputs",
+        },
         "headers": {
           "apikey": "service-test-key",
           "authorization": "Bearer service-test-key",
@@ -1235,7 +1241,7 @@ exports[`content database: the calls of each adapter > release 1`] = `
           "content-type": "application/json",
         },
         "method": "POST",
-        "path": "/rest/v1/rpc/release_check_inputs",
+        "path": "/rest/v1/rpc/release_reading",
       },
     ],
     "result": {

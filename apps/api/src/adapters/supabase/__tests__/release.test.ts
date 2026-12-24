@@ -135,16 +135,16 @@ describe('the other calls of the release, with a client that answers what the te
 
   it('the checks read the new texts and images in one call', async () => {
     const { repo: r, calls } = repo({
-      'rpc:release_check_inputs': ok({ texts: [text('a:1#')], media: ['cards/a.webp'] }),
+      'rpc:release_reading': ok({ texts: [text('a:1#')], media: ['cards/a.webp'] }),
     });
     expect(await r.checkInputs()).toEqual({ texts: [text('a:1#')], media: ['cards/a.webp'] });
-    expect(calls.map((c) => c.key)).toEqual(['rpc:release_check_inputs']);
+    expect(calls.map((c) => c.key)).toEqual(['rpc:release_reading']);
   });
 
   it('a database without that function yet gives every page of the old ones, the biggest they give', async () => {
     const page = <T>(items: T[], next: string | null) => ({ items, next });
     const { repo: r, calls } = repo({
-      'rpc:release_check_inputs': failed('Could not find the function', 'PGRST202'),
+      'rpc:release_reading': failed('Could not find the function', 'PGRST202'),
       'rpc:release_texts': ({ args }) =>
         ok(
           (args as { after_key: string | null }).after_key
@@ -171,16 +171,16 @@ describe('the other calls of the release, with a client that answers what the te
   });
 
   it('any other failure of the checks says which function', async () => {
-    const { repo: r } = repo({ 'rpc:release_check_inputs': failed('caído', 'P0001') });
-    await expect(r.checkInputs()).rejects.toThrow('Content database (release_check_inputs): caído');
+    const { repo: r } = repo({ 'rpc:release_reading': failed('caído', 'P0001') });
+    await expect(r.checkInputs()).rejects.toThrow('Content database (release_reading): caído');
     const old = repo({
-      'rpc:release_check_inputs': failed('x', 'PGRST202'),
+      'rpc:release_reading': failed('x', 'PGRST202'),
       'rpc:release_texts': ok({ items: [], next: null }),
       'rpc:release_media': failed('caído'),
     });
     await expect(old.repo.checkInputs()).rejects.toThrow('Content database (release_media): caído');
     const noTexts = repo({
-      'rpc:release_check_inputs': failed('x', 'PGRST202'),
+      'rpc:release_reading': failed('x', 'PGRST202'),
       'rpc:release_texts': failed('caído'),
     });
     await expect(noTexts.repo.checkInputs()).rejects.toThrow(

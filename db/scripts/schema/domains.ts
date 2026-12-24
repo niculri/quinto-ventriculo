@@ -97,13 +97,13 @@ const CONTENT: Record<string, Domain> = {
   },
   release: {
     table:
-      'release_changes release_fingerprint_cache release_marks release_tasks release_versions release_writes releases',
+      'release_changes release_fingerprint_cache release_marks release_readings release_tasks release_versions release_writes releases',
     function: `api_time_limit publish_release publish_release_discard publish_release_finish publish_release_step release_article_changes
       release_batch release_batch_below release_batch_size release_browse_index_changes release_busy
-      release_card_changes release_change_rows release_check_inputs release_cloze_signature release_digest_columns
+      release_card_changes release_change_rows release_check_inputs release_cloze_signature release_code_key release_digest_columns
       release_digest_key release_digest_shift release_digests release_digests_fingerprint release_fingerprint
-      release_items release_json_text release_log release_media release_neutral_fields release_note_changes
-      release_note_write release_question_changes release_question_class release_revert_rest release_review
+      release_items release_json_text release_kept_snapshot release_log release_media release_neutral_fields release_note_changes
+      release_note_write release_reading release_question_changes release_question_class release_revert_rest release_review
       release_rows_digest release_schema_fingerprint release_shape release_summary release_tables release_task
       release_task_begin release_task_for release_task_json release_task_moved release_task_still release_text
       release_texts release_watch

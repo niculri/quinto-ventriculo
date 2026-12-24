@@ -9,7 +9,8 @@ export const reviewSectionStrings = {
     warns: 'Avisos',
     manual: 'A mano, para este borrador',
     checking: 'Revisando…',
-    fine: 'Bien',
+    fine: (n: number, all: number) =>
+      n === all ? `Las ${all} reglas están bien.` : `${n} de ${all} reglas están bien.`,
     less: 'Ver menos',
     all: (n: number) => `Ver los ${n}`,
   },

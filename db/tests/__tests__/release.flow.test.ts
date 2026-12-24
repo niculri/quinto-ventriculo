@@ -619,7 +619,7 @@ describe('what the draft changes', () => {
              select table_name || ':' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text as t
                from information_schema.tables where table_schema = $1
                 -- (the fingerprint kept is not content: reading may keep it)
-                and table_name not in ('release_writes', 'release_fingerprint_cache')) x`,
+                and table_name not in ('release_writes', 'release_fingerprint_cache', 'release_readings')) x`,
           [schema],
         )
       )[0]!.r;

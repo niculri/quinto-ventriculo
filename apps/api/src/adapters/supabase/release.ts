@@ -29,23 +29,19 @@ export function supabaseReleaseRepository(
   const db = client;
   const rawRpc = rawRpcOf(url, serviceKey);
   return {
-    summaryJson: () => rawRpc('release_summary', {}),
+    summaryJson: () => rawRpc('release_reading', { reading: 'summary' }),
     browseIndexesJson: () => rawRpc('release_browse_index_changes', {}),
-    platesJson: () => rawRpc('release_plate_changes', {}),
+    platesJson: () => rawRpc('release_reading', { reading: 'plates' }),
     curriculumJson: () => rawRpc('release_curriculum_changes', {}),
     itemsJson: (assessment, kind, after) =>
       rawRpc('release_items', { assessment, kind, after_key: after, max_rows: 200 }),
     async checkInputs() {
-      const r = await db.rpc('release_check_inputs');
+      const r = await db.rpc('release_reading', { reading: 'inputs' });
       if (!r.error) {
-        return fromDatabase(
-          'release_check_inputs',
-          CONTENT_RPC.release_check_inputs.returns,
-          r.data,
-        );
+        return fromDatabase('release_reading', CONTENT_RPC.release_check_inputs.returns, r.data);
       }
       if (!databaseError(r.error).hasCode('PGRST202')) {
-        throw new Error(`Content database (release_check_inputs): ${r.error.message}`);
+        throw new Error(`Content database (release_reading): ${r.error.message}`);
       }
       return pagedCheckInputs(db);
     },
@@ -122,7 +118,7 @@ async function allPages<T>(
 }
 
 /**
- * For a database without release_check_inputs() yet: every page of release_texts() and release_media(), the biggest
+ * For a database without release_reading() yet: every page of release_texts() and release_media(), the biggest
  * they give. Each page compares the whole draft again, so this is the slow way.
  */
 async function pagedCheckInputs(db: ContentClient) {

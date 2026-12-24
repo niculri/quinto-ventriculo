@@ -238,7 +238,12 @@ describe('content database: the calls of each adapter', () => {
   it('release', async () => {
     const { calls } = recorder((c) => {
       const fn = rpcName(c);
-      if (fn === 'release_check_inputs') return { body: { texts: [], media: ['a.png'] } };
+      if (
+        fn === 'release_reading' &&
+        c.body &&
+        (c.body as { reading: string }).reading === 'inputs'
+      )
+        return { body: { texts: [], media: ['a.png'] } };
       if (fn === 'release_announcement') return { body: { title: 'Clases nuevas', body: '' } };
       if (fn === 'set_release_mark') {
         return c.body && (c.body as { checked: boolean }).checked

@@ -16,7 +16,7 @@ describe('the time limit of the publishing functions', () => {
           and p.proname in ('publish_release', 'publish_release_step', 'publish_release_finish',
                             'publish_release_discard', 'revert_release', 'revert_release_step',
                             'revert_release_finish', 'revert_release_discard', 'release_summary',
-                            'release_plate_changes', 'reset_draft', 'set_release_mark')
+                            'release_plate_changes', 'release_reading', 'reset_draft', 'set_release_mark')
         order by 1`,
     );
     expect(rows.map((r) => r.fn)).toEqual([
@@ -25,6 +25,7 @@ describe('the time limit of the publishing functions', () => {
       'publish_release_finish(jsonb)',
       'publish_release_step(jsonb)',
       'release_plate_changes()',
+      'release_reading(text)',
       'release_summary()',
       'reset_draft()',
       'revert_release(jsonb)',

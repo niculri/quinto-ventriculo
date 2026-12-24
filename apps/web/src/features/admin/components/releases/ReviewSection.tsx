@@ -1,6 +1,6 @@
-// The review list: the rules that block publishing, the warnings, the marks by hand and the button to publish.
+// The review list: the rules with something to look at (what blocks publishing, the warnings), the marks by hand and the button to publish.
 import { useState } from 'react';
-import { CircleCheck, CircleX, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { CircleX, LoaderCircle, TriangleAlert } from 'lucide-react';
 import type { Check, ReviewList } from '@qv/release-review';
 import type { ReleaseOverview } from '@qv/schema';
 import { Reserved } from '../../../../shared/ui/Reserved';
@@ -21,13 +21,13 @@ export function ReviewSection({
   failed: boolean;
 }) {
   const fingerprint = overview.summary.fingerprint;
-  const blocks = review.checks.filter((c) => c.severity === 'block');
-  const warns = review.checks.filter((c) => c.severity === 'warn');
+  const shown = review.checks.filter((c) => c.items.length > 0);
+  const fine = review.checks.filter((c) => !c.items.length && !c.pending).length;
   return (
     <section aria-labelledby="review" className="mt-8">
-      <h3 id="review" className="text-base font-semibold">
+      <h2 id="review" className="text-base font-semibold">
         {s.review.title}
-      </h3>
+      </h2>
       <Reserved longest={releasesStrings.review.marksMissing} className="mt-1 text-sm">
         <p role="status" className={review.blocking ? 'text-state-learn' : 'text-muted'}>
           {reviewStatus(review)}
@@ -38,22 +38,28 @@ export function ReviewSection({
           {s.review.failed}
         </p>
       ) : null}
-      <h4 className="mt-5 text-sm font-semibold text-muted">{s.review.blocks}</h4>
-      <ul className={`${card} mt-2 divide-y divide-border`}>
-        {blocks.map((c) => (
-          <CheckRow key={c.rule} check={c} />
-        ))}
-      </ul>
-      <h4 className="mt-5 text-sm font-semibold text-muted">{s.review.warns}</h4>
-      <ul className={`${card} mt-2 divide-y divide-border`}>
-        {warns.map((c) => (
-          <CheckRow key={c.rule} check={c} />
-        ))}
-      </ul>
-      <h4 className="mt-5 text-sm font-semibold text-muted">{s.review.manual}</h4>
+      <Checks title={s.review.blocks} checks={shown.filter((c) => c.severity === 'block')} />
+      <Checks title={s.review.warns} checks={shown.filter((c) => c.severity === 'warn')} />
+      <p className="mt-3 text-sm text-muted">{s.review.fine(fine, review.checks.length)}</p>
+      <h3 className="mt-5 text-sm font-semibold text-muted">{s.review.manual}</h3>
       <ManualMarks review={review} fingerprint={fingerprint} />
       <PublishBar review={review} overview={overview} />
     </section>
+  );
+}
+
+/** Only the rules with something to look at: none, no heading. */
+function Checks({ title, checks }: { title: string; checks: Check[] }) {
+  if (!checks.length) return null;
+  return (
+    <>
+      <h3 className="mt-5 text-sm font-semibold text-muted">{title}</h3>
+      <ul className={`${card} mt-2 divide-y divide-border`}>
+        {checks.map((c) => (
+          <CheckRow key={c.rule} check={c} />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -61,12 +67,11 @@ const SHOWN = 8;
 
 const ICON = 'size-4 flex-none';
 
-/** The icon of a check: still checking, fine, or failing (blocking or a warning). */
-function CheckIcon({ check: c, failing }: { check: Check; failing: boolean }) {
+/** The icon of a check: still checking, blocking or a warning. */
+function CheckIcon({ check: c }: { check: Check }) {
   if (c.pending) {
     return <LoaderCircle className={`${ICON} text-muted animate-spin`} aria-hidden="true" />;
   }
-  if (!failing) return <CircleCheck className={`${ICON} text-state-review`} aria-hidden="true" />;
   return c.severity === 'block' ? (
     <CircleX className={`${ICON} text-state-learn`} aria-hidden="true" />
   ) : (
@@ -76,17 +81,16 @@ function CheckIcon({ check: c, failing }: { check: Check; failing: boolean }) {
 
 function CheckRow({ check: c }: { check: Check }) {
   const [all, setAll] = useState(false);
-  const failing = c.items.length > 0;
   return (
     <li className="px-4 py-3 sm:px-5" data-rule={c.rule}>
       <div className="flex items-center gap-3">
-        <CheckIcon check={c} failing={failing} />
+        <CheckIcon check={c} />
         <span className="min-w-0 flex-1 text-sm font-medium text-ink">{c.title}</span>
         <span className="flex-none text-xs text-muted">
-          {c.pending ? s.review.checking : failing ? c.items.length : s.review.fine}
+          {c.pending ? s.review.checking : c.items.length}
         </span>
       </div>
-      {failing ? <CheckItems check={c} all={all} onToggle={() => setAll((v) => !v)} /> : null}
+      <CheckItems check={c} all={all} onToggle={() => setAll((v) => !v)} />
     </li>
   );
 }

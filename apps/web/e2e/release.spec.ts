@@ -41,7 +41,7 @@ const noSideScroll = (page: Page) =>
 async function openPanel(page: Page) {
   await signIn(page);
   await page.goto(PANEL);
-  await expect(page.getByRole('heading', { level: 2, name: 'Publicaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Publicaciones' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lista de revisión' })).toBeVisible();
 }
 
@@ -49,7 +49,7 @@ test('the panel: the review list and what changes, by assessment, with its befor
   page,
 }) => {
   await openPanel(page);
-  const title = page.getByRole('heading', { level: 2, name: 'Publicaciones' });
+  const title = page.getByRole('heading', { level: 1, name: 'Publicaciones' });
   const first = await box(title);
 
   await expect(
@@ -59,8 +59,9 @@ test('the panel: the review list and what changes, by assessment, with its befor
   await expect(rule('class_without_year')).toContainText('AP-BC-C2-10');
   await expect(rule('process_phrase')).toContainText('este semestre');
   await expect(rule('guid_maybe')).toContainText('sale 1 nota y entra 1');
-  await expect(rule('missing_image')).toContainText('Bien');
-  await expect(rule('guid_changed')).toContainText('Bien');
+  await expect(page.getByText(/^\d+ de 19 reglas están bien\.$/)).toBeVisible();
+  await expect(rule('missing_image')).toHaveCount(0);
+  await expect(rule('guid_changed')).toHaveCount(0);
 
   const phone = page.getByRole('switch', { name: 'Vi lo nuevo en el teléfono' });
   await phone.check();
@@ -93,7 +94,7 @@ test('the admin mode: the whole site with the draft, entered and left from the a
   const study = () => page.evaluate(() => window.localStorage.getItem('qv-demo-study'));
   const before = await study();
   const barBefore = await bar(page);
-  const title = await box(page.getByRole('heading', { level: 2, name: 'Publicaciones' }));
+  const title = await box(page.getByRole('heading', { level: 1, name: 'Publicaciones' }));
 
   expect(await adminModeIsOn(page)).toBe(false);
   await setAdminMode(page, true);
@@ -102,7 +103,7 @@ test('the admin mode: the whole site with the draft, entered and left from the a
     page.getByRole('status').filter({ hasText: 'Modo admin: ves el borrador' }),
   ).toBeAttached();
   expect(await bar(page)).toEqual(barBefore);
-  expect(await box(page.getByRole('heading', { level: 2, name: 'Publicaciones' }))).toEqual(title);
+  expect(await box(page.getByRole('heading', { level: 1, name: 'Publicaciones' }))).toEqual(title);
 
   await page.goto(ARTICLE);
   await expect(page.getByText(DRAFT_TEXT)).toBeVisible();
@@ -126,7 +127,7 @@ test('the admin mode: the whole site with the draft, entered and left from the a
   await within(page, ARTICLE);
   await expect(page.getByText(DRAFT_TEXT)).toBeVisible();
   await within(page, PANEL);
-  await expect(page.getByRole('heading', { level: 2, name: 'Publicaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Publicaciones' })).toBeVisible();
   const barIn = await bar(page);
   await setAdminMode(page, false);
   await expect(page.locator('[data-admin-mode-mark]')).toHaveCount(0);
@@ -148,7 +149,7 @@ test('the admin mode: the whole site with the draft, entered and left from the a
  * that was somewhere else, or not there, at some frame.
  */
 async function movedWhile(page: Page, act: () => Promise<void>) {
-  const SEL = 'nav a, nav button, main h2, main h3, main li, header a, header button';
+  const SEL = 'nav a, nav button, main h1, main h2, main h3, main li, header a, header button';
   const read = () =>
     page.evaluate(
       (sel) =>
@@ -372,7 +373,7 @@ test('publishing and undoing, each from its own popup, without moving what is ab
   });
 
   await signIn(page);
-  const ABOVE = ['main h2.font-serif', 'main section[aria-labelledby="last-release"]'];
+  const ABOVE = ['main h1', 'main section[aria-labelledby="last-release"]'];
   // Loading (going there inside the app, as a link does): the last publication's card is there from the start, with
   // its height.
   const loading = await boxesWhile(page, ABOVE, async () => {

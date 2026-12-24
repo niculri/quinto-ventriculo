@@ -11,6 +11,7 @@ import { CloudTarget } from '../targets/cloud';
 import { cloudConfigFromEnv, draftReviewUrl } from '../targets/cloudConfig';
 import { contentDatabase } from '../targets/contentDatabase';
 import type { Target } from '../targets/target';
+import { warmLine, warmReview } from '../targets/warmReview';
 import { HELP, parseImportArgs } from './importArgs';
 import type { ImportArgs } from './importArgs';
 import { noticesOf, summaryOf } from './importReport';
@@ -50,6 +51,11 @@ async function saveAnnouncementIfAsked(args: ImportArgs): Promise<void> {
   console.log(`· aviso guardado con el borrador: «${args.announcement.title}»`);
 }
 
+async function warmReviewIfDraft(args: ImportArgs): Promise<void> {
+  if (args.target !== 'draft') return;
+  console.log(warmLine(await warmReview(contentDatabase(cloudConfigFromEnv(process.env)))));
+}
+
 export async function runImport(argv?: string[]): Promise<void> {
   const args = parseImportArgs(argv);
   if (args.help) {
@@ -63,12 +69,14 @@ export async function runImport(argv?: string[]): Promise<void> {
   if (args.onlyPlates) {
     await resetDraftIfAsked(args);
     await runPlatesImport(args.target, { content, root, output });
+    await warmReviewIfDraft(args);
     return;
   }
   if (args.onlyCurriculum) {
     await resetDraftIfAsked(args);
     await runCurriculumImport(args.target, { content, output });
     await saveAnnouncementIfAsked(args);
+    await warmReviewIfDraft(args);
     return;
   }
   const manifest = await readManifest(content);
@@ -119,6 +127,7 @@ export async function runImport(argv?: string[]): Promise<void> {
     unpublished,
   });
   await saveAnnouncementIfAsked(args);
+  await warmReviewIfDraft(args);
   console.log(
     summaryOf({
       built,

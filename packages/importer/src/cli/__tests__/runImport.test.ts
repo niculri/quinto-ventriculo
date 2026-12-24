@@ -261,7 +261,15 @@ describe('runImport to the draft', () => {
 
   it('--reset-draft empties the draft first; if the database refuses, nothing is saved', async () => {
     await runImport(args('--target', 'draft', '--reset-draft'));
-    expect(drafts.rpcs).toEqual([{ fn: 'reset_draft', args: {} }]);
+    // (then what «Publicaciones» reads is computed)
+    expect(drafts.rpcs).toEqual([
+      { fn: 'reset_draft', args: {} },
+      ...['summary', 'plates', 'inputs'].map((reading) => ({
+        fn: 'release_reading',
+        args: { reading },
+      })),
+    ]);
+    expect(out).toContain('· resumen de Publicaciones listo');
     expect(out).toContain('· borrador igual a lo publicado (reset_draft)');
     expect(drafts.saves).toHaveLength(1);
     drafts.saves.length = 0;
@@ -277,7 +285,7 @@ describe('runImport to the draft', () => {
     const announce = ['--announce-title', 'Clase 14', '--announce-text', 'Con su mazo.'];
     await runImport(args('--target', 'draft', ...announce));
     expect(drafts.saves).toHaveLength(1);
-    expect(drafts.rpcs).toEqual([
+    expect(drafts.rpcs.filter((r) => r.fn !== 'release_reading')).toEqual([
       { fn: 'set_release_announcement', args: { p: { title: 'Clase 14', body: 'Con su mazo.' } } },
     ]);
     expect(out).toContain('· aviso guardado con el borrador: «Clase 14»');
@@ -340,7 +348,11 @@ describe('runImport --only-curriculum', () => {
         ...['--only-curriculum', '--content', folder, '--target', 'draft'],
         ...['--announce-title', 'Malla', '--announce-text', 'Nueva.'],
       ]);
-      expect(drafts.rpcs.map((r) => r.fn)).toEqual(['save_curriculum', 'set_release_announcement']);
+      expect(drafts.rpcs.map((r) => r.fn)).toEqual([
+        'save_curriculum',
+        'set_release_announcement',
+        ...Array<string>(3).fill('release_reading'),
+      ]);
       expect(drafts.saves).toEqual([]);
     } finally {
       await rm(folder, { recursive: true, force: true });

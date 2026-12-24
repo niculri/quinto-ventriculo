@@ -140,6 +140,7 @@ test('nothing moves between pages: the breadcrumbs (from «Inicio») and the tit
   page,
   isMobile,
 }) => {
+  test.slow(); // It opens 21 pages, one after the other.
   await signIn(page);
   const where = async () => {
     const main = page.getByRole('main');

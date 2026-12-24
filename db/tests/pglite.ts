@@ -1,4 +1,4 @@
-// In-memory test databases (PGlite) with the fake Supabase and the migrations of db/users or db/content.
+// In-memory test databases (PGlite) with db/base.sql and the migrations of db/users or db/content.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect } from 'vitest';
@@ -42,7 +42,7 @@ export function closeAfterEachTest(): void {
 }
 
 /**
- * An in-memory database with the fake Supabase and every migration of `db/<name>`, in the order of their
+ * An in-memory database with db/base.sql and every migration of `db/<name>`, in the order of their
  * names, or in `order` (the files it names first, in that order; the rest after, by name): the order they
  * were pasted into Supabase when it is not the order of their names.
  */

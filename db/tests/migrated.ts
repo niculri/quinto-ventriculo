@@ -1,4 +1,4 @@
-// A database in PGlite with the fake Supabase and every migration of db/users or db/content, outside the tests too
+// A database in PGlite with db/base.sql and every migration of db/users or db/content, outside the tests too
 // (the demo's «Atlas anatomía»), and the content database as the importer calls it, as service_role.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,7 +45,7 @@ export async function migratedDatabase(
   until?: string,
 ): Promise<PGlite> {
   const db = await PGlite.create({ extensions: { unaccent } });
-  await db.exec(readFileSync(join(HERE, 'fakeSupabase.sql'), 'utf8'));
+  await db.exec(readFileSync(join(HERE, '..', 'base.sql'), 'utf8'));
   const { folder, files } = migrations(name);
   for (const file of order) {
     if (!files.includes(file)) throw new Error(`No existe la migración ${file}`);

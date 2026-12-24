@@ -86,6 +86,29 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # What PGlite cannot show: roles, privileges and order in a real server, whose owner is not a superuser (as in AWS).
+  postgres:
+    name: Migrations in Postgres 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run aws/__tests__/run.contract.test.ts
+        working-directory: db
+        env:
+          QV_POSTGRES: postgres://postgres@localhost:5432/postgres
+
   coverage:
     name: Coverage (100 %)
     needs: test
@@ -196,7 +219,7 @@ jobs:
   to-main:
     name: Into main
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ship/')
-    needs: [check, test, coverage, compiled, e2e, e2e-iphone, build]
+    needs: [check, test, postgres, coverage, compiled, e2e, e2e-iphone, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write

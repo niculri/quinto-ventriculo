@@ -18,6 +18,10 @@
     "@qv/importer": "0.0.0",
     "@qv/release-review": "0.0.0",
     "@qv/schema": "0.0.0",
-    "@qv/srs": "0.0.0"
+    "@qv/srs": "0.0.0",
+    "@types/pg": "8.23.1"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }

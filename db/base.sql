@@ -1,9 +1,19 @@
--- The bare minimum of Supabase to test the migrations in PGlite: roles, the auth schema and the privileges
--- Supabase grants by default on the public schema (everything to anon and authenticated; RLS is what protects).
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
-create role supabase_auth_admin nologin;
+-- What the migrations take for granted, because they were born in Supabase: its roles, its auth schema and the privileges
+-- it grants by default on the public schema (everything to anon and authenticated; RLS is what protects). It goes before
+-- them in AWS (db/aws/migrate.ts) and in the tests (PGlite). The roles belong to the whole server, not to a database.
+-- service_role skips RLS where who creates it can give that away; in AWS nobody can, and db/aws/server.ts lets it in
+-- with a policy on each table.
+do $$
+declare
+  r text;
+  skips boolean := (select rolsuper or rolbypassrls from pg_roles where rolname = current_user);
+begin
+  foreach r in array array['anon', 'authenticated', 'service_role', 'supabase_auth_admin'] loop
+    if not exists (select from pg_roles where rolname = r) then
+      execute format('create role %I nologin %s', r, case when r = 'service_role' and skips then 'bypassrls' else '' end);
+    end if;
+  end loop;
+end $$;
 
 create schema auth;
 create table auth.users (
@@ -13,7 +23,7 @@ create table auth.users (
   created_at timestamptz default now(),
   last_sign_in_at timestamptz
 );
--- The sessions of Supabase Auth, with the columns that are used (its refresh tokens die with their session, and
+-- The sessions, with the columns of Supabase Auth that are used (its refresh tokens die with their session, and
 -- their user_id is text, as in Supabase).
 create table auth.sessions (
   id uuid primary key default gen_random_uuid(),
@@ -22,7 +32,7 @@ create table auth.sessions (
   updated_at timestamptz,
   refreshed_at timestamp,
   not_after timestamptz,
-  -- Supabase Auth keeps the browser and the IP address a session was opened from (export_my_data() gives them).
+  -- The browser and the IP address a session was opened from (export_my_data() gives them).
   user_agent text,
   ip inet
 );

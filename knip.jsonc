@@ -12,6 +12,8 @@
       "ignoreDependencies": ["@qv/api"],
     },
     "db": {
+      // What the infrastructure's Lambda bundles, from the private repository.
+      "entry": ["aws/run.ts"],
       // The nightly comparison with production reads the catalog with psql (db/scripts/schema/read.ts).
       "ignoreBinaries": ["psql"],
     },

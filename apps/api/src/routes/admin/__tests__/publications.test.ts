@@ -1,11 +1,11 @@
 // Publishing pieces from the panel: who can, what is refused and with which words.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTENT_SCHEMA_VERSION } from '@qv/schema';
-import { courseDocuments } from '@qv/schema/http';
+import { apiPaths, courseDocuments } from '@qv/schema/http';
 import type { PieceUpload } from '@qv/schema/http';
 import { PIECES, PIECES_ADMIN, piecesApp } from '../../../test/pieces';
 
-const PATH = '/api/admin/publications';
+const PATH = apiPaths.publish();
 const base = { schemaVersion: CONTENT_SCHEMA_VERSION, media: [], by: 'a' };
 const COURSE: PieceUpload = { ...base, kind: 'course', document: courseDocuments(PIECES)[0]! };
 const NOTE: PieceUpload = { ...base, kind: 'note', document: PIECES.notes[0]! };

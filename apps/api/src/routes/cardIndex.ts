@@ -5,7 +5,7 @@ import type { ThumbSignature } from '@qv/schema';
 import { API_ROUTES as R, AcceptsGzip, CardIndexParams } from '@qv/schema/http';
 import type { AppContext } from '../context';
 import type { AppEnv } from '../env';
-import { MEDIA_MAX_AGE, apiError } from '../http';
+import { MEDIA_MAX_AGE, apiError, fromStore } from '../http';
 import { cardIndexResponse } from '../services/cardIndex';
 
 export function cardIndexRoutes({ deps, mw }: AppContext) {
@@ -24,10 +24,11 @@ export function cardIndexRoutes({ deps, mw }: AppContext) {
         404,
       );
     }
-    return cardIndexResponse(object, {
+    const response = cardIndexResponse(object, {
       preview: c.get('preview'),
       acceptsGzip: AcceptsGzip.safeParse(c.req.header('Accept-Encoding') ?? '').success,
     });
+    return fromStore(c.req.method, response);
   });
 
   routes.get(R.thumbs.pattern, mw.session, async (c) => {

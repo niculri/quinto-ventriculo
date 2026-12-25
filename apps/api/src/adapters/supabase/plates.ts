@@ -6,6 +6,7 @@ import { contentClient } from './client';
 import type { ContentClient } from './client';
 import { fromDatabase } from './json';
 import { rawRpcOf } from './rawRpc';
+import type { RawRpc } from './rawRpc';
 import { nonNull } from './stream';
 import { unwrap } from './unwrap';
 
@@ -14,9 +15,9 @@ export function supabasePlates(
   serviceKey: string,
   schema: 'public' | 'draft' = 'public',
   client: ContentClient = contentClient(url, serviceKey),
+  rawRpc: RawRpc<'public' | 'draft'> = rawRpcOf(url, serviceKey, schema),
 ): PlateRepository {
   const db = client.schema(schema);
-  const rawRpc = rawRpcOf(url, serviceKey, schema);
   return {
     async books() {
       const rows = unwrap(await db.rpc('plate_books'), 'plate books');

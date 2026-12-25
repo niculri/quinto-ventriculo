@@ -4,5 +4,5 @@
     "lib": ["ES2023", "WebWorker"],
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["src"]
+  "include": ["src", "aws"]
 }

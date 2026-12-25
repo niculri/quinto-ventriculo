@@ -11,6 +11,10 @@
       // vite.config.ts loads the demo API with server.ssrLoadModule('@qv/api/demo'), a string knip does not follow.
       "ignoreDependencies": ["@qv/api"],
     },
+    "apps/api": {
+      // The API's machine and the Lambda of its jobs, bundled from the private repository.
+      "entry": ["aws/*.ts"],
+    },
     "db": {
       // What the infrastructure's Lambda bundles, from the private repository.
       "entry": ["aws/run.ts"],

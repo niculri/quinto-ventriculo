@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import type { Context } from 'hono';
 import type { Dependencies } from '../dependencies';
 import type { AppEnv } from '../env';
+import type { CachedAnswer } from '../ports/contentCache';
 
 /** Says whether an answer came from the shared cache: `hit` or `miss` (absent when the cache was not asked). */
 export const CACHE_HEADER = 'X-QV-Cache';
@@ -19,6 +20,18 @@ function inBackground(c: Context<AppEnv>, work: Promise<void>): Promise<void> {
   } catch {
     return work;
   }
+}
+
+/** A gzipped answer goes out as it is kept, and decompressed to the few that do not take it. */
+function answerOf(c: Context<AppEnv>, { body, contentType, gzipped }: CachedAnswer) {
+  c.header('Content-Type', contentType);
+  if (!gzipped) return c.body(body);
+  c.header('Vary', 'Accept-Encoding', { append: true });
+  if (!/\bgzip\b/.test(c.req.header('Accept-Encoding') ?? '')) {
+    return c.body((body as ReadableStream).pipeThrough(new DecompressionStream('gzip')));
+  }
+  c.header('Content-Encoding', 'gzip');
+  return c.body(body);
 }
 
 /**
@@ -37,13 +50,16 @@ export const sharedContent = (deps: Dependencies) =>
     const hit = await deps.contentCache.match(key);
     if (hit) {
       c.header(CACHE_HEADER, 'hit');
-      return c.body(hit.body, 200, { 'Content-Type': hit.contentType });
+      return answerOf(c, hit);
     }
     await next();
     c.header(CACHE_HEADER, 'miss');
     const now = deps.now();
     // Its images were signed for the hour in the key: one signed in the next hour would outlive the others.
-    if (c.res.status !== 200 || hourOf(now) !== hourOf(validator.nowSec)) return;
+    if (c.res.status !== 200 || hourOf(now) !== hourOf(validator.nowSec)) {
+      deps.contentCache.release?.(key);
+      return;
+    }
     const ttl = Math.min(deps.contentCacheTtl, HOUR - (now % HOUR));
     await inBackground(c, deps.contentCache.put(key, c.res.clone(), ttl));
   });

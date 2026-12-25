@@ -16,7 +16,7 @@ const RATE_LIMITED_MESSAGE =
 const MEDIA = apiPaths.media('');
 
 /**
- * The visitor's address as Cloudflare gives it, an IPv6 one cut to its /64 (one network, which can change the rest
+ * The visitor's address as whoever is in front gives it, an IPv6 one cut to its /64 (one network, which can change the rest
  * at will); without the header (tests, Node) everyone shares one key.
  */
 function addressKey(header: string | undefined): string {
@@ -50,7 +50,7 @@ function tooManyRequests(c: Context<AppEnv>) {
  */
 export function limitRequests(deps: Dependencies) {
   return createMiddleware<AppEnv>(async (c, next) => {
-    const address = () => addressKey(c.req.header('CF-Connecting-IP'));
+    const address = () => addressKey(deps.clientAddress((name) => c.req.header(name)));
     let allowed: boolean;
     if (c.req.path.startsWith(MEDIA)) {
       allowed = await deps.mediaRateLimit.allow(address());

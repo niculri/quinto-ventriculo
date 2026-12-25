@@ -17,6 +17,7 @@ import { contentClient } from './client';
 import type { ContentClient } from './client';
 import { fromDatabase } from './json';
 import { rawRpcOf } from './rawRpc';
+import type { RawRpc } from './rawRpc';
 
 type Functions = Database['public']['Functions'];
 
@@ -25,9 +26,9 @@ export function supabaseReleaseRepository(
   url: string,
   serviceKey: string,
   client: ContentClient = contentClient(url, serviceKey),
+  rawRpc: RawRpc<'public'> = rawRpcOf(url, serviceKey),
 ): ReleaseRepository {
   const db = client;
-  const rawRpc = rawRpcOf(url, serviceKey);
   return {
     summaryJson: () => rawRpc('release_reading', { reading: 'summary' }),
     browseIndexesJson: () => rawRpc('release_browse_index_changes', {}),

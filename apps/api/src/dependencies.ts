@@ -65,6 +65,10 @@ export interface AppOptions {
   settings?: SiteSettingsRepository;
   unpublished?: UnpublishedRepository;
   version?: string;
+  /** The address of who asks, from the headers of whoever is in front (Cloudflare's by default). */
+  clientAddress?: (header: (name: string) => string | undefined) => string | undefined;
+  /** The site's origin as the browsers see it; without it, the request's own. */
+  origin?: string;
   usageStats?: UsageStatsSource;
   usageOpens?: UsageOpensReader | null;
   usageEvents?: UsageRecorder;
@@ -129,6 +133,8 @@ export interface Dependencies {
   settings: SiteSettingsRepository;
   unpublished: UnpublishedRepository;
   version: string | null;
+  clientAddress: (header: (name: string) => string | undefined) => string | undefined;
+  origin: string | null;
   usageStats: UsageStatsSource;
   usageOpens: UsageOpensReader;
   usageEvents: UsageRecorder;
@@ -170,6 +176,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     settings: options.settings ?? NO_SETTINGS_REPOSITORY,
     unpublished: options.unpublished ?? NO_UNPUBLISHED,
     version: options.version ?? null,
+    clientAddress: options.clientAddress ?? ((header) => header('CF-Connecting-IP')),
+    origin: options.origin ?? null,
     usageStats,
     usageOpens: options.usageOpens ?? NO_USAGE_OPENS,
     usageEvents: options.usageEvents ?? NO_USAGE_EVENTS,

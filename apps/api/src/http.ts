@@ -8,3 +8,13 @@ export const JSON_TYPE = { 'Content-Type': 'application/json; charset=UTF-8' };
 
 /** Short, so that an image taken off the site stops showing soon. */
 export const MEDIA_MAX_AGE = 600;
+
+/**
+ * A file of the store as it goes out. Hono drops the body of a HEAD without cancelling it, and in Node that would keep
+ * its connection to the store: some fifty of them, and no image opens any more.
+ */
+export async function fromStore(method: string, response: Response): Promise<Response> {
+  if (method !== 'HEAD') return response;
+  await response.body?.cancel();
+  return new Response(null, response);
+}

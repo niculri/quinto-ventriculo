@@ -1,4 +1,4 @@
-// A rate limiter in memory, a fixed window per key: what the Workers binding does, for the tests.
+// A rate limiter in memory, a fixed window for every key: the machine's, and what the Workers binding does in the tests.
 import type { RateLimiter } from '../../ports/rateLimit';
 
 /** `now` in seconds; a refused request does not count, as with the binding. */
@@ -7,14 +7,16 @@ export function memoryRateLimiter(
   periodSeconds: number,
   now: () => number,
 ): RateLimiter {
-  const windows = new Map<string, { window: number; used: number }>();
+  let current = 0;
+  const used = new Map<string, number>();
   return {
     allow(key) {
       const window = Math.floor(now() / periodSeconds);
-      const seen = windows.get(key);
-      const used = seen?.window === window ? seen.used : 0;
-      if (used >= limit) return Promise.resolve(false);
-      windows.set(key, { window, used: used + 1 });
+      if (window !== current) used.clear();
+      current = window;
+      const seen = used.get(key) ?? 0;
+      if (seen >= limit) return Promise.resolve(false);
+      used.set(key, seen + 1);
       return Promise.resolve(true);
     },
   };

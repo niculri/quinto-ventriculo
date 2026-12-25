@@ -15,17 +15,22 @@
     "types": "wrangler types"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1161.0",
+    "@aws-sdk/rds-signer": "3.1161.0",
+    "@hono/node-server": "2.2.0",
     "@qv/release-review": "0.0.0",
     "@qv/schema": "0.0.0",
     "@supabase/supabase-js": "2.118.0",
     "hono": "4.13.21",
-    "jose": "6.2.14"
+    "jose": "6.2.14",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261031.1",
     "@qv/db": "0.0.0",
     "@qv/db-types": "0.0.0",
     "@qv/importer": "0.0.0",
+    "@types/pg": "8.23.1",
     "wrangler": "4.156.0"
   }
 }

@@ -9,6 +9,7 @@ import { contentClient } from './client';
 import type { ContentClient } from './client';
 import { fromDatabase } from './json';
 import { rawRpcOf } from './rawRpc';
+import type { RawRpc } from './rawRpc';
 import { nonNull } from './stream';
 import { NOTE_COLUMNS, QUIZ_COLUMNS, quizSummary, summary } from './summaries';
 import { unwrap } from './unwrap';
@@ -19,9 +20,9 @@ export function supabaseRepository(
   serviceKey: string,
   schema: 'public' | 'draft' = 'public',
   client: ContentClient = contentClient(url, serviceKey),
+  rawRpc: RawRpc<'public' | 'draft'> = rawRpcOf(url, serviceKey, schema),
 ): ContentRepository {
   const db = client.schema(schema);
-  const rawRpc = rawRpcOf(url, serviceKey, schema);
 
   return {
     catalog: () => readCatalog(db),

@@ -1,0 +1,37 @@
+// Starts the API on its machine. ../../aws/server.ts calls it.
+import { S3Client } from '@aws-sdk/client-s3';
+import { awsApi } from './api';
+import { poolFrom, required } from './environment';
+import { apiServer, stopOn, versionOf } from './server';
+
+/** How often the opens and the errors are written. */
+const FLUSH_MS = 5000;
+
+export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) {
+  const version = versionOf(folder);
+  const hs256Secret = env.USERS_JWT_SECRET;
+  const { app, flush } = awsApi({
+    content: poolFrom(env, folder, 'qv_content', 12),
+    users: poolFrom(env, folder, 'qv_users', 12),
+    s3: new S3Client({ region: required(env, 'AWS_REGION') }),
+    mediaBucket: required(env, 'MEDIA_BUCKET'),
+    mediaSecret: required(env, 'MEDIA_SECRET'),
+    origin: required(env, 'SITE_ORIGIN'),
+    version,
+    sessions: { url: required(env, 'USERS_SUPABASE_URL'), ...(hs256Secret ? { hs256Secret } : {}) },
+  });
+  const server = apiServer(
+    (request, bindings, context) => app.fetch(request, bindings, context),
+    version,
+  );
+  const port = Number(required(env, 'PORT'));
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`started ${version} on ${String(port)}`);
+  });
+  const timer = setInterval(() => void flush(), FLUSH_MS);
+  const stop = stopOn(server, flush, () => {
+    clearInterval(timer);
+    exit();
+  });
+  return { server, stop };
+}

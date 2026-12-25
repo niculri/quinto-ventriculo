@@ -15,7 +15,7 @@ type ArgsOf<S extends Schema, F extends keyof Functions<S>> = Functions<S>[F] ex
     : { [K in keyof A]: A[K] | null }
   : never;
 /** With `S` either schema, only the functions both have: what the preview reads must exist in the draft. */
-type RawRpc<S extends Schema> = <F extends keyof Functions<S> & string>(
+export type RawRpc<S extends Schema> = <F extends keyof Functions<S> & string>(
   fn: F,
   args: ArgsOf<S, F>,
 ) => Promise<ReadableStream<Uint8Array>>;

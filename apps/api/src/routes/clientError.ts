@@ -28,7 +28,7 @@ export function clientErrorRoutes({ deps }: AppContext) {
   return new Hono<AppEnv>().post(R.clientError.pattern, limitBody, async (c) => {
     c.header('Cache-Control', 'no-store');
     const origin = c.req.header('Origin');
-    if (origin && origin !== new URL(c.req.url).origin) return c.body(null, 403);
+    if (origin && origin !== (deps.origin ?? new URL(c.req.url).origin)) return c.body(null, 403);
     const report = ClientErrorBody.safeParse(await c.req.text().catch(() => ''));
     if (!report.success) {
       return c.json(apiError('invalid_client_error', 'Ese informe no se puede guardar.'), 400);

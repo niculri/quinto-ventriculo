@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryRepository } from '../../adapters/memory/content';
 import { createApp } from '../../app';
-import { MEDIA_MAX_AGE } from '../../http';
+import { MEDIA_MAX_AGE, fromStore } from '../../http';
 import { MediaSigner } from '../../services/mediaSigner';
 import { bundle } from '../../test/draftApp';
 
@@ -33,6 +33,22 @@ describe('the cache of an image', () => {
     const last = await open(NOW);
     expect(last.status).toBe(200);
     expect(last.headers.get('Cache-Control')).toBe('private, max-age=0, immutable');
+  });
+
+  it('a HEAD lets go of the file it does not send', async () => {
+    let cancelled = 0;
+    const body = () =>
+      new ReadableStream({
+        cancel: () => {
+          cancelled++;
+        },
+      });
+    const r = await fromStore('HEAD', new Response(body(), { headers: { ETag: '"v1"' } }));
+    expect([cancelled, r.status, r.headers.get('ETag'), r.body]).toEqual([1, 200, '"v1"', null]);
+    expect((await fromStore('HEAD', new Response(null, { status: 404 }))).status).toBe(404);
+    const url = `/api/media/${KEY}?e=${String(NOW + 60)}&s=${await signer.sign(KEY, NOW + 60)}`;
+    const head = await app.request(url, { method: 'HEAD' });
+    expect([head.status, head.headers.get('Content-Type')]).toEqual([200, 'image/webp']);
   });
 
   it('is private and never taken for another type', async () => {

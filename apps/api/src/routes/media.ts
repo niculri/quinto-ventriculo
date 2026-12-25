@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { API_ROUTES as R, MediaKey, MediaQuery } from '@qv/schema/http';
 import type { AppContext } from '../context';
 import type { AppEnv } from '../env';
-import { MEDIA_MAX_AGE, apiError } from '../http';
+import { MEDIA_MAX_AGE, apiError, fromStore } from '../http';
 import { matchesValidator } from '../middleware/revalidate';
 
 export function mediaRoutes({ deps }: AppContext) {
@@ -41,6 +41,6 @@ export function mediaRoutes({ deps }: AppContext) {
       if (object.body instanceof ReadableStream) await object.body.cancel();
       return new Response(null, { status: 304, headers });
     }
-    return new Response(object.body as BodyInit, { headers });
+    return fromStore(c.req.method, new Response(object.body as BodyInit, { headers }));
   });
 }

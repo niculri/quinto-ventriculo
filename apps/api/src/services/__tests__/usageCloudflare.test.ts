@@ -1,9 +1,13 @@
-// Tests for the Cloudflare part of «Uso»: computed from its sources, kept while recent, recomputed when old, missing or asked.
+// Tests for the Cloudflare part of «Uso»: computed from its sources, kept, and said to be old after 20 minutes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import type { UsageCloudflareFigures } from '@qv/schema/http';
 import type { UsageCloudflareStore } from '../../ports/usage';
-import { cloudflareUsage, computeCloudflareUsage } from '../usageCloudflare';
+import {
+  computeCloudflareUsage,
+  keptCloudflareUsage,
+  refreshCloudflareUsage,
+} from '../usageCloudflare';
 
 const NOW = Date.UTC(2026, 11, 16, 12, 0, 0);
 const COUNTS = { hourly: [], items: [], searches: [] };
@@ -53,60 +57,48 @@ describe('computeCloudflareUsage', () => {
   });
 });
 
-describe('cloudflareUsage', () => {
+describe('the figures kept', () => {
   const memoryStore = (kept: unknown = null) => {
     const store = {
       kept,
-      puts: 0,
       get: async () => store.kept,
       put: async (f: UsageCloudflareFigures) => {
-        store.puts++;
         store.kept = f;
       },
     };
     return store;
   };
 
-  it('figures kept less than 20 minutes ago are returned as they are', async () => {
-    const kept: UsageCloudflareFigures = {
-      computedAt: new Date(NOW - 19 * 60_000).toISOString(),
-      opens: { status: 'unavailable' },
-      workerRequests: null,
-    };
-    const store = memoryStore(kept);
-    expect(await cloudflareUsage(store, sources(), false)).toEqual(kept);
-    expect(store.puts).toBe(0);
+  const keptAt = (minutesAgo: number): UsageCloudflareFigures => ({
+    computedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
+    opens: { status: 'unavailable' },
+    workerRequests: null,
   });
 
-  it('old figures, or a request for fresh ones, are computed again and kept', async () => {
-    const old: UsageCloudflareFigures = {
-      computedAt: new Date(NOW - 21 * 60_000).toISOString(),
-      opens: { status: 'unavailable' },
-      workerRequests: null,
-    };
-    const store = memoryStore(old);
-    const again = await cloudflareUsage(store, sources(), false);
-    expect(again.opens.status).toBe('ok');
-    expect(store.kept).toEqual(again);
-    const recent = memoryStore({ ...again });
-    await cloudflareUsage(recent, sources(), true);
-    expect(recent.puts).toBe(1);
+  it('figures are given as they are kept, saying whether they are old', async () => {
+    const recent = await keptCloudflareUsage(memoryStore(keptAt(19)), () => NOW);
+    expect(recent).toEqual({ figures: keptAt(19), stale: false });
+    const old = await keptCloudflareUsage(memoryStore(keptAt(21)), () => NOW);
+    expect(old).toEqual({ figures: keptAt(21), stale: true });
   });
 
-  it('a store that cannot be read or written does not stop the figures: it is logged', async () => {
-    const store: UsageCloudflareStore = {
-      get: () => Promise.reject(new Error('r2 caído')),
+  it('there is nothing kept without figures, with some that do not fit the shape or when they cannot be read', async () => {
+    const odd = { computedAt: new Date(NOW).toISOString(), opens: 'ok' };
+    const broken = { ...memoryStore(), get: () => Promise.reject(new Error('r2 caído')) };
+    for (const store of [memoryStore(), memoryStore(odd), broken])
+      expect(await keptCloudflareUsage(store, () => NOW)).toBeNull();
+  });
+
+  it('computed again they are kept, and a store that is full does not stop them: it is logged', async () => {
+    const store = memoryStore(keptAt(21));
+    const figures = await refreshCloudflareUsage(store, sources());
+    expect(figures.opens.status).toBe('ok');
+    expect(store.kept).toEqual(figures);
+    const full: UsageCloudflareStore = {
+      get: async () => null,
       put: () => Promise.reject(new Error('r2 lleno')),
     };
-    const figures = await cloudflareUsage(store, sources(), false);
-    expect(figures.opens.status).toBe('ok');
+    expect((await refreshCloudflareUsage(full, sources())).opens.status).toBe('ok');
     expect(error).toHaveBeenCalledTimes(1);
-  });
-
-  it('kept figures that do not fit the shape are not trusted', async () => {
-    const store = memoryStore({ computedAt: new Date(NOW).toISOString(), opens: 'ok' });
-    const figures = await cloudflareUsage(store, sources(), false);
-    expect(figures.opens.status).toBe('ok');
-    expect(store.puts).toBe(1);
   });
 });

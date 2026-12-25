@@ -5,7 +5,7 @@ import type { UsageReport } from '@qv/schema';
 import { API_ROUTES as R } from '@qv/schema/http';
 import type { AppContext } from '../../context';
 import type { AppEnv } from '../../env';
-import { apiError } from '../../http';
+import { apiError, inBackground } from '../../http';
 
 export function usageRoutes({ mw, services }: AppContext) {
   const answer = async (c: Context<AppEnv>, fresh: boolean) => {
@@ -19,6 +19,7 @@ export function usageRoutes({ mw, services }: AppContext) {
         503,
       );
     }
+    if (reading.refresh) await inBackground(c, reading.refresh());
     return c.json(reading.report satisfies UsageReport);
   };
   return new Hono<AppEnv>()

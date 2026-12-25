@@ -11,7 +11,10 @@ export function siteSettingsRoutes({ deps, mw, services }: AppContext) {
   const routes = new Hono<AppEnv>();
 
   routes.get(R.siteSettings.pattern, mw.session, mw.settingsAdmin, async (c) => {
-    const [settings, catalog] = await Promise.all([deps.settings.get(), deps.repository.catalog()]);
+    const [settings, catalog] = await Promise.all([
+      deps.settings.get(),
+      services.publishedCatalog(),
+    ]);
     return c.json({
       ...settings,
       semesters: siteSemesters(catalog, new Set(settings.hiddenCourses)),

@@ -3,6 +3,7 @@
 import { AdminCardQualityRow, CardQualityReport } from '@qv/schema';
 import type { AdminCardQualityCard, Catalog, CardQuality } from '@qv/schema';
 import type { Dependencies } from '../dependencies';
+import type { PublishedCatalog } from './publishedCatalog';
 
 /** The longest of the two lists: the 50 most suspicious of an assessment fit with room to spare. */
 const LIST_LIMIT = 100;
@@ -66,14 +67,17 @@ function cardQualityReport(deckId: string, raw: unknown): CardQualityReport {
   });
 }
 
-export function cardQualityReader(deps: Dependencies): CardQualityReader {
+export function cardQualityReader(
+  deps: Dependencies,
+  catalog: PublishedCatalog,
+): CardQualityReader {
   const kept = new Map<string, { until: number; report: CardQualityReport }>();
   return {
     async read(token, deckId) {
       const t = deps.now();
       const hit = kept.get(deckId);
       if (hit && hit.until > t) return { ok: true, report: hit.report };
-      const decks = decksBelow(await deps.repository.catalog(), deckId);
+      const decks = decksBelow(await catalog(), deckId);
       if (!decks) return { ok: false, reason: 'not_found' };
       let report: CardQualityReport;
       try {

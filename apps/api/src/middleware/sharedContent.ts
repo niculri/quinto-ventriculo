@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import type { Context } from 'hono';
 import type { Dependencies } from '../dependencies';
 import type { AppEnv } from '../env';
+import { inBackground } from '../http';
 import type { CachedAnswer } from '../ports/contentCache';
 
 /** Says whether an answer came from the shared cache: `hit` or `miss` (absent when the cache was not asked). */
@@ -11,16 +12,6 @@ export const CACHE_HEADER = 'X-QV-Cache';
 
 const HOUR = 3600;
 const hourOf = (sec: number) => Math.floor(sec / HOUR);
-
-/** Without the Worker's context (Node, the tests) the copy is stored before answering. */
-function inBackground(c: Context<AppEnv>, work: Promise<void>): Promise<void> {
-  try {
-    c.executionCtx.waitUntil(work);
-    return Promise.resolve();
-  } catch {
-    return work;
-  }
-}
 
 /** A gzipped answer goes out as it is kept, and decompressed to the few that do not take it. */
 function answerOf(c: Context<AppEnv>, { body, contentType, gzipped }: CachedAnswer) {

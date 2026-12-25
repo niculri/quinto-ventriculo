@@ -11,6 +11,8 @@ import { cardQualityReader } from './services/cardQuality';
 import type { CardQualityReader } from './services/cardQuality';
 import { contentVersionReader } from './services/contentVersion';
 import type { ContentVersionReader } from './services/contentVersion';
+import { publishedCatalog } from './services/publishedCatalog';
+import type { PublishedCatalog } from './services/publishedCatalog';
 import { publishedIds } from './services/publishedIds';
 import type { PublishedIds } from './services/publishedIds';
 import { siteSettingsReader } from './services/siteSettings';
@@ -41,6 +43,7 @@ interface Middlewares {
 interface Services {
   settings: SiteSettingsReader;
   contentVersion: ContentVersionReader;
+  publishedCatalog: PublishedCatalog;
   publishedIds: PublishedIds;
   usage: UsageReader;
   cardQuality: CardQualityReader;
@@ -56,6 +59,7 @@ export interface AppContext {
 export function createContext(deps: Dependencies): AppContext {
   const settings = siteSettingsReader(deps);
   const contentVersion = contentVersionReader(deps);
+  const catalog = publishedCatalog(deps, contentVersion);
   const { configured } = deps;
   return {
     deps,
@@ -76,9 +80,10 @@ export function createContext(deps: Dependencies): AppContext {
     services: {
       settings,
       contentVersion,
+      publishedCatalog: catalog,
       publishedIds: publishedIds(deps),
-      usage: usageReader(deps),
-      cardQuality: cardQualityReader(deps),
+      usage: usageReader(deps, catalog),
+      cardQuality: cardQualityReader(deps, catalog),
       news: studentNews(deps),
     },
   };

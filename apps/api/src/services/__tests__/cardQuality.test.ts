@@ -33,7 +33,7 @@ describe('cardQualityReader', () => {
     const reader = cardQualityReader(
       resolveDependencies({
         verifier: { verify: async () => null },
-        repository: { catalog: async () => catalogOf(decks) } as unknown as ContentRepository,
+        repository: {} as ContentRepository,
         media: { get: async () => null },
         signer: new MediaSigner('secreto-de-prueba-0123456789-0123456789'),
         cardQuality: {
@@ -43,6 +43,7 @@ describe('cardQualityReader', () => {
           },
         },
       }),
+      async () => catalogOf(decks),
     );
     for (let i = 1; i <= 51; i += 1) await reader.read('t', String(i));
     await reader.read('t', '51');

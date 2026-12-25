@@ -32,6 +32,8 @@ const TERMS = [LEGAL_VERSIONS.terms.version, LEGAL_VERSIONS.privacy.version];
 
 let db: PGlite;
 let users: Database;
+let content: Database;
+let contentDb: PGlite;
 
 beforeAll(async () => {
   db = await createDatabase('users');
@@ -40,6 +42,8 @@ beforeAll(async () => {
   await db.query('insert into auth.users (id, email) values ($1, $2)', [OWNER, OWNER_EMAIL]);
   await db.query('insert into auth.sessions (id, user_id) values ($1, $2)', [SESSION, OWNER]);
   users = databaseOf(connectionsTo(db).connections);
+  contentDb = await createDatabase('content');
+  content = databaseOf(connectionsTo(contentDb).connections);
 });
 
 afterEach(() => {
@@ -216,20 +220,30 @@ describe('the scheduled tasks', () => {
     'purge_old_undo',
     'purge_old_events',
     'usage',
+    'release',
   ])('%s runs and says so', async (job) => {
     const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    await jobsHandler(users)(event(job));
+    await jobsHandler({ users, content })(event(job));
     expect(JSON.parse(said.mock.calls[0]![0] as string)).toMatchObject({ job, message: 'm' });
   });
 
   it('leaves the opens ready for the panel', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    await jobsHandler(users)(event('usage'));
+    await jobsHandler({ users, content })(event('usage'));
     expect(await postgresUsageStore(users).get()).toMatchObject({ opens: { status: 'ok' } });
   });
 
+  it('leaves the comparison of the draft ready for «Publicaciones»', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await jobsHandler({ users, content })(event('release'));
+    const { rows } = await contentDb.query('select reading from release_readings order by 1');
+    expect(rows).toEqual([{ reading: 'inputs' }, { reading: 'plates' }, { reading: 'summary' }]);
+  });
+
   it('fails, so that the queue tries again, when there is no such task or the opens cannot be read', async () => {
-    await expect(jobsHandler(users)(event('drop_everything'))).rejects.toThrow('no such task');
+    await expect(jobsHandler({ users, content })(event('drop_everything'))).rejects.toThrow(
+      'no such task',
+    );
     await expect(
       users.call({ role: 'service_role' }, 'panel', 'run_task', { task: 'other' }),
     ).rejects.toThrow('unknown_task');
@@ -241,6 +255,8 @@ describe('the scheduled tasks', () => {
           ? Promise.reject(new Error('down'))
           : users.call(caller, schema, name, args),
     };
-    await expect(jobsHandler(half)(event('usage'))).rejects.toThrow('the opens could not be read');
+    await expect(jobsHandler({ users: half, content })(event('usage'))).rejects.toThrow(
+      'the opens could not be read',
+    );
   });
 });

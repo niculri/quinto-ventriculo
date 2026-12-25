@@ -1,5 +1,5 @@
 // Tests for GET /api/admin/usage: the figures only an administrator reads.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { UsageReport } from '@qv/schema';
 import { memoryUsageEvents } from '../../../adapters/memory/usageEvents';
 import type { UsageSnapshots } from '../../../ports/usage';
@@ -31,6 +31,22 @@ function keptSnapshots() {
   };
   return s satisfies UsageSnapshots;
 }
+
+/** A visit where the work after answering goes on by itself, as in the Worker and on the machine: into `behind`. */
+const visitBehind = (app: ReturnType<typeof appWith>['app'], behind: Promise<unknown>[]) => {
+  const headers = { Authorization: `Bearer ${ADMIN}` };
+  return app.fetch(
+    new Request('https://sitio.test/api/admin/usage', { headers }),
+    {},
+    {
+      waitUntil: (work: Promise<unknown>) => {
+        behind.push(work);
+      },
+      passThroughOnException: () => undefined,
+      props: {},
+    },
+  );
+};
 
 describe('GET /api/admin/usage', () => {
   it('the Worker requests are null when their reader fails, and the rest of the report still comes', async () => {
@@ -79,15 +95,47 @@ describe('GET /api/admin/usage', () => {
     });
   });
 
-  it('reads what the users’ database keeps; computes it only the first time and when the catalog changes', async () => {
+  it('reads what the users’ database keeps, and computes it before answering only the first time', async () => {
     const snapshots = keptSnapshots();
     const { app } = appWith({ usageSnapshots: snapshots });
     expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(200);
     expect((await get(app, '/api/admin/usage', ADMIN)).status).toBe(200);
     expect(snapshots.refreshed).toBe(1);
-    snapshots.kept!.groups_hash = 'de otro catálogo';
+  });
+
+  it('after a change of the catalog it answers with what it has and computes again behind, once a minute', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const snapshots = keptSnapshots();
+    let t = 1_800_000_000;
+    const { app } = appWith({ usageSnapshots: snapshots, now: () => t });
     await get(app, '/api/admin/usage', ADMIN);
-    expect(snapshots.refreshed).toBe(2);
+    snapshots.kept!.groups_hash = 'de otro catálogo';
+    const { refresh } = snapshots;
+    let finish: () => void = () => undefined;
+    let asked = 0;
+    snapshots.refresh = async (...args) => {
+      asked++;
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      if (asked === 1) throw new Error('ocupada');
+      return refresh(...args);
+    };
+    const behind: Promise<unknown>[] = [];
+    const visit = () => visitBehind(app, behind);
+    // The figures come while the others are still being computed, and a second visit does not ask for them too.
+    expect((await visit()).status).toBe(200);
+    expect((await visit()).status).toBe(200);
+    expect([asked, behind.length]).toEqual([1, 1]);
+    finish();
+    await behind[0];
+    expect(snapshots.kept!.groups_hash).toBe('de otro catálogo');
+    // It failed: a minute later the next visit tries again.
+    t += 60;
+    expect((await visit()).status).toBe(200);
+    finish();
+    await behind[1];
+    expect(snapshots.kept!.groups_hash).not.toBe('de otro catálogo');
   });
 
   it('«Recalcular» computes it now, also with a snapshot that is up to date, only for an administrator', async () => {
@@ -102,13 +150,14 @@ describe('GET /api/admin/usage', () => {
     expect(snapshots.refreshed).toBe(2);
   });
 
-  it('the Cloudflare part: what the cron kept if it is recent, else read again and kept', async () => {
-    let reads = 0;
+  it('the Cloudflare part: what the cron kept, and read again after answering when it is old', async () => {
     let t = 1_800_000_000;
+    let reads = 0;
+    let slow = Promise.resolve();
     const store = {
-      kept: null as unknown,
+      kept: null as { computedAt: string } | null,
       get: async () => store.kept,
-      put: async (f: unknown) => {
+      put: async (f: { computedAt: string }) => {
         store.kept = f;
       },
     };
@@ -118,18 +167,27 @@ describe('GET /api/admin/usage', () => {
       usageOpens: {
         read: async () => {
           reads++;
+          await slow;
           return { hourly: [], items: [], searches: [] };
         },
       },
     });
-    const opensStatus = async () =>
-      UsageReport.parse(await (await get(app, '/api/admin/usage', ADMIN)).json()).opensStatus;
-    expect(await opensStatus()).toBe('ok');
-    expect(await opensStatus()).toBe('ok');
-    expect(reads).toBe(1);
+    const behind: Promise<unknown>[] = [];
+    await visitBehind(app, behind);
+    await visitBehind(app, behind);
+    expect([reads, behind.length]).toEqual([1, 0]);
+    const first = store.kept!.computedAt;
     t += 21 * 60;
-    await opensStatus();
-    expect(reads).toBe(2);
+    let finish: () => void = () => undefined;
+    slow = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const r = await visitBehind(app, behind);
+    expect(UsageReport.parse(await r.json()).opensStatus).toBe('ok');
+    expect([reads, store.kept!.computedAt]).toEqual([2, first]);
+    finish();
+    await behind[0];
+    expect(store.kept!.computedAt > first).toBe(true);
   });
 
   it('the opens that cannot be read: the database figures and «unavailable»', async () => {

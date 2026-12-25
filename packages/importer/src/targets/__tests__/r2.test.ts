@@ -24,7 +24,7 @@ vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
   };
 });
 
-const { r2Media } = await import('../r2');
+const { r2Media, s3Media } = await import('../r2');
 
 const config: CloudConfig = {
   contentUrl: 'https://content.example.test',
@@ -52,6 +52,12 @@ describe('r2Media', () => {
         credentials: { accessKeyId: 'id', secretAccessKey: 'secreto' },
       },
     ]);
+  });
+
+  it('is S3 itself with this machine’s own credentials', async () => {
+    await s3Media('sa-west-1', 'fotos').put('a.webp', Buffer.from('x'), 'image/webp');
+    expect(created).toEqual([{ region: 'sa-west-1' }]);
+    expect(sent[0]!.input).toMatchObject({ Bucket: 'fotos', Key: 'a.webp' });
   });
 
   it('has: an object that exists is true, one that is not found is false, any other failure is not hidden', async () => {

@@ -249,6 +249,11 @@ const CHECKS = {
   health: 'no material',
   deepHealth: 'no material',
   me: 'no material',
+  session: 'no material',
+  googleToken: 'no material',
+  googleRedirect: 'no material',
+  googleReturn: 'no material',
+  signOut: 'no material',
   catalog: async () => {
     const { app } = appWith([OFF]);
     const catalog = Catalog.parse(await (await call(app, '/api/catalog')).json());
@@ -375,6 +380,8 @@ const CHECKS = {
   releaseChecks: 'only for administrators',
   releaseMarks: 'only for administrators',
   publishRelease: 'only for administrators',
+  publish: 'only for administrators',
+  addVersion: 'only for the importer, with its key',
   revertRelease: 'only for administrators',
   publishStep: 'only for administrators',
   publishFinish: 'only for administrators',

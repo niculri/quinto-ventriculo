@@ -4,13 +4,14 @@ import type { Context } from 'hono';
 import type { Dependencies } from '../dependencies';
 import type { AppEnv } from '../env';
 import type { ContentRepository } from '../ports/content';
+import { varyOfSession } from './authenticate';
 import type { Guard } from './guard';
 
 export const selectRepository =
   (deps: Dependencies): Guard =>
   async (c) => {
     // The preview header is part of the cache key, so a cached answer of the draft never stands for the published one.
-    c.header('Vary', `Authorization, ${PREVIEW_HEADER}`);
+    c.header('Vary', `${varyOfSession(deps)}, ${PREVIEW_HEADER}`);
     const asksPreview = PreviewRequest.safeParse(c.req.header(PREVIEW_HEADER)).success;
     if (asksPreview && deps.preview && (await deps.admins.isAdmin(c.get('token')))) {
       c.header('Cache-Control', 'no-store');

@@ -20,11 +20,15 @@ import type { DeepHealth } from './ports/health';
 import type { MediaStore } from './ports/media';
 import { NO_PLATES } from './ports/plates';
 import type { PlateRepository } from './ports/plates';
+import { NO_PUBLISHING } from './ports/publishing';
+import type { Publishing } from './ports/publishing';
 import { NO_RATE_LIMIT } from './ports/rateLimit';
 import type { RateLimiter } from './ports/rateLimit';
 import { NO_RELEASES } from './ports/releases';
 import type { ReleaseRepository } from './ports/releases';
 import type { SessionVerifier } from './ports/session';
+import { NO_SIGN_IN } from './ports/signIn';
+import type { SignIn } from './ports/signIn';
 import { NO_SETTINGS_REPOSITORY } from './ports/settings';
 import type { SiteSettingsRepository } from './ports/settings';
 import { NO_STUDENT_DATA } from './ports/studentData';
@@ -63,6 +67,10 @@ export interface AppOptions {
   access?: AccessChecker;
   admins?: AdminChecker;
   releases?: ReleaseRepository;
+  /** «Publicaciones» piece by piece, in AWS. */
+  publishing?: Publishing;
+  /** What the importer sends to upload; without it, nobody uploads. */
+  importKey?: string;
   announcements?: AnnouncementRepository;
   settings?: SiteSettingsRepository;
   unpublished?: UnpublishedRepository;
@@ -93,6 +101,8 @@ export interface AppOptions {
   contentCacheTtl?: number;
   /** What the web asks of the student's own data. */
   studentData?: StudentData;
+  /** The site's own login; without it (Supabase signs the sessions), only `Authorization` says who asks. */
+  signIn?: SignIn;
   clientErrors?: ClientErrorRecorder;
   clientErrorsReader?: ClientErrorsReader | null;
   workerRequests?: WorkerRequestsReader | null;
@@ -108,9 +118,11 @@ export interface AppOptions {
 /** Which of the optional parts were given: a null implementation stands for the rest. */
 interface Configured {
   releases: boolean;
+  publishing: boolean;
   announcements: boolean;
   contentVersion: boolean;
   settings: boolean;
+  signIn: boolean;
   unpublished: boolean;
   usageStats: boolean;
   cardQuality: boolean;
@@ -133,6 +145,8 @@ export interface Dependencies {
   access: AccessChecker;
   admins: AdminChecker;
   releases: ReleaseRepository;
+  publishing: Publishing;
+  importKey: string | null;
   announcements: AnnouncementRepository;
   settings: SiteSettingsRepository;
   unpublished: UnpublishedRepository;
@@ -152,6 +166,7 @@ export interface Dependencies {
   contentCache: ContentCache;
   contentCacheTtl: number;
   studentData: StudentData;
+  signIn: SignIn;
   clientErrors: ClientErrorRecorder;
   clientErrorsReader: ClientErrorsReader;
   workerRequests: WorkerRequestsReader;
@@ -177,6 +192,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     access: options.access ?? ANYONE_ALLOWED,
     admins: options.admins ?? NO_ADMINS,
     releases: options.releases ?? NO_RELEASES,
+    publishing: options.publishing ?? NO_PUBLISHING,
+    importKey: options.importKey ?? null,
     announcements: options.announcements ?? NO_ANNOUNCEMENTS,
     settings: options.settings ?? NO_SETTINGS_REPOSITORY,
     unpublished: options.unpublished ?? NO_UNPUBLISHED,
@@ -198,6 +215,7 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     contentCache: options.contentCache ?? NO_CONTENT_CACHE,
     contentCacheTtl: options.contentCacheTtl ?? 900,
     studentData: options.studentData ?? NO_STUDENT_DATA,
+    signIn: options.signIn ?? NO_SIGN_IN,
     clientErrors: options.clientErrors ?? NO_CLIENT_ERRORS,
     clientErrorsReader: options.clientErrorsReader ?? NO_CLIENT_ERRORS_READER,
     workerRequests: options.workerRequests ?? NO_WORKER_REQUESTS,
@@ -207,9 +225,11 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     mediaRateLimit: options.mediaRateLimit ?? NO_RATE_LIMIT,
     configured: {
       releases: !!options.releases,
+      publishing: !!options.publishing,
       announcements: !!options.announcements,
       contentVersion: !!options.contentVersion,
       settings: !!options.settings,
+      signIn: !!options.signIn,
       unpublished: !!options.unpublished,
       usageStats: !!options.usageStats,
       cardQuality: !!options.cardQuality,

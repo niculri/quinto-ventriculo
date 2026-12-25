@@ -6,12 +6,12 @@ import type { MediaObject } from '../ports/media';
 
 export function cardIndexResponse(
   object: MediaObject,
-  options: { preview: boolean; acceptsGzip: boolean },
+  options: { preview: boolean; acceptsGzip: boolean; vary: string },
 ): Response {
   const headers = new Headers({
     'Content-Type': 'application/json; charset=UTF-8',
     'Cache-Control': options.preview ? 'no-store' : `private, max-age=${MEDIA_MAX_AGE}`,
-    Vary: `Authorization, ${PREVIEW_HEADER}, Accept-Encoding`,
+    Vary: `${options.vary}, ${PREVIEW_HEADER}, Accept-Encoding`,
     'X-Content-Type-Options': 'nosniff',
   });
   if (options.preview) headers.set(PREVIEW_HEADER, PREVIEW_VALUE);

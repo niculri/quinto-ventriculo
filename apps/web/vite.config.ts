@@ -97,7 +97,8 @@ export default defineConfig(({ command, mode }) => {
   if (local && !(users && usersKey)) {
     throw new Error('El modo local necesita apps/web/.env.local (copia de .env.example).');
   }
-  if (mode === 'production' && !env.VITE_USERS_SUPABASE_URL) {
+  const ownSignIn = env.VITE_SIGN_IN === 'site';
+  if (mode === 'production' && !ownSignIn && !env.VITE_USERS_SUPABASE_URL) {
     throw new Error('Falta VITE_USERS_SUPABASE_URL (ver apps/web/.env.example)');
   }
   return {
@@ -107,7 +108,10 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       ...(demo ? [demoApi()] : []),
       ...(local && users && usersKey ? [demoApi({ url: users, publishableKey: usersKey })] : []),
-      securityHeaders(env.VITE_USERS_SUPABASE_URL ?? '', Boolean(env.VITE_GOOGLE_CLIENT_ID)),
+      securityHeaders(
+        ownSignIn ? '' : (env.VITE_USERS_SUPABASE_URL ?? ''),
+        Boolean(env.VITE_GOOGLE_CLIENT_ID),
+      ),
       thirdPartyLicenses(),
       creatorPhoto(),
       preloadFont(),

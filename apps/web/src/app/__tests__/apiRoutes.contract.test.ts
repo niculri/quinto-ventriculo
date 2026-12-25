@@ -9,11 +9,22 @@ import { PREVIEW_HEADERS, createApiClient } from '../../shared/lib/api';
 import type { ApiClient } from '../../shared/lib/api';
 import { createStudentData } from '../../shared/lib/studentData';
 
+const SITE_LOGIN = '`siteSessionService`, whose test asks the real routes';
+
 /** Routes no client of the web asks for, and who does. */
 const OTHER_CLIENTS: Partial<Record<ApiRouteName, string>> = {
   health: '`npm run smoke`, after each deploy',
   deepHealth: 'the external monitor (and `npm run smoke`)',
   me: '`npm run smoke`, to check that a session is asked for',
+  ...{
+    session: SITE_LOGIN,
+    googleToken: SITE_LOGIN,
+    googleRedirect: SITE_LOGIN,
+    signOut: SITE_LOGIN,
+  },
+  googleReturn: 'Google, after the redirect',
+  addVersion: 'the importer, with its key',
+  publish: 'the panel by pieces, not built yet',
   clientError: '`public/error-report.js`, when a page fails in the browser',
   studentData: '`createStudentData` (the student’s own data), checked below',
 };

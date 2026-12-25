@@ -14,10 +14,12 @@ contenido.
 
 Uso: npm run import -- [opciones]
 
-  --target folder|draft
+  --target folder|draft|aws
                            folder = modo seco en .output/ (por omisión); draft = el borrador
                            (esquema draft de Supabase + R2: no cambia lo que ven los alumnos;
-                           se publica desde Opciones → Publicaciones)
+                           se publica desde Opciones → Publicaciones); aws = cada ramo, apunte y
+                           test como versión nueva de su pieza en el sitio de AWS (sin publicar
+                           nada; los mazos, las láminas y la malla todavía no van)
   --output <carpeta>       carpeta del modo seco (por omisión, .output)
   --root <carpeta>         carpeta con el material (por omisión, la que contiene el repositorio)
   --content <carpeta>      content/ con el catálogo y los manifiestos (por omisión, QV_CONTENT_DIR o
@@ -42,9 +44,11 @@ Uso: npm run import -- [opciones]
   -h, --help               esta ayuda
 `;
 
+type ImportDestination = 'folder' | 'draft' | 'aws';
+
 export interface ImportArgs {
   help: boolean;
-  target: 'folder' | 'draft';
+  target: ImportDestination;
   output: string | undefined;
   root: string | undefined;
   content: string | undefined;
@@ -113,7 +117,7 @@ export function parseImportArgs(argv?: string[]): ImportArgs {
 function announcementOf(
   title: string | undefined,
   text: string | undefined,
-  { target, onlyPlates }: { target: 'folder' | 'draft'; onlyPlates: boolean },
+  { target, onlyPlates }: { target: ImportDestination; onlyPlates: boolean },
 ): SuggestedAnnouncement | null {
   if (title === undefined && text === undefined) return null;
   if (title === undefined || text === undefined) {
@@ -153,7 +157,7 @@ function targetOf(
     | 'resetDraft'
     | 'assessments'
   >,
-): 'folder' | 'draft' {
+): ImportDestination {
   if (
     [args.only.length, args.onlyDecks, args.onlyTests, args.onlyPlates, args.onlyCurriculum].filter(
       Boolean,
@@ -177,11 +181,17 @@ function targetOf(
     );
   }
   if (target === 'cloud') throw new ImportError('usage', TARGET_CLOUD_GONE);
-  if (target !== 'folder' && target !== 'draft') {
-    throw new ImportError('usage', `Destino desconocido: ${String(target)} (folder o draft).`);
+  if (target !== 'folder' && target !== 'draft' && target !== 'aws') {
+    throw new ImportError('usage', `Destino desconocido: ${String(target)} (folder, draft o aws).`);
   }
   if (args.resetDraft && target !== 'draft') {
     throw new ImportError('usage', '--reset-draft va solo con --target draft.');
+  }
+  if (target === 'aws' && (args.onlyDecks || args.onlyPlates || args.onlyCurriculum)) {
+    throw new ImportError(
+      'usage',
+      '--target aws sube ramos, apuntes y tests: los mazos, las láminas y la malla todavía no van.',
+    );
   }
   return target;
 }

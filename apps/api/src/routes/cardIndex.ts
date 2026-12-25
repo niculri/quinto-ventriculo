@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { THUMB_PREFIX, cardIndexKey } from '@qv/schema';
 import type { ThumbSignature } from '@qv/schema';
 import { API_ROUTES as R, AcceptsGzip, CardIndexParams } from '@qv/schema/http';
+import { varyOfSession } from '../middleware/authenticate';
 import type { AppContext } from '../context';
 import type { AppEnv } from '../env';
 import { MEDIA_MAX_AGE, apiError, fromStore } from '../http';
@@ -27,6 +28,7 @@ export function cardIndexRoutes({ deps, mw }: AppContext) {
     const response = cardIndexResponse(object, {
       preview: c.get('preview'),
       acceptsGzip: AcceptsGzip.safeParse(c.req.header('Accept-Encoding') ?? '').success,
+      vary: varyOfSession(deps),
     });
     return fromStore(c.req.method, response);
   });

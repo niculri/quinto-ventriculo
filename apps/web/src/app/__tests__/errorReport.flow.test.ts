@@ -376,6 +376,41 @@ describe('public/error-report.js', () => {
       wentAlone();
     });
 
+    describe('of the site’s own login, in a cookie', () => {
+      beforeEach(() => {
+        document.cookie = 'qv-signed-in=1';
+        localStorage.setItem('qv-user', JSON.stringify({ id: 'cuenta-1' }));
+      });
+      afterEach(() => {
+        document.cookie = 'qv-signed-in=; Max-Age=0';
+      });
+
+      it('goes by sendBeacon, with the cookie, once its account accepted', () => {
+        mark(PRIVACY);
+        wentAlone();
+      });
+
+      it.each([
+        ['has not accepted', () => undefined],
+        ['is another one’s', () => mark(PRIVACY, 'cuenta-2')],
+        ['is not known', () => localStorage.removeItem('qv-user')],
+        [
+          'left and the API did not hear it',
+          () => {
+            document.cookie = 'qv-signed-in=; Max-Age=0';
+            localStorage.removeItem('qv-user');
+            localStorage.setItem('qv-leaving', '1');
+          },
+        ],
+        ['cannot be read', () => localStorage.setItem('qv-user', '{roto')],
+      ])('goes without the cookie when the account %s', (_what, prepare) => {
+        prepare();
+        const fetch = sentWith();
+        expect(sent).toEqual([]);
+        expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', headers: {} });
+      });
+    });
+
     it('a browser whose storage is blocked sends alone', () => {
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('blocked');

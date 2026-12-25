@@ -30,18 +30,24 @@
     });
     // With a session it goes by fetch, which can carry it; sendBeacon cannot.
     var session = text.session();
+    var alone = !session && text.unaccepted();
     try {
-      if (!session && navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, body)) return;
+      if (!session && !alone && navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, body))
+        return;
     } catch {
       // falls back to fetch
     }
     var headers = session ? { Authorization: 'Bearer ' + session } : {};
     try {
-      fetch(ENDPOINT, { method: 'POST', body: body, keepalive: true, headers: headers }).catch(
-        function () {
-          // nothing else to try
-        },
-      );
+      fetch(ENDPOINT, {
+        method: 'POST',
+        body: body,
+        keepalive: true,
+        headers: headers,
+        credentials: alone ? 'omit' : 'same-origin',
+      }).catch(function () {
+        // nothing else to try
+      });
     } catch {
       // nothing else to try: an error report never breaks the page
     }
@@ -128,16 +134,34 @@
       return m ? m[1] : '';
     }
 
+    // The account that accepted, in this browser, the privacy policy this page names; '' without one.
+    function accepted() {
+      var meta = document.querySelector('meta[name="qv-privacy-version"]');
+      var inForce = meta && meta.getAttribute('content');
+      var mark = JSON.parse(localStorage.getItem('qv-privacy-accepted') || 'null');
+      var ok = inForce && mark && mark.privacy === inForce && typeof mark.user === 'string';
+      return ok ? mark.user : '';
+    }
+
+    // The site's own login travels in a cookie, which would say whose browser it is before that account accepted.
+    function unaccepted() {
+      var signedIn = document.cookie.indexOf('qv-signed-in=1') >= 0;
+      try {
+        if (!signedIn && !localStorage.getItem('qv-leaving')) return false;
+        var user = JSON.parse(localStorage.getItem('qv-user') || 'null');
+        return !user || user.id !== accepted();
+      } catch {
+        return signedIn;
+      }
+    }
+
     // The token of the session the site already keeps (Supabase's; the demo's, which only the local demo accepts), so
     // that the Worker, which verifies it, knows whose browser it was. Only if this browser's account accepted the
     // privacy policy this page names; without that, or without a session, or expired, the report goes alone.
     function session() {
       try {
-        var meta = document.querySelector('meta[name="qv-privacy-version"]');
-        var inForce = meta && meta.getAttribute('content');
-        var mark = JSON.parse(localStorage.getItem('qv-privacy-accepted') || 'null');
-        if (!inForce || !mark || mark.privacy !== inForce || typeof mark.user !== 'string')
-          return '';
+        var account = accepted();
+        if (!account) return '';
         // The demo has a single account.
         if (localStorage.getItem('qv-demo-session') === '1') return 'demo-local';
         for (var i = 0; i < localStorage.length; i++) {
@@ -145,7 +169,7 @@
           if (!/^sb-[a-z0-9]+-auth-token$/.test(key)) continue;
           var s = JSON.parse(localStorage.getItem(key) || 'null');
           var fresh = s && (!s.expires_at || s.expires_at * 1000 > Date.now());
-          var own = s && s.user && s.user.id === mark.user;
+          var own = s && s.user && s.user.id === account;
           if (fresh && own && typeof s.access_token === 'string') return s.access_token;
         }
       } catch {
@@ -154,6 +178,13 @@
       return '';
     }
 
-    return { clean: clean, stack: stack, viewport: viewport, version: version, session: session };
+    return {
+      clean: clean,
+      stack: stack,
+      viewport: viewport,
+      version: version,
+      session: session,
+      unaccepted: unaccepted,
+    };
   })(),
 );

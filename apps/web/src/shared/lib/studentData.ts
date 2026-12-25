@@ -46,10 +46,16 @@ export interface StudentDataClient {
   file(fn: StudentFunction): Promise<Reply<Blob>>;
 }
 
+interface SourceSession {
+  /** Null when the browser sends the session by itself, in its cookie. */
+  token: string | null;
+  user: { id: string };
+}
+
 /** The part of the session this needs. */
 export interface SessionSource {
-  current(): Promise<{ token: string; user: { id: string } } | null>;
-  subscribe(onChange: (s: { token: string; user: { id: string } } | null) => void): () => void;
+  current(): Promise<SourceSession | null>;
+  subscribe(onChange: (s: SourceSession | null) => void): () => void;
 }
 
 /** A request that takes longer got lost on the way: the slowest write, over tens of thousands of cards, takes seconds. */
@@ -69,7 +75,7 @@ export function createStudentData(
   doFetch: typeof fetch = (...request) => fetch(...request),
 ): StudentDataClient {
   // Known at any moment: a page that is closing cannot wait for it.
-  let now: { token: string; user: { id: string } } | null = null;
+  let now: SourceSession | null = null;
   session.subscribe((s) => {
     now = s;
   });
@@ -81,12 +87,12 @@ export function createStudentData(
     read: (r: Response) => Promise<T>,
   ): Promise<Reply<T>> {
     try {
-      const token = options.keepalive ? now?.token : (await session.current())?.token;
-      if (!token) return refused(401, { message: 'no session' });
+      const mine = options.keepalive ? now : await session.current();
+      if (!mine) return refused(401, { message: 'no session' });
       const r = await doFetch(apiPaths.studentData(name), {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          ...(mine.token ? { Authorization: `Bearer ${mine.token}` } : {}),
           'Content-Type': 'application/json',
           ...(typeof options.cardSync === 'number'
             ? { [CARD_SYNC_HEADER]: String(options.cardSync) }

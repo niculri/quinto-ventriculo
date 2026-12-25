@@ -16,6 +16,10 @@ describe('contentSecurityPolicy', () => {
     const csp = contentSecurityPolicy('https://users.example.test', false);
     expect(csp).not.toContain('accounts.google.com');
     expect(directives(csp)['frame-src']).toBeUndefined();
+    expect(directives(contentSecurityPolicy('', false))['connect-src']).toEqual([
+      "'self'",
+      'https://cloudflareinsights.com',
+    ]);
     expect(directives(csp)['connect-src']).toEqual([
       "'self'",
       'https://users.example.test',

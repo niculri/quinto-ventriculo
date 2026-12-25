@@ -18,7 +18,7 @@ describe('cardIndexResponse', () => {
   it('a browser that takes gzip gets the bytes as they are, marked as gzip', async () => {
     const r = cardIndexResponse(
       { body: gzipped(), contentType: 'x', etag: '"e"' },
-      { preview: false, acceptsGzip: true },
+      { preview: false, acceptsGzip: true, vary: 'Authorization' },
     );
     expect(r.headers.get('Content-Encoding')).toBe('gzip');
     expect(r.headers.get('ETag')).toBe('"e"');
@@ -29,7 +29,7 @@ describe('cardIndexResponse', () => {
     for (const body of [gzipped(), gzipped().buffer, streamOf(gzipped())]) {
       const r = cardIndexResponse(
         { body: body as Uint8Array, contentType: 'x' },
-        { preview: false, acceptsGzip: false },
+        { preview: false, acceptsGzip: false, vary: 'Authorization' },
       );
       expect(r.headers.get('Content-Encoding')).toBeNull();
       expect(await r.text()).toBe(PLAIN);
@@ -38,10 +38,18 @@ describe('cardIndexResponse', () => {
 
   it('the draft’s index is never kept and says it is the draft; the published one is kept', () => {
     const object = { body: gzipped(), contentType: 'x' };
-    const draft = cardIndexResponse(object, { preview: true, acceptsGzip: true });
+    const draft = cardIndexResponse(object, {
+      preview: true,
+      acceptsGzip: true,
+      vary: 'Authorization',
+    });
     expect(draft.headers.get('Cache-Control')).toBe('no-store');
     expect(draft.headers.get(PREVIEW_HEADER)).toBe('draft');
-    const published = cardIndexResponse(object, { preview: false, acceptsGzip: true });
+    const published = cardIndexResponse(object, {
+      preview: false,
+      acceptsGzip: true,
+      vary: 'Authorization',
+    });
     expect(published.headers.get('Cache-Control')).toMatch(/^private, max-age=\d+$/);
     expect(published.headers.get(PREVIEW_HEADER)).toBeNull();
     expect(published.headers.get('Vary')).toContain('Accept-Encoding');
@@ -51,7 +59,7 @@ describe('cardIndexResponse', () => {
     expect(() =>
       cardIndexResponse(
         { body: null as unknown as Uint8Array, contentType: 'x' },
-        { preview: false, acceptsGzip: true },
+        { preview: false, acceptsGzip: true, vary: 'Authorization' },
       ),
     ).toThrow('The index has no body');
   });

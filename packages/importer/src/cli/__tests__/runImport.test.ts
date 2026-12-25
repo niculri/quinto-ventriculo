@@ -304,6 +304,27 @@ describe('runImport to the draft', () => {
   });
 });
 
+describe('runImport to the site in AWS', () => {
+  it('saves its pieces, without a draft to review', async () => {
+    vi.stubEnv('QV_AWS_SITE', 'https://sitio.test');
+    vi.stubEnv('QV_IMPORT_KEY', 'clave');
+    vi.stubEnv('AWS_REGION', 'sa-west-1');
+    vi.stubEnv('QV_MEDIA_BUCKET', 'fotos');
+    const sent: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const item = decodeURIComponent((url as string).split('/').at(-2)!);
+      sent.push(item);
+      const state = { created: true, status: 'ready', summary: null, warnings: [] };
+      return Response.json({ item, version: 1, ...state });
+    });
+    await runImport(args('--target', 'aws'));
+    expect(sent.some((id) => id.startsWith('course:'))).toBe(true);
+    expect(sent.some((id) => id.startsWith('note:'))).toBe(true);
+    expect(drafts.rpcs).toEqual([]);
+    expect(out.join('\n')).not.toContain('Revisión:');
+  });
+});
+
 describe('runImport --only-plates', () => {
   it('imports only the plates, to the folder, and resets the draft first when asked', async () => {
     const { platesRoot } = await import('../../test/platesFixtures');

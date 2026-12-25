@@ -87,6 +87,28 @@ describe('with the users database', () => {
     expect(h.made).toEqual([]);
   });
 
+  it('with the site’s own login makes no client of Supabase, and the cookie goes by itself', async () => {
+    vi.stubEnv('VITE_SIGN_IN', 'site');
+    vi.stubEnv('VITE_USERS_SUPABASE_URL', '');
+    localStorage.setItem(
+      'qv-user',
+      JSON.stringify({
+        ...{ id: '00000000-0000-4000-8000-0000000000a1', email: 'ana@ug.uchile.cl' },
+        ...{ name: null, avatar: null, createdAt: null, lastSeenAt: null },
+      }),
+    );
+    const calls = stubApi();
+    await createServices()
+      .api.catalog()
+      .catch(() => undefined);
+    expect(calls).toEqual([
+      { path: '/api/auth/session', headers: undefined },
+      { path: '/api/catalog', headers: {} },
+    ]);
+    expect(h.made).toEqual([]);
+    localStorage.clear();
+  });
+
   it('one client, that keeps the session, refreshes it and takes it from Google’s return (PKCE)', () => {
     createServices();
     expect(h.made).toEqual([

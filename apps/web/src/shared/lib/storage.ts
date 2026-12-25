@@ -2,6 +2,10 @@
 export const storageKeys = {
   theme: 'qv-theme',
   signInNext: 'qv-next',
+  /** Who is signed in with the site's own login, to show the page at once; the session itself is in a cookie. */
+  sessionUser: 'qv-user',
+  /** Someone left and the API did not hear it: said again as soon as it answers. */
+  leaving: 'qv-leaving',
   adminMode: 'qv-admin-mode',
   lastNote: 'qv-last-note',
   readingPlaces: 'qv-reading-places',

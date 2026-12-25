@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answeredClient, refusal } from '../../../test/studentData';
 import { createStudentData } from '../studentData';
 
-type Session = { token: string; user: { id: string } } | null;
-const sessionWith = (token: string, id = 'u1') => ({ token, user: { id } });
+type Session = { token: string | null; user: { id: string } } | null;
+const sessionWith = (token: string | null, id = 'u1') => ({ token, user: { id } });
 
 /** `current` is what the session service gives when asked; `announce`, what it tells its subscribers. */
 function sessionService(current: Session = sessionWith('current')) {
@@ -49,6 +49,12 @@ describe('a request', () => {
       Authorization: 'Bearer current',
       'Content-Type': 'application/json',
     });
+  });
+
+  it('without a token, the session goes in the cookie of the browser', async () => {
+    const fetch = answering();
+    await createStudentData(sessionService(sessionWith(null)), fetch).call('is_admin');
+    expect(sentTo(fetch).headers).toEqual({ 'Content-Type': 'application/json' });
   });
 
   it('with `keepalive` leaves at once, with the session as last announced', () => {

@@ -9,7 +9,6 @@ const FLUSH_MS = 5000;
 
 export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) {
   const version = versionOf(folder);
-  const hs256Secret = env.USERS_JWT_SECRET;
   const { app, flush } = awsApi({
     content: poolFrom(env, folder, 'qv_content', 12),
     users: poolFrom(env, folder, 'qv_users', 12),
@@ -18,7 +17,9 @@ export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) 
     mediaSecret: required(env, 'MEDIA_SECRET'),
     origin: required(env, 'SITE_ORIGIN'),
     version,
-    sessions: { url: required(env, 'USERS_SUPABASE_URL'), ...(hs256Secret ? { hs256Secret } : {}) },
+    sessionSecret: required(env, 'SESSION_SECRET'),
+    googleClientId: required(env, 'GOOGLE_CLIENT_ID'),
+    ...(env.IMPORT_KEY ? { importKey: env.IMPORT_KEY } : {}),
   });
   const server = apiServer(
     (request, bindings, context) => app.fetch(request, bindings, context),

@@ -7,6 +7,7 @@ import type { AdminChecker } from '../../ports/admin';
 import type { CardQualitySource } from '../../ports/cardQuality';
 import type { UsageSnapshots, UsageStatsSource } from '../../ports/usage';
 import type { Database } from './call';
+import { remembered } from './remembered';
 
 export type AskAsStudent = (token: string, fn: string, args?: object) => Promise<unknown>;
 
@@ -16,21 +17,6 @@ export const asStudent =
     JSON.parse(
       await db.call({ role: 'authenticated', claims: decodeJwt(token) }, 'public', fn, args),
     ) as unknown;
-
-/** The answers kept a while per token; full, it starts again. */
-function remembered<T>(ttlSeconds: number, max: number, now: () => number) {
-  const kept = new Map<string, { value: T; until: number }>();
-  return {
-    get(token: string): T | undefined {
-      const hit = kept.get(token);
-      return hit && hit.until > now() ? hit.value : undefined;
-    },
-    set(token: string, value: T) {
-      if (kept.size >= max) kept.clear();
-      kept.set(token, { value, until: now() + ttlSeconds * 1000 });
-    },
-  };
-}
 
 const ANSWERS = new Map<unknown, Access>([
   ['allowed', 'allowed'],

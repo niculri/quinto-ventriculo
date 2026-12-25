@@ -14,6 +14,11 @@ export const API_ROUTES = {
   health: route('GET', '/health'),
   deepHealth: route('GET', '/health/deep'),
   me: route('GET', '/me'),
+  session: route('GET', '/auth/session'),
+  googleToken: route('POST', '/auth/google/token'),
+  googleRedirect: route('GET', '/auth/google'),
+  googleReturn: route('POST', '/auth/google/return'),
+  signOut: route('POST', '/auth/sign-out'),
   catalog: route('GET', '/catalog'),
   curriculum: route('GET', '/curriculum'),
   note: route('GET', '/notes/:slug'),
@@ -55,6 +60,8 @@ export const API_ROUTES = {
   announcements: route('GET', '/admin/announcements'),
   saveAnnouncement: route('POST', '/admin/announcements'),
   withdrawAnnouncement: route('POST', '/admin/announcements/withdraw'),
+  addVersion: route('POST', '/import/items/:id/versions'),
+  publish: route('POST', '/admin/publications'),
   studentData: route('POST', '/rpc/:name{[a-z_]+}'),
   media: route('GET', '/media/:key{.+}'),
 } as const;
@@ -75,6 +82,12 @@ const asPublished = (path: string, published: boolean) =>
 
 /** The path of each route, with its query. Anki's guids may have «/», «%» or «?»: they travel encoded. */
 export const apiPaths = {
+  session: () => fill(R.session.pattern),
+  googleToken: () => fill(R.googleToken.pattern),
+  googleRedirect: (next: string) =>
+    `${fill(R.googleRedirect.pattern)}?${new URLSearchParams({ next }).toString()}`,
+  googleReturn: () => fill(R.googleReturn.pattern),
+  signOut: () => fill(R.signOut.pattern),
   catalog: (published = false) => asPublished(fill(R.catalog.pattern), published),
   curriculum: (published = false) => asPublished(fill(R.curriculum.pattern), published),
   note: (slug: string) => fill(R.note.pattern, { slug: encodeURIComponent(slug) }),
@@ -136,6 +149,8 @@ export const apiPaths = {
   news: () => fill(R.news.pattern),
   announcements: () => fill(R.announcements.pattern),
   withdrawAnnouncement: () => fill(R.withdrawAnnouncement.pattern),
+  addVersion: (item: string) => fill(R.addVersion.pattern, { id: encodeURIComponent(item) }),
+  publish: () => fill(R.publish.pattern),
   studentData: (name: string) => fill(R.studentData.pattern, { name }),
   /** Without the signature: the Worker adds `?e=…&s=…`, or the browser's thumbnail signature. */
   media: (key: string) => fill(R.media.pattern, { key }),

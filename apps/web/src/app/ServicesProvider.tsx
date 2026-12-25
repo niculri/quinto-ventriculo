@@ -2,8 +2,6 @@
 // each feature reads its own with its hook (useStudyRepository(), useApi()…), and tests swap them.
 import { createStudentData } from '../shared/lib/studentData';
 import type { ReactNode } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
 import { PREVIEW_HEADERS, createApiClient } from '../shared/lib/api';
 import type { ApiClient } from '../shared/lib/api';
 import { localStudyRepository, remoteStudyRepository } from '../features/progress/api/repository';
@@ -35,7 +33,8 @@ import {
 import type { ActivityRepository } from '../features/usage/api/repository';
 import { ActivityRepositoryContext } from '../features/usage/api/context';
 import { DEMO_EMAIL, demoSessionService } from '../features/session/api/demo';
-import { supabaseSessionService } from '../features/session/api/service';
+import { siteSessionService } from '../features/session/api/site';
+import { supabaseSession } from '../features/session/api/supabase';
 import type { SessionService } from '../features/session/api/service';
 import { GoogleIdentityContext, SessionServiceContext } from '../features/session/api/context';
 import { demoGoogleIdentity } from '../features/session/api/demoGoogle';
@@ -102,20 +101,13 @@ export function createServices(): Services {
       activity: localActivityRepository({ storage: window.localStorage }),
     };
   }
-  const url = import.meta.env.VITE_USERS_SUPABASE_URL;
-  const key = import.meta.env.VITE_USERS_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error('Faltan VITE_USERS_SUPABASE_URL y VITE_USERS_SUPABASE_PUBLISHABLE_KEY.');
-  }
-  const client = createClient<Database>(url, key, {
-    auth: {
-      flowType: 'pkce',
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
-  });
-  const session = supabaseSessionService(client);
+  const session =
+    import.meta.env.VITE_SIGN_IN === 'site'
+      ? siteSessionService()
+      : supabaseSession(
+          import.meta.env.VITE_USERS_SUPABASE_URL,
+          import.meta.env.VITE_USERS_SUPABASE_PUBLISHABLE_KEY,
+        );
   const token = async () => (await session.current())?.token ?? null;
   const api = createApiClient(token);
   const data = createStudentData(session);

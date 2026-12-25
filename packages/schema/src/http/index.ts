@@ -108,3 +108,26 @@ export type {
   SearchContext,
   UsageEventKind,
 } from './usage';
+export {
+  GoogleReturn,
+  GoogleSignIn,
+  InternalPath,
+  SESSION_COOKIE,
+  SIGNED_IN_COOKIE,
+  SessionAnswer,
+  SessionUser,
+  StoredEntry,
+  StoredSession,
+} from './session';
+export {
+  AddedVersion,
+  IMPORT_KEY_HEADER,
+  PIECE_BODY_BYTES,
+  PieceUpload,
+  PublicationAnswer,
+  PublicationRequest,
+  REFUSALS,
+  courseDocuments,
+  pieceId,
+} from './pieces';
+export type { CourseDocument, PublicationRefusal } from './pieces';

@@ -1,12 +1,16 @@
 // The API on AWS: the same app as the Worker, with Aurora, S3 and the machine's memory behind its ports.
 import type { S3Client } from '@aws-sdk/client-s3';
+import type { JWTVerifyGetKey } from 'jose';
 import { s3Check, s3Store } from '../adapters/aws/s3';
+import { googleIdentity } from '../adapters/google/identity';
 import { compressedCache } from '../adapters/memory/compressedCache';
 import { memoryRateLimiter } from '../adapters/memory/rateLimit';
+import { postgresAccounts } from '../adapters/postgres/accounts';
 import { databaseOf } from '../adapters/postgres/call';
 import type { Connections } from '../adapters/postgres/call';
 import { postgresContentClient, postgresRawRpc } from '../adapters/postgres/contentClient';
 import { databaseCheck } from '../adapters/postgres/health';
+import { postgresPublishing, withPublications } from '../adapters/postgres/publishing';
 import {
   postgresErrorsReader,
   postgresEventLog,
@@ -26,10 +30,9 @@ import { supabaseAnnouncementRepository } from '../adapters/supabase/announcemen
 import { supabaseRepository } from '../adapters/supabase/content';
 import { supabaseContentVersion } from '../adapters/supabase/contentVersion';
 import { supabasePlates } from '../adapters/supabase/plates';
-import { supabaseReleaseRepository } from '../adapters/supabase/release';
-import { supabaseVerifier } from '../adapters/supabase/session';
 import { supabaseSiteSettingsRepository } from '../adapters/supabase/settings';
 import { supabaseUnpublishedRepository } from '../adapters/supabase/unpublished';
+import { signedSessions } from '../adapters/signed/session';
 import { createApp } from '../app';
 import { RATE_LIMIT_PERIOD } from '../ports/rateLimit';
 import { deepHealth } from '../services/health';
@@ -47,8 +50,13 @@ export interface ApiSettings {
   version: string;
   /** The site as the browsers see it. */
   origin: string;
-  /** Who signs the sessions: Supabase, until the login moves to AWS. */
-  sessions: { url: string; hs256Secret?: string };
+  /** What signs the sessions. */
+  sessionSecret: string;
+  /** The OAuth client of Google that the web's button uses too. */
+  googleClientId: string;
+  googleKeys?: JWTVerifyGetKey;
+  /** Without it, nobody uploads material. */
+  importKey?: string;
 }
 
 /** «203.0.113.7:4711» or «2001:db8::1:4711»: CloudFront adds the port, and writes over what a visitor sends. */
@@ -58,10 +66,11 @@ export const cloudFrontAddress = (header: (name: string) => string | undefined) 
 const seconds = () => Math.floor(Date.now() / 1000);
 const limit = (requests: number) => memoryRateLimiter(requests, RATE_LIMIT_PERIOD, seconds);
 
-/** The repositories of the content; the empty strings are Supabase's address and key, which their client replaces. */
+/** The repositories of the content, without `releases`: publishing the whole draft would undo what goes by pieces. The empty strings are Supabase's address and key, which their client replaces. */
 function contentOf(connections: Connections) {
   const db = databaseOf(connections);
   const client = postgresContentClient(db);
+  const publishing = postgresPublishing(db);
   const raw = { public: postgresRawRpc(db, 'public'), draft: postgresRawRpc(db, 'draft') };
   return {
     db,
@@ -70,11 +79,11 @@ function contentOf(connections: Connections) {
       preview: supabaseRepository('', '', 'draft', client, raw.draft),
       plates: supabasePlates('', '', 'public', client, raw.public),
       platesPreview: supabasePlates('', '', 'draft', client, raw.draft),
-      releases: supabaseReleaseRepository('', '', client, raw.public),
       announcements: supabaseAnnouncementRepository('', '', client),
       settings: supabaseSiteSettingsRepository('', '', client),
       unpublished: supabaseUnpublishedRepository('', '', client),
-      contentVersion: supabaseContentVersion(client),
+      publishing,
+      contentVersion: withPublications(supabaseContentVersion(client), publishing),
     },
   };
 }
@@ -106,13 +115,17 @@ export function awsApi(op: ApiSettings) {
   const content = contentOf(op.content);
   const users = usersOf(op.users);
   const media = s3Store(op.s3, op.mediaBucket);
+  const sessions = signedSessions(op.sessionSecret);
   const app = createApp({
     ...content.ports,
     ...users.ports,
-    verifier: supabaseVerifier({
-      supabaseUrl: op.sessions.url,
-      ...(op.sessions.hs256Secret ? { hs256Secret: op.sessions.hs256Secret } : {}),
-    }),
+    verifier: sessions,
+    signIn: {
+      google: googleIdentity(op.googleClientId, op.googleKeys),
+      accounts: postgresAccounts(users.db),
+      tokens: sessions,
+    },
+    ...(op.importKey ? { importKey: op.importKey } : {}),
     media,
     signer: new MediaSigner(op.mediaSecret),
     version: op.version,

@@ -6,6 +6,9 @@ export const ErrorCode = z.enum([
   'not_found',
   'unauthenticated',
   'rate_limited',
+  'invalid_sign_in',
+  'sign_in_refused',
+  'sign_in_domain',
   'terms_not_accepted',
   'not_invited',
   'access_unavailable',
@@ -58,5 +61,10 @@ export const ErrorCode = z.enum([
   'invalid_data_request',
   'data_refused',
   'data_unavailable',
+  'invalid_piece',
+  'images_missing',
+  'piece_imaios',
+  'invalid_publication',
+  'publication_refused',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

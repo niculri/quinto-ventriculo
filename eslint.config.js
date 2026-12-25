@@ -23,8 +23,7 @@ const TESTS_AND_SCRIPTS = [
 
 // The only files that may import Supabase (type-only imports are allowed anywhere; tests build their own clients).
 const SUPABASE_ADAPTERS = [
-  'apps/web/src/features/session/api/service.ts',
-  'apps/web/src/app/ServicesProvider.tsx',
+  'apps/web/src/features/session/api/supabase.ts',
   'apps/api/src/adapters/supabase/*.ts',
   'apps/api/src/test/postgrest.ts',
   'packages/importer/src/targets/contentDatabase.ts',

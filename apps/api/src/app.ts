@@ -11,6 +11,7 @@ import { apiError } from './http';
 import { limitRequests } from './middleware/rateLimit';
 import { announcementsRoutes } from './routes/admin/announcements';
 import { cardQualityRoutes } from './routes/admin/cardQuality';
+import { publicationsRoutes } from './routes/admin/publications';
 import { releaseTasksRoutes } from './routes/admin/releaseTasks';
 import { releasesRoutes } from './routes/admin/releases';
 import { siteSettingsRoutes } from './routes/admin/siteSettings';
@@ -23,12 +24,14 @@ import { catalogRoutes } from './routes/catalog';
 import { curriculumRoutes } from './routes/curriculum';
 import { clientErrorRoutes } from './routes/clientError';
 import { healthRoutes } from './routes/health';
+import { importRoutes } from './routes/import';
 import { mediaRoutes } from './routes/media';
 import { meRoutes } from './routes/me';
 import { newsRoutes } from './routes/news';
 import { notesRoutes } from './routes/notes';
 import { platesRoutes } from './routes/plates';
 import { quizzesRoutes } from './routes/quizzes';
+import { signInRoutes } from './routes/signIn';
 import { studentDataRoutes } from './routes/studentData';
 import { usageOpenRoutes } from './routes/usageOpen';
 
@@ -47,6 +50,7 @@ export function createApp(options: AppOptions) {
   for (const routes of [
     healthRoutes,
     meRoutes,
+    signInRoutes,
     catalogRoutes,
     curriculumRoutes,
     notesRoutes,
@@ -63,6 +67,8 @@ export function createApp(options: AppOptions) {
     cardQualityRoutes,
     releasesRoutes,
     releaseTasksRoutes,
+    publicationsRoutes,
+    importRoutes,
     announcementsRoutes,
     newsRoutes,
     studentDataRoutes,

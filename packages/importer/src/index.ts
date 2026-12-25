@@ -25,6 +25,7 @@ export { cloudConfigFromEnv, draftReviewUrl } from './targets/cloudConfig';
 export { contentDatabase } from './targets/contentDatabase';
 export type { ContentDatabase, ContentSchema } from './targets/contentDatabase';
 export { r2Media } from './targets/r2';
+export { PieceTarget } from './targets/pieces';
 export type { MediaStore } from './targets/r2';
 export { sameUnpublished, withoutUnpublished } from './bundle/unpublished';
 export type { Skipped } from './bundle/unpublished';

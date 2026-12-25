@@ -5,19 +5,20 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { S3Client } from '@aws-sdk/client-s3';
-import { SignJWT } from 'jose';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OWNER_EMAIL, createDatabase } from '@qv/db/testing';
 import type { PGlite } from '@qv/db/testing';
 import { LEGAL_VERSIONS } from '@qv/schema';
+import type { SessionUser } from '@qv/schema/http';
 import { connectionsTo } from '../../test/connections';
+import { piecesDatabase } from '../../test/pieces';
+import { signedSessions } from '../../adapters/signed/session';
 import { awsApi, cloudFrontAddress } from '../api';
 import { poolFrom, required } from '../environment';
 import { start } from '../main';
 import { apiServer, stopOn, versionOf } from '../server';
 
 const SECRET = 'only-for-the-tests-0123456789abcdef';
-const URL_ = 'https://users.example.test';
 const OWNER = '00000000-0000-4000-8000-0000000000a1';
 const SESSION = '00000000-0000-4000-8000-0000000000b1';
 
@@ -33,7 +34,7 @@ const listening = (s: Server) =>
   });
 
 beforeAll(async () => {
-  const content = await createDatabase('content');
+  const content = await piecesDatabase();
   await content.exec(`insert into semesters values (1, 'Primer semestre')`);
   users = await createDatabase('users');
   await users.query('insert into auth.users (id, email) values ($1, $2)', [OWNER, OWNER_EMAIL]);
@@ -50,7 +51,9 @@ beforeAll(async () => {
     mediaSecret: SECRET,
     version: 'v1',
     origin: 'https://sitio.test',
-    sessions: { url: URL_, hs256Secret: SECRET },
+    sessionSecret: SECRET,
+    googleClientId: 'site',
+    importKey: 'clave',
   });
   server = apiServer((request, env, context) => app.fetch(request, env, context), 'v1');
   base = await listening(server);
@@ -64,13 +67,10 @@ afterEach(() => {
 });
 
 const session = () =>
-  new SignJWT({ role: 'authenticated', email: OWNER_EMAIL, session_id: SESSION })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(OWNER)
-    .setIssuer(`${URL_}/auth/v1`)
-    .setAudience('authenticated')
-    .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(SECRET));
+  signedSessions(SECRET).issue({
+    id: SESSION,
+    user: { id: OWNER, email: OWNER_EMAIL } as SessionUser,
+  });
 
 describe('the API on the machine', () => {
   it('says it is up without its database', async () => {
@@ -97,6 +97,15 @@ describe('the API on the machine', () => {
       ok: true,
       checks: { content: 'ok', media: 'ok', users: 'ok' },
     });
+  });
+
+  it('takes the importer’s pieces with its key alone', async () => {
+    const send = (key: string) =>
+      fetch(`${base}/api/import/items/note%3AAP-F-1/versions`, {
+        ...{ method: 'POST', body: '{', headers: { 'X-QV-Import-Key': key } },
+      });
+    expect((await send('clave')).status).toBe(422);
+    expect((await send('otra')).status).toBe(404);
   });
 
   it('takes the browsers’ errors from the site alone', async () => {
@@ -167,9 +176,10 @@ describe('the process', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const env = {
       ...{ DB_HOST: 'db.test', AWS_REGION: 'sa-west-1', MEDIA_BUCKET: 'photos', PORT: '0' },
-      ...{ MEDIA_SECRET: SECRET, SITE_ORIGIN: 'https://sitio.test', USERS_SUPABASE_URL: URL_ },
+      ...{ MEDIA_SECRET: SECRET, SITE_ORIGIN: 'https://sitio.test', GOOGLE_CLIENT_ID: 'site' },
+      SESSION_SECRET: SECRET,
     } as unknown as NodeJS.ProcessEnv;
-    const running = start({ ...env, USERS_JWT_SECRET: SECRET }, folder, exit);
+    const running = start(env, folder, exit);
     await new Promise((resolve) => running.server.once('listening', resolve));
     const { port } = running.server.address() as AddressInfo;
     const get = (path: string) =>
@@ -184,7 +194,7 @@ describe('the process', () => {
       expect(exit).toHaveBeenCalledTimes(1);
     });
     vi.useRealTimers();
-    const other = start(env, folder, exit);
+    const other = start({ ...env, IMPORT_KEY: 'clave' }, folder, exit);
     other.server.close();
     other.stop();
     expect(() => required({}, 'DB_HOST')).toThrow('DB_HOST is missing');

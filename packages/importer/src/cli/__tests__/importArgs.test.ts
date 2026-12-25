@@ -111,8 +111,15 @@ describe('parseImportArgs', () => {
     });
     expect(usageError('--target', 'public')).toEqual({
       kind: 'usage',
-      message: 'Destino desconocido: public (folder o draft).',
+      message: 'Destino desconocido: public (folder, draft o aws).',
     });
+  });
+
+  it('--target aws takes courses, notes and tests alone', () => {
+    expect(parseImportArgs(['--target', 'aws', '--only-tests'])).toMatchObject({ target: 'aws' });
+    for (const only of ['--only-decks', '--only-plates', '--only-curriculum']) {
+      expect(usageError('--target', 'aws', only)).toMatchObject({ kind: 'usage' });
+    }
   });
 
   it('--only-plates goes alone and not by assessment', () => {

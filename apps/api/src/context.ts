@@ -33,6 +33,7 @@ interface Middlewares {
   /** After either: the same answer for every student, from the cache shared by all of them. */
   shared: MiddlewareHandler<AppEnv>;
   releasesAdmin: MiddlewareHandler<AppEnv>;
+  publishingAdmin: MiddlewareHandler<AppEnv>;
   announcementsAdmin: MiddlewareHandler<AppEnv>;
   settingsAdmin: MiddlewareHandler<AppEnv>;
   unpublishedAdmin: MiddlewareHandler<AppEnv>;
@@ -72,6 +73,7 @@ export function createContext(deps: Dependencies): AppContext {
       revalidatePublished: revalidate(deps, contentVersion, false),
       shared: sharedContent(deps),
       releasesAdmin: requireAdmin(deps, configured.releases),
+      publishingAdmin: requireAdmin(deps, configured.publishing),
       announcementsAdmin: requireAdmin(deps, configured.announcements),
       settingsAdmin: requireAdmin(deps, configured.settings),
       unpublishedAdmin: requireAdmin(deps, configured.unpublished),

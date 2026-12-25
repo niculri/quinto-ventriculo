@@ -21,7 +21,7 @@ export function contentSecurityPolicy(supabaseUrl: string, googleButton: boolean
     `style-src 'self' 'unsafe-inline'${google('style')}`,
     "img-src 'self' data: https://lh3.googleusercontent.com",
     "font-src 'self'",
-    `connect-src 'self' ${supabaseUrl} https://cloudflareinsights.com${google('connect')}`,
+    `connect-src 'self'${supabaseUrl && ` ${supabaseUrl}`} https://cloudflareinsights.com${google('connect')}`,
     ...(googleButton ? [`frame-src ${GOOGLE.frame}`] : []),
     "frame-ancestors 'none'",
     "base-uri 'self'",

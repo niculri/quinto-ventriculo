@@ -10,6 +10,7 @@ import { FolderTarget } from '../targets/FolderTarget';
 import { CloudTarget } from '../targets/cloud';
 import { cloudConfigFromEnv, draftReviewUrl } from '../targets/cloudConfig';
 import { contentDatabase } from '../targets/contentDatabase';
+import { PieceTarget, piecesConfigFromEnv } from '../targets/pieces';
 import type { Target } from '../targets/target';
 import { warmLine, warmReview } from '../targets/warmReview';
 import { HELP, parseImportArgs } from './importArgs';
@@ -31,8 +32,12 @@ function targetOf(args: ImportArgs, output: string): Target {
   if (args.target === 'draft') {
     return CloudTarget.fromConfig(cloudConfigFromEnv(process.env), 'draft');
   }
+  if (args.target === 'aws') return PieceTarget.fromConfig(piecesConfigFromEnv(process.env));
   return new FolderTarget(output, args.only.length > 0);
 }
+
+/** `parseImportArgs` refuses the plates and the curriculum for `aws`. */
+const targetWithoutPieces = ({ target }: ImportArgs) => (target === 'draft' ? 'draft' : 'folder');
 
 async function resetDraftIfAsked(args: ImportArgs): Promise<void> {
   if (!args.resetDraft) return;
@@ -68,13 +73,13 @@ export async function runImport(argv?: string[]): Promise<void> {
   const content = requireContentFolder(contentFolder(args.content));
   if (args.onlyPlates) {
     await resetDraftIfAsked(args);
-    await runPlatesImport(args.target, { content, root, output });
+    await runPlatesImport(targetWithoutPieces(args), { content, root, output });
     await warmReviewIfDraft(args);
     return;
   }
   if (args.onlyCurriculum) {
     await resetDraftIfAsked(args);
-    await runCurriculumImport(args.target, { content, output });
+    await runCurriculumImport(targetWithoutPieces(args), { content, output });
     await saveAnnouncementIfAsked(args);
     await warmReviewIfDraft(args);
     return;
@@ -96,7 +101,7 @@ export async function runImport(argv?: string[]): Promise<void> {
     onProgress: (m) => console.log(`· ${m}`),
   });
   const { warnings } = built;
-  const remote = args.target === 'draft';
+  const remote = args.target !== 'folder';
   const target = targetOf(args, output);
 
   if (remote && warnings.length && !args.allowWarnings) {
@@ -136,7 +141,7 @@ export async function runImport(argv?: string[]): Promise<void> {
       assessments: args.assessments,
       remote,
       images: { misses: cache.misses, hits: cache.hits },
-      reviewUrl: remote ? draftReviewUrl(process.env) : null,
+      reviewUrl: args.target === 'draft' ? draftReviewUrl(process.env) : null,
       seconds: (Date.now() - started) / 1000,
     }),
   );

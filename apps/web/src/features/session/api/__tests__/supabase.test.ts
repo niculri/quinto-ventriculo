@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { supabaseSessionService } from '../service';
+import { supabaseSessionService } from '../supabase';
 
 interface FakeAuthUser {
   id: string;

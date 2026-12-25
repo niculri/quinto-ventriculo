@@ -72,6 +72,13 @@ describe('the content database asked directly', () => {
     expect(await repository.search('agua', 5, ['fisica'])).toEqual([]);
   });
 
+  it('gives a whole set in its first page and nothing after it, however many rows it has', async () => {
+    const { client } = at();
+    const first = await client.rpc('anki_deck_tree').range(0, 0);
+    expect(first.data!.length).toBeGreaterThan(1);
+    expect(await client.rpc('anki_deck_tree').range(1000, 1999)).toEqual({ data: [], error: null });
+  });
+
   it('reads the draft apart from what is published', async () => {
     expect((await at('draft').repository.catalog()).semesters).toEqual([]);
   });

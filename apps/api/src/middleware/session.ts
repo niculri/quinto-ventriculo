@@ -6,6 +6,12 @@ import { checkAccess } from './access';
 import { authenticate } from './authenticate';
 import { selectRepository } from './preview';
 
+/** A valid session and nothing else: for what the database itself checks. */
+export function requireSignIn(deps: Dependencies) {
+  const step = authenticate(deps);
+  return createMiddleware<AppEnv>(async (c, next) => (await step(c)) ?? next());
+}
+
 export function requireSession(deps: Dependencies) {
   const steps = [authenticate(deps), checkAccess(deps), selectRepository(deps)];
   return createMiddleware<AppEnv>(async (c, next) => {

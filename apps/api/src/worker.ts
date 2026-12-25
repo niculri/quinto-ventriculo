@@ -30,6 +30,7 @@ import { supabaseReleaseRepository } from './adapters/supabase/release';
 import { supabaseVerifier } from './adapters/supabase/session';
 import { supabaseSiteSettingsRepository } from './adapters/supabase/settings';
 import { supabaseUnpublishedRepository } from './adapters/supabase/unpublished';
+import { supabaseStudentData } from './adapters/supabase/studentData';
 import { supabaseCardQuality } from './adapters/supabase/cardQuality';
 import { supabaseUsageSnapshots, supabaseUsageStats } from './adapters/supabase/usageStats';
 import { r2UsageCloudflareStore } from './adapters/cloudflare/usageStore';
@@ -114,6 +115,21 @@ const platesOf = (env: Env, client: ReturnType<typeof contentClient>) => ({
   ),
 });
 
+/** Each asked with the student's own token; without the publishable key nobody enters. */
+function usersDatabase(env: Env) {
+  const publishableKey = env.USERS_SUPABASE_PUBLISHABLE_KEY;
+  if (!publishableKey) return { access: ACCESS_UNAVAILABLE, admins: NO_ADMINS };
+  const op = { supabaseUrl: env.USERS_SUPABASE_URL, publishableKey };
+  return {
+    access: supabaseAccessChecker(op),
+    admins: supabaseAdminChecker(op),
+    studentData: supabaseStudentData(op),
+    usageStats: supabaseUsageStats(op),
+    usageSnapshots: supabaseUsageSnapshots(op),
+    cardQuality: supabaseCardQuality(op),
+  };
+}
+
 function getApp(env: Env, origin: string) {
   let client: ReturnType<typeof contentClient> | undefined;
   // One client of the content database for every repository, made with the app.
@@ -161,35 +177,8 @@ function getApp(env: Env, origin: string) {
       env.CONTENT_SERVICE_ROLE_KEY,
       content(),
     ),
-    access: env.USERS_SUPABASE_PUBLISHABLE_KEY
-      ? supabaseAccessChecker({
-          supabaseUrl: env.USERS_SUPABASE_URL,
-          publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
-        })
-      : ACCESS_UNAVAILABLE,
-    admins: env.USERS_SUPABASE_PUBLISHABLE_KEY
-      ? supabaseAdminChecker({
-          supabaseUrl: env.USERS_SUPABASE_URL,
-          publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
-        })
-      : NO_ADMINS,
+    ...usersDatabase(env),
     ...(env.CF_VERSION_METADATA ? { version: env.CF_VERSION_METADATA.id } : {}),
-    ...(env.USERS_SUPABASE_PUBLISHABLE_KEY
-      ? {
-          usageStats: supabaseUsageStats({
-            supabaseUrl: env.USERS_SUPABASE_URL,
-            publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
-          }),
-          usageSnapshots: supabaseUsageSnapshots({
-            supabaseUrl: env.USERS_SUPABASE_URL,
-            publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
-          }),
-          cardQuality: supabaseCardQuality({
-            supabaseUrl: env.USERS_SUPABASE_URL,
-            publishableKey: env.USERS_SUPABASE_PUBLISHABLE_KEY,
-          }),
-        }
-      : {}),
     ...(env.USAGE
       ? {
           usageEvents: analyticsEngineRecorder(env.USAGE),

@@ -1,9 +1,7 @@
 // The in-memory study repository against the users database: practice, the days of study, the home page's counts and
-// the reconciling of the cards, compared after the Supabase adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// the reconciling of the cards, compared after the API adapter's translation.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import type { Person } from '@qv/db/postgrest';
 import { HomeCounts, ReconcileResult } from '@qv/schema/user';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,8 +21,9 @@ import { localStudyRepository } from '../memory';
 import { defaultPreferences } from '../model';
 import type { StoredCard } from '../model';
 import type { StudyRepository } from '../port';
-import { supabaseStudyRepository } from '../supabase';
+import { remoteStudyRepository } from '../remote';
 import { preferencesPatch } from '@qv/study';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -43,9 +42,9 @@ afterAll(() => {
 
 async function pair(storage: Storage | null = null) {
   const me = await signIn(db, `estudiante${++n}@ug.uchile.cl`);
-  const rest = fakeSupabase(db, () => me);
+  const rest = databaseClient(db, () => me);
   return {
-    sql: supabaseStudyRepository(createClient<Database>(rest.url, rest.key, rest.options)),
+    sql: remoteStudyRepository(rest),
     memory: localStudyRepository(storage),
     me,
   };

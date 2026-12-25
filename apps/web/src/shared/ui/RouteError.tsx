@@ -1,6 +1,7 @@
 // The notice shown when a page crashes, instead of React Router's own; for example, a part of the web that a new
-// version removed, which reloading fixes. It replaces the route that asks search engines not to index, so it asks too.
-import { useEffect } from 'react';
+// version removed, which reloading fixes (by itself, the first time). It replaces the route that asks search engines not to index, so it asks too.
+import { useEffect, useState } from 'react';
+import { mayReload, reloadOnce } from '../lib/oldVersion';
 import { paths } from '../lib/paths';
 import { useRouteError } from 'react-router';
 import { useNoIndex } from '../hooks/useNoIndex';
@@ -11,10 +12,13 @@ import { sharedStrings } from '../strings/shared.strings';
 
 export function RouteError() {
   const error = useRouteError();
+  const [reloading] = useState(() => mayReload(error));
   useNoIndex(true);
   useEffect(() => {
     console.error(error);
-  }, [error]);
+    if (reloading) reloadOnce();
+  }, [error, reloading]);
+  if (reloading) return null;
   return (
     <div className="mx-auto max-w-lg px-4 py-16">
       <Notice title={routeErrorStrings.routeError.title}>

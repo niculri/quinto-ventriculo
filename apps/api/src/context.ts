@@ -4,7 +4,7 @@ import type { Dependencies } from './dependencies';
 import type { AppEnv } from './env';
 import { requireAdmin } from './middleware/admin';
 import { revalidate } from './middleware/revalidate';
-import { requireSession } from './middleware/session';
+import { requireSession, requireSignIn } from './middleware/session';
 import { sharedContent } from './middleware/sharedContent';
 import { visibleContent } from './middleware/visibleContent';
 import { cardQualityReader } from './services/cardQuality';
@@ -24,6 +24,7 @@ import type { UsageReader } from './services/usageReader';
 
 interface Middlewares {
   session: MiddlewareHandler<AppEnv>;
+  signedIn: MiddlewareHandler<AppEnv>;
   visibleContent: MiddlewareHandler<AppEnv>;
   /** After `visibleContent`: a 304 when nothing the students get changed. */
   revalidate: MiddlewareHandler<AppEnv>;
@@ -65,6 +66,7 @@ export function createContext(deps: Dependencies): AppContext {
     deps,
     mw: {
       session: requireSession(deps),
+      signedIn: requireSignIn(deps),
       visibleContent: visibleContent(settings),
       revalidate: revalidate(deps, contentVersion, true),
       revalidatePublished: revalidate(deps, contentVersion, false),

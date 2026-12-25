@@ -18,9 +18,14 @@ const ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * Mounts the API on the Vite server with the content of `.output/` and a fake session (demo mode), or the real
- * Supabase session with `supabaseUrl` (local mode). Development only: it never reaches the build.
+ * Supabase session with `supabase` (local mode). Development only: it never reaches the build.
  */
-function demoApi(supabaseUrl?: string): Plugin {
+interface Project {
+  url: string;
+  publishableKey: string;
+}
+
+function demoApi(supabase?: Project): Plugin {
   return {
     name: 'qv-demo-api',
     apply: 'serve',
@@ -35,13 +40,13 @@ function demoApi(supabaseUrl?: string): Plugin {
       const { createDemoApp } = (await server.ssrLoadModule('@qv/api/demo')) as {
         createDemoApp: (
           folder: string,
-          options?: { supabaseUrl?: string },
+          options?: { supabase?: Project },
         ) => Promise<{ fetch: (r: Request) => Response | Promise<Response> }>;
       };
       // QV_OUTPUT: another content folder (the e2e tests use a test one).
       const app = await createDemoApp(
         resolve(process.env.QV_OUTPUT ?? resolve(ROOT, '.output')),
-        supabaseUrl ? { supabaseUrl } : {},
+        supabase ? { supabase } : {},
       );
       server.middlewares.use((req, res, next) => {
         if (!req.url?.startsWith('/api/')) {
@@ -87,7 +92,9 @@ export default defineConfig(({ command, mode }) => {
       'Los modos demo y local son solo para `vite` en desarrollo: no se pueden compilar.',
     );
   }
-  if (local && !env.VITE_USERS_SUPABASE_URL) {
+  const users = env.VITE_USERS_SUPABASE_URL;
+  const usersKey = env.VITE_USERS_SUPABASE_PUBLISHABLE_KEY;
+  if (local && !(users && usersKey)) {
     throw new Error('El modo local necesita apps/web/.env.local (copia de .env.example).');
   }
   if (mode === 'production' && !env.VITE_USERS_SUPABASE_URL) {
@@ -99,7 +106,7 @@ export default defineConfig(({ command, mode }) => {
       babel({ presets: [compilerPreset] }),
       tailwindcss(),
       ...(demo ? [demoApi()] : []),
-      ...(local ? [demoApi(env.VITE_USERS_SUPABASE_URL)] : []),
+      ...(local && users && usersKey ? [demoApi({ url: users, publishableKey: usersKey })] : []),
       securityHeaders(env.VITE_USERS_SUPABASE_URL ?? '', Boolean(env.VITE_GOOGLE_CLIENT_ID)),
       thirdPartyLicenses(),
       creatorPhoto(),

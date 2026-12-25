@@ -7,6 +7,7 @@ import type { ApiRouteName } from '@qv/schema/http';
 import { thumbUrl } from '../../features/cards/model/thumbs';
 import { PREVIEW_HEADERS, createApiClient } from '../../shared/lib/api';
 import type { ApiClient } from '../../shared/lib/api';
+import { createStudentData } from '../../shared/lib/studentData';
 
 /** Routes no client of the web asks for, and who does. */
 const OTHER_CLIENTS: Partial<Record<ApiRouteName, string>> = {
@@ -14,6 +15,7 @@ const OTHER_CLIENTS: Partial<Record<ApiRouteName, string>> = {
   deepHealth: 'the external monitor (and `npm run smoke`)',
   me: '`npm run smoke`, to check that a session is asked for',
   clientError: '`public/error-report.js`, when a page fails in the browser',
+  studentData: '`createStudentData` (the student’s own data), checked below',
 };
 
 const FP = 'f'.repeat(32);
@@ -137,6 +139,22 @@ describe('the web asks only for routes the API serves', () => {
     const unasked = ROUTES.map((r) => r.name).filter((n) => !asked.has(n) && !OTHER_CLIENTS[n]);
     expect(unasked).toEqual([]);
     expect(Object.keys(OTHER_CLIENTS).filter((n) => asked.has(n as ApiRouteName))).toEqual([]);
+  });
+
+  it('the client of the student’s data goes to its route, with its method', async () => {
+    const sent: string[] = [];
+    const session = {
+      current: async () => ({ token: 'token', user: { id: 'u' } }),
+      subscribe: () => () => undefined,
+    };
+    const data = createStudentData(session, async (url, init) => {
+      sent.push(routeOf(init!.method!, url as string) ?? 'no route');
+      return new Response('null');
+    });
+    await data.call('is_admin');
+    await data.rows('read_news_seen', {});
+    await data.file('export_my_data');
+    expect(sent).toEqual(['studentData', 'studentData', 'studentData']);
   });
 
   it('the preview client sends the header the API reads', async () => {

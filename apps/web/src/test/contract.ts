@@ -1,4 +1,4 @@
-// For the batteries that run an in-memory repository and the Supabase adapter over the SQL (PGlite) with the same
+// For the batteries that run an in-memory repository and the API's adapter over the SQL (PGlite) with the same
 // steps: each step's result or error, with the moments and ids that only have to match in shape made comparable.
 
 /** Building a database from its migrations takes about a second, and many more with the machine busy. */
@@ -10,7 +10,7 @@ async function outcome(step: () => Promise<unknown>): Promise<Outcome> {
   try {
     return { value: await step() };
   } catch (e) {
-    // Some adapters throw supabase-js's error as it comes: an object with a message.
+    // Some adapters throw the database's error as it comes: an object with a message.
     const message = e && typeof e === 'object' && 'message' in e ? e.message : e;
     return { error: String(message) };
   }

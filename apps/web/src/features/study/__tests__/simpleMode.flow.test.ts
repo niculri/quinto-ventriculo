@@ -10,7 +10,7 @@ import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { CATALOG } from '../../../test/fixtures/catalog';
 import { DECK_PATH } from '../../../test/fixtures/deck';
 import { renderApp } from '../../../test/render';
-import { localStudyRepository, PrioritiesUnavailableError } from '../../progress/api/repository';
+import { localStudyRepository } from '../../progress/api/repository';
 import type { StudyRepository } from '../../progress/api/repository';
 import { cardText } from '../../../test/dom';
 
@@ -148,17 +148,15 @@ describe('a student who just arrived', () => {
     expect(p3).toBeDisabled();
   });
 
-  it('a users’ database from before the priorities: the choice goes back, and it says why', async () => {
+  it('a choice of priorities that cannot be saved goes back, and the page says so', async () => {
     const study = await withWeekOn();
-    study.saveAssessmentSetting = () => Promise.reject(new PrioritiesUnavailableError());
+    study.saveAssessmentSetting = () => Promise.reject(new Error('sin red'));
     renderApp(ASSESSMENT_PATH, { study });
     const options = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });
     const p3 = within(options).getByRole('switch', { name: 'Prioridad 3' });
     await waitFor(() => expect(p3).toBeEnabled());
     await userEvent.click(p3);
-    expect(await within(options).findByRole('alert')).toHaveTextContent(
-      'Tu elección de prioridades todavía no se puede guardar',
-    );
+    expect(await within(options).findByRole('alert')).toHaveTextContent('No se pudo guardar');
     expect(p3).not.toBeChecked();
   });
 

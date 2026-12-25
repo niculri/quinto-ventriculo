@@ -1,9 +1,7 @@
 // The in-memory error reports repository against the users database: the same reports, resolutions and blocks on both,
-// the SQL through the Supabase adapter. The demo's only person is an administrator who also reports.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// the SQL through the API's adapter. The demo's only person is an administrator who also reports.
 import { createDatabase, OWNER_EMAIL } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import type { Person } from '@qv/db/postgrest';
 import { REPORT_LIMITS } from '@qv/schema';
 import { MyReport, ReportQueue } from '@qv/schema/user';
@@ -12,7 +10,8 @@ import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import { localReportsRepository } from '../memory';
 import type { NewReport } from '../model';
 import type { ReportsRepository } from '../port';
-import { supabaseReportsRepository } from '../supabase';
+import { remoteReportsRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -24,9 +23,9 @@ beforeEach(async () => {
 }, DATABASE_TIMEOUT);
 
 function pair(who: Person, admin: boolean) {
-  const rest = fakeSupabase(db, () => who);
+  const rest = databaseClient(db, () => who);
   return {
-    sql: supabaseReportsRepository(createClient<Database>(rest.url, rest.key, rest.options)),
+    sql: remoteReportsRepository(rest),
     memory: localReportsRepository({ admin, email: who.email }),
     who,
   };

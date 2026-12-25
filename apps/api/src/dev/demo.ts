@@ -15,6 +15,7 @@ import { memorySiteSettings } from '../adapters/memory/settings';
 import { folderUnpublishedRepository } from '../adapters/memory/unpublished';
 import { demoUsageEvents, demoUsageStats } from '../adapters/memory/usage';
 import { supabaseVerifier } from '../adapters/supabase/session';
+import { supabaseStudentData } from '../adapters/supabase/studentData';
 import { createApp } from '../app';
 import type { MediaStore } from '../ports/media';
 import type { SessionVerifier } from '../ports/session';
@@ -32,8 +33,8 @@ export const DEMO_USER = {
 };
 
 export interface DemoOptions {
-  /** For `npm run dev:local`: a real Supabase session with the folder's content. */
-  supabaseUrl?: string;
+  /** For `npm run dev:local`: a real Supabase session, and its student's data, with the folder's content. */
+  supabase?: { url: string; publishableKey: string };
 }
 
 /** The images of the importer's folder, `<folder>/media/<key>`. */
@@ -86,8 +87,8 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
     ContentBundle.parse(JSON.parse(await readFile(path, 'utf8')));
   const bundle = await readBundle(join(outputFolder, 'content.json'));
   const draft = await readBundle(join(outputFolder, 'draft', 'content.json')).catch(() => bundle);
-  const verifier: SessionVerifier = options.supabaseUrl
-    ? supabaseVerifier({ supabaseUrl: options.supabaseUrl })
+  const verifier: SessionVerifier = options.supabase
+    ? supabaseVerifier({ supabaseUrl: options.supabase.url })
     : { verify: (token) => Promise.resolve(token === DEMO_TOKEN ? DEMO_USER : null) };
   const plates = await demoPlates(outputFolder);
   const media = withPlates(folderMedia(outputFolder), plates?.media ?? null);
@@ -108,6 +109,14 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
   });
   return createApp({
     verifier,
+    ...(options.supabase
+      ? {
+          studentData: supabaseStudentData({
+            supabaseUrl: options.supabase.url,
+            publishableKey: options.supabase.publishableKey,
+          }),
+        }
+      : {}),
     repository,
     announcements,
     media,
@@ -121,7 +130,7 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
     settings: memorySiteSettings(),
     unpublished: await folderUnpublishedRepository(outputFolder),
     admins: {
-      isAdmin: (token) => Promise.resolve(!options.supabaseUrl && token === DEMO_TOKEN),
+      isAdmin: (token) => Promise.resolve(!options.supabase && token === DEMO_TOKEN),
     },
     usageStats: demoUsageStats(Date.now, [
       ...new Set(bundle.ankiDecks.flatMap((d) => (d.courseId ? [d.courseId] : []))),

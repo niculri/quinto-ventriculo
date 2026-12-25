@@ -1,4 +1,4 @@
-// The usage events: the port, the Supabase adapter and the in-memory repository.
+// The usage events: the port, the adapter over the API and the in-memory repository.
 export type { ActivityRepository } from './port';
-export { supabaseActivityRepository } from './supabase';
+export { remoteActivityRepository } from './remote';
 export { localActivityRepository } from './memory';

@@ -1,9 +1,7 @@
 // The in-memory practice test repository against the users database: the same saves on both, the SQL through the
-// Supabase adapter, and what each one reads back compared after the adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// API's adapter, and what each one reads back compared after the adapter's translation.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import { OpenRound, QuestionStatus, QuizHistory, SavedQuiz } from '@qv/schema/user';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
@@ -11,7 +9,8 @@ import { localQuizRepository } from '../memory';
 import { OPEN_ROUNDS } from '../model';
 import type { AnswerInfo, QuizStep, RoundInfo } from '../model';
 import type { QuizRepository } from '../port';
-import { supabaseQuizRepository } from '../supabase';
+import { remoteQuizRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -23,9 +22,9 @@ beforeAll(async () => {
 
 async function pair() {
   const me = await signIn(db, `alumno${++n}@ug.uchile.cl`);
-  const rest = fakeSupabase(db, () => me);
+  const rest = databaseClient(db, () => me);
   return {
-    sql: supabaseQuizRepository(createClient<Database>(rest.url, rest.key, rest.options)),
+    sql: remoteQuizRepository(rest),
     memory: localQuizRepository(null),
   };
 }

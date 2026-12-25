@@ -1,4 +1,4 @@
-// Error reports: their domain, the port, the Supabase adapter and the in-memory repository.
+// Error reports: their domain, the port, the adapter over the API and the in-memory repository.
 export { REPORT_MESSAGES, ReportError } from './model';
 export type {
   NewReport,
@@ -11,5 +11,5 @@ export type {
   ResolveInput,
 } from './model';
 export type { ReportsRepository } from './port';
-export { supabaseReportsRepository } from './supabase';
+export { remoteReportsRepository } from './remote';
 export { localReportsRepository, placeOf } from './memory';

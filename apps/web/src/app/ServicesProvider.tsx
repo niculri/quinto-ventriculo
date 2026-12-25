@@ -1,35 +1,36 @@
-// The web's external dependencies (session, API, repositories), for the demo or for Supabase, composed and provided:
+// The web's external dependencies (session, API, repositories), for the demo or for the site, composed and provided:
 // each feature reads its own with its hook (useStudyRepository(), useApi()…), and tests swap them.
+import { createStudentData } from '../shared/lib/studentData';
 import type { ReactNode } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@qv/db-types/users';
 import { PREVIEW_HEADERS, createApiClient } from '../shared/lib/api';
 import type { ApiClient } from '../shared/lib/api';
-import { localStudyRepository, supabaseStudyRepository } from '../features/progress/api/repository';
+import { localStudyRepository, remoteStudyRepository } from '../features/progress/api/repository';
 import type { StudyRepository } from '../features/progress/api/repository';
 import { withCardSync } from '../features/progress/api/sync';
 import { withDemoHistory } from '../features/stats/api/demo';
 import { withDemoCards } from '../features/cards';
-import { localQuizRepository, supabaseQuizRepository } from '../features/quiz/api/repository';
+import { localQuizRepository, remoteQuizRepository } from '../features/quiz/api/repository';
 import type { QuizRepository } from '../features/quiz/api/repository';
-import { localAdminRepository, supabaseAdminRepository } from '../features/admin/api/repository';
+import { localAdminRepository, remoteAdminRepository } from '../features/admin/api/repository';
 import type { AdminRepository } from '../features/admin/api/repository';
 import {
   localAccountRepository,
-  supabaseAccountRepository,
+  remoteAccountRepository,
 } from '../features/account/api/repository';
 import {
   localReportsRepository,
-  supabaseReportsRepository,
+  remoteReportsRepository,
 } from '../features/reports/api/repository';
 import type { ReportsRepository } from '../features/reports/api/repository';
 import type { AccountRepository } from '../features/account/api/repository';
-import { localNewsRepository, supabaseNewsRepository } from '../features/news/api/repository';
+import { localNewsRepository, remoteNewsRepository } from '../features/news/api/repository';
 import type { NewsRepository } from '../features/news/api/repository';
 import { NewsRepositoryContext } from '../features/news/api/context';
 import {
   localActivityRepository,
-  supabaseActivityRepository,
+  remoteActivityRepository,
 } from '../features/usage/api/repository';
 import type { ActivityRepository } from '../features/usage/api/repository';
 import { ActivityRepositoryContext } from '../features/usage/api/context';
@@ -117,6 +118,7 @@ export function createServices(): Services {
   const session = supabaseSessionService(client);
   const token = async () => (await session.current())?.token ?? null;
   const api = createApiClient(token);
+  const data = createStudentData(session);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   return {
     session,
@@ -124,13 +126,13 @@ export function createServices(): Services {
     api,
     adminApi: createApiClient(token, '', PREVIEW_HEADERS),
     // Before reading their progress, the student's cards follow what the author moved or took out.
-    study: withCardSync(supabaseStudyRepository(client), api, userOf(session)),
-    quiz: supabaseQuizRepository(client, { url, key }),
-    admin: supabaseAdminRepository(client),
-    reports: supabaseReportsRepository(client),
-    account: supabaseAccountRepository(client, { url, key }),
-    news: supabaseNewsRepository(client),
-    activity: supabaseActivityRepository(client, { url, key }),
+    study: withCardSync(remoteStudyRepository(data), api, userOf(session)),
+    quiz: remoteQuizRepository(data),
+    admin: remoteAdminRepository(data),
+    reports: remoteReportsRepository(data),
+    account: remoteAccountRepository(data),
+    news: remoteNewsRepository(data),
+    activity: remoteActivityRepository(data),
   };
 }
 

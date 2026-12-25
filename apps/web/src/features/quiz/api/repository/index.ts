@@ -1,4 +1,4 @@
-// The practice test progress: its domain, the port, the Supabase adapter and the in-memory repository.
+// The practice test progress: its domain, the port, the adapter over the API and the in-memory repository.
 export {
   HISTORY_ANSWERS,
   HISTORY_ROUNDS,
@@ -16,5 +16,5 @@ export type {
   SavedSection,
 } from './model';
 export type { QuizRepository, SaveOptions } from './port';
-export { supabaseQuizRepository } from './supabase';
+export { remoteQuizRepository } from './remote';
 export { localQuizRepository } from './memory';

@@ -87,3 +87,20 @@ export {
 export { GroupRow, REPORTS_RPC, ResolutionRow } from './reportsRpc';
 export { ACTIVITY_RPC, ActivityBatch, ActivityEvent } from './activity';
 export { USERS_RPC } from './rpc';
+export {
+  CARD_SYNC_HEADER,
+  CardSync,
+  DatabaseRefusal,
+  FunctionArgs,
+  isStudentFunction,
+  isStudentRows,
+  STUDENT_FUNCTIONS,
+  STUDENT_ROWS,
+} from './studentData';
+export type {
+  StudentFunction,
+  StudentRowsArgs,
+  StudentRowsName,
+  StudentRowsResult,
+} from './studentData';
+export type { UsersFunction } from './functions';

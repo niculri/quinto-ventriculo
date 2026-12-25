@@ -1,19 +1,18 @@
 // Tests that turning courses off and on leaves the student's rows in the users database as they were, through the
-// Supabase adapters over the real SQL (PGlite).
+// API's adapters over the real SQL (PGlite).
 import { screen, within } from '@testing-library/react';
-import { createClient } from '@supabase/supabase-js';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Database } from '@qv/db-types/users';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import { createDatabase } from '@qv/db/testing';
 import { withoutCourses } from '@qv/schema';
 import { DATABASE_TIMEOUT } from '../../../test/contract';
 import { fakeApi } from '../../../test/fakes/api';
 import { CATALOG } from '../../../test/fixtures/catalog';
 import { renderApp } from '../../../test/render';
-import { defaultPreferences, supabaseStudyRepository } from '../../progress/api/repository';
-import { supabaseQuizRepository } from '../../quiz/api/repository';
+import { defaultPreferences, remoteStudyRepository } from '../../progress/api/repository';
+import { remoteQuizRepository } from '../../quiz/api/repository';
 import { preferencesPatch } from '@qv/study';
+import { databaseClient } from '../../../test/studentData';
 
 // A Tuesday of November, at noon in Santiago.
 const NOW = new Date('2026-11-10T12:00:00-03:00');
@@ -35,10 +34,10 @@ afterEach(() => {
 
 async function student() {
   const me = await signIn(db, 'estudiante-ramos@ug.uchile.cl');
-  const rest = fakeSupabase(db, () => me);
-  const client = createClient<Database>(rest.url, rest.key, rest.options);
-  const study = supabaseStudyRepository(client);
-  const quiz = supabaseQuizRepository(client);
+  const rest = databaseClient(db, () => me);
+  const client = rest;
+  const study = remoteStudyRepository(client);
+  const quiz = remoteQuizRepository(client);
   // The browser's own zone: the site saves it on opening, and this test is not about that.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   await study.savePreferences(

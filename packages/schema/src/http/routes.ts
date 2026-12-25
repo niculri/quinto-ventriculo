@@ -55,6 +55,7 @@ export const API_ROUTES = {
   announcements: route('GET', '/admin/announcements'),
   saveAnnouncement: route('POST', '/admin/announcements'),
   withdrawAnnouncement: route('POST', '/admin/announcements/withdraw'),
+  studentData: route('POST', '/rpc/:name{[a-z_]+}'),
   media: route('GET', '/media/:key{.+}'),
 } as const;
 
@@ -135,6 +136,7 @@ export const apiPaths = {
   news: () => fill(R.news.pattern),
   announcements: () => fill(R.announcements.pattern),
   withdrawAnnouncement: () => fill(R.withdrawAnnouncement.pattern),
+  studentData: (name: string) => fill(R.studentData.pattern, { name }),
   /** Without the signature: the Worker adds `?e=…&s=…`, or the browser's thumbnail signature. */
   media: (key: string) => fill(R.media.pattern, { key }),
 };

@@ -55,5 +55,8 @@ export const ErrorCode = z.enum([
   'invalid_announcement',
   'announcement_release',
   'announcement_missing',
+  'invalid_data_request',
+  'data_refused',
+  'data_unavailable',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

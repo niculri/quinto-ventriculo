@@ -16,10 +16,11 @@ import type { StudyData, StudyPlan } from '@qv/study';
 import {
   defaultPreferences,
   localStudyRepository,
-  supabaseStudyRepository,
+  remoteStudyRepository,
 } from '../../progress/api/repository';
 import type { CardChange, StudyRepository } from '../../progress/api/repository';
 import { StudyDriver } from '../../../test/StudyDriver';
+import { answeredClient } from '../../../test/studentData';
 import { syncCards, withCardSync } from '../../progress/api/sync';
 import type { CardChangeSource } from '../../progress/api/sync';
 
@@ -368,44 +369,27 @@ describe('the final review', () => {
 });
 
 describe('a page that was behind (the users’ database)', () => {
-  function fakeClient(row: { synced_to: number; repair_from: number | null } | null) {
-    const calls: { fn: string; header: string | null }[] = [];
-    const client = {
-      from: () => ({
-        select: () => ({ maybeSingle: async () => ({ data: row, error: null }) }),
-      }),
-      rpc: (fn: string, args: { p?: { upTo: number } }) => {
-        const call = { fn, header: null as string | null };
-        calls.push(call);
-        const data =
-          fn === 'reconcile_cards'
-            ? { applied: true, syncedTo: args.p!.upTo, changed: 0 }
-            : { updatedAt: '2026-11-06T12:00:00Z' };
-        const builder = {
-          abortSignal: () => builder,
-          setHeader(name: string, value: string) {
-            if (name === 'x-card-sync') call.header = value;
-            return builder;
-          },
-          then: (ok: (r: unknown) => unknown) => Promise.resolve({ data, error: null }).then(ok),
-        };
-        return builder;
-      },
-    };
-    return { client: client as unknown as Parameters<typeof supabaseStudyRepository>[0], calls };
+  function server(row: { synced_to: number; repair_from: number | null }) {
+    return answeredClient(({ name, args }) => {
+      if (name === 'read_card_sync') return { body: [row] };
+      if (name !== 'reconcile_cards') return { body: 1 };
+      const { upTo } = (args as { p: { upTo: number } }).p;
+      return { body: { applied: true, syncedTo: upTo, changed: 0 } };
+    });
   }
   const ref = { noteGuid: 'a', ord: 0, deckId: L1 };
 
   it('each write says up to which change the page has the decks', async () => {
-    const { client, calls } = fakeClient({ synced_to: 9, repair_from: null });
-    const repo = supabaseStudyRepository(client);
+    const { client, requests } = server({ synced_to: 9, repair_from: null });
+    const repo = remoteStudyRepository(client);
     await repo.suspend([ref], false);
     expect(await repo.cardsSyncedTo()).toBe(9);
     await repo.suspend([ref], false);
     await repo.reconcileCards({ since: 9, upTo: 14, changes: [] });
     await repo.bury([ref], new Date(NOW), false);
-    expect(calls.map((c) => [c.fn, c.header])).toEqual([
+    expect(requests.map((r) => [r.name, r.headers.get('x-card-sync')])).toEqual([
       ['suspend_cards', null],
+      ['read_card_sync', null],
       ['suspend_cards', '9'],
       ['reconcile_cards', null],
       ['bury_cards', '14'],
@@ -413,7 +397,7 @@ describe('a page that was behind (the users’ database)', () => {
   });
 
   it('with rows to repair, the cursor is where the repair goes from', async () => {
-    const { client } = fakeClient({ synced_to: 9, repair_from: 7 });
-    expect(await supabaseStudyRepository(client).cardsSyncedTo()).toBe(7);
+    const { client } = server({ synced_to: 9, repair_from: 7 });
+    expect(await remoteStudyRepository(client).cardsSyncedTo()).toBe(7);
   });
 });

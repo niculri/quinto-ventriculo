@@ -383,6 +383,7 @@ const CHECKS = {
   revertFinish: 'only for administrators',
   revertDiscard: 'only for administrators',
   releaseLog: 'only for administrators',
+  studentData: "the student's own rows: the web leaves out what is of a course turned off",
   news: async () => {
     const news = async (hidden: string[]) =>
       NewsFeed.parse(await (await call(appWith(hidden).app, '/api/news')).json()).announcements;

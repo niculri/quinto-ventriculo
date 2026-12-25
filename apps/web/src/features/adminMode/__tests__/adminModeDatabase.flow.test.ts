@@ -1,11 +1,9 @@
-// Tests, over the users database (the Supabase adapters on the real SQL, PGlite), that what is studied or answered in the
+// Tests, over the users database (the API's adapters on the real SQL, PGlite), that what is studied or answered in the
 // admin mode is saved as in the student mode, except what only the draft has, which changes no row.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Database } from '@qv/db-types/users';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import { createDatabase } from '@qv/db/testing';
 import { DATABASE_TIMEOUT } from '../../../test/contract';
 import { toggleAdminMode } from '../../../test/adminMode';
@@ -16,9 +14,10 @@ import { QUIZ } from '../../../test/fixtures/quiz';
 import { DECK_PATH } from '../../../test/fixtures/deck';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../../admin/api/repository';
-import { defaultPreferences, supabaseStudyRepository } from '../../progress/api/repository';
-import { supabaseQuizRepository } from '../../quiz/api/repository';
+import { defaultPreferences, remoteStudyRepository } from '../../progress/api/repository';
+import { remoteQuizRepository } from '../../quiz/api/repository';
 import { preferencesPatch } from '@qv/study';
+import { databaseClient } from '../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -48,9 +47,9 @@ async function dump() {
 
 async function student(email: string) {
   const me = await signIn(db, email);
-  const rest = fakeSupabase(db, () => me);
-  const client = createClient<Database>(rest.url, rest.key, rest.options);
-  const study = supabaseStudyRepository(client);
+  const rest = databaseClient(db, () => me);
+  const client = rest;
+  const study = remoteStudyRepository(client);
   await study.savePreferences(
     preferencesPatch(null, {
       ...defaultPreferences(ZONE),
@@ -60,11 +59,11 @@ async function student(email: string) {
     }),
   );
   await study.setDeckActivations([{ deckId: '5', active: true }]);
-  return { study, quiz: supabaseQuizRepository(client) };
+  return { study, quiz: remoteQuizRepository(client) };
 }
 
 /** Answers the first card of the test deck and the first question of the test. */
-async function answerSomething(op: { study: ReturnType<typeof supabaseStudyRepository> }) {
+async function answerSomething(op: { study: ReturnType<typeof remoteStudyRepository> }) {
   const study = renderApp(`${DECK_PATH}/study`, { ...op, ...ADMIN });
   expect(await cardText(/Frente/)).toContain('¿Cuántas vértebras');
   await userEvent.keyboard(' ');
@@ -85,7 +84,7 @@ const DRAFT_ONLY = {
   }),
 };
 
-async function answerQuiz(op: { quiz: ReturnType<typeof supabaseQuizRepository> }) {
+async function answerQuiz(op: { quiz: ReturnType<typeof remoteQuizRepository> }) {
   const quiz = renderApp(QUIZ_PATH, { ...op, ...ADMIN });
   await userEvent.click(await screen.findByRole('button', { name: 'Comenzar' }));
   const options = await screen.findByRole('list', { name: 'Alternativas' });

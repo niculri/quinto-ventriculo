@@ -29,7 +29,7 @@ interface LocalData {
 const later = (a: string, b: string) => Date.parse(b) - Date.parse(a);
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** As the Supabase adapter reads quiz_rounds and quiz_answers: the latest first, ties in a fixed order. */
+/** As the API's adapter reads quiz_rounds and quiz_answers: the latest first, ties in a fixed order. */
 function historyOf(d: LocalData, quizId: string, sectionId: string): QuizHistory {
   const mine = (x: { quizId: string; sectionId: string }) =>
     x.quizId === quizId && x.sectionId === sectionId;

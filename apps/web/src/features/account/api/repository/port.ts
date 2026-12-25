@@ -1,4 +1,4 @@
-// The port of the account: what the Supabase adapter and the in-memory repository both implement.
+// The port of the account: what the API's adapter and the in-memory repository both implement.
 import type { AccountState } from './model';
 
 export interface AccountRepository {

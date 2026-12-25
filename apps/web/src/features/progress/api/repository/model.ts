@@ -63,30 +63,6 @@ export class ConnectionError extends Error {
   }
 }
 
-/** The users' database has no my_card_stats() yet: the web was deployed before its migration. */
-export class StatsUnavailableError extends Error {
-  constructor() {
-    super('Tus estadísticas todavía no están disponibles. Vuelve a intentarlo más tarde.');
-    this.name = 'StatsUnavailableError';
-  }
-}
-
-/** The users' database has no column for the priorities chosen yet (the web was deployed before its migration). */
-export class PrioritiesUnavailableError extends Error {
-  constructor() {
-    super('Todavía no se puede guardar qué prioridades estudias.');
-    this.name = 'PrioritiesUnavailableError';
-  }
-}
-
-/** The users' database has no columns for the regions and sources chosen yet (same reason). */
-export class FacetsUnavailableError extends Error {
-  constructor() {
-    super('Todavía no se puede guardar qué regiones y fuentes estudias.');
-    this.name = 'FacetsUnavailableError';
-  }
-}
-
 export class CardChangedError extends Error {
   constructor() {
     super('Esta tarjeta cambió en otra pestaña o dispositivo.');

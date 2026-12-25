@@ -1,4 +1,4 @@
-// The port of the error reports: what the Supabase adapter and the in-memory repository both implement.
+// The port of the error reports: what the API's adapter and the in-memory repository both implement.
 import type { MyReport, NewReport, ReportQueue, ResolveInput } from './model';
 
 export interface ReportsRepository {

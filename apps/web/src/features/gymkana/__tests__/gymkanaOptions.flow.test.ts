@@ -8,7 +8,7 @@ import { dateOfDay } from '@qv/study';
 import { GYM_CATALOG, GYM_DECK, GYM_PAGE, gymkanaApi } from '../../../test/fixtures/gymkana';
 import { renderApp } from '../../../test/render';
 import { localAdminRepository } from '../../admin/api/repository';
-import { localStudyRepository, PrioritiesUnavailableError } from '../../progress/api/repository';
+import { localStudyRepository } from '../../progress/api/repository';
 import { roughToday } from '../../progress/queries';
 
 const ASSESSMENT_DECK = '31';
@@ -111,29 +111,18 @@ describe('the gymkana’s options', () => {
     expect(p3(options)).toBeDisabled();
   });
 
-  it('says when it cannot save, also when the priorities cannot be saved yet', async () => {
+  it('says when it cannot save, and the choice goes back', async () => {
     const user = userEvent.setup();
     const study = await student();
-    study.saveAssessmentSetting = () => Promise.reject(new PrioritiesUnavailableError());
-    const first = renderApp(GYM_PAGE, { api: api(), study });
-    let options = await screen.findByRole('region', OPTIONS);
+    study.saveAssessmentSetting = () => Promise.reject(new Error('red'));
+    renderApp(GYM_PAGE, { api: api(), study });
+    const options = await screen.findByRole('region', OPTIONS);
     await waitFor(() => expect(p3(options)).toBeEnabled());
     await user.click(p3(options));
     expect(await within(options).findByRole('alert')).toHaveTextContent(
-      'Tu elección de prioridades todavía no se puede guardar',
-    );
-    expect(p3(options)).not.toBeChecked();
-    first.unmount();
-
-    study.saveAssessmentSetting = () => Promise.reject(new Error('red'));
-    renderApp(GYM_PAGE, { api: api(), study });
-    options = await screen.findByRole('region', OPTIONS);
-    await waitFor(() => expect(number(options)).toBeEnabled());
-    await user.clear(number(options));
-    await user.type(number(options), '9{Enter}');
-    expect(await within(options).findByRole('alert')).toHaveTextContent(
       'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.',
     );
+    expect(p3(options)).not.toBeChecked();
   });
 
   it('a gymkana only the draft has shows no options', async () => {

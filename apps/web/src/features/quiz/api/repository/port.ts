@@ -1,4 +1,4 @@
-// The port of the practice test progress: what the Supabase adapter and the in-memory repository implement.
+// The port of the practice test progress: what the API's adapter and the in-memory repository implement.
 import type { OpenRound, QuestionStatus, QuizHistory, QuizStep, SavedQuiz } from './model';
 
 export interface SaveOptions {

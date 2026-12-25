@@ -29,6 +29,7 @@ import { newsRoutes } from './routes/news';
 import { notesRoutes } from './routes/notes';
 import { platesRoutes } from './routes/plates';
 import { quizzesRoutes } from './routes/quizzes';
+import { studentDataRoutes } from './routes/studentData';
 import { usageOpenRoutes } from './routes/usageOpen';
 
 export function createApp(options: AppOptions) {
@@ -64,6 +65,7 @@ export function createApp(options: AppOptions) {
     releaseTasksRoutes,
     announcementsRoutes,
     newsRoutes,
+    studentDataRoutes,
     mediaRoutes,
   ]) {
     app.route('/', routes(ctx));

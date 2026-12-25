@@ -23,8 +23,10 @@ export function cardIndexResponse(
   if (!body) throw new Error('The index has no body');
   if (options.acceptsGzip) {
     headers.set('Content-Encoding', 'gzip');
-    // Without `encodeBody: 'manual'`, Cloudflare would compress the already gzipped body again.
-    return new Response(body, { headers, encodeBody: 'manual' });
+    // Without `encodeBody: 'manual'`, Cloudflare would compress the already gzipped body again. (In a constant: only
+    // the Worker's types have it.)
+    const init = { headers, encodeBody: 'manual' } as const;
+    return new Response(body, init);
   }
   return new Response(body.pipeThrough(new DecompressionStream('gzip')), { headers });
 }

@@ -1,9 +1,7 @@
 // The in-memory study repository against the users database: answers, the changes of the browser and undo given to
-// both, and every read of the cards and the log compared after the Supabase adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// both, and every read of the cards and the log compared after the API adapter's translation.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import {
   CardLogEntry,
   DeckProgress,
@@ -29,7 +27,8 @@ import {
 } from '../../../../../test/studyContract';
 import { localStudyRepository } from '../memory';
 import type { StudyRepository } from '../port';
-import { supabaseStudyRepository } from '../supabase';
+import { remoteStudyRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -44,9 +43,9 @@ afterEach(() => {
 
 async function pair() {
   const me = await signIn(db, `estudiante${++n}@ug.uchile.cl`);
-  const rest = fakeSupabase(db, () => me);
+  const rest = databaseClient(db, () => me);
   return {
-    sql: supabaseStudyRepository(createClient<Database>(rest.url, rest.key, rest.options)),
+    sql: remoteStudyRepository(rest),
     memory: localStudyRepository(null),
     me,
   };

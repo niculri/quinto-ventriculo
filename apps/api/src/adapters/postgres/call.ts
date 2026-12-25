@@ -15,6 +15,8 @@ export interface Caller {
   role: 'authenticated' | 'service_role';
   /** What `auth.uid()` and `auth.jwt()` read. */
   claims?: object;
+  /** What the functions read of the request (`request.headers`), with their names in lower case. */
+  headers?: Record<string, string>;
 }
 
 export const SERVICE: Caller = { role: 'service_role' };
@@ -23,6 +25,12 @@ interface DatabaseFunction {
   /** Its result is already JSON. */
   json: boolean;
   set: boolean;
+  /** Its columns have names: with only one, Postgres would give its values and not rows. */
+  named: boolean;
+  /** It gives nothing back. */
+  empty: boolean;
+  /** Its arguments of type `json` or `jsonb`: any value goes as JSON, a list too. */
+  jsonArgs: string[];
   /** The time it says it needs: Postgres only obeys it when it is set before the call. */
   timeout: string | null;
 }
@@ -35,6 +43,9 @@ export function quoted(name: string): string {
 
 const FUNCTIONS = `
   select p.proname as name, p.proretset as set, p.prorettype in ('json'::regtype, 'jsonb'::regtype) as json,
+         p.prorettype = 'void'::regtype as empty, coalesce('t' = any(p.proargmodes), false) as named,
+         array(select p.proargnames[n + 1] from generate_subscripts(p.proargtypes, 1) as n
+                where p.proargtypes[n] in ('json'::regtype, 'jsonb'::regtype)) as "jsonArgs",
          (select substr(c, 19) from unnest(p.proconfig) c where c like 'statement_timeout=%') as timeout
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = $1`;
@@ -48,9 +59,8 @@ export interface Database {
   call(caller: Caller, schema: string, name: string, args: object): Promise<string>;
 }
 
-/** An object is `jsonb`; a list is a Postgres array, which `pg` writes itself. */
-const valueOf = (v: unknown) =>
-  v !== null && typeof v === 'object' && !Array.isArray(v) ? JSON.stringify(v) : v;
+/** A list for an argument that is not JSON is a Postgres array, which `pg` writes itself. */
+const valueOf = (v: unknown, json: boolean) => (json && v !== null ? JSON.stringify(v) : v);
 
 export function databaseOf(connections: Connections): Database {
   const known = new Map<string, Map<string, DatabaseFunction>>();
@@ -62,8 +72,14 @@ export function databaseOf(connections: Connections): Database {
       await connection.query('begin');
       await connection.query(
         `select set_config('role', $1, true), set_config('request.jwt.claims', $2, true),
-                set_config('statement_timeout', coalesce($3, current_setting('statement_timeout')), true)`,
-        [caller.role, JSON.stringify(caller.claims ?? { role: caller.role }), timeout ?? null],
+                set_config('statement_timeout', coalesce($3, current_setting('statement_timeout')), true),
+                set_config('request.headers', $4, true)`,
+        [
+          caller.role,
+          JSON.stringify(caller.claims ?? { role: caller.role }),
+          timeout ?? null,
+          JSON.stringify(caller.headers ?? {}),
+        ],
       );
       const { rows } = await connection.query(sql, values);
       await connection.query('commit');
@@ -104,9 +120,11 @@ export function databaseOf(connections: Connections): Database {
       const list = given.map(([k], i) => `${quoted(k)} => $${String(i + 1)}`).join(', ');
       const run = `${quoted(schema)}.${quoted(name)}(${list})`;
       const sql = fn.set
-        ? `select coalesce(json_agg(t), '[]')::text as body from ${run} t`
-        : `select ${fn.json ? run : `to_json(${run})`}::text as body`;
-      const values = given.map(([, v]) => valueOf(v));
+        ? `select coalesce(json_agg(t), '[]')::text as body from ${fn.named ? `(select * from ${run})` : run} t`
+        : fn.empty
+          ? `select null::text as body from ${run}`
+          : `select ${fn.json ? run : `to_json(${run})`}::text as body`;
+      const values = given.map(([k, v]) => valueOf(v, fn.jsonArgs.includes(k)));
       return read(caller, sql, values, fn.timeout);
     },
   };

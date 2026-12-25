@@ -1,4 +1,4 @@
-// The port of what each student read of the announcements: what the Supabase adapter and the in-memory one implement.
+// The port of what each student read of the announcements: what the API's adapter and the in-memory one implement.
 
 export interface NewsRepository {
   /** The time of the newest announcement already seen (ISO), or null if none ever was. */

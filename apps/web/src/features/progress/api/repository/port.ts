@@ -1,4 +1,4 @@
-// The port of the user's study data: what the Supabase adapter and the in-memory repository both implement.
+// The port of the user's study data: what the API's adapter and the in-memory repository both implement.
 import type { CardStatsData, HeatmapData } from '@qv/study';
 import type {
   AnswerToday,

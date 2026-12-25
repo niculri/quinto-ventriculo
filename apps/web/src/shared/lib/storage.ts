@@ -15,6 +15,7 @@ export const storageKeys = {
   plateView: 'qv-plate-view',
   curriculumProgressOff: 'qv-curriculum-progress-off',
   menuFolded: 'qv-menu-folded',
+  reloadedAt: 'qv-reloaded-at',
   examDateHint: (nodeId: string) => `qv-exam-date:${nodeId}`,
   quizTab: (quizId: string) => `qv-quiz-tab:${quizId}`,
   quizDrafts: (quizId: string, sectionId: string) => `qv-quiz-drafts:${quizId}/${sectionId}`,

@@ -626,6 +626,7 @@ describe('who is not an administrator gets nothing of the admin mode', () => {
     revertDiscard: ['POST', '/api/admin/release/revert/discard', '{}'],
     releaseLog: ['GET', '/api/admin/releases'],
     news: ['GET', '/api/news'],
+    studentData: ['POST', '/api/rpc/read_news_seen', '{}'],
     announcements: ['GET', '/api/admin/announcements'],
     saveAnnouncement: ['POST', '/api/admin/announcements', '{}'],
     withdrawAnnouncement: ['POST', '/api/admin/announcements/withdraw', '{}'],

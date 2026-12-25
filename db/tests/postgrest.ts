@@ -52,7 +52,7 @@ export function postgrestFetch(db: PGlite, who: () => Person | null) {
         await tx.query(`select set_config('request.headers', $1, true)`, [JSON.stringify(headers)]);
         return answer(tx, req.method, url, text ? (JSON.parse(text) as unknown) : null, headers);
       });
-      return respond(rows, req.method, headers);
+      return respond(rows, req.method, headers, Number(url.searchParams.get('offset') ?? 0));
     } catch (e) {
       if (e instanceof Unsupported) {
         throw new Error(`postgrestFetch: unsupported ${e.message}`, { cause: e });
@@ -150,7 +150,12 @@ async function signature(tx: Tx, fn: string, given: string[]) {
   };
 }
 
-function respond(rows: Rows, method: string, headers: Record<string, string>): Response {
+function respond(
+  rows: Rows,
+  method: string,
+  headers: Record<string, string>,
+  offset: number,
+): Response {
   if (rows.empty) return new Response(null, { status: method === 'POST' ? 201 : 204 });
   let value = rows.value;
   if ((headers.accept ?? '').startsWith('application/vnd.pgrst.object+json') && rows.list) {
@@ -165,7 +170,12 @@ function respond(rows: Rows, method: string, headers: Record<string, string>): R
     }
     value = list[0];
   }
-  return json(method === 'POST' && rows.list ? 201 : 200, value);
+  const answer = json(method === 'POST' && rows.list ? 201 : 200, value);
+  if (rows.list && Array.isArray(value)) {
+    const last = offset + value.length - 1;
+    answer.headers.set('Content-Range', value.length ? `${offset}-${last}/*` : '*/*');
+  }
+  return answer;
 }
 
 function errorResponse(e: unknown): Response {

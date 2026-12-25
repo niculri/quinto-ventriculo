@@ -23,7 +23,6 @@ const TESTS_AND_SCRIPTS = [
 
 // The only files that may import Supabase (type-only imports are allowed anywhere; tests build their own clients).
 const SUPABASE_ADAPTERS = [
-  'apps/web/src/features/*/api/repository/supabase*.ts',
   'apps/web/src/features/session/api/service.ts',
   'apps/web/src/app/ServicesProvider.tsx',
   'apps/api/src/adapters/supabase/*.ts',
@@ -33,8 +32,8 @@ const SUPABASE_ADAPTERS = [
 ];
 
 // The web's and the API's adapters, without their tests: what the database answers is checked with its contract.
-const DATA_ADAPTERS = SUPABASE_ADAPTERS.filter(
-  (g) => g.startsWith('apps/') && !g.includes('.test.') && !g.includes('/test/'),
+const DATA_ADAPTERS = SUPABASE_ADAPTERS.filter((g) => /^apps\/(?!.*\/test\/)/.test(g)).concat(
+  'apps/web/src/features/*/api/repository/remote*.ts',
 );
 
 const PORTED_FROM_ANKI = [

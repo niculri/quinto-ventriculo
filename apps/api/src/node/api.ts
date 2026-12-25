@@ -13,6 +13,7 @@ import {
   postgresOpensReader,
   postgresUsageStore,
 } from '../adapters/postgres/usageEvents';
+import { postgresStudentData } from '../adapters/postgres/studentData';
 import {
   asStudent,
   postgresAccessChecker,
@@ -87,6 +88,7 @@ function usersOf(connections: Connections) {
     events,
     ports: {
       access: postgresAccessChecker(ask),
+      studentData: postgresStudentData(db),
       admins: postgresAdminChecker(ask),
       cardQuality: postgresCardQuality(ask),
       usageStats: postgresUsageStats(ask),

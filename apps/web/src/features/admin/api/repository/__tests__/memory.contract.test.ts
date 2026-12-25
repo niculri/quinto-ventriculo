@@ -1,9 +1,7 @@
 // The in-memory administrators and invitations repository against the users database: the same steps on both, the SQL
-// through the Supabase adapter, the in-memory one starting from the invitations the database has.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// through the API's adapter, the in-memory one starting from the invitations the database has.
 import { createDatabase, OWNER_EMAIL } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import type { Person } from '@qv/db/postgrest';
 import {
   AccessReport,
@@ -17,7 +15,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import { localAdminRepository } from '../memory';
 import type { AdminRepository } from '../port';
-import { supabaseAdminRepository } from '../supabase';
+import { remoteAdminRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -29,8 +28,8 @@ beforeEach(async () => {
 }, DATABASE_TIMEOUT);
 
 const sqlAs = (who: Person) => {
-  const rest = fakeSupabase(db, () => who);
-  return supabaseAdminRepository(createClient<Database>(rest.url, rest.key, rest.options));
+  const rest = databaseClient(db, () => who);
+  return remoteAdminRepository(rest);
 };
 
 /**

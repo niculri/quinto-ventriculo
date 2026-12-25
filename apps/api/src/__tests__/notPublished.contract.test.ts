@@ -297,6 +297,7 @@ const CHECKS = {
   revertDiscard: 'only for administrators',
   releaseLog: 'only for administrators',
   news: 'its announcements leave out what is not published (see the tests of /api/news)',
+  studentData: "the student's own rows, nothing of the material",
   announcements: 'only for administrators',
   saveAnnouncement: 'only for administrators',
   withdrawAnnouncement: 'only for administrators',

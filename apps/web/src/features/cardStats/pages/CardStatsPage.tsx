@@ -6,7 +6,6 @@ import { Breadcrumbs } from '../../../shared/ui/Breadcrumbs';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
 import { pageTitle, page } from '../../../shared/ui/styles';
 import { useTitle } from '../../../shared/hooks/useTitle';
-import { StatsUnavailableError } from '../../progress/api/repository';
 import { deckCrumbs } from '../../catalog/model/tree';
 import { gymkanaOrigin } from '../../catalog/model/gymkana';
 import type { CourseDeckNode } from '../../catalog/model/tree';
@@ -27,11 +26,7 @@ export function CardStatsPage({ node }: { node: CourseDeckNode }) {
       <h1 className={pageTitle}>{s.heading}</h1>
       <p className="mt-2 text-muted">{s.scope(title)}</p>
       {query.isError && !query.data ? (
-        <ErrorWithRetry
-          error={query.error}
-          message={query.error instanceof StatsUnavailableError ? query.error.message : undefined}
-          onRetry={() => void query.refetch()}
-        />
+        <ErrorWithRetry error={query.error} onRetry={() => void query.refetch()} />
       ) : advanced === null ? null : (
         <StatsBody node={node} data={query.data ?? null} advanced={advanced} hard={hard} />
       )}

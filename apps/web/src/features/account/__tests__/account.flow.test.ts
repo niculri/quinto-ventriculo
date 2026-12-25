@@ -8,6 +8,7 @@ import { fakeApi } from '../../../test/fakes/api';
 import { acceptedAccount } from '../../../test/fakes/repositories';
 import { SESSION_ANA } from '../../../test/fixtures/session';
 import { renderApp } from '../../../test/render';
+import { answeredClient } from '../../../test/studentData';
 import { localAccountRepository } from '../api/repository';
 import type { AccountRepository } from '../api/repository';
 
@@ -374,20 +375,17 @@ describe('the database’s refusals', () => {
   });
 });
 
-describe('the repository of the users’ database', () => {
+describe('the repository through the API', () => {
   it('enters with the versions of this bundle (a Worker rolled back does not ask again)', async () => {
-    const { supabaseAccountRepository } = await import('../api/repository');
-    const rpc = vi.fn(async () => ({
-      data: {
+    const { remoteAccountRepository } = await import('../api/repository');
+    const { client, requests } = answeredClient(() => ({
+      body: {
         accepted: { terms_version: '1', privacy_version: '1', accepted_at: '2026-11-08T12:00:00Z' },
         deletion_cancelled: false,
       },
-      error: null,
     }));
-    const client = { rpc } as unknown as Parameters<typeof supabaseAccountRepository>[0];
-    const repo = supabaseAccountRepository(client, { url: 'https://x.supabase.co', key: 'k' });
     expect(
-      await repo.resume({
+      await remoteAccountRepository(client).resume({
         terms: LEGAL_VERSIONS.terms.version,
         privacy: LEGAL_VERSIONS.privacy.version,
       }),
@@ -395,9 +393,14 @@ describe('the repository of the users’ database', () => {
       accepted: { terms: '1', privacy: '1', acceptedAt: '2026-11-08T12:00:00Z' },
       deletionCancelled: false,
     });
-    expect(rpc).toHaveBeenCalledWith('resume_account', {
-      terms_version: LEGAL_VERSIONS.terms.version,
-      privacy_version: LEGAL_VERSIONS.privacy.version,
-    });
+    expect(requests.map((r) => [r.name, r.args])).toEqual([
+      [
+        'resume_account',
+        {
+          terms_version: LEGAL_VERSIONS.terms.version,
+          privacy_version: LEGAL_VERSIONS.privacy.version,
+        },
+      ],
+    ]);
   });
 });

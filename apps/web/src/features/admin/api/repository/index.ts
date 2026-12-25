@@ -1,4 +1,4 @@
-// Administrators and invitations: their domain, the port, the Supabase adapter and the in-memory repository.
+// Administrators and invitations: their domain, the port, the adapter over the API and the in-memory repository.
 export { AccessError, MAX_EMAILS, normalizeEmail } from './model';
 export type {
   AccessBlocked,
@@ -14,5 +14,5 @@ export type {
   UnblockResult,
 } from './model';
 export type { AdminRepository } from './port';
-export { supabaseAdminRepository } from './supabase';
+export { remoteAdminRepository } from './remote';
 export { localAdminRepository } from './memory';

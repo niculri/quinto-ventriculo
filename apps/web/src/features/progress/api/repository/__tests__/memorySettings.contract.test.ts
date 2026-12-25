@@ -1,9 +1,7 @@
 // The in-memory study repository against the users database: preferences, presets, each deck's preset and activation,
-// and each assessment's options, compared after the Supabase adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// and each assessment's options, compared after the API adapter's translation.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import {
   AssessmentSetting,
   DeckActivation,
@@ -17,8 +15,9 @@ import { DECK, HOUR, inShape, iso, OTHER_DECK } from '../../../../../test/studyC
 import { localStudyRepository } from '../memory';
 import { defaultPreferences } from '../model';
 import type { StudyRepository } from '../port';
-import { supabaseStudyRepository } from '../supabase';
+import { remoteStudyRepository } from '../remote';
 import { preferencesPatch } from '@qv/study';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -29,9 +28,9 @@ beforeAll(async () => {
 
 async function pair(storage: Storage | null = null) {
   const me = await signIn(db, `estudiante${++n}@ug.uchile.cl`);
-  const rest = fakeSupabase(db, () => me);
+  const rest = databaseClient(db, () => me);
   return {
-    sql: supabaseStudyRepository(createClient<Database>(rest.url, rest.key, rest.options)),
+    sql: remoteStudyRepository(rest),
     memory: localStudyRepository(storage),
     me,
   };

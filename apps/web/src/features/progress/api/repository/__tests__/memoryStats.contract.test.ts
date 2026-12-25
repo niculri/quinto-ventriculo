@@ -1,9 +1,7 @@
 // The in-memory study repository against the users database: the statistics of the cards and the questions of tests in
-// the heatmap, compared after the Supabase adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// the heatmap, compared after the API adapter's translation.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import {
@@ -18,7 +16,8 @@ import {
 import { storageKeys } from '../../../../../shared/lib/storage';
 import { localStudyRepository } from '../memory';
 import type { StudyRepository } from '../port';
-import { supabaseStudyRepository } from '../supabase';
+import { remoteStudyRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -44,11 +43,11 @@ function memoryStorage(): Storage {
 
 async function pair() {
   const me = await signIn(db, `estadisticas${++n}@ug.uchile.cl`);
-  const rest = fakeSupabase(db, () => me);
-  const client = createClient<Database>(rest.url, rest.key, rest.options);
+  const rest = databaseClient(db, () => me);
+  const client = rest;
   const storage = memoryStorage();
   return {
-    sql: supabaseStudyRepository(client),
+    sql: remoteStudyRepository(client),
     memory: localStudyRepository(storage),
     client,
     storage,
@@ -164,7 +163,7 @@ describe('the questions of tests in the heatmap', () => {
       { quizId: 'quiz-b', at: new Date().toISOString() },
     ];
     for (const [i, a] of answers.entries()) {
-      const r = await client.rpc('save_quiz_progress', {
+      const r = await client.call('save_quiz_progress', {
         p: {
           quizId: a.quizId,
           sectionId: 's1',

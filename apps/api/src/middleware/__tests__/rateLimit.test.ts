@@ -79,6 +79,14 @@ describe('the limit by student', () => {
     expect((await app.get('/api/me', as('token-de-ana'))).status).toBe(200);
   });
 
+  it('counts the student’s own data apart from the material', async () => {
+    const app = appWith();
+    for (let i = 0; i < 4; i++) await app.get('/api/me', as('token-de-ana'));
+    const data = () => app.post('/api/rpc/not_there', '{}', as('token-de-ana'));
+    for (let i = 0; i < 3; i++) expect((await data()).status).toBe(404);
+    expect((await data()).status).toBe(429);
+  });
+
   it('is each student’s own: a classmate behind the same address is not refused', async () => {
     const app = appWith();
     for (let i = 0; i < 4; i++) await app.get('/api/me', as('token-de-ana'));

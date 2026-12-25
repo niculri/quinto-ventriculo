@@ -1,14 +1,13 @@
 // The in-memory repository of what was read against the users database: the same steps on both, the SQL through the
-// Supabase adapter, and the same results.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
+// API's adapter, and the same results.
 import { createDatabase } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, onBoth } from '../../../../../test/contract';
 import { localNewsRepository } from '../memory';
 import type { NewsRepository } from '../port';
-import { supabaseNewsRepository } from '../supabase';
+import { remoteNewsRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -21,8 +20,8 @@ beforeAll(async () => {
 describe('what was read of the news', () => {
   it('nothing at first, then only forward', async () => {
     const me = await signIn(db, 'lectora@ug.uchile.cl');
-    const rest = fakeSupabase(db, () => me);
-    const sql = supabaseNewsRepository(createClient<Database>(rest.url, rest.key, rest.options));
+    const rest = databaseClient(db, () => me);
+    const sql = remoteNewsRepository(rest);
     const steps: ((r: NewsRepository) => Promise<unknown>)[] = [
       (r) => r.seenUntil(),
       (r) => r.markSeen('2026-11-20T12:00:00.000Z'),

@@ -27,6 +27,8 @@ import type { ReleaseRepository } from './ports/releases';
 import type { SessionVerifier } from './ports/session';
 import { NO_SETTINGS_REPOSITORY } from './ports/settings';
 import type { SiteSettingsRepository } from './ports/settings';
+import { NO_STUDENT_DATA } from './ports/studentData';
+import type { StudentData } from './ports/studentData';
 import { NO_UNPUBLISHED } from './ports/unpublished';
 import type { UnpublishedRepository } from './ports/unpublished';
 import {
@@ -89,6 +91,8 @@ export interface AppOptions {
   contentCache?: ContentCache;
   /** Seconds an answer is kept there at most (900 by default), and never past the hour its images were signed for. */
   contentCacheTtl?: number;
+  /** What the web asks of the student's own data. */
+  studentData?: StudentData;
   clientErrors?: ClientErrorRecorder;
   clientErrorsReader?: ClientErrorsReader | null;
   workerRequests?: WorkerRequestsReader | null;
@@ -147,6 +151,7 @@ export interface Dependencies {
   contentVersionTtl: number;
   contentCache: ContentCache;
   contentCacheTtl: number;
+  studentData: StudentData;
   clientErrors: ClientErrorRecorder;
   clientErrorsReader: ClientErrorsReader;
   workerRequests: WorkerRequestsReader;
@@ -192,6 +197,7 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     contentVersionTtl: options.contentVersionTtl ?? 3000,
     contentCache: options.contentCache ?? NO_CONTENT_CACHE,
     contentCacheTtl: options.contentCacheTtl ?? 900,
+    studentData: options.studentData ?? NO_STUDENT_DATA,
     clientErrors: options.clientErrors ?? NO_CLIENT_ERRORS,
     clientErrorsReader: options.clientErrorsReader ?? NO_CLIENT_ERRORS_READER,
     workerRequests: options.workerRequests ?? NO_WORKER_REQUESTS,

@@ -204,7 +204,7 @@ describe('createDemoApp', () => {
       .setAudience('authenticated')
       .setExpirationTime('1h')
       .sign(pair.privateKey);
-    const app = await createDemoApp(folder, { supabaseUrl: url });
+    const app = await createDemoApp(folder, { supabase: { url, publishableKey: 'k' } });
     expect((await app.request('/api/catalog', as(token))).status).toBe(200);
     expect((await app.request('/api/admin/site-settings', as(token))).status).toBe(404);
     expect((await app.request('/api/catalog', as(DEMO_TOKEN))).status).toBe(401);

@@ -1,4 +1,4 @@
-// The port of administrators, invitations and the block list: what the Supabase adapter and the in-memory
+// The port of administrators, invitations and the block list: what the API's adapter and the in-memory
 // repository implement.
 import type { DeckImpact } from '@qv/schema';
 import type {

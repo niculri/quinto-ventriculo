@@ -1,6 +1,5 @@
-// Tests the composition of the web's services: the Supabase client it makes and what goes with the session's token,
-// and the demo's roles and data export; supabase-js gets a fake auth over a fake fetch and the API a fake fetch (no network).
-import type * as Supabase from '@supabase/supabase-js';
+// Tests the composition of the web's services: the Supabase client it makes (for the login only), what goes to the API
+// with the session's token, and the demo's roles and data export; a fake auth and a fake fetch (no network).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PREVIEW_HEADERS } from '../../shared/lib/api';
 import { createServices } from '../ServicesProvider';
@@ -11,30 +10,28 @@ const h = vi.hoisted(() => ({
     access_token: string;
     user: { id: string; email: string; user_metadata: object };
   } | null,
-  dbCalls: [] as string[],
 }));
 
-vi.mock('@supabase/supabase-js', async (importOriginal) => {
-  const real = await importOriginal<typeof Supabase>();
-  const { NO_AUTH, usersDbFetch } = await import('../../test/appFakes');
-  return {
-    ...real,
-    createClient: (url: string, key: string, options: unknown) => {
-      h.made.push({ url, key, options });
-      const { fetch } = usersDbFetch((c) => {
-        h.dbCalls.push(c.name);
-        return undefined;
-      });
-      const client = real.createClient(url, key, { ...NO_AUTH, global: { fetch } });
-      return Object.assign(client, {
-        auth: {
-          getSession: async () => ({ data: { session: h.session } }),
-          onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+/** Only `auth`: anything else asked of supabase-js would fail. */
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: (url: string, key: string, options: unknown) => {
+    h.made.push({ url, key, options });
+    return {
+      auth: {
+        getSession: async () => ({ data: { session: h.session } }),
+        onAuthStateChange: (listen: (event: string, session: unknown) => void) => {
+          listen('INITIAL_SESSION', h.session);
+          return { data: { subscription: { unsubscribe: () => undefined } } };
         },
-      });
-    },
-  };
-});
+      },
+    };
+  },
+}));
+
+const SESSION = {
+  access_token: 'token-1',
+  user: { id: 'u1', email: 'ana@example.test', user_metadata: {} },
+};
 
 interface ApiCall {
   path: string;
@@ -47,7 +44,9 @@ function stubApi() {
     calls.push({ path: input, headers: init.headers as Record<string, string> });
     const body = input.includes('/anki/card-changes')
       ? { changes: [], next: 0, latest: 0, more: false }
-      : {};
+      : input.startsWith('/api/rpc/')
+        ? []
+        : {};
     return new Response(JSON.stringify(body), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
@@ -58,7 +57,6 @@ function stubApi() {
 
 beforeEach(() => {
   h.made.length = 0;
-  h.dbCalls.length = 0;
   h.session = null;
 });
 
@@ -107,12 +105,9 @@ describe('with the users database', () => {
     ]);
   });
 
-  it('before reading the cards, they follow the content’s changes, asked with the session’s token', async () => {
+  it('before reading the cards, they follow the content’s changes, all asked with the session’s token', async () => {
     const api = stubApi();
-    h.session = {
-      access_token: 'token-1',
-      user: { id: 'u1', email: 'ana@example.test', user_metadata: {} },
-    };
+    h.session = SESSION;
     const services = createServices();
     expect(await services.session.current()).toMatchObject({
       token: 'token-1',
@@ -120,18 +115,42 @@ describe('with the users database', () => {
     });
     await services.study.allCards();
     expect(api.map((c) => [c.path, c.headers.Authorization])).toEqual([
+      ['/api/rpc/read_card_sync', 'Bearer token-1'],
       ['/api/anki/card-changes?since=0', 'Bearer token-1'],
+      ['/api/rpc/read_cards', 'Bearer token-1'],
     ]);
-    expect(h.dbCalls).toEqual(['card_sync', 'card_states']);
   });
 
-  it('signed out, the API is asked without a token, and the sync is for nobody', async () => {
+  it('every repository of the student’s data asks the API', async () => {
+    const api = stubApi();
+    h.session = SESSION;
+    const { quiz, admin, reports, account, news, activity } = createServices();
+    expect(quiz.owner()).toBe('u1');
+    await quiz.load('q');
+    await admin.isAdmin();
+    await reports.openCount();
+    await account.exportData();
+    await news.seenUntil();
+    await activity.record([], { keepalive: true });
+    expect(api.map((c) => c.path)).toEqual(
+      [
+        'read_quiz_progress',
+        'is_admin',
+        'admin_open_report_count',
+        'export_my_data',
+        'read_news_seen',
+        'record_activity',
+      ].map((name) => `/api/rpc/${name}`),
+    );
+  });
+
+  it('signed out, the API is asked without a token, and nothing of a student’s is asked', async () => {
     const api = stubApi();
     const services = createServices();
-    await services.study.answeredDecks();
-    expect(api).toHaveLength(1);
-    expect(api[0]!.headers.Authorization).toBeUndefined();
-    expect(h.dbCalls).toEqual(['card_sync', 'answered_decks']);
+    await expect(services.study.answeredDecks()).rejects.toThrow('No se pudo leer tu avance');
+    expect(api).toEqual([]);
+    await services.api.catalog().catch(() => undefined);
+    expect(api.map((c) => c.headers.Authorization)).toEqual([undefined]);
   });
 
   it('Google’s own button only with a client ID, and its script is not added until asked', () => {

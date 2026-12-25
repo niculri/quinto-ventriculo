@@ -13,7 +13,7 @@ import {
 } from '../../../test/fixtures/gymkana';
 import { renderApp } from '../../../test/render';
 import { answer, card, DAY, state } from '../../../test/studyContract';
-import { FacetsUnavailableError, localStudyRepository } from '../../progress/api/repository';
+import { localStudyRepository } from '../../progress/api/repository';
 
 const ASSESSMENT_DECK = '31';
 const STUDY = '/semesters/2/courses/anatomia-2/anki/certamen-2/gymkana/study?from=gymkana';
@@ -168,18 +168,16 @@ describe('the regions and sources of the gymkana as a deck', () => {
     expect(within(options).getByRole('switch', { name: 'Órbita' })).toBeChecked();
   });
 
-  it('says when the regions and sources cannot be saved yet', async () => {
+  it('says when the regions and sources cannot be saved, and the choice goes back', async () => {
     const user = userEvent.setup();
     const study = await student();
-    study.saveAssessmentSetting = () => Promise.reject(new FacetsUnavailableError());
+    study.saveAssessmentSetting = () => Promise.reject(new Error('red'));
     renderApp(GYM_PAGE, { api: api(), study });
     const options = await screen.findByRole('region', { name: 'Opciones' });
     const neck = within(options).getByRole('switch', { name: 'Cuello' });
     await waitFor(() => expect(neck).toBeEnabled());
     await user.click(neck);
-    expect(await within(options).findByRole('alert')).toHaveTextContent(
-      'Tu elección de regiones y fuentes todavía no se puede guardar',
-    );
+    expect(await within(options).findByRole('alert')).toHaveTextContent('No se pudo guardar');
     expect(neck).toBeChecked();
   });
 

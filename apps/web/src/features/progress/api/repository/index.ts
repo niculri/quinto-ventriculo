@@ -1,4 +1,4 @@
-// The user's study data: its domain, the port, the Supabase adapter and the in-memory repository.
+// The user's study data: its domain, the port, the adapter over the API and the in-memory repository.
 export {
   browserTimeZone,
   CardChangedError,
@@ -8,9 +8,6 @@ export {
   PRACTICE_BATCH_MAX,
   PRACTICE_DAY_MAX,
   PracticeRefusedError,
-  FacetsUnavailableError,
-  PrioritiesUnavailableError,
-  StatsUnavailableError,
   UndoRefusedError,
 } from './model';
 export type {
@@ -35,5 +32,5 @@ export type {
   UserPreset,
 } from './model';
 export type { StudyRepository } from './port';
-export { CARDS_OF_DECKS_MAX, supabaseStudyRepository } from './supabase';
+export { CARDS_OF_DECKS_MAX, remoteStudyRepository } from './remote';
 export { localStudyRepository } from './memory';

@@ -14,7 +14,7 @@ import type {
 } from './model';
 
 const TOO_MANY = `A lo más ${MAX_EMAILS} correos por vez.`;
-/** What the Supabase adapter says for a refusal it does not name. */
+/** What the API's adapter says for a refusal it does not name. */
 const FAILED = 'No se pudo. Revisa tu conexión e intenta de nuevo.';
 /** Characters as the database counts them (code points, not UTF-16 units). */
 const length = (text: string) => Array.from(text).length;

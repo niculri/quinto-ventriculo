@@ -1,9 +1,7 @@
-// The in-memory account repository against the users database: the same steps on both, the SQL through the Supabase
+// The in-memory account repository against the users database: the same steps on both, the SQL through the API's
 // adapter, and the results compared after the adapter's translation.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@qv/db-types/users';
 import { createDatabase, OWNER_EMAIL } from '@qv/db/testing';
-import { fakeSupabase, signIn } from '@qv/db/postgrest';
+import { signIn } from '@qv/db/postgrest';
 import type { Person } from '@qv/db/postgrest';
 import { ACCOUNT_DELETION_DAYS } from '@qv/schema';
 import { AccountState } from '@qv/schema/user';
@@ -11,7 +9,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { DATABASE_TIMEOUT, fromNow, onBoth } from '../../../../../test/contract';
 import { localAccountRepository } from '../memory';
 import type { AccountRepository } from '../port';
-import { supabaseAccountRepository } from '../supabase';
+import { remoteAccountRepository } from '../remote';
+import { databaseClient } from '../../../../../test/studentData';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -24,9 +23,7 @@ beforeAll(async () => {
 /** A new person, and their account in the SQL and in memory. */
 async function pair(email = `persona${++n}@ug.uchile.cl`) {
   let me: Person = await signIn(db, email);
-  const rest = fakeSupabase(db, () => me);
-  const client = createClient<Database>(rest.url, rest.key, rest.options);
-  const sql = supabaseAccountRepository(client, { url: rest.url, key: rest.key });
+  const sql = remoteAccountRepository(databaseClient(db, () => me));
   return {
     sql,
     memory: localAccountRepository({ email }),

@@ -1,4 +1,4 @@
-// The port of the usage events: what the Supabase adapter and the in-memory repository both implement.
+// The port of the usage events: what the API's adapter and the in-memory repository both implement.
 import type { ActivityEvent } from '@qv/schema/user';
 
 export interface ActivityRepository {

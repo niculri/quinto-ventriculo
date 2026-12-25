@@ -31,6 +31,7 @@ const NOT_CACHED = {
   health: 'no material',
   deepHealth: 'no material',
   me: "the student's own",
+  studentData: "the student's own rows",
   search: 'what is searched is what a student typed',
   plateSearch: 'what is searched is what a student typed',
   cardIndex: 'read from the media store, not the content database',

@@ -14,6 +14,7 @@ const RATE_LIMITED_MESSAGE =
 
 /** `/api/media/`: what every signed image's path starts with. */
 const MEDIA = apiPaths.media('');
+const DATA = apiPaths.studentData('');
 
 /**
  * The visitor's address as whoever is in front gives it, an IPv6 one cut to its /64 (one network, which can change the rest
@@ -44,7 +45,8 @@ function tooManyRequests(c: Context<AppEnv>) {
 
 /**
  * By student when the token verifies, so that a classroom behind one address does not share one limit; by address
- * otherwise, so that sending a token, real or made up, is no way around it. Each request counts once. A signed image
+ * otherwise, so that sending a token, real or made up, is no way around it. Each request counts once; those for the
+ * student's own data, apart from those for the material: going through the cards asks for both at once. A signed image
  * counts by address against a limit of its own, much higher: an <img> cannot say whose it is, a refused one stays
  * broken with no retry, and a whole faculty or a phone carrier can sit behind one address.
  */
@@ -57,7 +59,9 @@ export function limitRequests(deps: Dependencies) {
     } else {
       const { user } = await verifiedSession(deps, c);
       allowed = user
-        ? await deps.studentRateLimit.allow(user.id)
+        ? await deps.studentRateLimit.allow(
+            c.req.path.startsWith(DATA) ? `${user.id}:data` : user.id,
+          )
         : await deps.addressRateLimit.allow(address());
     }
     if (!allowed) return tooManyRequests(c);

@@ -172,10 +172,12 @@ describe('the process', () => {
     const running = start({ ...env, USERS_JWT_SECRET: SECRET }, folder, exit);
     await new Promise((resolve) => running.server.once('listening', resolve));
     const { port } = running.server.address() as AddressInfo;
-    const up = await fetch(`http://127.0.0.1:${String(port)}/up`, {
-      headers: { Connection: 'close' },
-    });
-    expect(await up.json()).toEqual({ ok: true, release: versionOf(folder) });
+    const get = (path: string) =>
+      fetch(`http://127.0.0.1:${String(port)}${path}`, { headers: { Connection: 'close' } });
+    expect(await (await get('/up')).json()).toEqual({ ok: true, release: versionOf(folder) });
+    // Without a session the API answers by itself, before asking any database.
+    const refused = await get('/api/catalog');
+    expect([refused.status, await refused.text()]).toEqual([401, expect.any(String)]);
     await vi.advanceTimersByTimeAsync(5000);
     running.stop();
     await vi.waitFor(() => {

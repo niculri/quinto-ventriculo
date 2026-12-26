@@ -1,7 +1,7 @@
 // Moving invited people between lists from «Acceso»: only an administrator with an open session, only the list and
 // `invited_by` change, and a person is always in exactly one list.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 import { callAs, signIn } from '../helpers/users';
 import type { Claims } from '../helpers/users';
@@ -39,13 +39,20 @@ beforeAll(async () => {
   for (const u of [OWNER, ANA]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
+  owner = await signIn(db, OWNER);
+  ana = await signIn(db, ANA);
+});
+
+// The tests move people between lists: each one finds Ana and the course where they were loaded.
+beforeEach(async () => {
+  await db.query('delete from public.invited_emails where email = any($1::text[])', [
+    [ANA.email, ...COURSE],
+  ]);
   await db.query(
     `insert into public.invited_emails (email, list, invited_by)
      select e, 'Curso 2026', 'quien.cargo@ug.uchile.cl' from unnest($1::text[]) e`,
     [[ANA.email, ...COURSE]],
   );
-  owner = await signIn(db, OWNER);
-  ana = await signIn(db, ANA);
 });
 
 describe('who can move', () => {
@@ -115,6 +122,7 @@ describe('what moving does', () => {
   });
 
   it('undoes by sending each one back to where they were, in one call', async () => {
+    await move(owner, moves([COURSE[0]!], 'Ayudantes'));
     const r = await move(owner, moves([ANA.email, COURSE[0]!], 'Equipo'));
     const back = await move(owner, {
       moves: r.moved.map((m) => ({ email: m.email, list: m.from })),

@@ -1,7 +1,7 @@
 // An essay answered in a practice test: its criteria and score are kept, checked and only the student's own; what the
 // student wrote is never there; and every reader of the answers goes on as before.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { callAs, signIn } from '../helpers/users';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
@@ -16,6 +16,11 @@ let db: PGlite;
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+beforeEach(async () => {
+  // Deleting the accounts takes everything a test saved for them.
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO]) {
     await db.query('insert into auth.users (id, email) values ($1, $2)', [u.sub, u.email]);
   }
@@ -63,25 +68,32 @@ const save = (who: Who, answer: Record<string, unknown>) =>
   );
 const rows = <T>(who: Who, sql: string) =>
   asUser(db, who, async (tx) => (await tx.query<T>(sql)).rows);
+const MANY_CRITERIA = Array.from({ length: 21 }, (_, i) => `c${i}`);
+const answerThreeQuestions = async () => {
+  await save(ANA, { criteria: ['a-tipo', 'b-2'], score: 1.105, questionVersion: 2 });
+  await save(ANA, {
+    position: 1,
+    questionId: 'E-2',
+    correct: false,
+    criteria: [],
+    score: 0,
+    answeredAt: '2026-12-02T12:02:00Z',
+  });
+  await save(ANA, {
+    position: 2,
+    questionId: 'C-1',
+    chosen: 1,
+    correct: true,
+    answeredAt: '2026-12-02T12:03:00Z',
+  });
+};
+/** A fourth answer, with as many criteria and as high a score as are accepted. */
+const answerAtTheLimits = () =>
+  save(ANA, { position: 4, questionId: 'E-4', criteria: MANY_CRITERIA.slice(1), score: 20 });
 
 describe('an essay answer in the users database', () => {
   it('keeps the criteria marked and the score with two decimals; the round counts it as right', async () => {
-    await save(ANA, { criteria: ['a-tipo', 'b-2'], score: 1.105, questionVersion: 2 });
-    await save(ANA, {
-      position: 1,
-      questionId: 'E-2',
-      correct: false,
-      criteria: [],
-      score: 0,
-      answeredAt: '2026-12-02T12:02:00Z',
-    });
-    await save(ANA, {
-      position: 2,
-      questionId: 'C-1',
-      chosen: 1,
-      correct: true,
-      answeredAt: '2026-12-02T12:03:00Z',
-    });
+    await answerThreeQuestions();
     expect(
       await rows(
         ANA,
@@ -98,6 +110,7 @@ describe('an essay answer in the users database', () => {
   });
 
   it('nothing of what the student wrote: the round saved is only the round', async () => {
+    await answerThreeQuestions();
     const [p] = await rows<{ keys: string[] }>(
       ANA,
       'select array(select jsonb_object_keys(round) order by 1) as keys from public.quiz_progress',
@@ -107,11 +120,10 @@ describe('an essay answer in the users database', () => {
 
   it('refuses a negative score, more than twenty criteria, an id out of the pattern, criteria that are not a list of ids, one without the other, and something chosen', async () => {
     const at = (position: number) => ({ position, questionId: `E-${position}` });
-    const many = Array.from({ length: 21 }, (_, i) => `c${i}`);
     await expect(save(ANA, { ...at(3), criteria: ['a'], score: -0.5 })).rejects.toThrow(
       /check constraint/,
     );
-    await expect(save(ANA, { ...at(3), criteria: many, score: 1 })).rejects.toThrow(
+    await expect(save(ANA, { ...at(3), criteria: MANY_CRITERIA, score: 1 })).rejects.toThrow(
       /check constraint/,
     );
     await expect(save(ANA, { ...at(3), criteria: ['A b'], score: 1 })).rejects.toThrow(
@@ -142,10 +154,11 @@ describe('an essay answer in the users database', () => {
         [ANA.sub, R1, QUIZ],
       ),
     ).rejects.toThrow(/check constraint/);
-    await save(ANA, { ...at(4), criteria: many.slice(1), score: 20 });
+    await answerAtTheLimits();
   });
 
   it('each student reads and writes only their own scores', async () => {
+    await answerThreeQuestions();
     expect(await rows(BETO, 'select * from public.quiz_answers')).toEqual([]);
     await expect(
       asUser(db, BETO, (tx) =>
@@ -164,6 +177,8 @@ describe('an essay answer in the users database', () => {
   });
 
   it('the readers of the answers go on: the state of each question and the student’s copy of their data', async () => {
+    await answerThreeQuestions();
+    await answerAtTheLimits();
     const [status] = await rows<{ s: unknown }>(
       ANA,
       `select public.quiz_question_status('${QUIZ}') as s`,

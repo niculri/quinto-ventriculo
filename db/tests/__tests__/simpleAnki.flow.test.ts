@@ -1,7 +1,7 @@
 // The simple Anki in the users database: what a student chooses, what the web reads of their progress, and the
 // migration on a database with students who already studied.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -14,6 +14,11 @@ const OTHER_DECK = '2059400111';
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+// Deleting the accounts cascades to all they have: each test starts with these people and nothing saved.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, INTRUDER]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -72,6 +77,10 @@ describe('what a student chooses for the simple Anki', () => {
   });
 
   it('the web saves with upsert: nobody can write a row of another student', async () => {
+    // The row the upsert finds already there.
+    await asUser(db, ANA, (tx) =>
+      tx.query(`insert into public.deck_activations (deck_id, active) values ($1, true)`, [DECK]),
+    );
     await asUser(db, ANA, (tx) =>
       tx.query(
         `insert into public.deck_activations (deck_id, active) values ($1, false)
@@ -154,6 +163,10 @@ describe('what a student chooses for the simple Anki', () => {
   });
 
   it('an account from another domain, and anon, can do nothing', async () => {
+    // A row of somebody else, that the intruder must not see.
+    await asUser(db, ANA, (tx) =>
+      tx.query(`insert into public.deck_activations (deck_id, active) values ($1, true)`, [DECK]),
+    );
     for (const sql of [
       `insert into public.deck_activations (deck_id, active) values ('${DECK}', true)`,
       `insert into public.assessment_settings (deck_id) values ('${DECK}')`,
@@ -252,13 +265,14 @@ describe('applied on a database with students who already studied', () => {
     };
   }
 
-  beforeAll(async () => {
-    old = await createDatabase('users', [], MIGRATION);
-    await old.query('update public.access_settings set open_to_domain = true');
+  /** Students who studied before the migration, then the migration. A test that writes makes its own. */
+  async function upgraded() {
+    const db = await createDatabase('users', [], MIGRATION);
+    await db.query('update public.access_settings set open_to_domain = true');
     for (const u of [ANA, BETO]) {
-      await old.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
+      await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
     }
-    await asUser(old, ANA, async (tx) => {
+    await asUser(db, ANA, async (tx) => {
       await tx.query(
         `insert into public.study_preferences
            (time_zone, day_starts_at, learn_ahead_minutes, new_cards_ignore_review_limit, apply_all_parent_limits)
@@ -282,8 +296,13 @@ describe('applied on a database with students who already studied', () => {
         { noteGuid: 'old-0', ord: 0, deckId: DECK },
       ]);
     });
-    before = await snapshot(old);
-    await applyMigration(old, 'users', MIGRATION);
+    const before = await snapshot(db);
+    await applyMigration(db, 'users', MIGRATION);
+    return { db, before };
+  }
+
+  beforeAll(async () => {
+    ({ db: old, before } = await upgraded());
   });
 
   it('does not touch anything of what they had', async () => {
@@ -320,18 +339,19 @@ describe('applied on a database with students who already studied', () => {
   });
 
   it('undo keeps working over what was saved before, and new answers too', async () => {
+    const { db: own } = await upgraded();
     const flagged = () =>
-      asUser(old, ANA, async (tx) => {
+      asUser(own, ANA, async (tx) => {
         const rows = await tx.query<{ flag: number }>(
           `select flag from public.card_states where note_guid = 'old-0'`,
         );
         return rows.rows[0]!.flag;
       });
     expect(await flagged()).toBe(3);
-    await asUser(old, ANA, (tx) => tx.query('select public.undo_last_review()'));
+    await asUser(own, ANA, (tx) => tx.query('select public.undo_last_review()'));
     expect(await flagged()).toBe(0);
-    await asUser(old, ANA, (tx) => record(tx, answer('after-migration')));
-    const cards = await asUser(old, ANA, (tx) =>
+    await asUser(own, ANA, (tx) => record(tx, answer('after-migration')));
+    const cards = await asUser(own, ANA, (tx) =>
       tx.query(`select phase, reps from public.card_states where note_guid = 'after-migration'`),
     );
     expect(cards.rows).toEqual([{ phase: 'learning', reps: 1 }]);
@@ -371,16 +391,17 @@ describe('applied on a database with students who already studied', () => {
   });
 
   it('a row cannot be passed to another student', async () => {
-    await asUser(old, ANA, (tx) =>
+    const { db: own } = await upgraded();
+    await asUser(own, ANA, (tx) =>
       tx.query(`insert into public.deck_activations (deck_id, active) values ($1, true)`, [DECK]),
     );
     await expect(
-      asUser(old, ANA, (tx) =>
+      asUser(own, ANA, (tx) =>
         tx.query('update public.deck_activations set user_id = $1', [BETO.sub]),
       ),
     ).rejects.toThrow(/row-level security/);
-    await old.query('delete from auth.users where id = $1', [ANA.sub]);
-    const left = await old.query('select * from public.deck_activations');
+    await own.query('delete from auth.users where id = $1', [ANA.sub]);
+    const left = await own.query('select * from public.deck_activations');
     expect(left.rows).toEqual([]);
   });
 });

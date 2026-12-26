@@ -1,7 +1,7 @@
 // The regions and sources of a gymkana each student studies, and what was seen by region and source: the choice in
 // assessment_settings, each row's region and source (set_card_priorities()) and deck_progress() and home_counts().
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
 const ANA = { sub: '00000000-0000-4000-8000-00000000006a', email: 'ana@ug.uchile.cl' };
@@ -41,9 +41,30 @@ async function state(user: { sub: string }, guid: string, phase: string, suspend
 const setPriorities = (tx: Q, rows: unknown) =>
   tx.query<{ n: number }>('select public.set_card_priorities($1) as n', [JSON.stringify(rows)]);
 
+const FACETS = [
+  { noteGuid: 'brazo', ord: 0, priority: 1, region: 'brazo', source: 'Libro' },
+  { noteGuid: 'brazo-2', ord: 0, priority: 2, region: 'brazo', source: null },
+  { noteGuid: 'mano', ord: 0, priority: 1, region: 'mano', source: 'Fotos' },
+  { noteGuid: 'mano-nueva', ord: 0, priority: 3, region: 'mano', source: 'Fotos' },
+  { noteGuid: 'fuera', ord: 0, priority: 1 },
+];
+const PRIORITY_ALONE = [{ noteGuid: 'brazo', ord: 0, priority: 2 }];
+
+/** Ana's rows with their regions and sources, and «brazo» moved to priority 2 afterwards. */
+async function withFacets() {
+  await asUser(db, ANA, (tx) => setPriorities(tx, FACETS));
+  await asUser(db, ANA, (tx) => setPriorities(tx, PRIORITY_ALONE));
+}
+
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+// Deleting the accounts cascades to all they have: each test starts with these people, their rows without a
+// facet and no settings saved.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -93,6 +114,11 @@ describe('the regions and sources of an assessment’s gymkana', () => {
   });
 
   it('takes each one only as a text of 1 to 200 characters, and an empty list', async () => {
+    await asUser(db, ANA, (tx) =>
+      tx.query(`insert into public.assessment_settings (deck_id, new_per_day) values ($1, 10)`, [
+        ASSESSMENT,
+      ]),
+    );
     const save = (column: 'regions' | 'sources', value: (string | null)[]) =>
       asUser(db, ANA, (tx) =>
         tx.query(`update public.assessment_settings set ${column} = $1`, [value]),
@@ -112,27 +138,15 @@ describe('the regions and sources of an assessment’s gymkana', () => {
         await save(column, good);
       }
     }
-    await asUser(db, ANA, (tx) =>
-      tx.query(
-        `update public.assessment_settings set regions = '{brazo}', sources = '{Libro,Fotos}'`,
-      ),
-    );
   });
 });
 
 describe('set_card_priorities with regions and sources', () => {
   it('writes them with the priority, and leaves a key it does not get as it is', async () => {
-    const rows = [
-      { noteGuid: 'brazo', ord: 0, priority: 1, region: 'brazo', source: 'Libro' },
-      { noteGuid: 'brazo-2', ord: 0, priority: 2, region: 'brazo', source: null },
-      { noteGuid: 'mano', ord: 0, priority: 1, region: 'mano', source: 'Fotos' },
-      { noteGuid: 'mano-nueva', ord: 0, priority: 3, region: 'mano', source: 'Fotos' },
-      { noteGuid: 'fuera', ord: 0, priority: 1 },
-    ];
-    expect((await asUser(db, ANA, (tx) => setPriorities(tx, rows))).rows[0]!.n).toBe(5);
-    expect((await asUser(db, ANA, (tx) => setPriorities(tx, rows))).rows[0]!.n).toBe(0);
+    expect((await asUser(db, ANA, (tx) => setPriorities(tx, FACETS))).rows[0]!.n).toBe(5);
+    expect((await asUser(db, ANA, (tx) => setPriorities(tx, FACETS))).rows[0]!.n).toBe(0);
     // Only the priority: the region stays.
-    await asUser(db, ANA, (tx) => setPriorities(tx, [{ noteGuid: 'brazo', ord: 0, priority: 2 }]));
+    await asUser(db, ANA, (tx) => setPriorities(tx, PRIORITY_ALONE));
     const r = await db.query<{
       mine: boolean;
       note_guid: string;
@@ -174,6 +188,7 @@ describe('set_card_priorities with regions and sources', () => {
 
 describe('the counts by region and source', () => {
   it('deck_progress splits the rows with one, by priority', async () => {
+    await withFacets();
     const r = await asUser(db, ANA, (tx) =>
       tx.query<{ seen: number; by_facet: unknown[] }>(
         'select seen, by_facet from public.deck_progress($1)',
@@ -194,6 +209,7 @@ describe('the counts by region and source', () => {
   });
 
   it('home_counts gives them under `facets`', async () => {
+    await withFacets();
     const r = await asUser(db, ANA, (tx) =>
       tx.query<{ r: { facets: unknown[][] } }>('select public.home_counts($1, $2) as r', [
         [DECK],
@@ -211,6 +227,7 @@ describe('the counts by region and source', () => {
   });
 
   it('another student has none', async () => {
+    await withFacets();
     const r = await asUser(db, BETO, (tx) =>
       tx.query<{ by_facet: unknown }>('select by_facet from public.deck_progress($1)', [iso(now)]),
     );

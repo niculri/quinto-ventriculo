@@ -5,15 +5,17 @@ import { CloudTarget } from '@qv/importer';
 import type { MediaStore } from '@qv/importer';
 import { CONTENT_RPC, NoteDocument, NoteTypeTemplates, PresetRows } from '@qv/schema/content';
 import type { RpcArgs, RpcResult } from '@qv/schema/database';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BC, article, bundleOf, everything, serviceRpc } from '../helpers/importFixtures';
 import { labeled, mediaOf, platesBundle, platesTarget } from '../helpers/plates';
+import { databaseFrom } from '../migrated';
 import { createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
 type Name = keyof typeof CONTENT_RPC;
 
 let db: PGlite;
+let published: Blob;
 const ran = new Set<Name>();
 const store: MediaStore = { has: async () => true, put: async () => {} };
 
@@ -52,11 +54,20 @@ async function rpc<K extends Name>(fn: K, args: RpcArgs<(typeof CONTENT_RPC)[K]>
 
 beforeAll(async () => {
   db = await createDatabase('content');
-  const published = new CloudTarget({ db: serviceRpc(() => db, []), store });
+  const target = new CloudTarget({ db: serviceRpc(() => db, []), store });
   const { bundle, media } = bundleOf(everything());
-  await published.save(bundle, media);
+  await target.save(bundle, media);
   await service('select public.reset_draft()');
+  published = await db.dumpDataDir('none');
+  await db.close();
 });
+
+// Releases and takedowns change what the next test would read, so each one gets a copy of the published site.
+beforeEach(async () => {
+  db = await databaseFrom(published);
+});
+
+afterEach(() => db.close());
 
 describe('the content database', () => {
   it('site settings', async () => {

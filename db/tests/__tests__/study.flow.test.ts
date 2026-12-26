@@ -1,7 +1,7 @@
 // Studying in the users database: card states and the review log, each user only their own rows, the order of the
 // migrations, and presets, deck settings and preferences.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -15,6 +15,11 @@ beforeAll(async () => {
   // About each user's rows and the domain rule: the site open to the whole domain (invites.test.ts tests
   // the invite list).
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+// Deleting the accounts cascades to all they have: each test starts with these people and nothing studied.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, INTRUDER]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -55,6 +60,20 @@ function answer(noteGuid: string, extra: Record<string, unknown> = {}) {
 const call = (fn: string, args: unknown[]) =>
   `select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(', ')}) as r`;
 
+const record = (who: typeof ANA, a: ReturnType<typeof answer>) =>
+  asUser(db, who, (tx) => tx.query(call('record_review', [0]), [a]));
+
+/** Ana answers again a card she has, from a screen that shows it as it is now. */
+async function answerAgain(noteGuid: string, rating: number) {
+  const shown = await asUser(db, ANA, (tx) =>
+    tx.query<{ updated_at: string }>(
+      'select updated_at::text from public.card_states where note_guid = $1',
+      [noteGuid],
+    ),
+  );
+  await record(ANA, answer(noteGuid, { expectedUpdatedAt: shown.rows[0]!.updated_at, rating }));
+}
+
 describe('card states and the review log', () => {
   it('an answer saves the card and its log row together', async () => {
     const r = await asUser(db, ANA, async (tx) => {
@@ -90,19 +109,14 @@ describe('card states and the review log', () => {
   });
 
   it('a card changed elsewhere since it was shown is not overwritten', async () => {
-    await expect(
-      asUser(db, ANA, (tx) => tx.query(call('record_review', [0]), [answer('n1')])),
-    ).rejects.toThrow(/card_changed/);
-    const updated = await asUser(db, ANA, (tx) =>
-      tx.query<{ updated_at: string }>(
-        `select updated_at::text from public.card_states where note_guid = 'n1'`,
-      ),
-    );
-    const again = answer('n1', { expectedUpdatedAt: updated.rows[0]!.updated_at, rating: 1 });
-    await asUser(db, ANA, (tx) => tx.query(call('record_review', [0]), [again]));
+    await record(ANA, answer('n1'));
+    await expect(record(ANA, answer('n1'))).rejects.toThrow(/card_changed/);
+    await answerAgain('n1', 1);
   });
 
   it('undo restores the card (and deletes it if it was new) and the log', async () => {
+    await record(ANA, answer('n1'));
+    await answerAgain('n1', 1);
     const first = await asUser(db, ANA, async (tx) => {
       const r = await tx.query<{ r: { action: string; noteGuid: string; rating: number } }>(
         call('undo_last_review', []),
@@ -290,6 +304,8 @@ describe('each user only their own', () => {
   });
 
   it('undo cannot be pointed at someone else’s card: nobody writes log or undo rows by hand', async () => {
+    // Ana has something of her own to undo.
+    await record(ANA, answer('a1'));
     await asUser(db, BETO, (tx) => tx.query(call('record_review', [0]), [answer('b1')]));
     await expect(
       asUser(db, ANA, (tx) =>
@@ -366,6 +382,8 @@ describe('in the order it is pasted into Supabase (after the invite list)', () =
 
   it('an account that is no longer invited stops at once', async () => {
     // `db` applies every migration in the order of their names (the same order they were pasted in).
+    // She has a card, so that seeing none afterwards means something.
+    await record(ANA, answer('before'));
     await db.query('update public.access_settings set open_to_domain = false');
     try {
       await expect(

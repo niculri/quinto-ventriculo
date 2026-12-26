@@ -227,6 +227,8 @@ test('at full width the menus go, Escape lets go of the course and then leaves, 
   page,
 }) => {
   await openCareer(page);
+  // The line of the text above changes its height when the site's font comes.
+  await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => scrollTo(0, 120));
   const before = { box: await map(page).boundingBox(), y: await page.evaluate(() => scrollY) };
   await page.getByRole('button', { name: 'Ver a lo ancho' }).click();

@@ -2,7 +2,7 @@
 import { SignJWT, createLocalJWKSet, decodeJwt, exportJWK, generateKeyPair } from 'jose';
 import type { CryptoKey as JoseKey } from 'jose';
 import type { PGlite } from '@qv/db/testing';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTACT_EMAIL, LEGAL_VERSIONS } from '@qv/schema';
 import type { ContentBundle } from '@qv/schema';
 import { asUser, createDatabase } from '@qv/db/testing';
@@ -103,15 +103,17 @@ const signIn = async () =>
     ])
   ).rows[0]!.id;
 
+const invite = (email: string) =>
+  db.query(`select public.invite_emails($1)`, [
+    { emails: [email], list: 'Curso de prueba 2026', by: 'prueba' },
+  ]);
+
 const get = (path: string, t: string) =>
   app.request(`/api${path}`, { headers: { Authorization: `Bearer ${t}` } });
 
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query(`insert into auth.users (id, email) values ($1, $2)`, [ANA.sub, ANA.email]);
-  await db.query(`select public.invite_emails($1)`, [
-    { emails: [ANA.email], list: 'Curso de prueba 2026', by: 'prueba' },
-  ]);
   await db.query(
     `insert into public.legal_acceptances (user_id, terms_version, privacy_version) values ($1, $2, $3)`,
     [ANA.sub, LEGAL_VERSIONS.terms.version, LEGAL_VERSIONS.privacy.version],
@@ -134,6 +136,12 @@ beforeAll(async () => {
     }),
   });
 }, 30_000);
+
+/** Ana as every test finds her: invited, and without a session. */
+beforeEach(async () => {
+  await invite(ANA.email);
+  await db.query('delete from auth.sessions where user_id = $1', [ANA.sub]);
+});
 
 describe('a removed student, with a token that is still valid', () => {
   it(`stops reading notes and cards within ${ACCESS_TTL} s of remove_invites()`, async () => {
@@ -161,9 +169,8 @@ describe('a removed student, with a token that is still valid', () => {
   });
 
   it('invited again and signed in again, they read again; closing the session alone also cuts', async () => {
-    await db.query(`select public.invite_emails($1)`, [
-      { emails: [ANA.email], list: 'Curso de prueba 2026', by: 'prueba' },
-    ]);
+    await db.query(`select public.remove_invites($1)`, [{ emails: [ANA.email] }]);
+    await invite(ANA.email);
     const session = await signIn();
     const t = await token(session);
     expect((await get('/notes/11-traduccion', t)).status).toBe(200);
@@ -292,9 +299,10 @@ describe('the terms and the privacy policy', () => {
 
   beforeAll(async () => {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [EVA.sub, EVA.email]);
-    await db.query(`select public.invite_emails($1)`, [
-      { emails: [EVA.email], list: 'Curso de prueba 2026', by: 'prueba' },
-    ]);
+    await invite(EVA.email);
+  });
+  beforeEach(async () => {
+    await db.query('delete from public.legal_acceptances where user_id = $1', [EVA.sub]);
     evaSession = (
       await db.query<{ id: string }>(
         `insert into auth.sessions (user_id) values ($1) returning id`,

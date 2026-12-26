@@ -1,7 +1,7 @@
 // Two devices of the same student at once: an undo only takes back the action its screen expects, and the
 // preferences are saved as a patch, so neither device undoes or overwrites what the other did.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -13,6 +13,11 @@ const DECK = '3001';
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+// Deleting the accounts cascades to all they have: each test starts with these people and nothing saved.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, OUTSIDER]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -144,6 +149,7 @@ describe('undoing with two devices', () => {
   });
 
   it('a malformed expectation is refused before looking, and a wrong field is a refusal', async () => {
+    await answerAs(BETO, 't1');
     await answerAs(BETO, 'u1');
     await expect(undo(BETO, [card('u1')])).rejects.toThrow(/invalid_undo/);
     await expect(undo(BETO, { padding: 'x'.repeat(2000) })).rejects.toThrow(/invalid_undo/);
@@ -197,6 +203,7 @@ describe('preferences as a patch', () => {
   });
 
   it('two devices changing different things keep both, also inside the same list', async () => {
+    await save(ANA, { fullAnki: true });
     // Both devices loaded the preferences with nothing dismissed and no semester.
     await save(ANA, { dismissed: { add: ['tip-search'], remove: [] }, semester: 3 });
     const laptop = await save(ANA, {
@@ -228,6 +235,7 @@ describe('preferences as a patch', () => {
   });
 
   it('a course is in one course list at most: what one gains the others lose, also for a page that only knows two', async () => {
+    await save(ANA, { addedCourses: { add: ['anatomia-1', 'fisica'], remove: [] } });
     await save(ANA, { addedCourses: { add: ['quimica'], remove: [] } });
     const done = await save(ANA, {
       addedCourses: { add: [], remove: ['quimica'] },
@@ -276,6 +284,7 @@ describe('preferences as a patch', () => {
   });
 
   it('what is not a preference, a wrong value or too much is refused', async () => {
+    await save(ANA, { semester: 3 });
     await expect(save(ANA, { colour: 'red' })).rejects.toThrow(/invalid_preferences/);
     await expect(save(ANA, [])).rejects.toThrow(/too_large/);
     await expect(save(ANA, { timeZone: 'x'.repeat(17_000) })).rejects.toThrow(/too_large/);
@@ -290,7 +299,8 @@ describe('preferences as a patch', () => {
   });
 
   it('a list sent whole, or without what it gains or loses, is refused; a null in what it loses takes out nothing', async () => {
-    const before = await save(ANA, {});
+    // Something dismissed that a wrong patch could take out.
+    const before = await save(ANA, { dismissed: { add: ['tip-a'], remove: [] } });
     for (const dismissed of [['tip-x'], { add: ['tip-x'] }, { add: ['tip-x'], remove: 'tip-a' }]) {
       await expect(save(ANA, { dismissed })).rejects.toThrow(/invalid_preferences/);
     }
@@ -298,6 +308,7 @@ describe('preferences as a patch', () => {
   });
 
   it('only the student’s own row, never for somebody not invited, and the list helper is not callable', async () => {
+    await save(ANA, { fullAnki: true });
     expect((await save(BETO, {})).fullAnki).toBe(false);
     await expect(save(OUTSIDER, { fullAnki: true })).rejects.toThrow(/not_allowed/);
     await expect(

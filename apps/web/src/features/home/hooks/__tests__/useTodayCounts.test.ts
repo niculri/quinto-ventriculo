@@ -8,13 +8,7 @@ import { useTodayCounts } from '../useTodayCounts';
 const DUE_IN_MS = 60_000;
 const START = Date.parse('2026-11-21T15:00:00Z');
 
-const home = vi.hoisted((): { study: object } => ({
-  study: {
-    home: { decks: new Map(), truncated: false },
-    base: { prefs: { learnAheadMinutes: 20 } },
-    catalogDecks: [],
-  },
-}));
+const home = vi.hoisted((): { study: object } => ({ study: {} }));
 const fns = vi.hoisted(() => ({ homeCourseCounts: vi.fn(), nextChangeAt: vi.fn() }));
 
 vi.mock('../useHomeStudy', () => ({ useHomeStudy: () => home.study }));
@@ -26,6 +20,11 @@ const counted = (result: { current: { results: Map<string, unknown> | null } }) 
   result.current.results?.get('course');
 
 beforeEach(() => {
+  home.study = {
+    home: { decks: new Map(), truncated: false },
+    base: { prefs: { learnAheadMinutes: 20 } },
+    catalogDecks: [],
+  };
   vi.useFakeTimers();
   vi.setSystemTime(START);
   fns.homeCourseCounts

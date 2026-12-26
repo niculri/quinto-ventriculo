@@ -12,7 +12,7 @@ import {
   USERS_RPC,
 } from '@qv/schema/user';
 import type { RpcArgs, RpcResult } from '@qv/schema/database';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 
 type Name = keyof typeof USERS_RPC;
@@ -116,72 +116,96 @@ function answer(noteGuid: string, expectedUpdatedAt: string | null = null) {
 
 beforeAll(async () => {
   db = await createDatabase('users');
+});
+
+// Every test studies, closes sessions or accepts the terms from zero: what a person owns goes with their account.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
+  await db.query(`delete from public.invited_emails where list = 'Curso'`);
   owner = await person('00000000-0000-4000-8000-0000000000f1', OWNER_EMAIL, false);
   ana = await person('00000000-0000-4000-8000-0000000000f2', 'ana.contrato@ug.uchile.cl', true);
   beto = await person('00000000-0000-4000-8000-0000000000f3', 'beto.contrato@ug.uchile.cl', true);
 });
 
-describe('study', () => {
-  it('answers, reads and changes cards', async () => {
-    const first = await rpc(ana, 'record_review', { a: answer('n1') });
-    await rpc(ana, 'record_review', { a: answer('n1', first.updatedAt) });
-    await rpc(ana, 'record_review', { a: answer('n2') });
-    const rows = await rpc(ana, 'card_states_of_decks', { p_deck_ids: [DECK] });
-    expect(rows.map((r) => r.note_guid)).toEqual(['n1', 'n2', 'n9']);
-    expect(await rpc(ana, 'card_states_of_decks', { p_deck_ids: ['9999'] })).toEqual([]);
+async function answerAndChangeCards() {
+  const first = await rpc(ana, 'record_review', { a: answer('n1') });
+  await rpc(ana, 'record_review', { a: answer('n1', first.updatedAt) });
+  await rpc(ana, 'record_review', { a: answer('n2') });
+  const rows = await rpc(ana, 'card_states_of_decks', { p_deck_ids: [DECK] });
+  expect(rows.map((r) => r.note_guid)).toEqual(['n1', 'n2', 'n9']);
+  expect(await rpc(ana, 'card_states_of_decks', { p_deck_ids: ['9999'] })).toEqual([]);
 
-    const until = new Date(Date.now() + 3 * 86_400_000).toISOString();
-    const home = await rpc(ana, 'home_counts', {
-      p_deck_ids: [DECK],
-      p_until: until,
-      p_decay: { [DECK]: 0.5 },
-    });
-    expect(home.decks?.[0]?.[6].length).toBeGreaterThan(0);
-    await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until });
-    expect(await rpc(beto, 'home_counts', { p_deck_ids: [DECK], p_until: until })).toEqual({
-      decks: [],
-      priorities: [],
-      facets: [],
-      truncated: false,
-    });
-
-    await rpc(ana, 'record_practice', { p: { decks: [{ deckId: DECK, n: 3 }] } });
-    expect(await rpc(ana, 'record_practice', { p: { decks: [] } })).toEqual({
-      day: null,
-      practice: 0,
-      capped: false,
-    });
-    const map = await rpc(ana, 'study_heatmap', { p_deck_ids: [DECK] });
-    expect(map.days?.length).toBe(1);
-    await rpc(ana, 'study_heatmap', {});
-    expect(await rpc(beto, 'study_heatmap', {})).toEqual({ days: [], due: [], tests: [] });
-    await rpc(ana, 'study_heatmap', { p_deck_ids: [DECK], p_quiz_ids: ['test-a'] });
-    const stats = await rpc(ana, 'my_card_stats', { p_deck_ids: [DECK] });
-    expect(stats.days.length).toBe(1);
-    await rpc(ana, 'my_card_stats', {});
-    expect((await rpc(beto, 'my_card_stats', {})).hardest).toEqual([]);
-
-    const until2 = new Date(Date.now() + 86_400_000).toISOString();
-    expect(await rpc(ana, 'bury_cards', { cards: [card('n2')], until: until2, note: true })).toBe(
-      1,
-    );
-    await rpc(ana, 'unbury_cards', { cards: [card('n2')] });
-    await rpc(ana, 'suspend_cards', { cards: [card('n2')] });
-    await rpc(ana, 'unsuspend_cards', { cards: [card('n2')] });
-    await rpc(ana, 'set_flag', { card: card('n1'), flag: 2 });
-    await rpc(ana, 'set_flags', { cards: [card('n1'), card('n2')], flag: 0 });
-    await rpc(ana, 'forget_cards', { cards: [card('n2')], reset_counts: true });
-    const priority = { noteGuid: 'n1', ord: 0, priority: 2 as const };
-    expect(await rpc(ana, 'set_card_priorities', { p: [priority] })).toBe(1);
-    expect(await rpc(beto, 'set_card_priorities', { p: [priority] })).toBe(0);
-    expect(
-      await rpc(ana, 'set_card_priorities', {
-        p: [{ ...priority, region: 'brazo', source: null }],
-      }),
-    ).toBe(1);
-    const faceted = await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until2 });
-    expect(faceted.facets?.map((f) => f.slice(0, 4))).toEqual([[DECK, 'brazo', null, 2]]);
+  const until = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const home = await rpc(ana, 'home_counts', {
+    p_deck_ids: [DECK],
+    p_until: until,
+    p_decay: { [DECK]: 0.5 },
   });
+  expect(home.decks?.[0]?.[6].length).toBeGreaterThan(0);
+  await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until });
+  expect(await rpc(beto, 'home_counts', { p_deck_ids: [DECK], p_until: until })).toEqual({
+    decks: [],
+    priorities: [],
+    facets: [],
+    truncated: false,
+  });
+
+  await rpc(ana, 'record_practice', { p: { decks: [{ deckId: DECK, n: 3 }] } });
+  expect(await rpc(ana, 'record_practice', { p: { decks: [] } })).toEqual({
+    day: null,
+    practice: 0,
+    capped: false,
+  });
+  const map = await rpc(ana, 'study_heatmap', { p_deck_ids: [DECK] });
+  expect(map.days?.length).toBe(1);
+  await rpc(ana, 'study_heatmap', {});
+  expect(await rpc(beto, 'study_heatmap', {})).toEqual({ days: [], due: [], tests: [] });
+  await rpc(ana, 'study_heatmap', { p_deck_ids: [DECK], p_quiz_ids: ['test-a'] });
+  const stats = await rpc(ana, 'my_card_stats', { p_deck_ids: [DECK] });
+  expect(stats.days.length).toBe(1);
+  await rpc(ana, 'my_card_stats', {});
+  expect((await rpc(beto, 'my_card_stats', {})).hardest).toEqual([]);
+
+  const until2 = new Date(Date.now() + 86_400_000).toISOString();
+  expect(await rpc(ana, 'bury_cards', { cards: [card('n2')], until: until2, note: true })).toBe(1);
+  await rpc(ana, 'unbury_cards', { cards: [card('n2')] });
+  await rpc(ana, 'suspend_cards', { cards: [card('n2')] });
+  await rpc(ana, 'unsuspend_cards', { cards: [card('n2')] });
+  await rpc(ana, 'set_flag', { card: card('n1'), flag: 2 });
+  await rpc(ana, 'set_flags', { cards: [card('n1'), card('n2')], flag: 0 });
+  await rpc(ana, 'forget_cards', { cards: [card('n2')], reset_counts: true });
+  const priority = { noteGuid: 'n1', ord: 0, priority: 2 as const };
+  expect(await rpc(ana, 'set_card_priorities', { p: [priority] })).toBe(1);
+  expect(await rpc(beto, 'set_card_priorities', { p: [priority] })).toBe(0);
+  expect(
+    await rpc(ana, 'set_card_priorities', {
+      p: [{ ...priority, region: 'brazo', source: null }],
+    }),
+  ).toBe(1);
+  const faceted = await rpc(ana, 'home_counts', { p_deck_ids: [DECK], p_until: until2 });
+  expect(faceted.facets?.map((f) => f.slice(0, 4))).toEqual([[DECK, 'brazo', null, 2]]);
+}
+
+/** Goes on from answerAndChangeCards(). */
+async function undoAndReconcile() {
+  const undone = await rpc(ana, 'undo_last_review', undefined);
+  expect(undone?.action).toBe('forget');
+  const flags = await rpc(ana, 'undo_last_review', {
+    expected: { ...card('n1'), action: 'flag' },
+  });
+  expect(flags?.noteGuid).toBe('n1');
+  await rpc(beto, 'undo_last_review', undefined);
+  const changes = [{ noteGuid: 'n1', ord: 0, deckId: null }];
+  const r = await rpc(ana, 'reconcile_cards', { p: { since: 0, upTo: 7, changes } });
+  expect(r).toEqual({ applied: true, syncedTo: 7, changed: 1 });
+  await rpc(ana, 'reconcile_cards', { p: { since: 3, upTo: 9, changes: [] } });
+  // A retired card comes with its moment.
+  const rows = await rpc(ana, 'card_states_of_decks', { p_deck_ids: [DECK] });
+  expect(rows.find((x) => x.note_guid === 'n1')?.retired_at).toEqual(expect.any(String));
+}
+
+describe('study', () => {
+  it('answers, reads and changes cards', answerAndChangeCards);
 
   it('saves the preferences as a patch and gives them back whole', async () => {
     const prefs = await rpc(ana, 'save_study_preferences', {
@@ -201,20 +225,8 @@ describe('study', () => {
   });
 
   it('undoes and reconciles', async () => {
-    const undone = await rpc(ana, 'undo_last_review', undefined);
-    expect(undone?.action).toBe('forget');
-    const flags = await rpc(ana, 'undo_last_review', {
-      expected: { ...card('n1'), action: 'flag' },
-    });
-    expect(flags?.noteGuid).toBe('n1');
-    await rpc(beto, 'undo_last_review', undefined);
-    const changes = [{ noteGuid: 'n1', ord: 0, deckId: null }];
-    const r = await rpc(ana, 'reconcile_cards', { p: { since: 0, upTo: 7, changes } });
-    expect(r).toEqual({ applied: true, syncedTo: 7, changed: 1 });
-    await rpc(ana, 'reconcile_cards', { p: { since: 3, upTo: 9, changes: [] } });
-    // A retired card comes with its moment.
-    const rows = await rpc(ana, 'card_states_of_decks', { p_deck_ids: [DECK] });
-    expect(rows.find((x) => x.note_guid === 'n1')?.retired_at).toEqual(expect.any(String));
+    await answerAndChangeCards();
+    await undoAndReconcile();
   });
 });
 
@@ -222,6 +234,8 @@ describe('table reads', () => {
   const LOG = 'from public.review_log where rating is not null';
 
   it('fit the row schemas', async () => {
+    await answerAndChangeCards();
+    await undoAndReconcile();
     const cases = [
       [CardStateRow, 'select * from public.card_states'],
       [

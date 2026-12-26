@@ -156,11 +156,15 @@ describe('«Listo por hoy»', () => {
 
     const from = new Date(dayStartsAt(today, prefs.timeZone, prefs.dayStartsAt) * 1000);
     const to = new Date(dayStartsAt(today + 1, prefs.timeZone, prefs.dayStartsAt) * 1000);
-    const log = (await study.ratedBetween(from, to)).filter((a) => SCOPE.has(a.deckId));
-    const correct = log.filter((a) => a.rating !== 1).length;
-    expect(log.length).toBeGreaterThan(3);
     const figure = (label: string) => within(box).getByText(label).nextElementSibling!;
-    await waitFor(() => expect(figure('Respuestas hoy')).toHaveTextContent(exactly(log.length)));
+    // The page ends before its last answer is saved.
+    const log = await waitFor(async () => {
+      const saved = (await study.ratedBetween(from, to)).filter((a) => SCOPE.has(a.deckId));
+      expect(saved.length).toBeGreaterThan(3);
+      expect(figure('Respuestas hoy')).toHaveTextContent(exactly(saved.length));
+      return saved;
+    });
+    const correct = log.filter((a) => a.rating !== 1).length;
     expect(figure('Bien')).toHaveTextContent(
       exactly(`${Math.round((correct / log.length) * 100)} %`),
     );

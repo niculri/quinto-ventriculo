@@ -2,6 +2,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { startTestClock } from './clock';
+
+startTestClock();
 
 // With the machine busy (several suites at once, or other work), a lazy page can take seconds to appear: what these
 // tests look at is what it shows, not how fast. `findBy*` and `waitFor` wait this long, and still answer at once when

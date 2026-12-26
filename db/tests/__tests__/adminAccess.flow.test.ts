@@ -1,7 +1,7 @@
 // «Acceso» in the administration panel: an administrator with an open session reads the report, invites and removes;
 // `by` is always their email, and the panel never removes an administrator.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 import { callAs, signIn } from '../helpers/users';
 import type { Claims } from '../helpers/users';
@@ -26,6 +26,7 @@ const remove = (c: Claims | null, p: unknown) =>
 let owner: Claims;
 let friend: Claims;
 let second: Claims;
+let invitations: string;
 
 beforeAll(async () => {
   db = await createDatabase('users');
@@ -38,6 +39,20 @@ beforeAll(async () => {
   await db.query(`insert into public.admin_emails (email, note) values ($1, 'Segunda')`, [
     SECOND.email,
   ]);
+  const { rows } = await db.query<{ all: string }>(
+    'select jsonb_agg(to_jsonb(i))::text as all from public.invited_emails i',
+  );
+  invitations = rows[0]!.all;
+});
+
+// The tests invite and remove people: each one starts with the same invitations and new sessions.
+beforeEach(async () => {
+  await db.query('delete from auth.sessions');
+  await db.query('delete from public.invited_emails');
+  await db.query(
+    'insert into public.invited_emails select * from jsonb_populate_recordset(null::public.invited_emails, $1::jsonb)',
+    [invitations],
+  );
   owner = await signIn(db, OWNER);
   friend = await signIn(db, FRIEND);
   second = await signIn(db, SECOND);
@@ -127,6 +142,7 @@ describe('what an administrator does', () => {
   });
 
   it('removes a person: their invitation and their sessions; their account and progress stay', async () => {
+    await invite(owner, { emails: [ANA.email], list: 'Curso de prueba' });
     const ana = await signIn(db, ANA);
     const r = await remove(owner, { emails: ['ANA.perez@ug.uchile.cl'] });
     expect(r).toMatchObject({

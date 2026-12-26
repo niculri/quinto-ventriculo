@@ -1,6 +1,6 @@
 // The last use of each account in the access report: its last sign-in or the last renewal of one of its sessions.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -47,6 +47,8 @@ beforeAll(async () => {
 });
 
 describe('last_seen_at in access_report', () => {
+  beforeEach(() => db.query('delete from auth.sessions'));
+
   it('without sessions, it is the last sign-in', async () => {
     const friend = await seen(FRIEND.email);
     expect(instant(friend.last_seen_at)).toBe(instant(SIGNED_IN));
@@ -81,12 +83,13 @@ describe('last_seen_at in access_report', () => {
   });
 
   it('a session older than the sign-in leaves the sign-in', async () => {
-    await db.query('delete from auth.sessions where user_id = $1', [STRAY.sub]);
     await session(STRAY, '2026-11-01 10:00:00', '2026-11-01T10:00:00Z');
     expect(instant((await seen(STRAY.email)).last_seen_at)).toBe(instant(SIGNED_IN));
   });
 
   it('signing out deletes the sessions, so it goes back to the last sign-in', async () => {
+    await session(FRIEND, '2026-11-20 10:00:00', '2026-11-19T10:00:00Z');
+    expect(instant((await seen(FRIEND.email)).last_seen_at)).toBe('2026-11-20T10:00:00.000Z');
     await db.query('delete from auth.sessions where user_id = $1', [FRIEND.sub]);
     expect(instant((await seen(FRIEND.email)).last_seen_at)).toBe(instant(SIGNED_IN));
   });

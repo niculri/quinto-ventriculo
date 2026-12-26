@@ -2,7 +2,7 @@
 // was studied, no side scroll on a phone) and of a question of a test in «Días de estudio».
 import { expect, test } from './test';
 import type { Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { andSave, signIn } from './helpers';
 
 const COURSE_URL = '/semesters/1/courses/anatomia-1';
 const STATS_URL = `${COURSE_URL}/anki/certamen-1/stats`;
@@ -38,7 +38,7 @@ test('the statistics of a deck: in their places while they come, and they follow
 
   await page.goto(`${COURSE_URL}/anki/certamen-1/study`);
   await page.getByRole('button', { name: 'Mostrar respuesta' }).click();
-  await page.getByRole('button', { name: /^Bien/ }).click();
+  await andSave(page, () => page.getByRole('button', { name: /^Bien/ }).click());
   await page.goto(STATS_URL);
   await expect(page.getByText(/^Viste 1 de \d+$/)).toBeVisible();
   await expect(page.getByText(/^En total: 1 respuesta \(/)).toBeVisible();

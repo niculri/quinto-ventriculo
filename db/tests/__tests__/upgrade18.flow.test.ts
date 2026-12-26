@@ -75,7 +75,8 @@ beforeAll(async () => {
 });
 
 describe('the groups and site settings migration on a database like production', () => {
-  it('changes nothing published, leaves the draft equal and without drift, and the switch off', async () => {
+  // One story: publishing the moved seminar changes what the first checks read.
+  it('changes nothing published (no drift, switch off), rewrites nothing on a new import, and moves the Seminario 8 to the Certamen 3 as the same row, version and dates', async () => {
     expect(await rows('public')).toEqual(publishedBefore);
     expect(await rows('draft')).toEqual(publishedBefore);
     expect(await q('select * from public.draft_drift()')).toEqual([]);
@@ -85,15 +86,13 @@ describe('the groups and site settings migration on a database like production',
       updatedAt: null,
       updatedBy: null,
     });
-  });
 
-  it('importing the same material again rewrites nothing (the group is not in the hash of a note without one)', async () => {
-    const report = await save(draft, before());
-    expect(report.changedNotes).toEqual([]);
+    // The same material again rewrites nothing: the group is not in the hash of a note without one.
+    const unchanged = await save(draft, before());
+    expect(unchanged.changedNotes).toEqual([]);
     expect(await q('select * from public.draft_pending_changes()')).toEqual([]);
-  });
 
-  it('the Seminario 8 to the Certamen 3: one format change there, published as the same row, version and dates', async () => {
+    // The Seminario 8 to the Certamen 3: one format change there.
     const moved = [before()[0], before()[1], seminar(BC3, false)];
     const report = await save(draft, moved, true);
     expect(report.changedNotes).toEqual(['AP-BC-C2-SEM8']);

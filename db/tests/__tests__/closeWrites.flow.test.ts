@@ -1,7 +1,7 @@
 // The users' database closed to writing by hand: cards, log, undo and tests only through the site's functions
 // (security definer), quotas per user and a cap on an answer.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 import { usersDatabaseWith } from '../helpers/users';
 
@@ -66,6 +66,14 @@ function quizStep(extra: Record<string, unknown> = {}) {
 }
 
 const newDatabase = () => usersDatabaseWith([ANA, BETO]);
+
+/** Deleting the accounts cascades to all they have: the same people again, with nothing studied. */
+async function startOver(db: PGlite) {
+  await db.query('delete from auth.users');
+  for (const u of [ANA, BETO]) {
+    await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
+  }
+}
 
 describe('the migration, on a database with cards', () => {
   it('counts each user’s card states for their quota', async () => {
@@ -254,6 +262,10 @@ describe('quotas', () => {
   beforeAll(async () => {
     db = await newDatabase();
   });
+  beforeEach(() => startOver(db));
+
+  const answerAs = (who: typeof ANA, noteGuid: string) =>
+    asUser(db, who, (tx) => tx.query(call('record_review', [0]), [answer(noteGuid)]));
 
   const quota = async (user: { sub: string }) =>
     (
@@ -285,6 +297,7 @@ describe('quotas', () => {
   });
 
   it('the count follows the cards: undoing a new card’s answer gives back its rows', async () => {
+    await answerAs(ANA, 'c1');
     const sibling = { noteGuid: 'u1', ord: 1, deckId: DECK };
     await asUser(db, ANA, (tx) =>
       tx.query(call('record_review', [0]), [answer('u1', { bury: [sibling] })]),
@@ -296,6 +309,8 @@ describe('quotas', () => {
 
   it('more than 50,000 changes a day is refused, whatever the session’s time zone; the next day starts again', async () => {
     const today = `(now() at time zone 'UTC')::date`;
+    // The quota row is made by the first change.
+    await answerAs(ANA, 'c1');
     await db.query(
       `update public.user_quotas set changes_today = 50000, day = ${today} where user_id = $1`,
       [ANA.sub],
@@ -368,7 +383,8 @@ describe('quotas', () => {
   });
 
   it('at a table’s cap, what is already there can still be changed (upserts, every step of a test)', async () => {
-    // Beto has one section saved (the test above); 1,999 more make the 2,000 of the cap.
+    // Beto has one section saved; 1,999 more make the 2,000 of the cap.
+    await asUser(db, BETO, (tx) => tx.query(call('save_quiz_progress', [0]), [quizStep()]));
     await db.query(
       `insert into public.quiz_progress (user_id, quiz_id, section_id)
        select $1, 'x', 's' || i from generate_series(1, 1999) i`,
@@ -432,6 +448,7 @@ describe('quotas', () => {
   });
 
   it('nobody reads or writes the quotas, and deleting an account still works', async () => {
+    await answerAs(ANA, 'c1');
     for (const sql of [
       'select * from public.user_quotas',
       `insert into public.user_quotas (user_id) values ('${ANA.sub}')`,

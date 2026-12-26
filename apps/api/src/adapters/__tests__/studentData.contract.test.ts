@@ -162,7 +162,13 @@ describe('the rows of a student', () => {
 
   it('both read the same, as the contract says, and nobody else’s', async () => {
     await sides.postgres.call(caller(ana), 'save_study_preferences', { p: { fourButtons: true } });
-    await ask(sides.postgres, ana, 'save_preset', PRESET);
+    for (const [name, args] of [
+      ['save_preset', { ...PRESET, name: 'Para leer' }],
+      ['save_deck_setting', { deck_id: '1002', preset_id: null, author_preset: 'Default' }],
+      ['save_deck_activations', { decks: [{ deck_id: '1001', active: true }] }],
+      ['save_assessment_setting', SETTING],
+    ] as const)
+      await ask(sides.postgres, ana, name, args);
     expect(Object.keys(READS).sort()).toEqual(
       Object.keys(STUDENT_ROWS)
         .filter((n) => n.startsWith('read_'))
@@ -274,7 +280,10 @@ describe('the functions of a session', () => {
     }
   });
 
-  it('the database hears up to which change the page has its cards', async () => {
+  it('the database hears up to which change the page has its cards', async ({ onTestFinished }) => {
+    onTestFinished(async () => {
+      await db.query(`delete from public.card_states where note_guid like 'new-%'`);
+    });
     for (const [i, data] of Object.values(sides).entries()) {
       const card = { noteGuid: `new-${String(i)}`, ord: 0, deckId: '1001' };
       await db.query('update public.card_sync set repair_from = null where user_id = $1', [

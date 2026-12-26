@@ -9,8 +9,19 @@ const MIGRATION = '20261125000000_default_privileges.sql';
 let before: PGlite;
 let db: PGlite;
 
+type Queryable = Pick<PGlite, 'query'>;
+
+/** Reads the database as `change` leaves it, and takes the change back: the tests share the two databases. */
+const undone = <T>(d: PGlite, change: string, read: (tx: Queryable) => Promise<T>) =>
+  d.transaction(async (tx) => {
+    await tx.exec(change);
+    const result = await read(tx);
+    await tx.rollback();
+    return result;
+  });
+
 /** Who can execute each function of a schema; a function without its own list has the default one (acldefault). */
-const grants = async (d: PGlite, schema: 'public' | 'draft') =>
+const grants = async (d: Queryable, schema: 'public' | 'draft') =>
   (
     await d.query<{ fn: string; grantee: string }>(
       `select p.oid::regprocedure::text as fn,
@@ -62,25 +73,31 @@ describe('default privileges of new functions in the content database', () => {
   });
 
   it('a draft rebuilt after the migration has the same grants as one rebuilt before it', async () => {
-    await before.query('select public.rebuild_draft()');
-    await db.query('select public.rebuild_draft()');
-    const was = await grants(before, 'draft');
-    expect(split(was, await grants(db, 'draft')).existing).toEqual(was);
+    const rebuilt = (d: PGlite) =>
+      undone(d, 'select public.rebuild_draft()', (tx) => grants(tx, 'draft'));
+    const was = await rebuilt(before);
+    expect(split(was, await rebuilt(db)).existing).toEqual(was);
   });
 
   it('a function created afterwards is executable only by postgres and service_role', async () => {
-    await db.exec(`
-      create function public.created_later() returns integer language sql stable set search_path = '' as 'select 1';`);
-    expect((await grants(db, 'public')).filter((g) => g.fn === 'created_later()')).toEqual([
+    const now = await undone(
+      db,
+      `create function public.created_later() returns integer language sql stable set search_path = '' as 'select 1';`,
+      (tx) => grants(tx, 'public'),
+    );
+    expect(now.filter((g) => g.fn === 'created_later()')).toEqual([
       { fn: 'created_later()', grantee: 'postgres' },
       { fn: 'created_later()', grantee: 'service_role' },
     ]);
   });
 
   it('before the migration the same function was open to anon, authenticated and public', async () => {
-    await before.exec(`
-      create function public.created_without() returns integer language sql stable set search_path = '' as 'select 1';`);
-    expect((await grants(before, 'public')).filter((g) => g.fn === 'created_without()')).toEqual([
+    const was = await undone(
+      before,
+      `create function public.created_without() returns integer language sql stable set search_path = '' as 'select 1';`,
+      (tx) => grants(tx, 'public'),
+    );
+    expect(was.filter((g) => g.fn === 'created_without()')).toEqual([
       { fn: 'created_without()', grantee: 'anon' },
       { fn: 'created_without()', grantee: 'authenticated' },
       { fn: 'created_without()', grantee: 'postgres' },

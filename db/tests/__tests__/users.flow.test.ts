@@ -1,6 +1,6 @@
 // The users database: the domain rule, the hook before a user is created and the profiles.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase } from '../pglite';
 
 let db: PGlite;
@@ -13,6 +13,17 @@ beforeAll(async () => {
   // These tests are about the domain rule: open the site to the whole domain (the invite list is tested in
   // invites.test.ts).
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+const read = (user: { sub: string }, note: string) =>
+  db.query(`insert into public.readings (user_id, note_id, progress) values ($1, $2, 0.5)`, [
+    user.sub,
+    note,
+  ]);
+
+// Some tests rename a profile and save readings: each one starts with the three accounts as they signed up.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, INTRUDER]) {
     await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [
       u.sub,
@@ -20,10 +31,7 @@ beforeAll(async () => {
       { full_name: u.email.split('@')[0], avatar_url: 'https://x/y.png' },
     ]);
   }
-  await db.query(
-    `insert into public.readings (user_id, note_id, progress) values ($1, 'AP-BC-C2-11', 0.5)`,
-    [BETO.sub],
-  );
+  await read(BETO, 'AP-BC-C2-11');
 });
 
 describe('is_allowed_email', () => {
@@ -120,6 +128,7 @@ describe('readings', () => {
   });
 
   it('cannot hand a row of their own to someone else by changing its user', async () => {
+    await read(ANA, 'AP-BC-C2-10');
     await expect(
       asUser(db, ANA, async (tx) => {
         // No WHERE: with one, the policy that lets the user read their rows would refuse the new row too.
@@ -168,6 +177,8 @@ describe('readings', () => {
   });
 
   it('nobody with a session can truncate tables or create or delete profiles', async () => {
+    await read(ANA, 'AP-BC-C2-10');
+    await read(ANA, 'AP-BC-C2-14');
     for (const sql of [
       'truncate public.readings',
       'truncate public.profiles cascade',

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CardFrame, cardShadowRoot, sanitizeCardInBrowser } from '../CardFrame';
 import { occlusionSnapshot } from '../occlusion';
 import type * as Occlusion from '../occlusion';
@@ -128,6 +128,8 @@ describe('the extras buttons of a card', () => {
 });
 
 describe('clicks inside a card', () => {
+  beforeEach(() => vi.mocked(occlusionSnapshot).mockReset().mockReturnValue(null));
+
   const frame = (html: string, occlusion = false) => {
     const props = { css: '', ord: 0, night: false, occlusion, label: 'Anverso' };
     const r = render(createElement(CardFrame, { ...props, html }), { wrapper: QueriesWrapper });

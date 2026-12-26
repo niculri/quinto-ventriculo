@@ -1,6 +1,6 @@
 // Characterizes the pieces of the legal pages that are not plain text: the list of third-party packages, in its text
 // nodes, while it loads and when it fails.
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../../test/render';
 import { textNodes } from '../../../test/dom';
@@ -54,12 +54,11 @@ describe('the list of packages of /licenses', () => {
 
   it('says that it is loading and, if the file does not arrive, where the full text is', async () => {
     let answer: (r: Response) => void = () => undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
-    );
+    const asked = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal('fetch', asked);
     renderApp('/licenses', { session: null });
     expect(await screen.findByText('Cargando la lista…')).toBeInTheDocument();
+    await waitFor(() => expect(asked).toHaveBeenCalled());
     answer(new Response(null, { status: 404 }));
     expect(
       await screen.findByText(

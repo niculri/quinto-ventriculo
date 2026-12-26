@@ -44,6 +44,14 @@ export async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/home$/);
 }
 
+/** Does something that saves in the demo's study data, and waits until it is there: a page left before would lose it. */
+export async function andSave(page: Page, act: () => Promise<void>) {
+  const saved = () => page.evaluate(() => localStorage.getItem('qv-demo-study'));
+  const before = await saved();
+  await act();
+  await expect.poll(saved).not.toBe(before);
+}
+
 const MODE_ROW = { name: /^Modo admin/ };
 
 /** The row «Modo admin» of the account menu: opens the menu, and leaves it open. */

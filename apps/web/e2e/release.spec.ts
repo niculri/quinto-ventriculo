@@ -64,7 +64,12 @@ test('the panel: the review list and what changes, by assessment, with its befor
   await expect(rule('guid_changed')).toHaveCount(0);
 
   const phone = page.getByRole('switch', { name: 'Vi lo nuevo en el teléfono' });
-  await phone.check();
+  // The server keeps the marks for every project: another one may have put it, before or meanwhile. It changes when the
+  // server answers, not at the touch.
+  await expect(async () => {
+    if (!(await phone.isChecked())) await phone.click();
+    await expect(phone).toBeChecked({ timeout: 3000 });
+  }).toPass();
   await expect(page.getByText('Marcada por demo@ug.uchile.cl')).toBeVisible();
 
   const anatomy = page.getByRole('article', { name: 'Anatomía I · Certamen 1' });

@@ -1,6 +1,6 @@
 // The content database: note search, who reads and writes it, and saving notes and the catalog.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -25,6 +25,11 @@ beforeAll(async () => {
       ('AP-BC-C2-11', 1, 'ribosomas', 'Ribosomas', 2,
        'Los ribosomas tienen dos subunidades y un sitio A, P y E.');
   `);
+});
+
+// The save_note tests publish one more note: every test starts with the two of the seed.
+beforeEach(async () => {
+  await db.query(`delete from notes where id = 'AP-BC-C2-12'`);
 });
 
 type Row = { note_id: string; anchor: string; snippet: string; score: number };
@@ -154,6 +159,8 @@ describe('save_note and save_catalog', () => {
     ],
     hash: 'v1',
   };
+  const save = (n: object) =>
+    asService((tx) => tx.query<{ ok: boolean }>('select public.save_note($1) as ok', [n]));
 
   it('the catalog can be saved twice without duplicates', async () => {
     const c = {
@@ -235,8 +242,6 @@ describe('save_note and save_catalog', () => {
   });
 
   it('saves the note with its sections and does not rewrite it if the hash is the same', async () => {
-    const save = (n: object) =>
-      asService((tx) => tx.query<{ ok: boolean }>('select public.save_note($1) as ok', [n]));
     expect((await save(note)).rows[0]!.ok).toBe(true);
     expect((await save(note)).rows[0]!.ok).toBe(false);
     expect((await search('acoplados')).map((r) => r.note_id)).toEqual(['AP-BC-C2-12']);
@@ -270,6 +275,7 @@ describe('save_note and save_catalog', () => {
   });
 
   it('anon and authenticated cannot truncate tables (TRUNCATE skips RLS)', async () => {
+    await save(note);
     const user = { sub: '00000000-0000-4000-8000-00000000000a', email: 'ana@ug.uchile.cl' };
     for (const claims of [null, user]) {
       for (const table of ['note_sections', 'notes', 'assessments', 'courses', 'semesters']) {

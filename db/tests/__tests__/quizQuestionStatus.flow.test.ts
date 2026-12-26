@@ -1,7 +1,7 @@
 // What a student did with each question of a test (quiz_question_status) and the version each answer was given to:
 // grouped by version, only the caller's rows, and nothing for an account that is not allowed in.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase } from '../pglite';
 
 type Who = { sub: string; email: string };
@@ -15,13 +15,19 @@ let db: PGlite;
 
 beforeAll(async () => {
   db = await createDatabase('users');
+});
+
+// Deleting the accounts takes their rounds and answers with them; one test takes BETO off the list.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, FUERA]) {
     await db.query('insert into auth.users (id, email) values ($1, $2)', [u.sub, u.email]);
   }
   for (const u of [ANA, BETO]) {
-    await db.query(`insert into public.invited_emails (email, list) values ($1, 'Curso')`, [
-      u.email,
-    ]);
+    await db.query(
+      `insert into public.invited_emails (email, list) values ($1, 'Curso') on conflict do nothing`,
+      [u.email],
+    );
   }
 });
 
@@ -64,6 +70,14 @@ async function answer(
   );
 }
 
+/** Three answers to c3-1 (two to its version 2, one to 3) and one to c3-2 without a version. */
+async function anaAnswers() {
+  await answer(ANA, 1, 'c3-1', false, 1, 2);
+  await answer(ANA, 2, 'c3-1', true, 2, 2);
+  await answer(ANA, 3, 'c3-1', true, 3, 3);
+  await answer(ANA, 4, 'c3-2', true, 4);
+}
+
 const status = (who: Who | null, quiz = QUIZ) =>
   asUser(db, who, async (tx) => {
     const r = await tx.query<{ r: unknown }>('select public.quiz_question_status($1) as r', [quiz]);
@@ -72,10 +86,7 @@ const status = (who: Who | null, quiz = QUIZ) =>
 
 describe('the state of a test’s questions', () => {
   it('saves the version of the question with each answer, and none when the answer brings none', async () => {
-    await answer(ANA, 1, 'c3-1', false, 1, 2);
-    await answer(ANA, 2, 'c3-1', true, 2, 2);
-    await answer(ANA, 3, 'c3-1', true, 3, 3);
-    await answer(ANA, 4, 'c3-2', true, 4);
+    await anaAnswers();
     const rows = await asUser(
       db,
       ANA,
@@ -95,6 +106,7 @@ describe('the state of a test’s questions', () => {
   });
 
   it('one row per question and version: attempts, first and last right (by the moment), ever wrong', async () => {
+    await anaAnswers();
     await answer(ANA, 5, 'c3-2', false, 0);
     expect(await status(ANA)).toEqual([
       ['c3-1', 2, 2, false, true, true],
@@ -104,12 +116,14 @@ describe('the state of a test’s questions', () => {
   });
 
   it('only the caller’s rows, and only of that test', async () => {
+    await anaAnswers();
     await answer(BETO, 6, 'c3-1', true, 5, 3);
     expect(await status(BETO)).toEqual([['c3-1', 3, 1, true, true, false]]);
     expect(await status(BETO, 'otro-test')).toEqual([]);
   });
 
   it('nothing for an account that is not allowed in, nor once it is taken off the list', async () => {
+    await answer(BETO, 6, 'c3-1', true, 5, 3);
     // (written straight into the tables: save_quiz_progress() takes no answer from an account off the list)
     await db.query(
       `insert into public.quiz_rounds (id, user_id, quiz_id, section_id, origin, question_count, shuffled,
@@ -126,9 +140,6 @@ describe('the state of a test’s questions', () => {
     expect(await status(FUERA)).toEqual([]);
     await db.query('delete from public.invited_emails where email = $1', [BETO.email]);
     expect(await status(BETO)).toEqual([]);
-    await db.query(`insert into public.invited_emails (email, list) values ($1, 'Curso')`, [
-      BETO.email,
-    ]);
   });
 
   it('without a session it cannot be called', async () => {

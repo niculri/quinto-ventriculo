@@ -4,7 +4,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { databaseError } from '@qv/schema/database';
 import type { DbReason, SqlState } from '@qv/schema/database';
 import { REPORT_LIMITS } from '@qv/schema';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 
 type Claims = { sub: string; email: string; session_id?: string };
@@ -98,6 +98,12 @@ beforeAll(async () => {
 });
 
 describe('study', () => {
+  // The quota tests update ana's counters: her row has to exist, and as new.
+  beforeEach(async () => {
+    await db.query('delete from public.user_quotas where user_id = $1', [ana.sub]);
+    await db.query('insert into public.user_quotas (user_id) values ($1)', [ana.sub]);
+  });
+
   it('card_changed (P0001)', async () => {
     await asUser(db, ana, (tx) => tx.query('select public.record_review($1)', [answer(null)]));
     const e = await refusal(ana, 'select public.record_review($1)', [answer(null)]);
@@ -137,7 +143,6 @@ describe('study', () => {
     ]);
     expectReason(cards, 'quota_exceeded', 'P0001');
     expect(cards.details).not.toBe('changes');
-    await db.query(`update public.user_quotas set cards = 1 where user_id = $1`, [ana.sub]);
   });
 
   it('a refused batch of practice: not invited (42501), invalid (22023)', async () => {
@@ -160,7 +165,6 @@ describe('study', () => {
     ]);
     expectReason(capped, 'quota_exceeded', 'P0001');
     expect(capped.details).toBe('changes');
-    await db.query(`update public.user_quotas set changes_today = 0 where user_id = $1`, [ana.sub]);
   });
 });
 

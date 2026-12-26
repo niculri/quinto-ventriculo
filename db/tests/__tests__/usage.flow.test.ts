@@ -1,7 +1,7 @@
 // «Uso» in the administration panel: admin_usage(), only for an administrator with an open session, and nothing of
 // its answer names or identifies a student.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 
 // Every figure is exact from 0 up (also with 1 to 4 students), the lists have whatever 1 student or more used (with
@@ -198,6 +198,22 @@ describe('exact figures from 0 up', () => {
     }
   });
 
+  beforeEach(async () => {
+    await db.exec('delete from public.study_days; delete from public.quiz_rounds');
+  });
+
+  /** A day of Anki and a round of the test today; the first two students finish theirs. */
+  const join = async (i: number) => {
+    await studied(db, students[i]!, await siteDay(db), DECK);
+    await round(db, students[i]!, 'test-de-prueba', i <= 1);
+  };
+  /** The five: four in the same deck, the last one alone in the other, with no new cards. */
+  const everyoneJoins = async () => {
+    for (const i of [0, 1, 2, 3]) await join(i);
+    await studied(db, students[4]!, await siteDay(db), OTHER, 7, 0);
+    await round(db, students[4]!, 'test-de-prueba', true);
+  };
+
   it('nobody: zeros, and empty lists', async () => {
     const r = await usage(db, owner, groups);
     expect(r.totals.today).toEqual({
@@ -212,9 +228,7 @@ describe('exact figures from 0 up', () => {
   });
 
   it('1 student: the count and what they did are exact, and the lists have them', async () => {
-    const today = await siteDay(db);
-    await studied(db, students[0]!, today, DECK);
-    await round(db, students[0]!, 'test-de-prueba', true);
+    await join(0);
     const r = await usage(db, owner, groups);
     for (const f of [r.totals.today, r.totals.last_7, r.totals.last_30, r.days.at(-1)!]) {
       expect(f).toMatchObject({
@@ -241,23 +255,20 @@ describe('exact figures from 0 up', () => {
   });
 
   it('2, 3 and 4 students are counted one by one', async () => {
-    const today = await siteDay(db);
-    for (const [i, s] of students.slice(1, 4).entries()) {
-      await studied(db, s, today, DECK);
-      await round(db, s, 'test-de-prueba', i === 0);
+    await join(0);
+    for (const i of [1, 2, 3]) {
+      await join(i);
       const r = await usage(db, owner, groups);
-      expect(r.totals.today.active_students).toBe(i + 2);
-      expect(r.totals.today.anki_answers).toBe(10 * (i + 2));
-      expect(r.totals.today.rounds_started).toBe(i + 2);
+      expect(r.totals.today.active_students).toBe(i + 1);
+      expect(r.totals.today.anki_answers).toBe(10 * (i + 1));
+      expect(r.totals.today.rounds_started).toBe(i + 1);
       expect(r.totals.today.rounds_finished).toBe(2);
-      expect(r.decks[0]!.students).toBe(i + 2);
+      expect(r.decks[0]!.students).toBe(i + 1);
     }
   });
 
   it('a deck that only one student opened is in the list too, after the most used', async () => {
-    const today = await siteDay(db);
-    await studied(db, students[4]!, today, OTHER, 7, 0);
-    await round(db, students[4]!, 'test-de-prueba', true);
+    await everyoneJoins();
     const r = await usage(db, owner, groups);
     expect(r.totals.today).toEqual({
       active_students: 5,
@@ -284,6 +295,7 @@ describe('exact figures from 0 up', () => {
   });
 
   it('a Worker of before (no `exact`) gets exact figures, the lists of 5 or more and `min_students`', async () => {
+    await everyoneJoins();
     const exact = await usage(db, owner, groups);
     const before = await usage(db, owner, { ...groups, exact: false });
     expect(before).toMatchObject({ min_students: 5, totals: exact.totals, days: exact.days });
@@ -294,6 +306,7 @@ describe('exact figures from 0 up', () => {
   });
 
   it('the answer has no id, email or name of anybody', async () => {
+    await everyoneJoins();
     await db.query(`update public.profiles set name = 'Ana Prueba' where id = $1`, [
       students[0]!.sub,
     ]);

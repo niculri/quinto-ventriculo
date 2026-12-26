@@ -1,7 +1,7 @@
 // The priorities each student studies of an assessment, and the counts by priority of what was seen: the choice in
 // assessment_settings, each row's priority (set_card_priorities()) and deck_progress() and home_counts() by priority.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
 const ANA = { sub: '00000000-0000-4000-8000-00000000005a', email: 'ana@ug.uchile.cl' };
@@ -42,6 +42,17 @@ async function state(user: { sub: string }, guid: string, phase: string, extra =
 const setPriorities = (tx: Q, rows: unknown) =>
   tx.query<{ n: number }>('select public.set_card_priorities($1) as n', [JSON.stringify(rows)]);
 
+const PRIORITIES = [
+  { noteGuid: 'uno', ord: 0, priority: 1 },
+  { noteGuid: 'dos', ord: 0, priority: 2 },
+  { noteGuid: 'tres', ord: 0, priority: 3 },
+  { noteGuid: 'tres-nueva', ord: 0, priority: 3 },
+  { noteGuid: 'ninguna', ord: 0, priority: 2 },
+];
+
+/** Ana's rows once the web has sent their priorities. */
+const prioritize = () => asUser(db, ANA, (tx) => setPriorities(tx, PRIORITIES));
+
 const progress = async (tx: Q) =>
   (
     await tx.query<{
@@ -60,6 +71,12 @@ const progress = async (tx: Q) =>
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+// Deleting the accounts cascades to all they have: each test starts with these people, their rows without a
+// priority and no settings saved.
+beforeEach(async () => {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, OUTSIDER]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -102,6 +119,12 @@ describe('the priorities of an assessment', () => {
          on conflict (user_id, deck_id) do update set new_per_day = excluded.new_per_day`,
         [ASSESSMENT, n],
       );
+    await asUser(db, ANA, (tx) =>
+      tx.query(
+        `insert into public.assessment_settings (deck_id, priorities) values ($1, '{3,1}')`,
+        [ASSESSMENT],
+      ),
+    );
     await asUser(db, ANA, saveNumber(15));
     await asUser(db, BETO, saveNumber(5));
     await asUser(db, BETO, (tx) =>
@@ -121,15 +144,8 @@ describe('the priorities of an assessment', () => {
 
 describe('set_card_priorities', () => {
   it('writes the priority of the student’s own rows that differ, without touching when they changed', async () => {
-    const rows = [
-      { noteGuid: 'uno', ord: 0, priority: 1 },
-      { noteGuid: 'dos', ord: 0, priority: 2 },
-      { noteGuid: 'tres', ord: 0, priority: 3 },
-      { noteGuid: 'tres-nueva', ord: 0, priority: 3 },
-      { noteGuid: 'ninguna', ord: 0, priority: 2 },
-    ];
-    expect((await asUser(db, ANA, (tx) => setPriorities(tx, rows))).rows[0]!.n).toBe(4);
-    expect((await asUser(db, ANA, (tx) => setPriorities(tx, rows))).rows[0]!.n).toBe(0);
+    expect((await prioritize()).rows[0]!.n).toBe(4);
+    expect((await prioritize()).rows[0]!.n).toBe(0);
     const r = await db.query<{
       user_id: string;
       note_guid: string;
@@ -152,6 +168,7 @@ describe('set_card_priorities', () => {
   });
 
   it('gives each row back with its priority', async () => {
+    await prioritize();
     const r = await asUser(db, ANA, (tx) =>
       tx.query<{ r: { note_guid: string; priority: number | null }[] }>(
         'select public.card_states_of_decks($1) as r',
@@ -216,6 +233,7 @@ describe('set_card_priorities', () => {
 
 describe('the counts by priority', () => {
   it('deck_progress splits the seen and the new suspended; a row without a priority is of 1', async () => {
+    await prioritize();
     expect(await asUser(db, ANA, progress)).toEqual([
       {
         deck_id: DECK,
@@ -228,6 +246,7 @@ describe('the counts by priority', () => {
   });
 
   it('home_counts gives priorities 2 and 3 apart', async () => {
+    await prioritize();
     const r = await asUser(db, ANA, (tx) =>
       tx.query<{ r: { decks: unknown[][]; priorities: unknown[][] } }>(
         'select public.home_counts($1, $2) as r',
@@ -244,6 +263,7 @@ describe('the counts by priority', () => {
   });
 
   it('another student sees nothing of hers', async () => {
+    await prioritize();
     const beto = await asUser(db, BETO, progress);
     expect(beto.map((x) => x.seen_by_priority)).toEqual([[1, 0, 0]]);
   });

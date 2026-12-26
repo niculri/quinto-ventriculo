@@ -188,6 +188,8 @@ const sql = async <T>(text: string, params: unknown[]) =>
 
 beforeAll(async () => {
   db = await createDatabase('content');
+  // As in Supabase: without it, `plate_clip` as service_role only works once a search has cached `plate_tokens`.
+  await db.exec('grant usage on schema extensions to service_role');
   const bundle = platesBundle(PLATES, vocabulary);
   await platesTarget(() => db, 'public', memoryStore().store).save(bundle, mediaOf(bundle));
 });
@@ -624,37 +626,44 @@ describe('«H.», the books abbreviation of «hueso»', () => {
   });
 });
 
+/**
+ * How many calls of `fn` running `text` adds. `pg_stat_xact_user_functions` shows everything the backend has not
+ * reported yet, so it may still hold the calls of an earlier transaction (it reports between transactions, at most
+ * once a second): only the difference is this query's.
+ */
+const callsAdded = (fn: string, text: string, params: unknown[]) =>
+  db.transaction(async (tx) => {
+    await tx.exec("set local track_functions = 'all'");
+    const count = async () =>
+      (
+        await tx.query<{ calls: number }>(
+          'select coalesce(sum(calls), 0)::integer as calls from pg_stat_xact_user_functions where funcname = $1',
+          [fn],
+        )
+      ).rows[0]!.calls;
+    const before = await count();
+    const { rows } = await tx.query<{ r: unknown }>(text, params);
+    return { calls: (await count()) - before, result: rows[0]!.r };
+  });
+
 describe('the cost of a correction', () => {
   it('tries at most twelve whole queries and forty words (three of twelve words), then the most used goes', async () => {
     const query = `${'baso '.repeat(11)}zzzz`;
-    const [calls, r] = await db.transaction(async (tx) => {
-      await tx.exec("set local track_functions = 'all'");
-      const found = await tx.query<{ r: unknown }>('select public.search_plates($1) as r', [query]);
-      const counted = await tx.query<{ calls: number }>(
-        "select calls::integer as calls from pg_stat_xact_user_functions where funcname = 'plate_query_finds'",
-      );
-      return [counted.rows[0]?.calls ?? 0, PlateSearchResponse.parse(found.rows[0]!.r)] as const;
-    });
-    expect(r.corrected).toBe(`${'bazo '.repeat(11)}zzzz`);
+    const { calls, result } = await callsAdded(
+      'plate_query_finds',
+      'select public.search_plates($1) as r',
+      [query],
+    );
+    expect(PlateSearchResponse.parse(result).corrected).toBe(`${'bazo '.repeat(11)}zzzz`);
     expect(calls).toBeGreaterThan(0);
     expect(calls).toBeLessThanOrEqual(3 + 2);
   });
 
   it('looks for the candidates of a word once, and of six different unknown words at most', async () => {
-    const candidates = await db.transaction(async (tx) => {
-      await tx.exec("set local track_functions = 'all'");
-      // (the counter may still hold the calls of an earlier transaction: what counts is what it adds)
-      const count = async () =>
-        (
-          await tx.query<{ calls: number }>(
-            "select coalesce(sum(calls), 0)::integer as calls from pg_stat_xact_user_functions where funcname = 'plate_candidates'",
-          )
-        ).rows[0]!.calls;
-      const before = await count();
-      await tx.query('select public.plate_correct($1)', [`${'baso '.repeat(11)}cuello`]);
-      return (await count()) - before;
-    });
-    expect(candidates).toBe(1);
+    const { calls } = await callsAdded('plate_candidates', 'select public.plate_correct($1) as r', [
+      `${'baso '.repeat(11)}cuello`,
+    ]);
+    expect(calls).toBe(1);
     expect(await corrected('qqqa qqqb qqqc qqqd qqqe baso cuello')).toBe(
       'qqqa qqqb qqqc qqqd qqqe bazo cuello',
     );

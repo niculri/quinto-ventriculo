@@ -2,7 +2,7 @@
 // in each row and the day's sums in study_days.
 import type { PGlite } from '@electric-sql/pglite';
 import { dayOf } from '@qv/srs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 import { usersDatabaseWith } from '../helpers/users';
 
@@ -203,6 +203,13 @@ describe('answers, undo and the day’s sums', () => {
   beforeAll(async () => {
     db = await newDatabase();
   });
+  // Deleting the accounts takes all they studied with them.
+  beforeEach(async () => {
+    await db.query('delete from auth.users');
+    for (const u of [ANA, BETO]) {
+      await db.query('insert into auth.users (id, email) values ($1, $2)', [u.sub, u.email]);
+    }
+  });
 
   it('an answer adds to its day, with its recall and version; undo takes it away', async () => {
     const r = await asUser(db, ANA, async (tx) => {
@@ -255,6 +262,7 @@ describe('answers, undo and the day’s sums', () => {
   });
 
   it('nobody writes the day’s sums, and each one reads only their own', async () => {
+    await asUser(db, ANA, (tx) => tx.query(call('record_review', [0]), [answer('a1')]));
     await asUser(db, BETO, (tx) => tx.query(call('record_review', [0]), [answer('b1')]));
     const seen = await asUser(db, BETO, (tx) =>
       tx.query<{ user_id: string }>(`select user_id from public.study_days`),

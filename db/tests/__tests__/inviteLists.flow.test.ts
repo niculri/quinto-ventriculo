@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACCOUNT_REFUSED_CODE, CONTACT_EMAIL } from '@qv/schema';
 import { asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
@@ -50,12 +50,33 @@ const sessions = async (user: { sub: string }) => {
   return s.rows[0]!.n + r.rows[0]!.n;
 };
 
+/** The invitations the migrations leave. */
+let invitations: string;
+
 beforeAll(async () => {
   db = await createDatabase('users');
   for (const u of [OWNER, FRIEND, ANA, LUIS, STRAY]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
+  const { rows } = await db.query<{ all: string }>(
+    'select jsonb_agg(to_jsonb(i))::text as all from public.invited_emails i',
+  );
+  invitations = rows[0]!.all;
 });
+
+// The tests invite, remove, sign in and save progress: each one starts from what the migrations leave.
+beforeEach(async () => {
+  await db.query('delete from auth.sessions');
+  await db.query('delete from public.readings');
+  await db.query('delete from public.invited_emails');
+  await db.query(
+    'insert into public.invited_emails select * from jsonb_populate_recordset(null::public.invited_emails, $1::jsonb)',
+    [invitations],
+  );
+});
+
+const inviteStudents = () =>
+  invite({ emails: [ANA.email, LUIS.email], list: 'Curso de prueba 2026', by: 'dueño' });
 
 describe('the lists of today and open_to_domain', () => {
   it('the two rows of today are the «Equipo» list, and a new row needs its list', async () => {
@@ -188,6 +209,7 @@ describe('invite_emails', () => {
 
 describe('remove_invites', () => {
   it('by email: loses access at once, its sessions are closed, its progress stays', async () => {
+    await inviteStudents();
     const ana = await signIn(db, ANA);
     await signIn(db, ANA);
     const other = await signIn(db, LUIS);
@@ -223,7 +245,9 @@ describe('remove_invites', () => {
   });
 
   it('by list: every one of it, with their sessions', async () => {
+    await inviteStudents();
     await signIn(db, ANA);
+    await signIn(db, LUIS);
     const r = await remove({ list: 'Curso de prueba 2026' });
     expect(r).toMatchObject({
       removed: ['ana.perez@ug.uchile.cl', 'luis@ug.uchile.cl'],

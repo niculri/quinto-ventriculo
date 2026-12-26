@@ -1,7 +1,7 @@
 // anki_deck_tree() gives each deck its figures by region and source too (a gymkana's cards have them), and anki_deck()
 // and anki_deck_detail() give them with each card that has one: the gymkana's Anki mode counts only what is chosen.
 import type { PGlite } from '@electric-sql/pglite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -34,6 +34,9 @@ const tree = async () =>
 const zeros = [0, 0, 0, 0, 0, 0, 0];
 const mask = (at: number, n = 1) => zeros.map((z, i) => (i === at - 1 ? n : z));
 
+// The tree as the migration left it, read before the cards get a region and source.
+let importedBefore: Awaited<ReturnType<typeof tree>>;
+
 beforeAll(async () => {
   db = await createDatabase('content', [], '20261212000300_card_facets.sql');
   await db.exec(`
@@ -56,6 +59,18 @@ beforeAll(async () => {
       ('partida', 0, '${GYM}', '', '', 2), ('partida', 1, '${PART}', '', '', 2),
       ('otra', 0, '${OTHER}', '', '', 1);
   `);
+  await applyMigration(db, 'content', '20261212000300_card_facets.sql');
+  importedBefore = await tree();
+  await db.exec(`
+    update anki_cards set region = 'brazo', source = 'Libro' where note_guid in ('brazo-a', 'brazo-b', 'partida');
+    update anki_cards set region = 'mano', source = 'Libro' where note_guid = 'mano';
+    update anki_cards set region = 'mano' where note_guid = 'sin-fuente';
+  `);
+});
+
+// The note one test saves would change every count of the others.
+beforeEach(async () => {
+  await db.query(`delete from anki_notes where guid = 'nueva'`);
 });
 
 afterAll(async () => {
@@ -63,17 +78,11 @@ afterAll(async () => {
 });
 
 describe('anki_deck_tree by region and source', () => {
-  it('a content imported before them has none', async () => {
-    await applyMigration(db, 'content', '20261212000300_card_facets.sql');
-    expect((await tree()).every((r) => r.facets === null)).toBe(true);
+  it('a content imported before them has none', () => {
+    expect(importedBefore.every((r) => r.facets === null)).toBe(true);
   });
 
   it('counts each region and source: the subtree’s cards by priority and the deck’s notes by mask', async () => {
-    await db.exec(`
-      update anki_cards set region = 'brazo', source = 'Libro' where note_guid in ('brazo-a', 'brazo-b', 'partida');
-      update anki_cards set region = 'mano', source = 'Libro' where note_guid = 'mano';
-      update anki_cards set region = 'mano' where note_guid = 'sin-fuente';
-    `);
     const rows = await tree();
     const of = (id: string) => rows.find((r) => r.id === id)!;
     expect(of(OTHER).facets).toBeNull();

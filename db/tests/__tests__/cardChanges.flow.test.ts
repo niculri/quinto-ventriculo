@@ -1,7 +1,7 @@
 // The content database remembers which cards moved to another deck or were taken out, so that each student's progress
 // can follow them when they enter.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase, createFreshDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -99,6 +99,21 @@ const keep = (noteGuids: string[]) => ({
   presets: ['Default'],
 });
 
+// The history of the content, step by step: each step needs the ones above it.
+const publish = async () => {
+  await saveNote(note('n1', 'a', [card(0, DECK), card(1, DECK)]));
+  await saveNote(note('n2', 'a', [card(0, DECK)]));
+};
+const moveOne = () => saveNote(note('n1', 'b', [card(0, DECK, 'otro texto'), card(1, EXTRAS)]));
+const takeOut = async () => {
+  await saveNote(note('n1', 'c', [card(0, DECK, 'otro texto')]));
+  await asService((tx) => tx.query('select public.prune_anki($1)', [keep(['n1'])]));
+};
+const bringBack = async () => {
+  await saveNote(note('n2', 'b', [card(0, EXTRAS)]));
+  await saveNote(note('n1', 'd', [card(0, DECK, 'otro texto'), card(1, DECK)]));
+};
+
 beforeAll(async () => {
   db = await createDatabase('content');
   await db.exec(`
@@ -109,15 +124,20 @@ beforeAll(async () => {
   await asService((tx) => tx.query('select public.save_anki_catalog($1)', [catalog]));
 });
 
+// Removing the notes is itself a change, so what is remembered goes after them.
+beforeEach(async () => {
+  await db.exec('delete from anki_notes; delete from anki_card_changes');
+});
+
 describe('what the content remembers', () => {
   it('a card published for the first time leaves nothing: nobody has progress in it', async () => {
-    await saveNote(note('n1', 'a', [card(0, DECK), card(1, DECK)]));
-    await saveNote(note('n2', 'a', [card(0, DECK)]));
+    await publish();
     expect(await changesSince(0)).toEqual({ changes: [], next: 0, latest: 0, more: false });
   });
 
   it('a card that goes to another deck, with its new deck; one whose text changed, nothing', async () => {
-    await saveNote(note('n1', 'b', [card(0, DECK, 'otro texto'), card(1, EXTRAS)]));
+    await publish();
+    await moveOne();
     const page = await changesSince(0);
     expect(page.changes).toEqual([{ noteGuid: 'n1', ord: 1, deckId: EXTRAS }]);
     expect(page.more).toBe(false);
@@ -126,9 +146,10 @@ describe('what the content remembers', () => {
   });
 
   it('a card taken out of its note, and a whole note taken out, without a deck', async () => {
+    await publish();
+    await moveOne();
     const before = (await changesSince(0)).latest;
-    await saveNote(note('n1', 'c', [card(0, DECK, 'otro texto')]));
-    await asService((tx) => tx.query('select public.prune_anki($1)', [keep(['n1'])]));
+    await takeOut();
     const page = await changesSince(before);
     expect(page.changes).toEqual([
       { noteGuid: 'n1', ord: 1, deckId: null },
@@ -137,9 +158,11 @@ describe('what the content remembers', () => {
   });
 
   it('a card that comes back says where it is now, and each card is there once', async () => {
+    await publish();
+    await moveOne();
+    await takeOut();
     const before = (await changesSince(0)).latest;
-    await saveNote(note('n2', 'b', [card(0, EXTRAS)]));
-    await saveNote(note('n1', 'd', [card(0, DECK, 'otro texto'), card(1, DECK)]));
+    await bringBack();
     expect((await changesSince(before)).changes).toEqual([
       { noteGuid: 'n2', ord: 0, deckId: EXTRAS },
       { noteGuid: 'n1', ord: 1, deckId: DECK },
@@ -151,6 +174,10 @@ describe('what the content remembers', () => {
   });
 
   it('in pages: «next» is where the next page starts, and «more» says there is one', async () => {
+    await publish();
+    await moveOne();
+    await takeOut();
+    await bringBack();
     const first = await changesSince(0, 1);
     expect(first.changes).toHaveLength(1);
     expect(first.more).toBe(true);
@@ -168,6 +195,8 @@ describe('what the content remembers', () => {
   });
 
   it('a content database made again numbers its changes after any cursor of the one before', async () => {
+    await publish();
+    await moveOne();
     const before = (await changesSince(0)).latest;
     expect(before).toBeGreaterThan(Date.parse('2026-01-01'));
     const again = await createFreshDatabase('content');

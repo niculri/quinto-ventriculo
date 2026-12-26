@@ -1,6 +1,6 @@
 // The Anki tables of the content database: saving the catalog and the notes, and reading the decks.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -93,6 +93,15 @@ const occlusionNote = {
   cards: [card(0, ROOT), card(1, ROOT), card(2, EXTRAS)],
 };
 
+const saveCatalog = () =>
+  asService((tx) => tx.query('select public.save_anki_catalog($1)', [catalog]));
+const saveNote = (n: object) =>
+  asService((tx) => tx.query<{ ok: boolean }>('select public.save_anki_note($1) as ok', [n]));
+const saveBothNotes = async () => {
+  await saveNote(basicNote);
+  await saveNote(occlusionNote);
+};
+
 beforeAll(async () => {
   db = await createDatabase('content');
   await db.exec(`
@@ -100,12 +109,15 @@ beforeAll(async () => {
     insert into courses values ('anatomia-1', 1, 'Anatomía I', '🦴', 3);
     insert into assessments values ('anatomia-1/certamen-1', 'anatomia-1', 'Certamen 1', 1);
   `);
-  await asService((tx) => tx.query('select public.save_anki_catalog($1)', [catalog]));
-  await asService((tx) => tx.query('select public.save_anki_catalog($1)', [catalog]));
+  await saveCatalog();
+  await saveCatalog();
 });
 
-const saveNote = (n: object) =>
-  asService((tx) => tx.query<{ ok: boolean }>('select public.save_anki_note($1) as ok', [n]));
+// Tests rewrite and prune the content: each one starts with the whole catalog and no notes.
+beforeEach(async () => {
+  await db.query('delete from anki_notes');
+  await saveCatalog();
+});
 
 describe('save_anki_catalog', () => {
   it('saves presets, note types and decks with their parent, twice without duplicates', async () => {
@@ -141,6 +153,7 @@ describe('save_anki_note', () => {
   });
 
   it('a new version updates the cards in place and removes the ones that are gone', async () => {
+    await saveNote(occlusionNote);
     await saveNote({
       ...occlusionNote,
       hash: 'o2',
@@ -153,11 +166,12 @@ describe('save_anki_note', () => {
       { ord: 0, sort_field: 'cambiada' },
       { ord: 2, sort_field: 'tarjeta 2' },
     ]);
-    await saveNote(occlusionNote);
   });
 });
 
 describe('reads', () => {
+  beforeEach(saveBothNotes);
+
   it('anki_deck_summaries counts notes and cards of the whole subtree', async () => {
     const r = await asService((tx) =>
       tx.query('select * from public.anki_deck_summaries() order by id'),
@@ -277,6 +291,8 @@ describe('access', () => {
 });
 
 describe('prune_anki', () => {
+  beforeEach(saveBothNotes);
+
   it('refuses a payload without its lists (it would empty everything)', async () => {
     await expect(
       asService((tx) => tx.query('select public.prune_anki($1)', [{ noteGuids: [] }])),

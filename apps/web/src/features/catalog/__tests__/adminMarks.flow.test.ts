@@ -1,6 +1,7 @@
 // Tests what the admin mode adds to the pages (a tag on each page a student does not see, a mark on each element of a
 // list) and that, as a student, an administrator sees the same pages as one.
 import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from '@qv/schema';
 import { adminKey } from '@qv/schema/http';
@@ -57,17 +58,29 @@ const body = () =>
     .map((e) => e.innerHTML.replace(/_r_[a-z0-9]+_|:r[a-z0-9]+:/g, 'id'))
     .join('\n');
 
+type Site = ReturnType<typeof renderApp> & { queries: QueryClient };
+
+/** The site with its queries at hand, to know when it has nothing left to read. */
+const site = (op: Parameters<typeof renderApp>[1]): Site => {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return { ...renderApp('/home', { ...op, queryClient: queries }), queries };
+};
+
 /**
- * The page, with what it reads: no loading placeholder, and the same twice in a row. Not the page before it, which
- * stays on screen, just as steady, while a page's code loads for the first time.
+ * The page, with what it reads: arrived, nothing being read, no loading placeholder, and the same twice in a row. Not
+ * the page before it, which stays on screen while a page's code loads for the first time.
  */
-const loaded = async (before?: string) => {
+const loaded = async ({ router, queries }: Site, before?: string) => {
   let last = '';
   await waitFor(
     () => {
       const now = body();
       const steady =
-        now === last && now !== before && !document.querySelector('main .animate-pulse');
+        now === last &&
+        now !== before &&
+        router.state.navigation.state === 'idle' &&
+        queries.isFetching() === 0 &&
+        !document.querySelector('main .animate-pulse');
       last = now;
       expect(steady).toBe(true);
     },
@@ -139,16 +152,16 @@ describe('the admin mode in the pages', () => {
 
   it('an administrator in the student mode sees the pages and the menu a student sees', async () => {
     const seen: Record<string, string> = {};
-    const first = renderApp('/home', { admin: localAdminRepository({ admin: false }) });
+    const first = site({ admin: localAdminRepository({ admin: false }) });
     let before: string | undefined;
     for (const page of PAGES) {
       await first.router.navigate(page);
       await screen.findByRole('navigation', { name: 'Menú del sitio' });
-      before = seen[page] = await loaded(before);
+      before = seen[page] = await loaded(first, before);
     }
     first.unmount();
 
-    const admin = renderApp('/home', {
+    const admin = site({
       admin: localAdminRepository({ admin: true }),
       adminApi: fakeApi({ catalog: async () => ADMIN_CATALOG }),
     });
@@ -156,7 +169,7 @@ describe('the admin mode in the pages', () => {
     before = undefined;
     for (const page of PAGES) {
       await admin.router.navigate(page);
-      before = await loaded(before);
+      before = await loaded(admin, before);
       expect(before).toBe(seen[page]);
     }
   });

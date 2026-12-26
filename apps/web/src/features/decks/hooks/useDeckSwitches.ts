@@ -1,6 +1,6 @@
 // What a deck list saves of its switches, and «Estudiar» on something off: it turns it on, goes to study it and leaves
 // the notice to undo that, shown when coming back to a list of the same deck (armed when this one goes away).
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import type { DeckActivation } from '@qv/schema/user';
 import { paths } from '../../../shared/lib/paths';
@@ -16,12 +16,15 @@ export function useDeckSwitches(rootId: string) {
   const [starting, setStarting] = useState<string | null>(null);
   const shownRef = useRef(false);
   useEffect(() => {
+    return () => activationNotice.arm(rootId);
+  }, [rootId]);
+  // Before the next page is seen: an effect would go later, and a save that ends in between would take them to study.
+  useLayoutEffect(() => {
     shownRef.current = true;
     return () => {
       shownRef.current = false;
-      activationNotice.arm(rootId);
     };
-  }, [rootId]);
+  }, []);
   const save = (changes: DeckActivation[]) => {
     activationNotice.clear();
     activate.mutate(changes);

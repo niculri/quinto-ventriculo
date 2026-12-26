@@ -1,7 +1,7 @@
 // anki_deck_tree() also gives each deck's cards by priority and its exclusive and closed notes by the priorities of
 // their cards, which the home page and the pace need to count only the chosen priorities without the decks.
 import type { PGlite } from '@electric-sql/pglite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
 
@@ -9,10 +9,20 @@ const ROOT = '1000000000000000001';
 const TOPIC = '1000000000000000002';
 const CHILD = '1000000000000000003';
 const OTHER = '1000000000000000004';
+const MIGRATION = '20261212000200_deck_priority_counts.sql';
 
 let db: PGlite;
 
 const { asService } = queriesOn(() => db);
+
+const prioritize = () =>
+  db.exec(`
+    update anki_cards set priority = 1 where note_guid = 'p1';
+    update anki_cards set priority = 3 where note_guid = 'p3';
+    update anki_cards set priority = 2 where note_guid = 'mixta' and ord = 0;
+    update anki_cards set priority = 3 where note_guid = 'mixta' and ord = 1;
+    update anki_cards set priority = 2 where note_guid = 'partida';
+  `);
 
 interface Row {
   id: string;
@@ -33,7 +43,7 @@ const tree = async () =>
   ).rows;
 
 beforeAll(async () => {
-  db = await createDatabase('content', [], '20261212000200_deck_priority_counts.sql');
+  db = await createDatabase('content', [], MIGRATION);
   await db.exec(`
     insert into anki_presets (name, config) values ('Default', '{}');
     insert into anki_decks (id, name, parent, preset) values
@@ -52,6 +62,12 @@ beforeAll(async () => {
       ('partida', 0, '${TOPIC}', '', ''), ('partida', 1, '${CHILD}', '', ''),
       ('sin', 0, '${OTHER}', '', '');
   `);
+  await applyMigration(db, 'content', MIGRATION);
+});
+
+// As the cards were imported: without a priority.
+beforeEach(async () => {
+  await db.exec('update anki_cards set priority = null');
 });
 
 afterAll(async () => {
@@ -60,7 +76,6 @@ afterAll(async () => {
 
 describe('anki_deck_tree by priority', () => {
   it('a content imported before priorities has none: every card and note counts as priority 1', async () => {
-    await applyMigration(db, 'content', '20261212000200_deck_priority_counts.sql');
     const before = await tree();
     expect(before.find((r) => r.id === OTHER)).toMatchObject({
       priority_card_count: [1, 0, 0],
@@ -70,13 +85,7 @@ describe('anki_deck_tree by priority', () => {
   });
 
   it('counts the subtree’s cards by priority and the notes by the mask of their cards’ priorities', async () => {
-    await db.exec(`
-      update anki_cards set priority = 1 where note_guid = 'p1';
-      update anki_cards set priority = 3 where note_guid = 'p3';
-      update anki_cards set priority = 2 where note_guid = 'mixta' and ord = 0;
-      update anki_cards set priority = 3 where note_guid = 'mixta' and ord = 1;
-      update anki_cards set priority = 2 where note_guid = 'partida';
-    `);
+    await prioritize();
     const rows = await tree();
     const of = (id: string) => rows.find((r) => r.id === id)!;
     expect(of(ROOT)).toMatchObject({ card_count: 7, priority_card_count: [2, 3, 2] });
@@ -98,6 +107,7 @@ describe('anki_deck_tree by priority', () => {
   });
 
   it('the draft has the same', async () => {
+    await prioritize();
     await asService((tx) => tx.query('select public.reset_draft()'));
     const r = await asService((tx) =>
       tx.query<{ c: number[] }>(

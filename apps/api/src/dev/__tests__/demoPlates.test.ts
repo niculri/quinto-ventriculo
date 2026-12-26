@@ -2,20 +2,18 @@
 import { copyFile, mkdtemp, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoPlates } from '../demoPlates';
 
 const E2E_CONTENT = resolve(import.meta.dirname, '../../../../web/e2e/content');
 let folder: string;
 
-beforeAll(async () => {
+beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'qv-demo-plates-test-'));
 });
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-});
-afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 

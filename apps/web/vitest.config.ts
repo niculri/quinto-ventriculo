@@ -15,8 +15,8 @@ export default defineProject({
   plugins: [react(), ...(measuringCoverage ? [] : [babel({ presets: [compilerPreset] })])],
   test: {
     name: 'web',
-    // Tells the tests whether the compiler is on, so that one of them notices if it stops being applied.
-    env: { QV_COMPILED: measuringCoverage ? '0' : '1' },
+    // Whether the compiler is on, so that a test notices if it stops being applied; and the same time zone everywhere.
+    env: { QV_COMPILED: measuringCoverage ? '0' : '1', TZ: 'America/Santiago' },
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],

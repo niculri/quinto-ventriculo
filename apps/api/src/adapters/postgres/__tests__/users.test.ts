@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { SignJWT } from 'jose';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PGlite } from '@qv/db/testing';
 import { OWNER_EMAIL, createDatabase } from '@qv/db/testing';
 import { LEGAL_VERSIONS } from '@qv/schema';
@@ -142,6 +142,8 @@ const ERROR = {
 };
 
 describe('what the API keeps in the users’ database', () => {
+  beforeEach(() => db.exec('truncate panel.usage_events, panel.client_errors'));
+
   it('counts the opens and groups the errors', async () => {
     const log = postgresEventLog(users);
     await log.flush();

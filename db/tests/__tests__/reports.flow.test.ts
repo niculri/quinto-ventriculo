@@ -2,7 +2,7 @@
 // within the limits; the panel groups, resolves and blocks; and the copy of card_reports.
 import type { PGlite } from '@electric-sql/pglite';
 import { REPORT_LIMITS } from '@qv/schema';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OWNER_EMAIL, applyMigration, asUser, createDatabase } from '../pglite';
 
 type User = { sub: string; email: string };
@@ -300,6 +300,15 @@ describe('the panel', () => {
   beforeAll(async () => {
     db = await createDatabase('users');
     owner = await person(db, OWNER_EMAIL);
+  });
+
+  // The queue is of the whole site: each test starts with it empty.
+  beforeEach(async () => {
+    await db.exec(`
+      delete from public.content_reports;
+      delete from public.report_resolutions;
+      delete from public.report_blocks;
+    `);
   });
 
   it('only an administrator with the session open uses it', async () => {

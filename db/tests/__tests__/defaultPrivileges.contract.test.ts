@@ -67,6 +67,9 @@ beforeAll(async () => {
   await Promise.all([b.close(), a.close()]);
   db = await createDatabase('users');
   all = await grants(db);
+  // Made after `all` was read, for the tests of what a new function gets.
+  await db.exec(`
+    create function public.created_later() returns integer language sql stable set search_path = '' as 'select 1';`);
 });
 
 describe('default privileges of new functions in public', () => {
@@ -91,8 +94,6 @@ describe('default privileges of new functions in public', () => {
   });
 
   it('a function created afterwards is executable by neither anon, authenticated nor public', async () => {
-    await db.exec(`
-      create function public.created_later() returns integer language sql stable set search_path = '' as 'select 1';`);
     const { rows } = await db.query<{
       anon: boolean;
       authenticated: boolean;

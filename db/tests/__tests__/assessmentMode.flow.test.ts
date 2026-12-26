@@ -1,6 +1,6 @@
 // The assessment mode in the users database: the date of a test and deck_progress().
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
 const ANA = { sub: '00000000-0000-4000-8000-00000000000a', email: 'ana@ug.uchile.cl' };
@@ -62,19 +62,37 @@ const progress = (user: typeof ANA) =>
 beforeAll(async () => {
   db = await createDatabase('users');
   await db.query('update public.access_settings set open_to_domain = true');
+});
+
+beforeEach(async () => {
+  // Deleting the accounts takes everything a test saved for them.
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
 });
 
+const setAnaDate = () =>
+  asUser(db, ANA, (tx) =>
+    tx.query(
+      `insert into public.assessment_settings (deck_id, exam_date, exam_date_set_at) values ($1, '2026-11-20', now())`,
+      [DECK],
+    ),
+  );
+
+/** Ana: four cards of DECK (one of yesterday, one late) and one of OTHER; Beto: one. */
+async function studyFirstCards() {
+  await record(ANA, answer('a1'));
+  await record(ANA, answer('a2'));
+  await record(ANA, answer('y1', { at: new Date(Date.now() - 2 * HOUR) }));
+  await record(ANA, answer('o1', { state: { due: new Date(Date.now() - 3 * DAY).toISOString() } }));
+  await record(ANA, answer('b1', { deck: OTHER }));
+  await record(BETO, answer('a1'));
+}
+
 describe('the date of a test', () => {
   it('each student has their own; the pace starts as «normal»', async () => {
-    await asUser(db, ANA, (tx) =>
-      tx.query(
-        `insert into public.assessment_settings (deck_id, exam_date, exam_date_set_at) values ($1, '2026-11-20', now())`,
-        [DECK],
-      ),
-    );
+    await setAnaDate();
     const ana = await asUser(db, ANA, (tx) =>
       tx.query('select exam_date::text as d, final_review_days from public.assessment_settings'),
     );
@@ -96,6 +114,7 @@ describe('the date of a test', () => {
   });
 
   it('a date that makes no sense or an unknown number of days is rejected', async () => {
+    await setAnaDate();
     await expect(
       asUser(db, ANA, (tx) =>
         tx.query(`update public.assessment_settings set exam_date = '0020-11-05'`),
@@ -137,15 +156,7 @@ describe('deck_progress', () => {
   });
 
   it('counts what was seen, new today and yesterday, only one’s own', async () => {
-    await record(ANA, answer('a1'));
-    await record(ANA, answer('a2'));
-    await record(ANA, answer('y1', { at: new Date(Date.now() - 2 * HOUR) }));
-    await record(
-      ANA,
-      answer('o1', { state: { due: new Date(Date.now() - 3 * DAY).toISOString() } }),
-    );
-    await record(ANA, answer('b1', { deck: OTHER }));
-    await record(BETO, answer('a1'));
+    await studyFirstCards();
     expect(await progress(ANA)).toEqual([
       {
         deck_id: DECK,
@@ -173,6 +184,7 @@ describe('deck_progress', () => {
   });
 
   it('a review is not a new card, and a card due today is not late', async () => {
+    await record(BETO, answer('a1'));
     await record(
       BETO,
       answer('r1', { queueBefore: 'review', state: { due: new Date().toISOString() } }),
@@ -236,6 +248,7 @@ describe('deck_progress', () => {
   });
 
   it('undoing an answer takes it back from every count', async () => {
+    await studyFirstCards();
     const before = (await progress(ANA))[0]!;
     await record(ANA, answer('u1'));
     expect((await progress(ANA))[0]).toMatchObject({

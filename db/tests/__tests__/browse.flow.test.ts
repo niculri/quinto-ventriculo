@@ -1,7 +1,7 @@
 // The browser's actions in the users database; the migration, applied where someone already studies, keeps their card
 // states and log rows as they were.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, asUser, createDatabase } from '../pglite';
 
 const MIGRATION = '20261101000300_browse.sql';
@@ -62,10 +62,9 @@ const log = (user: typeof ANA) =>
     ),
   );
 
-beforeAll(async () => {
-  // As production before the migration, with Ana studying.
-  db = await createDatabase('users', [], MIGRATION);
-  await db.query('update public.access_settings set open_to_domain = true');
+/** Deleting the accounts cascades to all they have: the same people again, with Ana studying. */
+async function startOver() {
+  await db.query('delete from auth.users');
   for (const u of [ANA, BETO, INTRUDER]) {
     await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   }
@@ -85,16 +84,15 @@ beforeAll(async () => {
       preset.rows[0]!.id,
     ]);
   });
-  await applyMigration(db, 'users', MIGRATION);
-});
+}
 
-describe('the browse migration', () => {
-  it('keeps what was studied before it', async () => {
-    expect(await card(ANA, 'n1')).toMatchObject({ phase: 'review', reps: 4, suspended: false });
-    expect(await card(ANA, 'n2')).toMatchObject({ phase: 'review', suspended: true });
-    expect(await card(ANA, 'n3')).toMatchObject({ flag: 2 });
-    expect(await log(ANA)).toEqual(['answer', 'answer', 'answer', 'suspend_card', 'flag']);
-    const options = await asUser(db, ANA, async (tx) => ({
+async function whatAnaHas() {
+  return {
+    n1: await card(ANA, 'n1'),
+    n2: await card(ANA, 'n2'),
+    n3: await card(ANA, 'n3'),
+    log: await log(ANA),
+    options: await asUser(db, ANA, async (tx) => ({
       prefs: (await tx.query('select day_starts_at from public.study_preferences')).rows,
       presets: (await tx.query('select name, config from public.user_presets')).rows,
       decks: (
@@ -103,8 +101,31 @@ describe('the browse migration', () => {
              join public.user_presets p on p.id = s.preset_id`,
         )
       ).rows,
-    }));
-    expect(options).toEqual({
+    })),
+  };
+}
+
+// What Ana had right after the migration, read before any test studies again.
+let kept: Awaited<ReturnType<typeof whatAnaHas>>;
+
+beforeAll(async () => {
+  // As production before the migration, with Ana studying.
+  db = await createDatabase('users', [], MIGRATION);
+  await db.query('update public.access_settings set open_to_domain = true');
+  await startOver();
+  await applyMigration(db, 'users', MIGRATION);
+  kept = await whatAnaHas();
+});
+
+beforeEach(startOver);
+
+describe('the browse migration', () => {
+  it('keeps what was studied before it', () => {
+    expect(kept.n1).toMatchObject({ phase: 'review', reps: 4, suspended: false });
+    expect(kept.n2).toMatchObject({ phase: 'review', suspended: true });
+    expect(kept.n3).toMatchObject({ flag: 2 });
+    expect(kept.log).toEqual(['answer', 'answer', 'answer', 'suspend_card', 'flag']);
+    expect(kept.options).toEqual({
       prefs: [{ day_starts_at: 5 }],
       presets: [{ name: 'Mía', config: { newPerDay: 7 } }],
       decks: [{ deck_id: DECK, name: 'Mía' }],
@@ -154,6 +175,8 @@ describe('the browse migration', () => {
   });
 
   it('forget: back to new, unsuspended, without memory; the counts stay unless asked', async () => {
+    // A flag that forgetting has to keep.
+    await asUser(db, ANA, (tx) => tx.query(call('set_flags', 2), [[ref('n3')], 4]));
     await asUser(db, ANA, (tx) => tx.query(call('forget_cards', 2), [[ref('n2')], false]));
     expect(await card(ANA, 'n2')).toMatchObject({
       phase: 'new',

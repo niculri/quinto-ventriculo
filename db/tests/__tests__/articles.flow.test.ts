@@ -1,7 +1,7 @@
 // Article versions on the content database as production has it: a note published as a PDF note, the migration, and
 // then the same note saved as an article, as CloudTarget saves it.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyMigration, createDatabase } from '../pglite';
 import { tick } from '../helpers/content';
 import { queriesOn } from '../helpers/queries';
@@ -59,6 +59,22 @@ const article = {
   versionHash: 'v1',
 };
 
+/** Keeps the notes as they are now and returns what puts them back: the tests save over them. */
+async function keepNotes(d: PGlite) {
+  const columns = 'note_id, position, anchor, title, level, body';
+  await d.exec(`
+    create temp table kept_notes as select * from public.notes;
+    create temp table kept_sections as select ${columns} from public.note_sections;`);
+  return async () => {
+    await d.exec(`
+      delete from public.notes;
+      insert into public.notes select * from kept_notes;
+      insert into public.note_sections (${columns}) select ${columns} from kept_sections;`);
+  };
+}
+
+let restore: () => Promise<void>;
+
 beforeAll(async () => {
   db = await createDatabase('content', [], MIGRATION);
   await db.exec(`
@@ -69,9 +85,12 @@ beforeAll(async () => {
   // Published with the save_note() from before the migration.
   expect(await save(pdfNote)).toBe(true);
   await applyMigration(db, 'content', MIGRATION);
+  restore = await keepNotes(db);
 });
 
 describe('save_note with versions', () => {
+  beforeEach(() => restore());
+
   it('a note published before the articles has no code nor version', async () => {
     expect(await read()).toMatchObject({ code: null, version: null, published_at: null });
   });
@@ -93,12 +112,14 @@ describe('save_note with versions', () => {
   });
 
   it('a second import without changes changes nothing (not even the version)', async () => {
+    await save(article);
     const row = await read();
     expect(await save(article)).toBe(false);
     expect(await read()).toEqual(row);
   });
 
   it('a change the reader does not see (position, links) keeps the version and its dates', async () => {
+    await save(article);
     const row = await read();
     await tick();
     expect(await save({ ...article, position: 9, practice: { quizId: 'otro' }, hash: 'a2' })).toBe(
@@ -111,6 +132,7 @@ describe('save_note with versions', () => {
   });
 
   it('a change in the text is the next version: «Creado el» stays, «Actualizado el» moves', async () => {
+    await save(article);
     const row = await read();
     await tick();
     expect(
@@ -131,6 +153,7 @@ describe('save_note with versions', () => {
   });
 
   it('the web code has its format and is unique', async () => {
+    await save(article);
     await expect(
       save({ ...article, id: 'AP-BC-C2-10', slug: 'diez', code: 'AP-BC-C2-10', hash: 'x' }),
     ).rejects.toThrow(/check/);
@@ -173,6 +196,7 @@ describe('the migration on the ten notes production has', () => {
     versionHash: `v-${code}`,
   });
   let ten: PGlite;
+  let restoreTen: () => Promise<void>;
   const saveIn = async (n: object) =>
     (
       await ten.transaction(async (tx) => {
@@ -190,7 +214,10 @@ describe('the migration on the ten notes production has', () => {
     `);
     for (const [i, c] of ids.entries()) expect(await saveIn(pdf(c, i))).toBe(true);
     await applyMigration(ten, 'content', MIGRATION);
+    restoreTen = await keepNotes(ten);
   });
+
+  beforeEach(() => restoreTen());
 
   it('every one is version 1 at its first import as an article, and an equal import changes none', async () => {
     for (const [i, c] of ids.entries()) expect(await saveIn(web(c, i))).toBe(true);
@@ -210,6 +237,7 @@ describe('the migration on the ten notes production has', () => {
   });
 
   it("the search finds the articles' sections, not the old ones", async () => {
+    for (const [i, c] of ids.entries()) await saveIn(web(c, i));
     const found = (
       await ten.transaction(async (tx) => {
         await tx.exec('set local role service_role');

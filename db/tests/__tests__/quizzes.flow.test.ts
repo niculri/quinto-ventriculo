@@ -1,6 +1,6 @@
 // Practice tests: the questions in the content database and each user's rounds in the users database.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { QuizDetail, QuizSectionDetail } from '@qv/schema';
 import { asUser, createDatabase } from '../pglite';
 import { queriesOn } from '../helpers/queries';
@@ -110,6 +110,13 @@ describe('practice tests in the content database', () => {
     `);
   });
 
+  beforeEach(async () => {
+    await db.exec(`
+      delete from public.quizzes;
+      delete from public.assessments where id <> 'biologia-celular/certamen-2';
+    `);
+  });
+
   const save = (q: unknown) =>
     asService(
       async (tx) =>
@@ -136,6 +143,7 @@ describe('practice tests in the content database', () => {
   });
 
   it('the test in the API’s shape, without its questions', async () => {
+    await save(quiz('h1'));
     const r = await asService(
       async (tx) =>
         (await tx.query<{ r: unknown }>('select public.quiz_detail($1) as r', ['practica-biocel']))
@@ -164,6 +172,7 @@ describe('practice tests in the content database', () => {
   });
 
   it('a section in the API’s shape: its groups with their questions, in order', async () => {
+    await save(quiz('h1'));
     const get = (slug: string, section: string) =>
       asService(
         async (tx) =>
@@ -187,6 +196,7 @@ describe('practice tests in the content database', () => {
   });
 
   it('a slug is unique in its assessment, not on the whole site', async () => {
+    await save(quiz('h1'));
     await asService((tx) =>
       tx.query(
         `insert into public.assessments values ('biologia-celular/certamen-3', 'biologia-celular', 'Certamen 3', 3)`,
@@ -201,6 +211,7 @@ describe('practice tests in the content database', () => {
   });
 
   it('a new version rewrites the questions; their ids stay', async () => {
+    await save(quiz('h1'));
     const v2 = quiz('h2');
     v2.sections[0]!.groups[0]!.questions[0]!.prompt = '¿Uno, corregida?';
     v2.sections[0]!.groups[0]!.questions.reverse();
@@ -221,6 +232,7 @@ describe('practice tests in the content database', () => {
   });
 
   it('a test that leaves the manifest goes, with its questions', async () => {
+    await save(quiz('h1'));
     const removed = await asService(
       async (tx) =>
         (
@@ -287,6 +299,11 @@ describe('each user’s rounds in the users database', () => {
   beforeAll(async () => {
     db = await createDatabase('users');
     await db.query('update public.access_settings set open_to_domain = true');
+  });
+
+  beforeEach(async () => {
+    // Deleting the accounts takes everything a test saved for them.
+    await db.query('delete from auth.users');
     for (const u of [ANA, BETO, INTRUDER]) {
       await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
     }
@@ -325,7 +342,7 @@ describe('each user’s rounds in the users database', () => {
   const rows = <T>(who: typeof ANA | null, sql: string) =>
     asUser(db, who, async (tx) => (await tx.query<T>(sql)).rows);
 
-  it('starting, answering and finishing a round', async () => {
+  const playFirstRound = async () => {
     await step(ANA, {
       preferences: { groups: ['01'], shuffle: false, shuffleOptions: true },
       round: round(R1),
@@ -359,6 +376,16 @@ describe('each user’s rounds in the users database', () => {
       round: round(R1, { screen: 'results', finished: true }),
       roundInfo: info(R1, true),
     });
+  };
+  const R3 = '33333333-3333-4333-8333-333333333333';
+  const replaceAndDiscard = async () => {
+    await step(ANA, { round: round(R2), roundInfo: info(R2, false, 'repeat_wrong') });
+    await step(ANA, { round: round(R3), roundInfo: info(R3, false, 'restart') });
+    await step(ANA, { round: null });
+  };
+
+  it('starting, answering and finishing a round', async () => {
+    await playFirstRound();
 
     const [r] = await rows<{
       status: string;
@@ -389,10 +416,8 @@ describe('each user’s rounds in the users database', () => {
   });
 
   it('a round replaced or discarded before finishing is abandoned; a finished one stays finished', async () => {
-    await step(ANA, { round: round(R2), roundInfo: info(R2, false, 'repeat_wrong') });
-    const R3 = '33333333-3333-4333-8333-333333333333';
-    await step(ANA, { round: round(R3), roundInfo: info(R3, false, 'restart') });
-    await step(ANA, { round: null });
+    await playFirstRound();
+    await replaceAndDiscard();
     const all = await rows(
       ANA,
       'select id, origin, status from public.quiz_rounds order by started_at, origin',
@@ -409,6 +434,8 @@ describe('each user’s rounds in the users database', () => {
   });
 
   it('each user sees and changes only their own', async () => {
+    await playFirstRound();
+    await replaceAndDiscard();
     await step(BETO, { round: round(R1), roundInfo: info(R1) });
     expect(await rows(BETO, 'select status from public.quiz_rounds')).toEqual([
       { status: 'active' },
@@ -436,6 +463,8 @@ describe('each user’s rounds in the users database', () => {
   });
 
   it('nothing for an account outside @ug.uchile.cl, nor without signing in', async () => {
+    // Somebody else's progress has to be there for «sees nothing» to mean something.
+    await playFirstRound();
     await expect(step(INTRUDER, { round: round(R1), roundInfo: info(R1) })).rejects.toThrow(
       /not_allowed/,
     );
@@ -485,6 +514,8 @@ describe('each user’s rounds in the users database', () => {
   });
 
   it('deleting the account deletes its rounds', async () => {
+    await playFirstRound();
+    await replaceAndDiscard();
     await db.query('delete from auth.users where id = $1', [ANA.sub]);
     const n = await db.query<{ n: number }>(
       'select (select count(*) from public.quiz_rounds)::int + (select count(*) from public.quiz_answers)::int + (select count(*) from public.quiz_progress)::int as n',

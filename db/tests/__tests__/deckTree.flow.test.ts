@@ -51,6 +51,34 @@ const card = (ord: number, deckId: string) => ({
   sortField: `tarjeta ${ord}`,
 });
 
+// The catalogue of the first import with the deck tree: the parents up to the root, children first.
+const treeCatalog = {
+  presets,
+  noteTypes: [noteType],
+  decks: [
+    { ...deck(EXTRAS, `${W}::01 - Columna vertebral::Extras`, DECK, 'Extras'), ...level },
+    { ...deck(DECK, `${W}::01 - Columna vertebral`, WEEK), ...level },
+    { ...deck(WEEK, W, ASSESSMENT), ...level },
+    { ...deck(ASSESSMENT, W.split('::').slice(0, 4).join('::'), COURSE), ...level },
+    {
+      ...deck(COURSE, W.split('::').slice(0, 3).join('::'), SEMESTER),
+      ...level,
+      assessmentId: null,
+    },
+    {
+      ...deck(SEMESTER, W.split('::').slice(0, 2).join('::'), ROOT),
+      semester: 1,
+      courseId: null,
+      assessmentId: null,
+    },
+    { ...deck(ROOT, '() Medicina UCH', null), semester: null, courseId: null, assessmentId: null },
+  ],
+};
+
+// What the migration left, read before the parents are saved.
+let migratedDecks: unknown[];
+let migratedCards: unknown[];
+
 beforeAll(async () => {
   // A database as production had it before the migration: the deck «01» and its Extras (and their cards).
   db = await createDatabase('content', [], MIGRATION);
@@ -108,59 +136,27 @@ beforeAll(async () => {
     ]),
   );
   await applyMigration(db, 'content', MIGRATION);
+  migratedDecks = (
+    await db.query('select id, parent, semester, course_id from anki_decks order by id')
+  ).rows;
+  migratedCards = (await db.query('select note_guid, deck_id from anki_cards order by note_guid'))
+    .rows;
+  await asService((tx) => tx.query('select public.save_anki_catalog($1)', [treeCatalog]));
 });
 
 describe('the deck tree migration', () => {
   it('keeps the published decks and cards, and gives them their semester', async () => {
-    const decks = await db.query(
-      'select id, parent, semester, course_id from anki_decks order by id',
-    );
-    expect(decks.rows).toEqual([
+    expect(migratedDecks).toEqual([
       { id: DECK, parent: null, semester: 1, course_id: 'anatomia-1' },
       { id: EXTRAS, parent: DECK, semester: 1, course_id: 'anatomia-1' },
     ]);
-    const cards = await db.query('select note_guid, deck_id from anki_cards order by note_guid');
-    expect(cards.rows).toEqual([
+    expect(migratedCards).toEqual([
       { note_guid: 'nota-1', deck_id: DECK },
       { note_guid: 'nota-2', deck_id: EXTRAS },
     ]);
   });
 
   it('saves the parents above the assessment without course or assessment', async () => {
-    await asService((tx) =>
-      tx.query('select public.save_anki_catalog($1)', [
-        {
-          presets,
-          noteTypes: [noteType],
-          decks: [
-            { ...deck(EXTRAS, `${W}::01 - Columna vertebral::Extras`, DECK, 'Extras'), ...level },
-            { ...deck(DECK, `${W}::01 - Columna vertebral`, WEEK), ...level },
-            { ...deck(WEEK, W, ASSESSMENT), ...level },
-            {
-              ...deck(ASSESSMENT, W.split('::').slice(0, 4).join('::'), COURSE),
-              ...level,
-            },
-            {
-              ...deck(COURSE, W.split('::').slice(0, 3).join('::'), SEMESTER),
-              ...level,
-              assessmentId: null,
-            },
-            {
-              ...deck(SEMESTER, W.split('::').slice(0, 2).join('::'), ROOT),
-              semester: 1,
-              courseId: null,
-              assessmentId: null,
-            },
-            {
-              ...deck(ROOT, '() Medicina UCH', null),
-              semester: null,
-              courseId: null,
-              assessmentId: null,
-            },
-          ],
-        },
-      ]),
-    );
     const decks = await db.query(
       'select id, parent, semester, course_id, assessment_id from anki_decks order by name collate "C"',
     );

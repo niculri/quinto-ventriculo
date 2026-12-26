@@ -91,6 +91,10 @@ const summaries = () =>
 
 let cardsBefore: unknown[];
 let summariesBefore: unknown[];
+// Read between the migration and the import with the deck tree, and what that first import rewrote.
+let cardsMigrated: unknown[];
+let summariesMigrated: unknown[];
+let rewritten: number;
 
 beforeAll(async () => {
   db = await createDatabase('content', [], MIGRATION);
@@ -98,16 +102,19 @@ beforeAll(async () => {
   cardsBefore = (await cards()).rows;
   summariesBefore = (await summaries()).rows;
   await applyMigration(db, 'content', MIGRATION);
+  cardsMigrated = (await cards()).rows;
+  summariesMigrated = (await summaries()).rows;
+  rewritten = await save(bundle);
 });
 
 describe('publishing the deck tree on the production content database', () => {
-  it('the migration changes nothing the published Worker reads', async () => {
-    expect((await summaries()).rows).toEqual(summariesBefore);
-    expect((await cards()).rows).toEqual(cardsBefore);
+  it('the migration changes nothing the published Worker reads', () => {
+    expect(summariesMigrated).toEqual(summariesBefore);
+    expect(cardsMigrated).toEqual(cardsBefore);
   });
 
   it('the new import adds the parents and keeps the decks, their ids and every card', async () => {
-    expect(await save(bundle)).toBe(bundle.ankiNotes.length);
+    expect(rewritten).toBe(bundle.ankiNotes.length);
     expect((await cards()).rows).toEqual(cardsBefore);
     const decks = await db.query<{ id: string; parent: string | null }>(
       'select id, parent from anki_decks order by name collate "C"',

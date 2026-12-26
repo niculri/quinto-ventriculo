@@ -2,7 +2,7 @@
 // that does not change dates to the caller's day, with caps.
 import type { PGlite } from '@electric-sql/pglite';
 import { dayOf, dayOfStart } from '@qv/srs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asUser } from '../pglite';
 import { usersDatabaseWith } from '../helpers/users';
 
@@ -61,7 +61,16 @@ function answer(noteGuid: string, extra: Record<string, unknown> = {}, days = 3)
   };
 }
 
-const newDatabase = () => usersDatabaseWith([ANA, BETO, OUTSIDER]);
+const PEOPLE = [ANA, BETO, OUTSIDER];
+const newDatabase = () => usersDatabaseWith(PEOPLE);
+
+/** Deleting the accounts takes all they studied with them. */
+async function startOver(db: PGlite) {
+  await db.query('delete from auth.users');
+  for (const u of PEOPLE) {
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [u.sub, u.email]);
+  }
+}
 
 const today = async (db: PGlite, user: { sub: string }) =>
   (await db.query<{ d: string }>(`select public.study_day_of($1, now())::text as d`, [user.sub]))
@@ -72,6 +81,7 @@ describe('reading the heatmap', () => {
   beforeAll(async () => {
     db = await newDatabase();
   });
+  beforeEach(() => startOver(db));
 
   it('an answer adds to today and its undo takes it away, the same day', async () => {
     const r = await asUser(db, ANA, async (tx) => {
@@ -193,6 +203,18 @@ describe('practice that does not change dates', () => {
   beforeAll(async () => {
     db = await newDatabase();
   });
+  beforeEach(() => startOver(db));
+
+  /** Two batches of practice; gives what the first one answered. */
+  async function twoBatches(tx: Q) {
+    const first = await practice(tx, [
+      { deckId: DECK, n: 3 },
+      { deckId: OTHER_DECK, n: 2 },
+      { deckId: DECK, n: 1 },
+    ]);
+    await practice(tx, [{ deckId: OTHER_DECK, n: 5 }]);
+    return first.rows[0]!.r;
+  }
 
   it('adds to the caller’s day, by deck, and touches neither card_states nor review_log', async () => {
     const r = await asUser(db, ANA, async (tx) => {
@@ -201,18 +223,13 @@ describe('practice that does not change dates', () => {
         `select (select count(*) from public.card_states) as cards, (select count(*) from public.review_log) as log,
                 (select max(updated_at) from public.card_states) as updated`,
       );
-      const first = await practice(tx, [
-        { deckId: DECK, n: 3 },
-        { deckId: OTHER_DECK, n: 2 },
-        { deckId: DECK, n: 1 },
-      ]);
-      await practice(tx, [{ deckId: OTHER_DECK, n: 5 }]);
+      const first = await twoBatches(tx);
       const after = await tx.query(
         `select (select count(*) from public.card_states) as cards, (select count(*) from public.review_log) as log,
                 (select max(updated_at) from public.card_states) as updated`,
       );
       return {
-        first: first.rows[0]!.r,
+        first,
         before: before.rows,
         after: after.rows,
         map: await heatmap(tx),
@@ -229,6 +246,8 @@ describe('practice that does not change dates', () => {
 
   it('undoing an answer keeps the day’s practice', async () => {
     const r = await asUser(db, ANA, async (tx) => {
+      await tx.query('select public.record_review($1)', [answer('p1')]);
+      await twoBatches(tx);
       await tx.query('select public.undo_last_review()');
       return heatmap(tx);
     });
@@ -276,6 +295,8 @@ describe('practice that does not change dates', () => {
         ]),
       ),
     ).rejects.toThrow(/too_large/);
+    // Makes the quota row set below, and a day that the refused batch must leave as it is.
+    await asUser(db, ANA, (tx) => practice(tx, [{ deckId: DECK, n: 3 }]));
     await db.query(
       `update public.user_quotas set changes_today = 49999, day = (now() at time zone 'UTC')::date
         where user_id = $1`,

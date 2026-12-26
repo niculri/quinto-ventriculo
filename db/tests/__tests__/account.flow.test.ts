@@ -1,7 +1,7 @@
 // Accepting the terms and the privacy policy, downloading one's data and deleting one's account with 7 days to change
 // one's mind, on the real users' database.
 import type { PGlite } from '@electric-sql/pglite';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LEGAL_VERSIONS } from '@qv/schema';
 import { asUser, createDatabase } from '../pglite';
 import { callAs } from '../helpers/users';
@@ -238,18 +238,25 @@ async function useEverything(db: PGlite, claims: Claims, round: string) {
   );
 }
 
-async function newDatabase() {
-  const db = await createDatabase('users');
-  for (const u of [ANA, LUIS, OWNER]) {
+async function signUp(db: PGlite, people: { sub: string; email: string }[]) {
+  for (const u of people) {
     await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [
       u.sub,
       u.email,
       { full_name: u.email.split('@')[0], avatar_url: 'https://x/y.png' },
     ]);
   }
-  await db.query(`select public.invite_emails($1)`, [
+}
+
+const inviteStudents = (db: PGlite) =>
+  db.query(`select public.invite_emails($1)`, [
     { emails: [ANA.email, LUIS.email], list: 'Curso de prueba 2026', by: 'prueba' },
   ]);
+
+async function newDatabase() {
+  const db = await createDatabase('users');
+  await signUp(db, [ANA, LUIS, OWNER]);
+  await inviteStudents(db);
   return db;
 }
 
@@ -257,6 +264,9 @@ describe('accepting the terms and the privacy policy', () => {
   let db: PGlite;
   beforeAll(async () => {
     db = await newDatabase();
+  });
+  beforeEach(async () => {
+    await db.query('delete from public.legal_acceptances');
   });
 
   it('without accepting, the Worker does not serve material; once accepted, it does at once', async () => {
@@ -286,6 +296,8 @@ describe('accepting the terms and the privacy policy', () => {
 
   it('after a rollback to versions accepted before, entering does not ask again', async () => {
     const ana = await signIn(db, ANA);
+    await accept(db, ana);
+    await accept(db, ana, `${TERMS}.1`, PRIVACY);
     expect(await status(db, ana)).toBe('allowed');
     expect((await resume(db, ana)).accepted).toMatchObject({
       terms_version: TERMS,
@@ -422,6 +434,18 @@ describe('deleting my account', () => {
       { emails: [OWNER.email], list: 'Equipo', by: 'prueba' },
     ]);
   });
+  // The tests delete accounts, name administrators and leave requests and reports: each finds Ana and Luis as new.
+  beforeEach(async () => {
+    await db.query('delete from public.content_reports');
+    await db.query('delete from public.admin_emails where email = $1', [LUIS.email]);
+    await db.query('delete from public.invited_emails where email in ($1, $2)', [
+      ANA.email,
+      LUIS.email,
+    ]);
+    await db.query('delete from auth.users where id in ($1, $2)', [ANA.sub, LUIS.sub]);
+    await signUp(db, [ANA, LUIS]);
+    await inviteStudents(db);
+  });
 
   it('asks for the account’s own email', async () => {
     const ana = await signIn(db, ANA);
@@ -473,6 +497,7 @@ describe('deleting my account', () => {
   });
 
   it('signing in again before the 7 days cancels it, and the web is told once', async () => {
+    await requestDeletion(db, await signIn(db, ANA), ANA.email);
     const back = await signIn(db, ANA);
     expect(await resume(db, back)).toMatchObject({ deletion_cancelled: true });
     expect(await resume(db, back)).toMatchObject({ deletion_cancelled: false });
@@ -631,6 +656,10 @@ describe('the profile follows what Google sends', () => {
   beforeAll(async () => {
     db = await newDatabase();
   });
+  beforeEach(async () => {
+    await db.query('delete from auth.users where id = $1', [ANA.sub]);
+    await signUp(db, [ANA]);
+  });
   const profile = async () =>
     (
       await db.query<{ name: string | null; avatar_url: string | null }>(
@@ -648,6 +677,7 @@ describe('the profile follows what Google sends', () => {
   });
 
   it('never stops the sign-in, and does not erase what Google stops sending', async () => {
+    await googleSends({ full_name: 'Ana María Pérez', avatar_url: 'https://x/nueva.png' });
     await googleSends({ full_name: 'A'.repeat(300) });
     expect((await profile()).name).toHaveLength(200);
     expect((await profile()).avatar_url).toBe('https://x/nueva.png');

@@ -18,6 +18,10 @@ const published = new CloudTarget({ db: serviceRpc(() => db, []), store });
 const { service } = queriesOn(() => db);
 const settings = async () =>
   (await service<{ r: unknown }>('select public.site_settings() as r'))[0]!.r;
+const publishedNotes = () => service('select id, hash, version from public.notes order by id');
+
+let publishedBefore: unknown[];
+let migrated: { notes: unknown[]; settings: unknown; drift: unknown[]; pending: unknown[] };
 
 beforeAll(async () => {
   db = await createDatabase('content', [], MIGRATION);
@@ -31,16 +35,23 @@ beforeAll(async () => {
   await service('select public.set_site_settings($1::jsonb)', [
     { hideEmptySemesters: true, by: 'dueno@ug.uchile.cl' },
   ]);
+  publishedBefore = await publishedNotes();
+  await applyMigration(db, 'content', MIGRATION);
+  // Read at once: the tests below change the settings.
+  migrated = {
+    notes: await publishedNotes(),
+    settings: await settings(),
+    drift: (await db.query('select * from public.draft_drift()')).rows,
+    pending: (await db.query('select * from public.draft_pending_changes()')).rows,
+  };
 });
 
 describe('turning courses off, on a database like production', () => {
-  it('keeps the earlier setting, adds an empty list and leaves the published notes and the draft as they were', async () => {
-    const notes = await service('select id, hash, version from public.notes order by id');
-    await applyMigration(db, 'content', MIGRATION);
-    expect(await service('select id, hash, version from public.notes order by id')).toEqual(notes);
-    expect(await settings()).toMatchObject({ hideEmptySemesters: true, hiddenCourses: [] });
-    expect((await db.query('select * from public.draft_drift()')).rows).toEqual([]);
-    expect((await db.query('select * from public.draft_pending_changes()')).rows).toEqual([]);
+  it('keeps the earlier setting, adds an empty list and leaves the published notes and the draft as they were', () => {
+    expect(migrated.notes).toEqual(publishedBefore);
+    expect(migrated.settings).toMatchObject({ hideEmptySemesters: true, hiddenCourses: [] });
+    expect(migrated.drift).toEqual([]);
+    expect(migrated.pending).toEqual([]);
   });
 
   it('applied again, it changes nothing: not the list, nor the functions', async () => {
@@ -82,7 +93,7 @@ describe('turning courses off, on a database whose draft has changes that are no
     await stopped.query(`insert into draft.semesters values (9, '9° Semestre')`);
   });
 
-  it('stops whole: not a column, not a function, nothing of what it makes', async () => {
+  it('stops whole (not a column, not a function, nothing of what it makes), and goes through once the draft is as published', async () => {
     expect(await one(`select count(*)::int as r from public.draft_pending_changes()`)).toBe(1);
     await expect(applyMigration(stopped, 'content', MIGRATION)).rejects.toThrow(
       /the draft has changes that are not published/,
@@ -97,9 +108,7 @@ describe('turning courses off, on a database whose draft has changes that are no
       ),
     ).toBeNull();
     expect(await one(`select public.site_settings() ? 'hiddenCourses' as r`)).toBe(false);
-  });
 
-  it('goes through once the draft is as published', async () => {
     await stopped.query(`select public.reset_draft()`);
     await applyMigration(stopped, 'content', MIGRATION);
     expect(await one(`select public.site_settings() ->> 'hiddenCourses' as r`)).toBe('[]');

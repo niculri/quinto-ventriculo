@@ -1,5 +1,5 @@
 // Tests for the release panel's endpoints: the summary and the suggested announcement, the items, the marks, the log.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   CONTENT_SCHEMA_VERSION,
   PREVIEW_HEADER,
@@ -17,6 +17,9 @@ let request: Awaited<ReturnType<typeof createDraftApp>>['request'];
 
 beforeAll(async () => {
   ({ request } = await createDraftApp());
+});
+beforeEach(() => {
+  state.marks.length = 0;
 });
 
 describe('the release panel', () => {

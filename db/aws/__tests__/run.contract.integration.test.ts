@@ -67,6 +67,7 @@ describe.skipIf(!SERVER)('run', () => {
     inside(at('postgres'), async (db) => {
       await db.query('drop database if exists qv_content');
       await db.query('drop database if exists qv_copy');
+      await db.query('drop database if exists qv_from_content');
       await db.query('drop database if exists qv_copy_content');
       await db.query('drop database if exists qv_users');
       await db.query(
@@ -143,10 +144,13 @@ describe.skipIf(!SERVER)('run', () => {
 
   it('keeps the decimals and does not note the copy as a change of the content', async () => {
     await inside(at('postgres'), async (db) => {
-      await db.query(`create database qv_copy_content template qv_content owner ${OWNER.user}`);
-      await db.query('alter database qv_content set extra_float_digits = 0');
+      // From a copy of its own: the other tests look at qv_content.
+      for (const name of ['qv_from_content', 'qv_copy_content']) {
+        await db.query(`create database ${name} template qv_content owner ${OWNER.user}`);
+      }
+      await db.query('alter database qv_from_content set extra_float_digits = 0');
     });
-    await inside(at('qv_content'), async (from) => {
+    await inside(at('qv_from_content'), async (from) => {
       await from.query('create table public.decimals (x float8)');
       await inside(at('qv_copy_content', OWNER.user), async (to) => {
         await expect(copyDatabase('content', from, to)).rejects.toThrow('public.decimals (x)');

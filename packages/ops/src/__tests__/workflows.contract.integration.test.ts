@@ -100,11 +100,15 @@ describe('GitHub workflows', () => {
   });
 
   it('the parts of Vitest are as many as the ones asked for', () => {
-    expect(ci).toContain('shard: [1, 2, 3, 4, 5]\n');
-    expect(ci).toContain('--shard=${{ matrix.shard }}/5');
     // The unit tests apart: between the two jobs, every test of the code.
-    expect(ci).toContain('npm run test:unit -- --coverage');
-    expect(ci).toContain('npm run test:integration -- --coverage');
+    for (const [job, shards] of [
+      ['unit', '1, 2'],
+      ['integration', '1, 2, 3, 4'],
+    ] as const) {
+      const part = ci.slice(ci.indexOf(`\n  ${job}:`), ci.indexOf(`npm run test:${job} -- `) + 200);
+      expect(part).toContain(`shard: [${shards}]\n`);
+      expect(part).toContain(`--reporter=blob --shard=\${{ matrix.shard }}/${shards.slice(-1)}`);
+    }
   });
 
   it("Chromium's end to end tests run in parallel parts that together run every spec", () => {

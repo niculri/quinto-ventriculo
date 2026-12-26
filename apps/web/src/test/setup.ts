@@ -11,6 +11,13 @@ configure({ asyncUtilTimeout: 10_000 });
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  // user-event keeps on the element whether it took the pointer, and the page's body outlives each test: with a dialog
+  // open it did not.
+  for (const kept of Object.getOwnPropertySymbols(document.body)) {
+    if (kept.description === 'Last check for pointer-events') {
+      Reflect.deleteProperty(document.body, kept);
+    }
+  }
 });
 
 // jsdom does not ship these browser APIs.

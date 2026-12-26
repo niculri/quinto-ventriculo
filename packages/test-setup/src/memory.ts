@@ -8,23 +8,22 @@ import { once } from './shared';
 
 const asked = once('outside', () => new Set<string>());
 
-// Node loading a module, TypeScript as it loads and Vitest doing its own work also read files: whose call it is, the nearest frame that is not
-// Node's says it. Vitest is behind every frame of a test, further away.
+// Whose call it is, the nearest frame that is not Node's says it: Vitest is behind every frame of a test, further away.
+// A package that looks for its binary as it is loaded, or Node loading it, is not the test's either.
 function byTheTest(stack: string): boolean {
   // One function of Node's calls another, so this file's frames can come more than once.
   const frames = stack
     .split('\n')
     .slice(1)
     .filter((frame) => !frame.includes(import.meta.filename));
-  const caller = frames.findIndex((frame) => !/\(?node:/.test(frame));
-  if (frames.slice(0, caller).some((frame) => frame.includes('node:internal/modules')))
-    return false;
-  return caller >= 0 && !/node_modules\/(?:vitest|@vitest|vite|typescript)\//.test(frames[caller]!);
+  if (frames.some((frame) => frame.includes('node:internal/modules'))) return false;
+  const caller = frames.find((frame) => !/\(?node:/.test(frame)) ?? '';
+  return !/node_modules\/(?:vitest|@vitest|vite)\//.test(caller);
 }
 
 function note(what: string): void {
   const { stackTraceLimit } = Error;
-  Error.stackTraceLimit = 30;
+  Error.stackTraceLimit = 100;
   const { stack = '' } = new Error();
   Error.stackTraceLimit = stackTraceLimit;
   if (byTheTest(stack)) asked.add(what);

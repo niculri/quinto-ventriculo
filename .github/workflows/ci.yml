@@ -56,40 +56,44 @@ jobs:
   # The unit tests use only memory, so their answer comes first. Each part of these two jobs leaves its results and what
   # it covered of the source as written, without the React Compiler.
   unit:
-    name: Unit tests
+    name: Unit tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npm run test:unit -- --coverage --reporter=default --reporter=blob
+      - run: npm run test:unit -- --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/2
         env:
           QV_COVERAGE: '1'
           QV_COVERAGE_PART: '1'
       - uses: actions/upload-artifact@v4
         with:
-          name: vitest-unit
+          name: vitest-unit-${{ matrix.shard }}
           path: .vitest/blob
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
   integration:
-    name: Integration tests (${{ matrix.shard }}/5)
+    name: Integration tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npm run test:integration -- --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/5
+      - run: npm run test:integration -- --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/4
         env:
           QV_COVERAGE: '1'
           QV_COVERAGE_PART: '1'
       - uses: actions/upload-artifact@v4
         with:
-          name: vitest-${{ matrix.shard }}
+          name: vitest-integration-${{ matrix.shard }}
           path: .vitest/blob
           include-hidden-files: true
           if-no-files-found: error

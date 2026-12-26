@@ -18,6 +18,9 @@ import { WarmScreens } from '../WarmScreens';
 const DECK = '/semesters/1/courses/anatomia-1/anki/certamen-1';
 const NODE = buildAnkiTree(CATALOG).nodes.find((n): n is CourseDeckNode => hasPage(n))!;
 
+// jsdom has no idle time, and the wait that stands for it would fetch the screens in the middle of a slow test.
+Object.assign(window, { requestIdleCallback: () => 0, cancelIdleCallback: () => undefined });
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

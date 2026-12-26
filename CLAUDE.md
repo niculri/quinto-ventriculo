@@ -155,8 +155,13 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   a `qv/no-cast-on-data` y `qv/no-literal-text`.
 
 ## Antes de subir un cambio
-Las pruebas corren en GitHub, no en el computador del autor. Un cambio sube a una rama `ship/<nombre>`: la CI corre todo
+Las pruebas corren en GitHub, salvo la cobertura, que además se mide antes de cada push. Un cambio sube a una rama `ship/<nombre>`: la CI corre todo
 (tipos, lint, trinquetes, nombres, cuarentena, knip, formato, Vitest al 100 %, e2e, repeticiones y compilación) y, si queda en verde, la rama entra
-sola a `main` y se borra. Si `main` avanzó mientras tanto, se suma a la rama y se vuelve a subir. El hook `pre-push` solo
-revisa, en segundos, que no salga nada privado: si el privado tiene `tests/prohibidos.txt`, detiene el push que traiga uno
-de esos patrones en cualquiera de sus commits (`.githooks/forbidden.mjs`). No uses `--no-verify` para saltarlo.
+sola a `main` y se borra. Si `main` avanzó mientras tanto, se suma a la rama y se vuelve a subir. El hook `pre-push`, en
+todo push a cualquier rama:
+- detiene el que traiga algo privado: si el privado tiene `tests/prohibidos.txt`, uno de esos patrones en cualquiera de sus
+  commits (`.githooks/forbidden.mjs`);
+- si cambia código, corre Vitest entero con cobertura (unos 3 minutos) y lo detiene bajo el 100 % o con una prueba que falla
+  (`.githooks/coverage.sh`). Mide la carpeta, así que todo tiene que estar en un commit; lo que ya pasó no se mide de nuevo.
+
+No uses `--no-verify` para saltarlo.

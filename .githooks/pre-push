@@ -1,5 +1,5 @@
 #!/bin/sh
-# Before every push: that nothing private goes to a public repository. It takes seconds; every test runs in the CI.
+# Before every push, to any branch: nothing private in it, and the tests cover all its code. The rest runs in the CI.
 # Turned on by .githooks/install.sh; in an emergency, `git push --no-verify` skips it.
 
 # A CI that pushes would run it twice.
@@ -29,7 +29,8 @@ if [ -z "$QV_PRIVATE_DIR" ]; then
 fi
 
 # Every commit of the push (refs on the standard input) against the private repository's forbidden patterns, if any.
-node .githooks/forbidden.mjs "$1" || exit 1
+refs=$(cat)
+printf '%s\n' "$refs" | node .githooks/forbidden.mjs "$1" || exit 1
 
 # git hands the hook its own repository through these; the tests run git in temporary folders and must not inherit them.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
@@ -38,4 +39,6 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_
 if [ "$QV_REQUIRE_PRIVATE" = "1" ] || [ -d "${QV_PRIVATE_DIR:-../quinto-ventriculo-privado}" ]; then
   QV_REQUIRE_PRIVATE=1 npx vitest run --project web creatorPhoto || exit 1
 fi
-echo "pre-push: revisión de datos privados terminada. Las pruebas corren en GitHub."
+
+printf '%s\n' "$refs" | sh .githooks/coverage.sh || exit 1
+echo "pre-push: todo bien. Lo demás (tipos, lint, navegador) corre en GitHub."

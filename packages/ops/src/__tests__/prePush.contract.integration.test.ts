@@ -1,4 +1,4 @@
-// Tests for the pre-push hook's two guards, with real pushes to a bare repository and a fake npx that logs its calls.
+// Tests for the pre-push hook's guards, with real pushes to a bare repository and a fake npx that logs its calls.
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { repositoryRoot } from '../repositoryRoot';
+
+const HOOK_FILES = ['pre-push', 'forbidden.mjs', 'coverage.sh'];
 
 let root: string;
 let code: string;
@@ -54,13 +56,13 @@ beforeEach(() => {
   npmLog = join(root, 'npm.log');
   mkdirSync(join(code, '.githooks'), { recursive: true });
   mkdirSync(join(root, 'bin'));
-  for (const f of ['pre-push', 'forbidden.mjs']) {
+  for (const f of HOOK_FILES) {
     copyFileSync(join(repositoryRoot(), '.githooks', f), join(code, '.githooks', f));
   }
   chmodSync(join(code, '.githooks', 'pre-push'), 0o755);
   writeFileSync(
     join(root, 'bin', 'npx'),
-    `#!/bin/sh\necho "npx $* QV_REQUIRE_PRIVATE=\${QV_REQUIRE_PRIVATE:-}" >> "${npmLog}"\necho "git-env GIT_DIR=\${GIT_DIR:-} GIT_INDEX_FILE=\${GIT_INDEX_FILE:-}" >> "${npmLog}"\nexit 0\n`,
+    `#!/bin/sh\necho "npx $* QV_REQUIRE_PRIVATE=\${QV_REQUIRE_PRIVATE:-}" >> "${npmLog}"\necho "git-env GIT_DIR=\${GIT_DIR:-} GIT_INDEX_FILE=\${GIT_INDEX_FILE:-}" >> "${npmLog}"\n[ ! -e "${root}/uncovered" ]\n`,
   );
   chmodSync(join(root, 'bin', 'npx'), 0o755);
   // Without CI, where the hook does nothing, and without this computer's private repository.
@@ -84,7 +86,7 @@ afterEach(() => {
 });
 
 describe('the pre-push hook', () => {
-  it('a push runs no test on this computer: they run in the CI', () => {
+  it('a push without code measures nothing: the rest runs in the CI', () => {
     commit('a.ts', 'export const a = 1;\n');
     const r = push();
     expect(r.status, r.stderr).toBe(0);
@@ -118,7 +120,7 @@ describe('the pre-push hook', () => {
     const tree = join(root, 'tree');
     git('worktree', 'add', '-q', '-b', 'side', tree);
     mkdirSync(join(tree, '.githooks'));
-    for (const f of ['pre-push', 'forbidden.mjs']) {
+    for (const f of HOOK_FILES) {
       copyFileSync(join(code, '.githooks', f), join(tree, '.githooks', f));
     }
     chmodSync(join(tree, '.githooks', 'pre-push'), 0o755);
@@ -183,5 +185,45 @@ describe('the pre-push hook', () => {
     const r = push();
     expect(r.status, r.stderr).toBe(0);
     expect(remoteHead()).toBe(git('rev-parse', 'HEAD').trim());
+  });
+
+  const COVERAGE =
+    'npx vitest run --coverage --reporter=dot --silent=passed-only QV_REQUIRE_PRIVATE=';
+  const code1 = () => {
+    mkdirSync(join(code, 'packages'), { recursive: true });
+    commit('packages/a.ts', 'export const a = 1;\n');
+  };
+
+  it('a push of code to any branch is stopped while its tests leave something uncovered', () => {
+    writeFileSync(join(root, 'uncovered'), '');
+    code1();
+    const r = run('git', ['push', 'origin', 'HEAD:refs/heads/ship/x']);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/hay código sin cubrir/);
+    expect(run('git', ['branch'], join(root, 'remote.git')).stdout).toBe('');
+    expect(npmCalls()).toContain(COVERAGE);
+    rmSync(join(root, 'uncovered'));
+    expect(push().status).toBe(0);
+  });
+
+  it('what already passed, or is in main already, is not measured again', () => {
+    code1();
+    expect(push().status).toBe(0);
+    const once = npmCalls();
+    expect(once).toContain(COVERAGE);
+    expect(run('git', ['push', 'origin', 'HEAD:refs/heads/ship/x']).status).toBe(0);
+    commit('README.md', 'texto\n');
+    expect(push().status).toBe(0);
+    expect(run('git', ['push', 'origin', ':refs/heads/ship/x']).status).toBe(0);
+    expect(npmCalls()).toEqual(once);
+  });
+
+  it('a folder that is not what is pushed cannot answer for it', () => {
+    code1();
+    writeFileSync(join(code, 'packages', 'b.ts'), 'export const b = 2;\n');
+    const r = push();
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/no es igual a lo que vas a subir/);
+    expect(npmCalls()).toEqual([]);
   });
 });

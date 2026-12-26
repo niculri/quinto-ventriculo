@@ -1,5 +1,5 @@
 // Rule qv/unit-in-memory: a unit test (`X.test.ts`) uses only memory. One that needs the disk, a process, a server or a
-// database says so in its name (`X.flow.test.ts`, `X.contract.test.ts`).
+// database is an integration test and says so in its name (`X.integration.test.ts`).
 import path from 'node:path';
 
 const OUTSIDE = new Set(
@@ -29,7 +29,7 @@ export const unitInMemory = {
     schema: [],
     messages: {
       outside:
-        'A unit test uses only memory, and «{{source}}» is outside it: pass the test what it needs, or name it for what it is (.flow or .contract).',
+        'A unit test uses only memory, and «{{source}}» is outside it: pass the test what it needs, or name it for what it is (.integration).',
     },
   },
   create(context) {

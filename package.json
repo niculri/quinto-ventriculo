@@ -29,6 +29,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude '**/*.integration.test.{ts,tsx}'",
+    "test:integration": "vitest run .integration.test.",
     "test:content": "QV_TESTS=content QV_REQUIRE_PRIVATE=1 vitest run --project db --project importer",
     "coverage": "QV_COVERAGE=1 vitest run --coverage",
     "test:watch": "vitest",

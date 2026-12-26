@@ -1,7 +1,7 @@
 // Golden test: the shared HTML corpus (packages/html/test) through the HTML helpers that behave like Anki's, as
 // recorded. A difference is a change of the rendered cards, not an assertion to update.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import corpus from '../../../html/test/corpus.json';
+import htmlGolden from '../../test/htmlGolden.json';
 import { describe, expect, it } from 'vitest';
 import {
   decodeEntities,
@@ -12,14 +12,8 @@ import {
   stripHtmlPreservingEntities,
 } from '..';
 
-const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
-const corpus = read(join(import.meta.dirname, '../../../html/test/corpus.json')) as {
-  html: { id: string; html: string }[];
-};
-const golden = read(join(import.meta.dirname, '../../test/htmlGolden.json')) as Record<
-  string,
-  Record<string, string>
->;
+const golden: Record<string, Record<string, string>> = htmlGolden;
+
 const forms: Record<string, (html: string) => string> = {
   stripHtml,
   stripHtmlPreservingEntities,

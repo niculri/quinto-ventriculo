@@ -38,8 +38,8 @@ tester.run('qv/file-name', fileName, {
     { filename: '/x/e2eBrowse.ts', code: 'export const a = 1;' },
     { filename: '/x/paths.ts', code: 'export const OUTPUT = (n: string) => n;' },
     { filename: '/x/Panel.test.tsx', code: 'render(<Panel />);' },
-    { filename: '/x/panelParts.flow.test.tsx', code: 'render(<Panel />);' },
-    { filename: '/x/routes.contract.test.ts', code: 'it("a", () => {});' },
+    { filename: '/x/panelParts.integration.test.tsx', code: 'render(<Panel />);' },
+    { filename: '/x/routes.contract.integration.test.ts', code: 'it("a", () => {});' },
     { filename: '/x/strings/Panel.strings.ts', code: 'export const panelStrings = {};' },
     { filename: '/x/Panel.tsx', code: 'export default function Panel() { return <p />; }' },
     { filename: '/x/Re.tsx', code: 'const Re = () => <p />;\nexport { Re };' },
@@ -122,13 +122,13 @@ tester.run('qv/file-name', fileName, {
 
 describe('parseName', () => {
   it('splits the stem from the kind of file', () => {
-    expect(parseName('panelParts.flow.test.tsx')).toEqual({
+    expect(parseName('panelParts.integration.test.tsx')).toEqual({
       stem: 'panelParts',
-      suffix: '.flow.test',
+      suffix: '.integration.test',
     });
-    expect(parseName('routes.contract.test.ts')).toEqual({
+    expect(parseName('routes.contract.integration.test.ts')).toEqual({
       stem: 'routes',
-      suffix: '.contract.test',
+      suffix: '.contract.integration.test',
     });
     expect(parseName('Panel.strings.ts')).toEqual({ stem: 'Panel', suffix: '.strings' });
     expect(parseName('Panel.tsx')).toEqual({ stem: 'Panel', suffix: '' });

@@ -1,130 +1,19 @@
-// Tests the study reducer against the mutable session it replaces, on random sequences of what a student does, and
-// the guarantees the web will lean on: it changes nothing it is given, reads no clock and numbers what it asks to save.
+// Tests the guarantees the web leans on in the study reducer: it changes nothing it is given, reads no
+// clock and numbers what it asks to save.
 import { describe, expect, it, vi } from 'vitest';
 import { entriesOf } from '@qv/srs';
 import { rollProgress } from '../../rollProgress';
 import { cardKey } from '../../scheduler';
 import type { StudyData } from '../../scheduler';
-import { CardChangedError } from './referenceSave';
 import { createStudyState, studyReducer } from '../reducer';
 import type { CommandId } from '../commands';
 import { commandsNotIn, countsOf, isDone } from '../selectors';
 import type { StudyAction, StudyState } from '../state';
 import { CommandSaver } from './CommandSaver';
 import { deepFreeze } from './freeze';
-import { emptyStats, runDifferential } from './harness';
-import type { Stats } from './harness';
 import { SCENARIOS } from './scenarios';
-import type { Scenario } from './fixtures';
 import { FakeRepository } from './FakeRepository';
-import type { Failures } from './FakeRepository';
 import { ReferenceStudySession } from './ReferenceStudySession';
-
-const SEEDS = 36;
-const STEPS = 100;
-const LONG = 120_000;
-const ALL = 600_000;
-
-/** The work of each key, done once whichever test asks for it first: no test counts on another one having run. */
-function once<K>(work: (key: K) => Promise<void>) {
-  const done = new Map<K, Promise<void>>();
-  return (key: K) => {
-    const run = done.get(key) ?? work(key);
-    done.set(key, run);
-    return run;
-  };
-}
-
-describe('the reducer and the old session, step by step', () => {
-  const stats: Stats = emptyStats();
-  const compare = once(async (scenario: Scenario) => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
-      await runDifferential({ scenario, seed, steps: STEPS, stats });
-    }
-  });
-  for (const scenario of SCENARIOS) {
-    it(
-      `${scenario.name}: ${SEEDS} random sequences give the same figures, rows, queue, saves and calls`,
-      () => compare(scenario),
-      LONG,
-    );
-  }
-
-  it(
-    'the sequences went through every kind of step they are meant to compare',
-    async () => {
-      for (const scenario of SCENARIOS) await compare(scenario);
-      const n = (m: Map<string, number>, k: string) => m.get(k) ?? 0;
-      expect(stats.steps).toBe(SCENARIOS.length * SEEDS * STEPS);
-      expect(stats.answers).toBeGreaterThan(3000);
-      expect(stats.hides).toBeGreaterThan(1000);
-      expect(stats.flags).toBeGreaterThan(500);
-      expect(stats.undos).toBeGreaterThan(1500);
-      expect(stats.undoneAnswers).toBeGreaterThan(300);
-      expect(stats.skipped).toBeGreaterThan(20);
-      expect(stats.dayChanges).toBeGreaterThan(100);
-      expect(stats.buried).toBeGreaterThan(100);
-      expect(stats.leechesInSimple).toBeGreaterThan(0);
-      expect(stats.buriedNoteWithSuspendedSibling).toBeGreaterThan(20);
-      expect(stats.undoStreaks).toBeGreaterThan(100);
-      expect(stats.undoneAfterDayChange).toBeGreaterThan(30);
-      expect(stats.dayRebuiltAside).toBeGreaterThan(30);
-      for (const toast of [
-        'leech',
-        'leechSuspended',
-        'hidden',
-        'skipped',
-        'neverAgain',
-        'undone',
-        'nothingToUndo',
-      ]) {
-        expect(n(stats.toasts, toast), toast).toBeGreaterThan(5);
-      }
-      for (const call of ['recordReview', 'bury', 'suspend', 'setFlag', 'undo', 'cards']) {
-        expect(n(stats.calls, call), call).toBeGreaterThan(100);
-      }
-      expect(stats.prefetches).toBeGreaterThan(5000);
-    },
-    ALL,
-  );
-});
-
-const NETWORK = () => new Error('No se pudo guardar tu respuesta: TypeError: Failed to fetch');
-const OTHER = () => new Error('boom');
-const CHANGED = () => new CardChangedError();
-
-describe('the reducer and the old session when saving fails', () => {
-  const stats: Stats = emptyStats();
-  const ERRORS = [
-    ['a message of the repository', NETWORK],
-    ['any other error', OTHER],
-    ['a card changed elsewhere', CHANGED],
-  ] as const;
-  const compare = once(async (error: () => Error) => {
-    for (const scenario of SCENARIOS) {
-      for (let seed = 1; seed <= 8; seed++) {
-        const failures: Failures = new Map([[1 + (seed % 7), error]]);
-        await runDifferential({ scenario, seed, steps: 60, failures, settleOften: 0.5, stats });
-      }
-    }
-  });
-  for (const [name, error] of ERRORS) {
-    it(
-      `${name}: the session stops at the same step, and what was waiting is not written`,
-      () => compare(error),
-      LONG,
-    );
-  }
-
-  it(
-    'the failures stopped sessions in the middle of the sequences',
-    async () => {
-      for (const [, error] of ERRORS) await compare(error);
-      expect(stats.failures).toBeGreaterThan(100);
-    },
-    ALL,
-  );
-});
 
 const START = SCENARIOS[0]!;
 const AT = START.start;

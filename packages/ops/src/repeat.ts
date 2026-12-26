@@ -82,7 +82,7 @@ export function parseRepeatArgs(argv: readonly string[]): RepeatOptions | null {
 export function testsOf(layer: Layer, files: readonly string[]): string[] {
   return layer === 'e2e'
     ? files.filter((f) => /^apps\/web\/e2e\/[^/]+\.spec\.ts$/.test(f))
-    : files.filter((f) => /\.test\.tsx?$/.test(f) && !f.endsWith('.real.test.ts'));
+    : files.filter((f) => /\.test\.tsx?$/.test(f));
 }
 
 export function repeatTests(

@@ -12,14 +12,14 @@
       "entry": ["aws/*.ts"],
     },
     "db": {
-      // What the infrastructure's Lambda bundles, from the private repository.
-      "entry": ["aws/run.ts"],
+      // What the infrastructure's Lambda bundles, from the private repository, and the checks of the real content.
+      "entry": ["aws/run.ts", "tests/**/*.content.ts"],
       // The nightly comparison with production reads the catalog with psql (db/scripts/schema/read.ts).
       "ignoreBinaries": ["psql"],
     },
     "packages/importer": {
-      // Run by hand with `npx tsx` to write the content the e2e tests read.
-      "entry": ["scripts/*.ts"],
+      // Run by hand with `npx tsx` to write the content the e2e tests read, and the checks of the real content.
+      "entry": ["scripts/*.ts", "src/**/*.content.ts"],
     },
     "packages/srs": {
       // Run by hand to time the queue.

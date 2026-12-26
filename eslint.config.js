@@ -15,7 +15,7 @@ import { webLayers } from './eslintWebLayers.js';
 
 // Files that the size and complexity rules do not apply to: tests, their fixtures and helpers, and scripts.
 const TESTS_AND_SCRIPTS = [
-  '**/*.test.{ts,tsx}',
+  '**/*.{test,content}.{ts,tsx}',
   '**/test/**',
   '**/e2e/**',
   '**/scripts/**',
@@ -28,7 +28,7 @@ const SUPABASE_ADAPTERS = [
   'apps/api/src/adapters/supabase/*.ts',
   'apps/api/src/test/postgrest.ts',
   'packages/importer/src/targets/contentDatabase.ts',
-  '**/*.test.{ts,tsx}',
+  '**/*.{test,content}.{ts,tsx}',
 ];
 
 // The web's and the API's adapters, without their tests: what the database answers is checked with its contract.
@@ -383,7 +383,7 @@ export default tseslint.config(
   },
   {
     // The only place that puts HTML into the page, on purpose: it takes a `SanitizedHtml`, which only the sanitizers
-    // give (sanitizedHtml.test.ts checks who marks a text as one). The rule does not look at createElement today; the
+    // give (sanitizedHtml.integration.test.ts checks who marks a text as one). The rule does not look at createElement today; the
     // exception says it is meant, and goes after the React rules, which turn it on.
     files: ['apps/web/src/shared/ui/SafeHtml.ts'],
     rules: { '@eslint-react/dom-no-dangerously-set-innerhtml': 'off' },

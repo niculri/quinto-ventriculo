@@ -6,6 +6,7 @@ import type { MediaStore } from '@qv/importer';
 import { CONTENT_RPC, NoteDocument, NoteTypeTemplates, PresetRows } from '@qv/schema/content';
 import type { RpcArgs, RpcResult } from '@qv/schema/database';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { watchTests } from '../helpers/everyTestRan';
 import { BC, article, bundleOf, everything, serviceRpc } from '../helpers/importFixtures';
 import { labeled, mediaOf, platesBundle, platesTarget } from '../helpers/plates';
 import { databaseFrom } from '../migrated';
@@ -228,6 +229,9 @@ describe('the content database', () => {
   });
 });
 
+// Every contract was run against the SQL; one test run alone (`-t`) cannot say it.
+const everyTestRan = watchTests();
 afterAll(() => {
+  if (!everyTestRan()) return;
   expect(Object.keys(CONTENT_RPC).filter((n) => !ran.has(n as Name))).toEqual([]);
 });

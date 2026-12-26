@@ -278,7 +278,7 @@ test('publishing and undoing, each from its own popup, without moving what is ab
     void d.dismiss();
   });
   // The demo's draft has a rule that stops it: here it is the same draft, ready, and publishing and undoing are
-  // answered here (the database's part is db/tests/__tests__/publish.flow.test.ts), so the other tests keep the demo's draft.
+  // answered here (the database's part is db/tests/__tests__/publish.integration.test.ts), so the other tests keep the demo's draft.
   let state: 'draft' | 'published' | 'reverted' = 'draft';
   const sent: unknown[] = [];
   const record = (status: 'published' | 'reverted') => ({

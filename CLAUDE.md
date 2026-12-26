@@ -44,9 +44,9 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   `packages/importer/src/targets/contentDatabase.ts`; un `import type`
   vale en cualquier lado. El contenido va por la API; los datos del usuario, por esos repositorios. Los clientes van
   tipados con el `Database` de `@qv/db-types` (`/users`, `/content`), que genera `npm run db:types` desde las
-  migraciones en PGlite; `db/tests/__tests__/dbTypes.contract.test.ts` falla si quedó viejo. Lo que la base da como `jsonb` (y las filas
+  migraciones en PGlite; `db/tests/__tests__/dbTypes.contract.integration.test.ts` falla si quedó viejo. Lo que la base da como `jsonb` (y las filas
   con uniones) se lee con `fromDatabase` y su contrato de `@qv/schema/user` o `/content`, nunca con `as` (lo prohíbe
-  `qv/no-cast-on-data`), y cada contrato corre contra el SQL en `db/tests/__tests__/*.contract.test.ts`; los rechazos de la
+  `qv/no-cast-on-data`), y cada contrato corre contra el SQL en `db/tests/__tests__/*.contract.integration.test.ts`; los rechazos de la
   base se reconocen solo con `databaseError()` de `@qv/schema/database`.
 - **Importador** (`packages/importer/src`): `cli/` es lo único que lee la línea de comandos e imprime; arma el paquete
   `bundle/` (sus piezas: `notes/`, `decks/`, `quizzes/` con el `test.json` validado con zod, `taxonomy/` con `checks/`,
@@ -57,8 +57,8 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
 - **Contrato web ↔ API:** rutas (`API_ROUTES`, y `apiPaths` para pedirlas), códigos de error (`ErrorCode`), la
   cabecera de la vista previa y lo que acepta cada ruta (`requests.ts`) viven en `@qv/schema/http`. La API valida toda
   entrada con esos schemas y cada respuesta JSON lleva `satisfies` de su schema (los cuerpos que pasan como stream no
-  se parsean). `apps/api/src/__tests__/routes.contract.test.ts` y `apps/web/src/app/__tests__/apiRoutes.contract.test.ts` fallan si una ruta queda en un
-  solo lado; `apps/api/src/__tests__/inputs.contract.test.ts` fija cómo responde la API a cada entrada.
+  se parsean). `apps/api/src/__tests__/routes.contract.integration.test.ts` y `apps/web/src/app/__tests__/apiRoutes.contract.integration.test.ts` fallan si una ruta queda en un
+  solo lado; `apps/api/src/__tests__/inputs.contract.integration.test.ts` fija cómo responde la API a cada entrada.
 - **Umbrales** (sin contar líneas vacías ni comentarios, y sin pruebas ni `scripts/`): la meta es 300 líneas por archivo y 80
   por función; el lint solo marca desde 350 y 90, y nadie rehace un archivo por pasarse unas líneas: se parte cuando
   mezcla responsabilidades. Complejidad cognitiva 15. Excepciones permanentes, con un criterio cada una (en `eslint.config.js`): lo
@@ -78,24 +78,31 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
 - **Nombres de las pruebas** (`npm run test-names`, en `npm run check` y la CI): toda prueba va en
   `__tests__/` junto a lo que prueba, en todos lados (`packages/*/src/**/__tests__/`, `apps/*/src/**/__tests__/`,
   `db/tests/__tests__/`), y se llama como el archivo que prueba (`shared/ui/Toast.tsx` →
-  `shared/ui/__tests__/Toast.test.tsx`). Si recorre un flujo entero, `<flujo>.flow.test.ts(x)`; si es una batería de
-  contrato (la web contra la API, un repositorio en memoria contra el SQL), `<nombre>.contract.test.ts(x)`; si mira el
-  contenido real del autor, `<nombre>.real.test.ts` (`npm run test:content`, una vez al día desde el privado). Un archivo
-  de datos de pruebas (goldens, fixtures) puede quedarse en la carpeta `test/` de su paquete. Las pruebas de extremo a
-  extremo de Playwright (`*.spec.ts`) van en `apps/web/e2e/`.
+  `shared/ui/__tests__/Toast.test.tsx`). El nombre dice la capa:
+  - **Unitaria, `X.test.ts(x)`:** una función, un hook o un componente, solo con memoria. Si abre un archivo, un proceso o una
+    conexión, aunque sea dentro de un paquete que usa, falla y dice por qué. Datos inventados y chicos.
+  - **De integración, `<flujo>.integration.test.ts(x)`:** varias piezas juntas, con lo que la prueba levanta y bota (una base,
+    una carpeta temporal, un servidor en `localhost`). Si compara dos lados que tienen que calzar (la web contra la API, un
+    repositorio en memoria contra el SQL), `<nombre>.contract.integration.test.ts(x)`.
+  - **De extremo a extremo, `X.spec.ts`,** con Playwright, en `apps/web/e2e/`.
+  - Lo que revisa el contenido real del autor no es una prueba del código: `<nombre>.content.ts` (`npm run test:content`, una
+    vez al día desde el privado).
+
+  `npm run test:unit` y `npm run test:integration` corren cada capa. Un archivo
+  de datos de pruebas (goldens, fixtures) puede quedarse en la carpeta `test/` de su paquete.
 - **Las pruebas dan siempre lo mismo.** `packages/test-setup` corre antes de cada archivo de Vitest: todas parten el mismo
   lunes a mediodía en hora de Chile (también las bases en memoria), `Math.random` y `crypto` dan una serie que solo depende
   del archivo y de la prueba, solo responde este computador (`localhost`) y, al terminar cada archivo, se cancela lo
   que quedó esperando (un `setInterval` sin parar es una falla). Una prueba no espera un rato ni mide segundos (`qv/no-test-wait`): espera lo que mira
   (`findBy…`, `waitFor`), mueve el reloj (`vi.advanceTimersByTimeAsync`, `moveClock`) o deja correr lo que está en cola
-  (`nextTurn`). Una unitaria (`X.test.ts`) usa solo memoria (`qv/unit-in-memory`).
+  (`nextTurn`).
 - **Una prueba que falla a veces es una falla.** Cada noche `watch.yml` corre todas diez veces, en otro orden cada vez, y avisa
   por correo con la semilla para repetirla; las nuevas o cambiadas de una rama `ship/` se repiten antes de entrar a `main`
   (`npm run repeat`). Mientras se arregla la causa, una prueba puede esperar en `quarantine.json` (`file`, `test` con sus
   grupos unidos por « > », `since` y `pending`): máximo 3 y 7 días, y al octavo la CI falla (`npm run quarantine`).
 - **Foto del esquema:** `db/users/schema/` y `db/content/schema/` guardan lo que dejan las migraciones en `public`, un
   archivo por función y por tabla agrupados por dominio. Se generan con `npm run db:schema` y
-  `db/tests/__tests__/schemaSnapshot.contract.test.ts` falla si una migración cambia algo y no se rehízo; un objeto nuevo se
+  `db/tests/__tests__/schemaSnapshot.contract.integration.test.ts` falla si una migración cambia algo y no se rehízo; un objeto nuevo se
   ubica en `db/scripts/schema/domains.ts`. `npm run db:schema:compare -- <users|content> --url-env VARIABLE` compara una
   base real (solo lectura, con `psql`) con la foto. Los helpers de las pruebas de la base están en `db/tests/helpers/`.
 - **El estudio es un reductor puro: la hora va en la acción.** `studyReducer` de `@qv/study` no llama a `Date.now()` ni a
@@ -104,7 +111,7 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   dibuja.
 - **El compilador de React está encendido** (`apps/web/build/reactCompiler.ts`, en el build y en Vitest): sin
   `useMemo`, `useCallback` ni `memo` (lo impone ESLint): si algo parece necesitarlos, se arregla la causa (estado
-  derivado, lógica no reactiva en un efecto → `useEffectEvent`, cálculos después de los hooks). 0 componentes ni hooks sin compilar: `apps/web/build/__tests__/reactCompiler.test.ts` falla con uno
+  derivado, lógica no reactiva en un efecto → `useEffectEvent`, cálculos después de los hooks). 0 componentes ni hooks sin compilar: `apps/web/build/__tests__/reactCompiler.integration.test.ts` falla con uno
   que el compilador salte (un hook condicional, un `try … finally`, un `eslint-disable` de `react-hooks/exhaustive-deps`)
   y con un `"use no memo"`, que nunca se deja.
 - **Lo que viene de afuera se pasa como valor.** Una llamada sin argumentos que lee algo externo (la hora,

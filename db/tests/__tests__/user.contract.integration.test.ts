@@ -13,6 +13,7 @@ import {
 } from '@qv/schema/user';
 import type { RpcArgs, RpcResult } from '@qv/schema/database';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { watchTests } from '../helpers/everyTestRan';
 import { OWNER_EMAIL, asUser, createDatabase } from '../pglite';
 
 type Name = keyof typeof USERS_RPC;
@@ -451,7 +452,9 @@ describe('account', () => {
   });
 });
 
+// Every contract was run against the SQL; one test run alone (`-t`) cannot say it.
+const everyTestRan = watchTests();
 afterAll(() => {
-  // Every contract was run against the SQL.
+  if (!everyTestRan()) return;
   expect(Object.keys(USERS_RPC).filter((n) => !ran.has(n as Name))).toEqual([]);
 });

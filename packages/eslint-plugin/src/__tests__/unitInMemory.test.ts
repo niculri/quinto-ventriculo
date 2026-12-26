@@ -10,7 +10,7 @@ code.run('qv/unit-in-memory', unitInMemory, {
     { code: "import { join } from 'node:path';", filename },
     { code: "import type { PGlite } from '@electric-sql/pglite';", filename },
     { code: 'await import(name);', filename },
-    { code: "import fs from 'node:fs';", filename: 'src/__tests__/decks.flow.test.ts' },
+    { code: "import fs from 'node:fs';", filename: 'src/__tests__/decks.integration.test.ts' },
     { code: "import fs from 'node:fs';", filename: 'src/decks.ts' },
   ],
   invalid: [

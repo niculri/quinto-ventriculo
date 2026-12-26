@@ -53,9 +53,28 @@ jobs:
           VITE_USERS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_example
       - run: npm run format:check
 
-  # The source as written, without the React Compiler: each part leaves its results and what it covered.
-  test:
-    name: Tests (${{ matrix.shard }}/5)
+  # The unit tests use only memory, so their answer comes first. Each part of these two jobs leaves its results and what
+  # it covered of the source as written, without the React Compiler.
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run test:unit -- --coverage --reporter=default --reporter=blob
+        env:
+          QV_COVERAGE: '1'
+          QV_COVERAGE_PART: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vitest-unit
+          path: .vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  integration:
+    name: Integration tests (${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -64,7 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx vitest run --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/5
+      - run: npm run test:integration -- --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/5
         env:
           QV_COVERAGE: '1'
           QV_COVERAGE_PART: '1'
@@ -90,14 +109,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx vitest run aws/__tests__/run.contract.test.ts
+      - run: npx vitest run aws/__tests__/run.contract.integration.test.ts
         working-directory: db
         env:
           QV_POSTGRES: postgres://postgres@localhost:5432/postgres
 
   coverage:
     name: Coverage (100 %)
-    needs: test
+    needs: [unit, integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -210,7 +229,7 @@ jobs:
   to-main:
     name: Into main
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ship/')
-    needs: [check, test, postgres, coverage, compiled, e2e, e2e-iphone, repeat, build]
+    needs: [check, unit, integration, postgres, coverage, compiled, e2e, e2e-iphone, repeat, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write

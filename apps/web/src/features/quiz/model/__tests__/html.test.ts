@@ -1,10 +1,10 @@
 // Tests of the browser-side sanitizing of a test's texts and SVG figures, and the golden test with the shared HTML corpus
 // (packages/html/test) as recorded.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import DOMPurify from 'dompurify';
 import { describe, expect, it, vi } from 'vitest';
 import { cleanSvg, cleanText } from '../html';
+import corpus from '../../../../../../../packages/html/test/corpus.json';
+import golden from './sanitizeGolden.json';
 
 describe('the texts and figures of a test, sanitized again in the browser', () => {
   it('a text keeps only bold, italics, superscripts, subscripts and line breaks', () => {
@@ -45,19 +45,11 @@ describe('the texts and figures of a test, sanitized again in the browser', () =
   });
 });
 
-const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
-const corpus = read(
-  join(import.meta.dirname, '../../../../../../../packages/html/test/corpus.json'),
-) as {
-  html: { id: string; html: string }[];
-};
 const each = (f: (html: string) => string) =>
   Object.fromEntries(corpus.html.map((c) => [c.id, f(c.html)]));
 
 it("a test's texts and SVG figures sanitized again in the browser give what they gave", () => {
-  expect({ text: each(cleanText), svg: each(cleanSvg) }).toEqual(
-    read(join(import.meta.dirname, 'sanitizeGolden.json')),
-  );
+  expect({ text: each(cleanText), svg: each(cleanSvg) }).toEqual(golden);
 });
 
 describe('the cache of what was cleaned', () => {

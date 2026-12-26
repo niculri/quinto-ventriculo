@@ -1,5 +1,5 @@
 // The contracts of the users database's study functions that take or give `jsonb`, as their last migration writes
-// them (db/tests/__tests__/user.contract.test.ts runs each one in PGlite against these schemas).
+// them (db/tests/__tests__/user.contract.integration.test.ts runs each one in PGlite against these schemas).
 import { z } from 'zod';
 import { NoArgs, rpcContract } from '../database/contract';
 import type { UsersContracts } from './functions';

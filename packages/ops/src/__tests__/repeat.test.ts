@@ -68,7 +68,7 @@ describe('testsOf', () => {
     const files = [
       'a/__tests__/x.test.tsx',
       'a/x.tsx',
-      'db/tests/__tests__/plates.real.test.ts',
+      'db/tests/__tests__/plates.content.ts',
       'apps/web/e2e/cards.spec.ts',
       'apps/web/e2e/helpers.ts',
     ];

@@ -2,8 +2,6 @@
 // its Shadow DOM, what a click inside it does and its signed images (signed again in place, a notice that fits).
 import { nextTurn } from '@qv/test-setup/wait';
 import { QueriesWrapper } from '../../../../test/QueriesWrapper';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CardFrame, cardShadowRoot, sanitizeCardInBrowser } from '../CardFrame';
 import { occlusionSnapshot } from '../occlusion';
 import type * as Occlusion from '../occlusion';
+import corpus from '../../../../../../../packages/html/test/corpus.json';
+import golden from './sanitizeGolden.json';
 
 vi.mock('../occlusion', async (original) => ({
   ...(await original<typeof Occlusion>()),
@@ -32,16 +32,9 @@ describe('browser sanitizing of cards', () => {
   });
 });
 
-const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
-const corpus = read(
-  join(import.meta.dirname, '../../../../../../../packages/html/test/corpus.json'),
-) as {
-  html: { id: string; html: string }[];
-};
-
 it('a card side sanitized again in the browser gives what it gave', () => {
   const out = Object.fromEntries(corpus.html.map((c) => [c.id, sanitizeCardInBrowser(c.html)]));
-  expect(out).toEqual(read(join(import.meta.dirname, 'sanitizeGolden.json')));
+  expect(out).toEqual(golden);
 });
 
 describe('the extras buttons of a card', () => {

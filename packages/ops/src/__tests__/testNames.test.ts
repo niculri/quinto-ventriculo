@@ -24,21 +24,30 @@ describe('the test names rule', () => {
     expect(followsRule('apps/web/src/shared/__tests__/Toast.test.tsx', exists)).toBe(false);
   });
 
-  it('flows and contract batteries are named after what they cover', () => {
-    expect(followsRule('apps/web/src/features/study/__tests__/review.flow.test.tsx', exists)).toBe(
-      true,
+  it('integration tests are named after what they cover', () => {
+    expect(
+      followsRule('apps/web/src/features/study/__tests__/review.integration.test.tsx', exists),
+    ).toBe(true);
+    expect(followsRule('apps/web/src/features/study/review.integration.test.tsx', exists)).toBe(
+      false,
     );
-    expect(followsRule('apps/web/src/features/study/review.flow.test.tsx', exists)).toBe(false);
     expect(
       followsRule(
-        'apps/web/src/features/x/api/repository/__tests__/memory.contract.test.ts',
+        'apps/web/src/features/x/api/repository/__tests__/memory.contract.integration.test.ts',
         exists,
       ),
     ).toBe(true);
-    expect(followsRule('apps/web/src/features/x/__tests__/review.flow.test.ts', exists)).toBe(true);
-    expect(followsRule('db/tests/__tests__/plates.real.test.ts', exists)).toBe(true);
     expect(
-      followsRule('apps/web/src/features/x/api/repository/memory.contract.test.ts', exists),
+      followsRule('apps/web/src/features/x/__tests__/review.integration.test.ts', exists),
+    ).toBe(true);
+    expect(followsRule('apps/web/src/features/x/__tests__/review.flow.test.ts', exists)).toBe(
+      false,
+    );
+    expect(
+      followsRule(
+        'apps/web/src/features/x/api/repository/memory.contract.integration.test.ts',
+        exists,
+      ),
     ).toBe(false);
   });
 
@@ -61,6 +70,6 @@ describe('the result', () => {
     const r = checkTestNames(['a.test.ts']);
     expect(r.ok).toBe(false);
     expect(r.lines.join('\n')).toContain('a.test.ts');
-    expect(r.lines.join('\n')).toContain('__tests__/<nombre>.contract.test.ts(x)');
+    expect(r.lines.join('\n')).toContain('__tests__/<nombre>.contract.integration.test.ts(x)');
   });
 });

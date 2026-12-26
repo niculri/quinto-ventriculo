@@ -5,7 +5,7 @@ import type { Counts, QueueCard } from '@qv/srs';
 import { buildQueue, configsFor, deckIds, queueCards, studiedToday } from './scheduler';
 import type { StudyData } from './scheduler';
 
-// As Anki's deck list counts (compared in packages/srs/src/queue/__tests__/tree.contract.test.ts): the queue's limits through the tree
+// As Anki's deck list counts (compared in packages/srs/src/queue/__tests__/tree.contract.integration.test.ts): the queue's limits through the tree
 // without burying siblings; in simple mode, as the queue, so «62 para hoy» is what comes out.
 export function deckCounts(data: StudyData, nowMs = Date.now()): Map<string, Counts> {
   const configs = configsFor(data, nowMs);

@@ -554,7 +554,7 @@ describe('the review list', () => {
 describe('the helpers', () => {
   it('plain text as release_text() reads it', () => {
     expect(plainText('<b>7</b>&nbsp;y <img src="a.png"> &amp; más')).toBe('7 y [img a.png] & más');
-    // The same cases as release_text() in SQL (db/tests/__tests__/release.flow.test.ts).
+    // The same cases as release_text() in SQL (db/tests/__tests__/release.integration.test.ts).
     expect(plainText(`<img src='a.png'> x`)).toBe('[img a.png] x');
     expect(plainText('<IMG class="x" SRC=b.png> x')).toBe('[img b.png] x');
     expect(plainText('<img src="c.png" data-media="cards/c.webp">')).toBe('[img cards/c.webp]');

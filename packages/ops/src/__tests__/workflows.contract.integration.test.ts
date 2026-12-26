@@ -87,7 +87,7 @@ describe('GitHub workflows', () => {
     const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([\w-]+):$/gm)].map(
       (m) => m[1]!,
     );
-    const needs = /needs: \[(.+)\]/.exec(ci)![1]!.split(', ');
+    const needs = /needs: \[(.+)\]/.exec(ci.slice(ci.indexOf('\n  to-main:')))![1]!.split(', ');
     expect([...needs, 'to-main'].sort()).toEqual([...jobs].sort());
     expect(ci).toContain("startsWith(github.ref, 'refs/heads/ship/')");
   });
@@ -102,6 +102,9 @@ describe('GitHub workflows', () => {
   it('the parts of Vitest are as many as the ones asked for', () => {
     expect(ci).toContain('shard: [1, 2, 3, 4, 5]\n');
     expect(ci).toContain('--shard=${{ matrix.shard }}/5');
+    // The unit tests apart: between the two jobs, every test of the code.
+    expect(ci).toContain('npm run test:unit -- --coverage');
+    expect(ci).toContain('npm run test:integration -- --coverage');
   });
 
   it("Chromium's end to end tests run in parallel parts that together run every spec", () => {

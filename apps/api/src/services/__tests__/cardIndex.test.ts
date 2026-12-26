@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { compressedCache } from '../../adapters/memory/compressedCache';
 import type { Dependencies } from '../../dependencies';
 import type { ContentCache } from '../../ports/contentCache';
-import { findCardIndex } from '../cardIndex';
+import { cardIndexResponse, findCardIndex } from '../cardIndex';
 
 const A = 'fisica/certamen-1';
 const HASH = 'a'.repeat(32);
@@ -57,4 +57,10 @@ it('looks in the store for one from before the pieces, without leaving anybody w
   expect(await find()).toBeNull();
   const file = `browse/${A}/${HASH}.json.gz`;
   expect(asked).toEqual(['database', file, 'database', file]);
+});
+
+it('does not answer with an index that is not there', () => {
+  const empty = { body: null as unknown as Uint8Array, contentType: 'application/json' };
+  const options = { preview: false, acceptsGzip: true, vary: 'Cookie' };
+  expect(() => cardIndexResponse(empty, options)).toThrow('The index has no body');
 });

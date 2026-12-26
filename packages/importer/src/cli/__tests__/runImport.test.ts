@@ -353,6 +353,16 @@ describe('runImport --only-plates', () => {
     ).rejects.toThrow(/Faltan variables de entorno|reset_draft/);
     await rm(plates, { recursive: true, force: true });
   });
+
+  it('asks for the cloud when the plates go to the draft', async () => {
+    const { platesRoot } = await import('../../test/platesFixtures');
+    const plates = await platesRoot();
+    const where = ['--root', plates, '--content', join(plates, 'content')];
+    await expect(runImport(['--only-plates', ...where, '--target', 'draft'])).rejects.toThrow(
+      'Faltan variables de entorno',
+    );
+    await rm(plates, { recursive: true, force: true });
+  });
 });
 
 describe('runImport --only-curriculum', () => {

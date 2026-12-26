@@ -1,4 +1,5 @@
 // The importer's target for AWS: what it sends for each piece, when it sends images, and what it says when one is refused.
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentBundle } from '@qv/schema';
 import type { AddedVersion, PieceUpload } from '@qv/schema/http';
@@ -220,6 +221,24 @@ describe('the decks', () => {
     const thumb = IMAGE.replace('cards/', 'cards/thumb/');
     expect(stored.sort()).toEqual([`${IMAGE}: ${IMAGE}`, `${thumb}: mini ${IMAGE}`].sort());
     expect(report).toMatchObject({ mediaUploaded: 1, thumbsUploaded: 1 });
+  });
+
+  it('makes it smaller by itself', async () => {
+    const wide = { create: { width: 900, height: 90, channels: 3, background: 'white' } } as const;
+    const whole = await sharp(wide).webp().toBuffer();
+    const stored = new Map<string, Buffer>();
+    const target = new PieceTarget({
+      by: 'prueba',
+      log: () => undefined,
+      store: { has: async () => false, put: async (key, body) => void stored.set(key, body) },
+      send: async (id) =>
+        id === 'deck:2' && stored.size === 0
+          ? { status: 422, body: { error: 'images_missing' } }
+          : { status: 200, body: added(id) },
+    });
+    await target.save(withDecks, new Map([[IMAGE, { ...image(IMAGE), read: async () => whole }]]));
+    const thumb = await sharp(stored.get(IMAGE.replace('cards/', 'cards/thumb/'))).metadata();
+    expect(thumb.width).toBeLessThan(900);
   });
 });
 

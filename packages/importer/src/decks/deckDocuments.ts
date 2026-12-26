@@ -2,7 +2,7 @@
 import { GYMKANA_DECK_LABEL } from '@qv/schema';
 import type { AnkiDeckRecord, ContentBundle } from '@qv/schema';
 import type { DeckDocument } from '@qv/schema/http';
-import { indexEntry } from './cardIndex';
+import { byCode, indexEntry } from './cardIndex';
 
 export interface DeckPiece {
   kind: 'deck' | 'gymkana';
@@ -32,22 +32,22 @@ export function deckPieces(
 ): DeckPiece[] {
   const byId = new Map(bundle.ankiDecks.map((d) => [d.id, d]));
   const types = new Map(bundle.ankiNoteTypes.map((t) => [t.id, t]));
+  // The database's order for them, whatever the package's: another order would be another version of the deck.
+  const inOrder = [...bundle.ankiNotes].sort(byCode);
   const places = new Map<string, number>();
   return decksWithCards(bundle).map((deck) => {
     const place = (places.get(deck.assessmentId!) ?? 0) + 1;
     places.set(deck.assessmentId!, place);
     const levels = deck.name.split('::').slice(LEVELS_ABOVE);
     const media = new Set<string>();
-    const notes = bundle.ankiNotes.flatMap(
-      ({ hash: _h, updatedAt: _u, media: images, ...note }) => {
-        const cards = note.cards.filter((c) => c.deckId === deck.id);
-        if (!cards.length) return [];
-        const index = indexEntry(types.get(note.noteTypeId)!, note);
-        for (const key of images) media.add(key);
-        if (index.thumb) media.add(index.thumb);
-        return [{ ...note, cards, index }];
-      },
-    );
+    const notes = inOrder.flatMap(({ hash: _h, updatedAt: _u, media: images, ...note }) => {
+      const cards = note.cards.filter((c) => c.deckId === deck.id);
+      if (!cards.length) return [];
+      const index = indexEntry(types.get(note.noteTypeId)!, note);
+      for (const key of images) media.add(key);
+      if (index.thumb) media.add(index.thumb);
+      return [{ ...note, cards, index }];
+    });
     return {
       kind: levels.length === 1 && levels[0] === GYMKANA_DECK_LABEL ? 'gymkana' : 'deck',
       media: [...media],

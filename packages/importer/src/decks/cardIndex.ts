@@ -44,7 +44,7 @@ function cardOrigins(tags: readonly string[]): CardOrigin[] {
 const occlusionShapes = (field: string) => (field.match(/image-occlusion:/g) ?? []).length;
 
 /** The browser's order: by code (`collate "C"`, codes first), then guid. */
-const byCode = (
+export const byCode = (
   a: { code: string | null; guid: string },
   b: { code: string | null; guid: string },
 ) => {

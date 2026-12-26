@@ -124,7 +124,13 @@ describe('PieceTarget', () => {
     const none = { whole: true, added: 0, changed: 0, removed: 0, answers: 0 };
     const whole = site((id) => ({ status: 200, body: added(id, { version: 2, summary: none }) }));
     await whole.target.save(bundle, media);
-    expect(whole.lines[0]).toBe('· Ramo «Física»: versión 2');
+    expect(whole.lines[0]).toBe(
+      '· Ramo «Física»: versión 2 (cambia el orden o los datos generales)',
+    );
+    const equal = { ...none, whole: false };
+    const back = site((id) => ({ status: 200, body: added(id, { version: 3, summary: equal }) }));
+    await back.target.save(bundle, media);
+    expect(back.lines[0]).toBe('· Ramo «Física»: versión 3');
   });
 
   it.each([
@@ -193,6 +199,17 @@ describe('the decks', () => {
     });
     expect(report).toMatchObject({ changedCards: ['a'], unchangedCards: ['b'] });
     expect(lines.at(-1)).toContain('pregunta si una tarjeta es la misma de antes');
+  });
+
+  it('orders the notes as the database does, by code, whatever the order of the package', async () => {
+    const { target, sent } = site();
+    const uncoded = { ...note('0', '2'), code: null };
+    const ankiNotes = [note('c', '2'), uncoded, note('a', '2'), note('b', '2')];
+    await target.save({ ...withDecks, ankiNotes }, new Map());
+    const { document } = sent.find((s) => s.id === 'deck:2')!.piece;
+    expect(document).toMatchObject({
+      notes: [{ guid: 'a' }, { guid: 'b' }, { guid: 'c' }, { guid: '0' }],
+    });
   });
 
   it('only adds to what they share when it is limited to some assessments', async () => {

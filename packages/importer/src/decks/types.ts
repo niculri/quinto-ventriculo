@@ -24,6 +24,8 @@ export interface DecksResult {
 
 export interface DecksOptions {
   manifests: DecksManifest[];
+  /** Every published deck, if this import leaves some out: the cards of the site share the newest design of them all. */
+  published?: DecksManifest[];
   assessments: Map<string, Assessment>;
   courses: CatalogCourse[];
   semesters: Semester[];

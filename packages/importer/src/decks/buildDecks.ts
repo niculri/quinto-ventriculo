@@ -95,7 +95,9 @@ export async function buildDecks(op: DecksOptions): Promise<DecksResult> {
   };
   const tied = new Set<string>();
   const newest = await newestNoteTypes(
-    op.manifests.flatMap((m) => m.decks.map((entry) => resolve(op.root, entry.apkg))),
+    (op.published ?? op.manifests).flatMap((m) =>
+      m.decks.map((entry) => resolve(op.root, entry.apkg)),
+    ),
     read,
     (name) => tied.add(name),
   );

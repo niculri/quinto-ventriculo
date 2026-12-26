@@ -24,6 +24,7 @@ async function buildDecksOf(op: BuildOptions, scope: BuildScope): Promise<DecksR
   const { catalog } = op.manifest;
   return buildDecks({
     manifests: op.manifest.decks.filter(scope.inScope),
+    published: op.manifest.decks,
     assessments: scope.assessments,
     courses: catalog.courses,
     semesters: catalog.semesters,

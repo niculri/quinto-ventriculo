@@ -44,10 +44,13 @@ async function variant(
   return { ...pkg, collection: c };
 }
 
-async function run(packages: Record<string, AnkiPackage>) {
-  const entries = Object.keys(packages).map((apkg) => ({ apkg }));
+async function run(packages: Record<string, AnkiPackage>, only = Object.keys(packages)) {
+  const manifest = (names: string[]) => [
+    { assessmentId: assessment.id, decks: names.map((apkg) => ({ apkg })) },
+  ];
   return buildDecks({
-    manifests: [{ assessmentId: assessment.id, decks: entries }],
+    manifests: manifest(only),
+    published: manifest(Object.keys(packages)),
     assessments: new Map([[assessment.id, assessment]]),
     courses: [{ id: 'anatomia-1', semester: 1, name: 'Anatomía I', emoji: '🦴', position: 1 }],
     semesters: [{ number: 1, name: '1° Semestre' }],
@@ -78,6 +81,19 @@ describe('buildDecks note types', () => {
     );
     expect(fromOld.length).toBeGreaterThan(0);
     expect(fromOld.every((n) => n.fields.Prioridad === '')).toBe(true);
+  });
+
+  it('takes the newest version from every published deck, also when only an old one is imported', async () => {
+    const viejo = await variant('Viejo', (t) => (t.mod = 1000));
+    const nuevo = await variant('Nuevo', (t) => {
+      t.mod = 2000;
+      t.css = '.nuevo {}';
+    });
+    const all = { 'Viejo.apkg': viejo, 'Nuevo.apkg': nuevo };
+    const [part, whole] = [await run(all, ['Viejo.apkg']), await run(all)];
+    expect(part.noteTypes.find((t) => t.name === BASIC)!.css).toContain('.nuevo');
+    expect(part.notes).toEqual(whole.notes.filter((n) => n.guid.startsWith('Viejo-')));
+    expect(part.decks.some((d) => d.name.includes('Nuevo'))).toBe(false);
   });
 
   it('maps a note with fewer fields by name, and renders it with the newest templates', async () => {

@@ -86,6 +86,7 @@ function changesOf({ summary, version }: AddedVersion): string {
     [summary.answers, 'con otra respuesta o enunciado'],
   ] as const;
   const said = counts.filter(([n]) => n > 0).map(([n, what]) => `${String(n)} ${what}`);
+  if (!said.length && summary.whole) said.push('cambia el orden o los datos generales');
   return said.length ? ` (${said.join(', ')})` : '';
 }
 

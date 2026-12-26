@@ -1,6 +1,6 @@
 // Tests «Calidad de las tarjetas» in the panel: the hardest and the suspicious of a course, an assessment or a week,
 // with their figures and links, a database without the summary, a summary not made yet, the CSV file and a failure.
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CardQuality, CardQualityReport } from '@qv/schema';
@@ -185,12 +185,13 @@ describe('«Calidad de las tarjetas»', () => {
 
   it('exports the list shown as a CSV file named after the scope and the list', async () => {
     const blobs: Blob[] = [];
+    const revoked = vi.fn();
     Object.assign(URL, {
       createObjectURL: (b: Blob) => {
         blobs.push(b);
         return 'blob:lista';
       },
-      revokeObjectURL: vi.fn(),
+      revokeObjectURL: revoked,
     });
     const saved: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
@@ -200,11 +201,20 @@ describe('«Calidad de las tarjetas»', () => {
     });
     open(async (deck) => report(deck));
     await screen.findByRole('table', { name: 'Las más difíciles' });
-    await userEvent.click(screen.getByRole('button', { name: /Exportar la lista/ }));
-    expect(saved).toEqual(['Las más difíciles - Anatomía I.csv']);
-    const text = await blobs[0]!.text();
-    expect(text.split('\r\n')).toHaveLength(5);
-    expect(text).toContain('T-PR-01-002;2;');
+    const button = screen.getByRole('button', { name: /Exportar la lista/ });
+    // The file's address is let go a while after the click.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await userEvent.click(button);
+      expect(saved).toEqual(['Las más difíciles - Anatomía I.csv']);
+      const text = await blobs[0]!.text();
+      expect(text.split('\r\n')).toHaveLength(5);
+      expect(text).toContain('T-PR-01-002;2;');
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(revoked).toHaveBeenCalledWith('blob:lista');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('without rows, with the summary not made yet or a database without it, it says so', async () => {

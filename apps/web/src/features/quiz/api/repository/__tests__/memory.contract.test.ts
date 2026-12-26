@@ -48,12 +48,7 @@ const answer = (i: number, position: number, answeredAt: string): AnswerInfo => 
   correct: position % 2 === 0,
   answeredAt,
 });
-const pause = () => new Promise((r) => setTimeout(r, 5));
-/** A save, a little after the one before: the database's moments are those of each save. */
-const save = (step: QuizStep) => async (r: QuizRepository) => {
-  await pause();
-  return r.save(step);
-};
+const save = (step: QuizStep) => (r: QuizRepository) => r.save(step);
 const read = (quizIds: string[]) => async (r: QuizRepository) => ({
   open: await r.openRounds(),
   ...Object.fromEntries(await Promise.all(quizIds.map(async (q) => [q, await r.load(q)] as const))),

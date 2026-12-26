@@ -1,7 +1,8 @@
 // Tests that a new page checks again the material already read, and nothing else: not the same page, not the student's
 // progress, not what was read a moment ago, and never in the admin mode.
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { nextTurn } from '@qv/test-setup/wait';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_QUERY } from '../../../shared/lib/contentQuery';
@@ -34,8 +35,6 @@ function setup() {
   return { view, material, progress };
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 20));
-
 describe('useRevalidateOnNavigation', () => {
   it('another page reads the material again, even if it never goes stale; the progress, not', async () => {
     const { view, material, progress } = setup();
@@ -52,14 +51,14 @@ describe('useRevalidateOnNavigation', () => {
     await waitFor(() => expect(material).toHaveBeenCalledTimes(1));
     later(RECHECK_AFTER_MS - 1);
     view.rerender({ pathname: '/b', admin: false });
-    await settle();
+    await act(nextTurn);
     expect(material).toHaveBeenCalledTimes(1);
     later(1);
     view.rerender({ pathname: '/c', admin: false });
     await waitFor(() => expect(material).toHaveBeenCalledTimes(2));
     later(RECHECK_AFTER_MS / 2);
     view.rerender({ pathname: '/d', admin: false });
-    await settle();
+    await act(nextTurn);
     expect(material).toHaveBeenCalledTimes(2);
   });
 
@@ -68,7 +67,7 @@ describe('useRevalidateOnNavigation', () => {
     await waitFor(() => expect(material).toHaveBeenCalledTimes(1));
     later(RECHECK_AFTER_MS);
     view.rerender({ pathname: '/b', admin: true });
-    await settle();
+    await act(nextTurn);
     expect(material).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,7 +2,7 @@
 // and the text nodes of its lines.
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SearchResponse, SearchResult } from '@qv/schema';
 import { ApiRequestError } from '../../../shared/lib/api';
 import { fakeApi } from '../../../test/fakes/api';
@@ -236,9 +236,15 @@ describe('the quick search by keyboard', () => {
     await screen.findByRole('heading', { name: 'Hola, Ana' });
     await user.keyboard('{Meta>}k{/Meta}');
     const box = await screen.findByRole('combobox', { name: 'Buscar en la página' });
-    await user.type(box, 'r');
-    await new Promise((r) => setTimeout(r, 400));
-    expect(asked).toEqual([]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.type(box, 'r');
+      // Well past the debounce: a single letter is still not asked.
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(asked).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(screen.getByText('Escribe al menos dos letras.')).toBeInTheDocument();
     await user.clear(box);
     await user.type(box, ' rib ');

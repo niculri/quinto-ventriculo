@@ -2,6 +2,7 @@
 // draft has is looked at, and neither enters the queue, nor the counts of the deck page and «Hoy», nor is written.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { nextTurn } from '@qv/test-setup/wait';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AnkiTreeDeck, CardSummary, Catalog, QuizDetail, QuizSectionDetail } from '@qv/schema';
 import type { StudyRepository } from '../../progress/api/repository';
@@ -189,7 +190,8 @@ describe('the admin mode over what the students have', () => {
         fireEvent.keyDown(window, { key: 'j', ctrlKey: true });
         fireEvent.keyDown(window, { key: '3', ctrlKey: true });
       });
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      // A write leaves within the promises already queued.
+      await act(nextTurn);
       expect(await study.allCards()).toEqual([]);
 
       await userEvent.click(await rowOf('¿Cuántas vértebras cervicales hay?'));

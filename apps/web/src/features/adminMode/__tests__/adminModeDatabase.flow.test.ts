@@ -18,6 +18,9 @@ import { defaultPreferences, remoteStudyRepository } from '../../progress/api/re
 import { remoteQuizRepository } from '../../quiz/api/repository';
 import { preferencesPatch } from '@qv/study';
 import { databaseClient } from '../../../test/studentData';
+import type { StudentDataClient } from '../../../shared/lib/studentData';
+import { earlierSaves } from '../../study/api/SaveQueue';
+import { StepSaver } from '../../quiz/api/StepSaver';
 
 type PGlite = Awaited<ReturnType<typeof createDatabase>>;
 let db: PGlite;
@@ -45,10 +48,26 @@ async function dump() {
   return rows;
 }
 
+/** The requests to the database still on their way. */
+const onTheWay = new Set<Promise<unknown>>();
+
+function watched(client: StudentDataClient): StudentDataClient {
+  const follow = <T>(request: Promise<T>) => {
+    onTheWay.add(request);
+    void request.finally(() => onTheWay.delete(request));
+    return request;
+  };
+  return {
+    user: () => client.user(),
+    call: (...args) => follow(client.call(...args)),
+    rows: (...args) => follow(client.rows(...args)),
+    file: (fn) => follow(client.file(fn)),
+  };
+}
+
 async function student(email: string) {
   const me = await signIn(db, email);
-  const rest = databaseClient(db, () => me);
-  const client = rest;
+  const client = watched(databaseClient(db, () => me));
   const study = remoteStudyRepository(client);
   await study.savePreferences(
     preferencesPatch(null, {
@@ -93,8 +112,13 @@ async function answerQuiz(op: { quiz: ReturnType<typeof remoteQuizRepository> })
   quiz.unmount();
 }
 
-/** The saves of a session go out a moment after the answer: waits for them before the database is read. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+/** Until nothing is being asked of the database nor waits to be saved. */
+const settle = () =>
+  waitFor(() => {
+    expect(earlierSaves()).toBeNull();
+    expect(StepSaver.anyWaiting()).toBe(false);
+    expect(onTheWay.size).toBe(0);
+  });
 
 describe('the admin mode and the users database', () => {
   it('studying a card and answering a test of what the students have is saved, as a student’s', async () => {
@@ -103,14 +127,11 @@ describe('the admin mode and the users database', () => {
     const before = await dump();
 
     await answerSomething(real);
-    await waitFor(async () => expect((await dump()).review_log).not.toEqual(before.review_log), {
-      timeout: 3000,
-    });
+    await settle();
+    expect((await dump()).review_log).not.toEqual(before.review_log);
     await answerQuiz(real);
-    await waitFor(
-      async () => expect((await dump()).quiz_answers).not.toEqual(before.quiz_answers),
-      { timeout: 3000 },
-    );
+    await settle();
+    expect((await dump()).quiz_answers).not.toEqual(before.quiz_answers);
   });
 
   it('what only the draft has is looked at: no study, no test, and no row changes', async () => {
@@ -146,8 +167,9 @@ describe('the admin mode and the users database', () => {
       await waitFor(() => expect(screen.queryByText(/^Modo admin: ves el borrador/)).toBeNull());
       await screen.findByRole('heading', { name: /Hola/ });
     }
-    await settle();
+    // What the page sends as it is left is waited for too.
     app.unmount();
+    await settle();
 
     expect(await dump()).toEqual(before);
   });
@@ -158,8 +180,7 @@ describe('the admin mode and the users database', () => {
     const before = await dump();
 
     await answerSomething(real);
-    await waitFor(async () => expect((await dump()).review_log).not.toEqual(before.review_log), {
-      timeout: 3000,
-    });
+    await settle();
+    expect((await dump()).review_log).not.toEqual(before.review_log);
   });
 });

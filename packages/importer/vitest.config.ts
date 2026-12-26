@@ -1,5 +1,7 @@
 // Vitest project of the importer.
 import { defineProject } from 'vitest/config';
-import { testGroup } from '../../vitestGroups.ts';
+import { sameEveryRun, testGroup } from '../../vitestGroups.ts';
 
-export default defineProject({ test: { ...testGroup, name: 'importer', testTimeout: 30_000 } });
+export default defineProject({
+  test: { ...sameEveryRun, ...testGroup, name: 'importer', testTimeout: 30_000 },
+});

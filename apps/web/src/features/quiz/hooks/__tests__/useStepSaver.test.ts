@@ -123,7 +123,7 @@ describe('useStepSaver', () => {
 
   it('asks before leaving only once a save failed, not for a batch that waits', async () => {
     const { repo } = repository(true);
-    const { result } = renderHook(() => useStepSaver(repo));
+    const { result, unmount } = renderHook(() => useStepSaver(repo));
     act(() => result.current.saver.push(step));
     expect(leaving()).toBe(false);
     expect(result.current.status).toBe('saving');
@@ -135,5 +135,8 @@ describe('useStepSaver', () => {
     });
     expect(result.current.status).toBe('failed');
     expect(leaving()).toBe(true);
+    // Leaving the page tries once more: its retries run out on this clock.
+    unmount();
+    await vi.advanceTimersByTimeAsync(5000);
   });
 });

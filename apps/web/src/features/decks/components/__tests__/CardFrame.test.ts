@@ -1,10 +1,11 @@
 // Tests a card side in the browser: its sanitizing (case by case and on the shared HTML corpus of packages/html/test),
 // its Shadow DOM, what a click inside it does and its signed images (signed again in place, a notice that fits).
+import { nextTurn } from '@qv/test-setup/wait';
 import { QueriesWrapper } from '../../../../test/QueriesWrapper';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CardFrame, cardShadowRoot, sanitizeCardInBrowser } from '../CardFrame';
@@ -339,11 +340,15 @@ describe('the signed images of a card', () => {
     img.getBoundingClientRect = () => ({ width: 16 }) as DOMRect;
     await act(async () => {
       img.dispatchEvent(new Event('error'));
-      await new Promise((r) => setTimeout(r, 0));
+      await nextTurn();
     });
     const notice = root.querySelector<HTMLElement>('[role="group"]')!;
     expect(notice).toHaveAccessibleName('Imagen');
     expect(notice.style.width).toBe('100%');
     expect(notice.style.maxWidth).toBe('');
+    // Its text arrives a moment later, so that it is announced.
+    await vi.waitFor(() =>
+      expect(within(notice).getByRole('status')).toHaveTextContent('No se pudo cargar la imagen'),
+    );
   });
 });

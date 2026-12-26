@@ -1,5 +1,6 @@
 // Tests of a test's statistics page: no rounds yet, a round played, its figures and the ones missed most, the tabs,
 // the address, a test of one tab with weeks, and what fails to load.
+import { nextTurn } from '@qv/test-setup/wait';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +12,7 @@ import { CATALOG } from '../../../test/fixtures/catalog';
 import { QUIZ } from '../../../test/fixtures/quiz';
 import { WEEKS_DETAIL, WEEKS_SECTION } from '../../../test/fixtures/quizWeeks';
 import { renderApp } from '../../../test/render';
+import { quizKeys } from '../api/queries';
 import { localQuizRepository } from '../api/repository';
 import type { QuizRepository } from '../api/repository';
 
@@ -104,7 +106,8 @@ describe('a test’s statistics', () => {
         return read;
       },
     };
-    const { router } = renderApp(`${BASE}/pautas`, { quiz });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { router } = renderApp(`${BASE}/pautas`, { quiz, queryClient });
     await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
     for (const [name, next] of [
       [/Splicing alternativo/, 'Siguiente'],
@@ -116,7 +119,10 @@ describe('a test’s statistics', () => {
     }
     held = new Promise((r) => (release = r));
     await user.click(await screen.findByRole('link', { name: 'Estadísticas' }));
-    await act(() => new Promise((r) => setTimeout(r, 50)));
+    // Everything else the page reads has arrived: only the round saved is left.
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    await act(nextTurn);
+    expect(queryClient.isFetching({ queryKey: quizKeys.saved(QUIZ.id), exact: true })).toBe(1);
     expect(screen.queryByRole('button', { name: 'Practicar estas 2' })).toBeNull();
     held = null;
     release();

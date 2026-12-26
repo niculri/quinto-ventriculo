@@ -1,5 +1,6 @@
 // Tests how the page's session follows the auth service: a failed read is signed out, an account outside the domain
 // is signed out with its notice (which a later sign-out keeps), and nothing happens after the page left.
+import { nextTurn } from '@qv/test-setup/wait';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -127,7 +128,7 @@ describe('SessionProvider', () => {
     });
     unmount();
     arrive(OUTSIDE);
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTurn();
     expect(signOut).not.toHaveBeenCalled();
   });
 });

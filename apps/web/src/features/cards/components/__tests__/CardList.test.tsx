@@ -164,7 +164,7 @@ describe('CardList', () => {
 
   // What the compiler gives and the coverage run, without it, does not: the layout of a long list is the heaviest step.
   it.skipIf(!compiled)('a scroll draws the list again without laying it out again', async () => {
-    const { section } = listAt(0);
+    const { section } = listAt(500);
     await waitFor(() => expect(section.querySelectorAll('[data-position]')).toHaveLength(3));
     const laidOut = vi.mocked(listItems).mock.calls.length;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -178,10 +178,11 @@ describe('CardList', () => {
       y: -300,
       toJSON: () => ({}),
     });
-    await act(async () => {
+    act(() => {
       window.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => setTimeout(r, 50));
     });
+    // The pinned title says the list was drawn again, a frame after the scroll.
+    expect(await screen.findByRole('button', { name: 'Plegar Clase 20' })).toBeInTheDocument();
     expect(vi.mocked(listItems).mock.calls.length).toBe(laidOut);
   });
 });

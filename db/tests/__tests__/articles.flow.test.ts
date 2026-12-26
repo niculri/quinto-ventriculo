@@ -121,7 +121,7 @@ describe('save_note with versions', () => {
   it('a change the reader does not see (position, links) keeps the version and its dates', async () => {
     await save(article);
     const row = await read();
-    await tick();
+    tick();
     expect(await save({ ...article, position: 9, practice: { quizId: 'otro' }, hash: 'a2' })).toBe(
       true,
     );
@@ -134,7 +134,7 @@ describe('save_note with versions', () => {
   it('a change in the text is the next version: «Creado el» stays, «Actualizado el» moves', async () => {
     await save(article);
     const row = await read();
-    await tick();
+    tick();
     expect(
       await save({ ...article, html: '<p>Corregido</p>', hash: 'a3', versionHash: 'v2' }),
     ).toBe(true);
@@ -142,7 +142,7 @@ describe('save_note with versions', () => {
     expect(after.version).toBe(2);
     expect(after.published_at).toEqual(row.published_at);
     expect(after.version_at!.getTime()).toBeGreaterThan(row.version_at!.getTime());
-    await tick();
+    tick();
     expect(await save({ ...article, hash: 'a4', versionHash: 'v3' })).toBe(true);
     expect((await read()).version).toBe(3);
   });

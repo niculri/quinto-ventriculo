@@ -1,5 +1,6 @@
 // Tests the study hooks: the preferences' time zone, the study screen's reads (a failed one, the day before kept in a
 // new day) and how a change of the plan shows at once and goes back on failing only when no other change is on its way.
+import { nextTurn } from '@qv/test-setup/wait';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -29,7 +30,6 @@ describe('the preferences', () => {
     );
     return renderHook(() => usePreferences(), { wrapper });
   }
-  const settle = () => act(() => new Promise((r) => setTimeout(r, 30)));
 
   it('keep the browser’s time zone: a stored one that differs is saved once, and only it', async () => {
     const study = localStudyRepository(null, { timeZone: OTHER_ZONE, fourButtons: true });
@@ -43,7 +43,9 @@ describe('the preferences', () => {
       fourButtons: true,
     });
     await waitFor(() => expect(result.current.prefs?.timeZone).toBe(browserTimeZone()));
-    await settle();
+    // The saved preferences read back: where a second save would be asked for.
+    await waitFor(() => expect(result.current.data?.stored?.timeZone).toBe(browserTimeZone()));
+    await act(nextTurn);
     expect(save).toHaveBeenCalledTimes(1);
   });
 
@@ -68,7 +70,7 @@ describe('the preferences', () => {
     await waitFor(() => expect(result.current.prefs?.fourButtons).toBe(true));
     const first = result.current.prefs;
     rerender();
-    await settle();
+    await act(nextTurn);
     expect(save).not.toHaveBeenCalled();
     expect(result.current.prefs).toBe(first);
   });

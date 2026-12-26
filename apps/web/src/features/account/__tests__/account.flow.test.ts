@@ -275,7 +275,8 @@ describe('«Datos de usuario»: download and delete', () => {
     const blob = new Blob(['{"tables":{}}'], { type: 'application/json' });
     vi.spyOn(account, 'exportData').mockResolvedValue(blob);
     const created = vi.fn(() => 'blob:x');
-    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
+    const revoked = vi.fn();
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked });
     const clicked: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
@@ -284,13 +285,22 @@ describe('«Datos de usuario»: download and delete', () => {
     });
     const user = userEvent.setup();
     renderApp('/settings/account', { account });
-    await user.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
-    expect(
-      screen.getByText(/^Un archivo JSON con lo que guarda de ti la base de datos del sitio:/),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(clicked).toHaveLength(1));
-    expect(created).toHaveBeenCalledWith(blob);
-    expect(clicked[0]).toMatch(/^el-quinto-ventriculo-mis-datos-\d{4}-\d{2}-\d{2}\.json$/);
+    const download = await screen.findByRole('button', { name: 'Descargar mis datos' });
+    // The file's address is let go a while after the click.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await user.click(download);
+      expect(
+        screen.getByText(/^Un archivo JSON con lo que guarda de ti la base de datos del sitio:/),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(clicked).toHaveLength(1));
+      expect(created).toHaveBeenCalledWith(blob);
+      expect(clicked[0]).toMatch(/^el-quinto-ventriculo-mis-datos-\d{4}-\d{2}-\d{2}\.json$/);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(revoked).toHaveBeenCalledWith('blob:x');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('«Eliminar mi cuenta» asks for the email, says until when and signs out', async () => {

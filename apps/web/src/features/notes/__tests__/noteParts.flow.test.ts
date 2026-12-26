@@ -445,15 +445,19 @@ describe('reporting what is selected', () => {
     await screen.findByText('Texto.');
     select('Texto.');
     await screen.findByRole('button', { name: 'Reportar lo seleccionado' });
-    act(() => {
-      document.getSelection()!.removeAllRanges();
-      document.dispatchEvent(new Event('selectionchange'));
-    });
-    await act(async () => new Promise((r) => setTimeout(r, 150)));
-    expect(screen.getByRole('button', { name: 'Reportar lo seleccionado' })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Reportar lo seleccionado' })).toBeNull(),
-    );
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      act(() => {
+        document.getSelection()!.removeAllRanges();
+        document.dispatchEvent(new Event('selectionchange'));
+      });
+      await act(() => vi.advanceTimersByTimeAsync(300));
+      expect(screen.getByRole('button', { name: 'Reportar lo seleccionado' })).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      expect(screen.queryByRole('button', { name: 'Reportar lo seleccionado' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('once sent, the selection goes, the thanks show for three seconds and then go', async () => {

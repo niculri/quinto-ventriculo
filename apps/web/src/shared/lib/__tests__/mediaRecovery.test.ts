@@ -1,5 +1,6 @@
 // Tests what a page does with its signed images: signed again before they expire (each link once) or once when they
 // fail expired; any other failure a notice with «Reintentar» in their own space, never as narrow as a broken icon.
+import { nextTurn } from '@qv/test-setup/wait';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FreshMedia, RenewMedia } from '../signedMedia';
 import { fallbackSize, patchMedia, watchMedia } from '../mediaRecovery';
@@ -56,7 +57,7 @@ const noticeOf = (img: HTMLImageElement) =>
   img.previousElementSibling.getAttribute('role') === 'group'
     ? img.previousElementSibling
     : null;
-const settle = () => new Promise((r) => setTimeout(r, 0));
+const settle = nextTurn;
 const says = (img: HTMLImageElement, text: string) =>
   vi.waitFor(() => expect(noticeOf(img)!.querySelector('[role="status"]')).toHaveTextContent(text));
 const visibility = (state: DocumentVisibilityState) => {

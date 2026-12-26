@@ -1,5 +1,6 @@
 // Tests the switch of the admin mode by itself: entering needs the admin API, leaving gives the student's cache back
 // only what it shares and lacks, and who leaves the mode because they are not an administrator.
+import { nextTurn } from '@qv/test-setup/wait';
 import { localNewsRepository } from '../../features/news/api/repository';
 import { localActivityRepository } from '../../features/usage/api/repository';
 import { QueryClient } from '@tanstack/react-query';
@@ -70,7 +71,7 @@ function mount(s: Services, client = new QueryClient(), adminClient = new QueryC
   );
 }
 
-const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
+const flush = () => act(nextTurn);
 
 describe('entering and leaving', () => {
   it('without the admin API, entering does nothing and the browser does not remember it', async () => {
@@ -170,7 +171,7 @@ describe('a browser left in the admin mode', () => {
     await flush();
     unmount();
     answer(false);
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTurn();
     expect(window.localStorage.getItem('qv-admin-mode')).toBe('admin');
   });
 });

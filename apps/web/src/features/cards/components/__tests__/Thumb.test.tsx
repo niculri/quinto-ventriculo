@@ -1,6 +1,7 @@
 // Tests a list image's thumbnail: the signed picture once its key and signature are there (kept once drawn), the icon
 // before, an expired signature asked for again and the icon for one that still fails.
 
+import { nextTurn } from '@qv/test-setup/wait';
 import { QueriesWrapper } from '../../../../test/QueriesWrapper';
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -33,13 +34,13 @@ describe('Thumb', () => {
       { wrapper: QueriesWrapper },
     );
     fireEvent.error(container.querySelector('img')!);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await act(nextTurn);
     const img = container.querySelector('img')!;
     expect(img.getAttribute('src')).toBe(
       '/api/media/cards/thumb/a.webp?e=4102444800&p=cards%2Fthumb%2F&s=prueba',
     );
     fireEvent.error(img);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await act(nextTurn);
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.lucide-image')).not.toBeNull();
   });

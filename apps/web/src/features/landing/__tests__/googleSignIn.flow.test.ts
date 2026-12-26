@@ -2,6 +2,7 @@
 // nonce of Google's hash, a refusal re-arms it with a new one, it follows the theme, and who enters does not change.
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { nextTurn } from '@qv/test-setup/wait';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GoogleIdentity } from '../../session/api/googleIdentity';
 import { sha256Hex } from '../../session/model/nonce';
@@ -40,9 +41,14 @@ function fakeGoogle() {
     fail: () => act(async () => settle?.reject(new Error('blocked'))),
     /** Google loads while the page is being left: nothing is armed. */
     loadAndLeave: async (unmount: () => void) => {
+      const digest = vi.spyOn(crypto.subtle, 'digest');
       settle?.resolve(google);
       unmount();
-      await act(() => new Promise((r) => setTimeout(r, 20)));
+      // The nonce is hashed outside the queue of promises: what would arm the button runs after it.
+      await vi.waitFor(() => expect(digest).toHaveBeenCalled());
+      await digest.mock.results[0]!.value;
+      await act(nextTurn);
+      digest.mockRestore();
     },
   };
 }

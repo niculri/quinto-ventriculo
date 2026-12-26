@@ -83,6 +83,12 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   contenido real del autor, `<nombre>.real.test.ts` (`npm run test:content`, una vez al día desde el privado). Un archivo
   de datos de pruebas (goldens, fixtures) puede quedarse en la carpeta `test/` de su paquete. Las pruebas de extremo a
   extremo de Playwright (`*.spec.ts`) van en `apps/web/e2e/`.
+- **Las pruebas dan siempre lo mismo.** `packages/test-setup` corre antes de cada archivo de Vitest: todas parten el mismo
+  lunes a mediodía en hora de Chile (también las bases en memoria), `Math.random` y `crypto` dan una serie que solo depende
+  del archivo y de la prueba, solo responde este computador (`localhost`) y, al terminar cada archivo, se cancela lo
+  que quedó esperando (un `setInterval` sin parar es una falla). Una prueba no espera un rato ni mide segundos (`qv/no-test-wait`): espera lo que mira
+  (`findBy…`, `waitFor`), mueve el reloj (`vi.advanceTimersByTimeAsync`, `moveClock`) o deja correr lo que está en cola
+  (`nextTurn`). Una unitaria (`X.test.ts`) usa solo memoria (`qv/unit-in-memory`).
 - **Foto del esquema:** `db/users/schema/` y `db/content/schema/` guardan lo que dejan las migraciones en `public`, un
   archivo por función y por tabla agrupados por dominio. Se generan con `npm run db:schema` y
   `db/tests/__tests__/schemaSnapshot.contract.test.ts` falla si una migración cambia algo y no se rehízo; un objeto nuevo se

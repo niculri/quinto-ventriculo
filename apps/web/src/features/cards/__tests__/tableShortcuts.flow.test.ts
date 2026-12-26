@@ -1,6 +1,7 @@
 // Tests the keyboard of the cards page's table in «Modo avanzado»: moving and selecting in the grid, the page's
 // shortcuts, the flag menu, «Olvidar…» and what an action says when it works or fails.
 
+import { nextTurn } from '@qv/test-setup/wait';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -59,12 +60,13 @@ describe('the table’s keyboard', () => {
     await press('f', { ctrlKey: true });
     const box = screen.getByRole('searchbox', { name: 'Buscar (sintaxis de Anki)' });
     expect(box).toHaveFocus();
-    fireEvent.keyDown(box, { key: 'j', ctrlKey: true });
-    await new Promise((r) => setTimeout(r, 50));
+    // Left to the field: the page does not take the key.
+    expect(fireEvent.keyDown(box, { key: 'j', ctrlKey: true })).toBe(true);
+    await act(nextTurn);
     expect(await study.allCards()).toEqual([]);
     box.blur();
     await press('j');
-    await new Promise((r) => setTimeout(r, 50));
+    await act(nextTurn);
     expect(await study.allCards()).toEqual([]);
   });
 

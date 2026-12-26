@@ -1,5 +1,6 @@
 // Tests useMediaRecovery: an article's or a card's images watched in the element or its Shadow DOM (also one attached
 // after it) while the component is there, signed again with a copy of their read, also those of new content.
+import { nextTurn } from '@qv/test-setup/wait';
 import { act, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useRef } from 'react';
@@ -80,7 +81,7 @@ describe('useMediaRecovery', () => {
     });
     unmount();
     img.dispatchEvent(new Event('error'));
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTurn();
     expect(read).toHaveBeenCalledTimes(2);
   });
 

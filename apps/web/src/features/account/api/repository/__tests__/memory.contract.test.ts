@@ -46,7 +46,6 @@ async function openSession(sub: string) {
 const V1 = { terms: '1', privacy: '1' };
 const V2 = { terms: '2', privacy: '1' };
 const V3 = { terms: '3', privacy: '2' };
-const pause = () => new Promise((r) => setTimeout(r, 5));
 
 describe('the legal texts', () => {
   it('each pair of versions keeps its first date, and entering gives the pair asked about if it was accepted', async () => {
@@ -54,8 +53,8 @@ describe('the legal texts', () => {
     const steps: ((r: AccountRepository) => Promise<unknown>)[] = [
       (r) => r.resume(V1),
       (r) => r.accept(V1),
-      async (r) => (await pause(), r.accept(V2)),
-      async (r) => (await pause(), r.accept(V1)),
+      (r) => r.accept(V2),
+      (r) => r.accept(V1),
       (r) => r.resume(V1),
       (r) => r.resume(V2),
       // Versions never accepted: the last one accepted.

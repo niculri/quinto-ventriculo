@@ -2,9 +2,11 @@
 // changes in a row, empty pages, the keyboard and «Opciones».
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog } from '@qv/schema';
+import { WRITE_DEFAULTS } from '../../../app/queryClient';
 import { fakeApi } from '../../../test/fakes/api';
 import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { CATALOG } from '../../../test/fixtures/catalog';
@@ -487,12 +489,9 @@ describe('while the data arrives, nothing that will have to change', () => {
     renderApp(ASSESSMENT_PATH, { study, api: slowDeck() });
     await screen.findByRole('list', { name: 'Submazos' });
     expect(screen.queryByRole('table', { name: 'Submazos' })).toBeNull();
-    // The week switches depend on the preferences. The priorities do not (they are the assessment's setting): asking
-    // for no switch at all failed whenever that setting arrived first.
-    expect(screen.queryByRole('switch', { name: /Activar/ })).toBeNull();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    // The week switches depend on the preferences. The priorities do not (they are the assessment's setting): theirs
+    // show that the plan has arrived, all the week ones would need if they did not wait.
+    expect(await screen.findByRole('switch', { name: 'Prioridad 3' })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: /Activar/ })).toBeNull();
   });
 
@@ -605,7 +604,11 @@ describe('two changes in a row', () => {
         releaseSecond = resolve;
       }).then(() => keep(setting));
 
-    renderApp(ASSESSMENT_PATH, { study });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: WRITE_DEFAULTS },
+    });
+    const saving = () => client.isMutating({ mutationKey: ['study', 'plan-change'] });
+    renderApp(ASSESSMENT_PATH, { study, queryClient: client });
     const week = await screen.findByRole('switch', { name: /Activar S1/ });
     const extras = await screen.findByRole('switch', { name: 'Prioridad 3' });
     await waitFor(() => expect(week).toBeChecked());
@@ -614,17 +617,14 @@ describe('two changes in a row', () => {
     expect(week).not.toBeChecked();
     expect(extras).toBeChecked();
     const before = reads;
-    await act(async () => {
-      release();
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    act(() => release());
+    // The first save has ended, with whatever its end starts.
+    await waitFor(() => expect(saving()).toBe(1));
     expect(reads).toBe(before);
     expect(extras).toBeChecked();
-    await act(async () => {
-      releaseSecond();
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
-    await waitFor(() => expect(reads).toBeGreaterThan(before));
+    act(() => releaseSecond());
+    await waitFor(() => expect(saving()).toBe(0));
+    expect(reads).toBeGreaterThan(before);
     expect(week).not.toBeChecked();
     expect(extras).toBeChecked();
     expect(await study.assessmentSettings()).toEqual([

@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { dayOf, dayStartsAt } from '@qv/srs';
+import { WRITE_DEFAULTS } from '../../../../app/queryClient';
 import { fullAnkiStudy } from '../../../../test/fakes/repositories';
 import { DECK_PATH } from '../../../../test/fixtures/deck';
 import { renderApp } from '../../../../test/render';
@@ -308,9 +309,13 @@ describe('«Listo por hoy»', () => {
     await screen.findByRole('button', { name: 'Mostrar respuesta' });
     await waitFor(async () => expect(await base.ratedSince(new Date(0))).toHaveLength(1));
     first.unmount();
-    renderApp(`${DECK_PATH}/study`, { study });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: WRITE_DEFAULTS },
+    });
+    renderApp(`${DECK_PATH}/study`, { study, queryClient: client });
     await screen.findByRole('button', { name: 'Mostrar respuesta' });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Whatever the page reads on opening has answered.
+    await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(reads).toBe(0);
     expect(screen.queryByRole('region', { name: 'Resumen de hoy' })).toBeNull();
   });

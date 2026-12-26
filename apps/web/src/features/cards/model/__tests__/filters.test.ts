@@ -1,5 +1,5 @@
 // Tests the cards page's filters: each option counted with the others as they are, the groups they leave and how
-// fast they filter a large assessment.
+// their work grows with a large assessment.
 
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '../../../../test/fixtures/cards';
@@ -87,23 +87,35 @@ describe('the cards page’s model', () => {
     });
   });
 
-  it('filters 8,000 notes in less than 100 ms', () => {
-    const index = syntheticIndex('anatomia-1/certamen-1', CATALOG.anki.decks, 8000);
+  it('filtering, grouping and listing read the notes in proportion to how many there are', () => {
+    let reads = 0;
+    const counted = <T extends object>(target: T): T =>
+      new Proxy(target, {
+        get: (t, key) => {
+          reads++;
+          return Reflect.get(t, key) as unknown;
+        },
+      });
     const tree = buildAnkiTree(CATALOG);
-    const rows = new Map(syntheticRows(index, Date.now()).map((r) => [cardKey(r), r]));
-    const notes = explorerNotes([index], (id) => lectureOf(tree.byId.get(id))?.id ?? id, rows);
-    // This thread's CPU time, not the clock: on a busy machine the clock also counts the time the worker waits.
-    const cpuMs = () => {
-      const { user, system } = process.threadCpuUsage();
-      return (user + system) / 1000;
+    const work = (size: number) => {
+      const index = syntheticIndex('anatomia-1/certamen-1', CATALOG.anki.decks, size);
+      const rows = new Map(syntheticRows(index, Date.now()).map((r) => [cardKey(r), r]));
+      const notes = explorerNotes(
+        [index],
+        (id) => lectureOf(tree.byId.get(id))?.id ?? id,
+        rows,
+      ).map(counted);
+      reads = 0;
+      for (const state of ['all', 'hard', 'new', 'seen', 'marked'] as const) {
+        const { matched } = applyFilters(notes, { ...NO_FILTERS, state, origins: ['profe'] });
+        const lectures = groupNotes(matched);
+        for (const l of lectures) for (const g of l.groups) g.items = counted(g.items);
+        listItems(lectures, listMetrics(800, true));
+      }
+      return reads;
     };
-    const times: number[] = [];
-    for (const state of ['all', 'hard', 'new', 'seen', 'marked'] as const) {
-      const start = cpuMs();
-      const { matched } = applyFilters(notes, { ...NO_FILTERS, state, origins: ['profe'] });
-      listItems(groupNotes(matched), listMetrics(800, true));
-      times.push(cpuMs() - start);
-    }
-    expect(Math.max(...times)).toBeLessThan(100);
+    const small = work(1000);
+    expect(small).toBeGreaterThan(1000);
+    expect(work(2000)).toBeLessThanOrEqual(2.2 * small);
   });
 });

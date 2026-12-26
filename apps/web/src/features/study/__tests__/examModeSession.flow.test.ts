@@ -797,18 +797,30 @@ describe('dominio', () => {
     expect(only.has(L1)).toBe(false);
   });
 
-  it('miles of cards, in little time', () => {
-    const many: CardSummary[] = Array.from({ length: 30_000 }, (_, i) => card(L1, i));
-    const data = study(plan);
-    const big: StudyData = {
-      ...data,
-      deck: { ...data.deck, cards: many },
-      rows: new Map(many.map((c) => [cardKey(c), review(c)])),
+  it('miles of cards: the work grows with them, not with their square', () => {
+    let reads = 0;
+    const counted = <T extends object>(of: T): T =>
+      new Proxy(of, {
+        get: (target, key) => {
+          reads++;
+          return Reflect.get(target, key) as unknown;
+        },
+      });
+    const readsFor = (size: number) => {
+      const many = Array.from({ length: size }, (_, i) => card(L1, i));
+      const data = study(plan);
+      const big: StudyData = {
+        ...data,
+        deck: { ...data.deck, cards: counted(many.map(counted)) },
+        rows: new Map(many.map((c) => [cardKey(c), counted(review(c))])),
+      };
+      reads = 0;
+      expect(masteryByDeck(big).get(ASSESSMENT)).toBeGreaterThan(0);
+      return reads;
     };
-    const start = performance.now();
-    masteryByDeck(big);
-    // Some tens of milliseconds on a quiet machine; the margin is for one that is not.
-    expect(performance.now() - start).toBeLessThan(1500);
+    const one = readsFor(1000);
+    expect(one).toBeGreaterThan(1000);
+    expect(readsFor(2000)).toBeLessThanOrEqual(2.2 * one);
   });
 });
 

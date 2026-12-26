@@ -114,7 +114,7 @@ describe('the incremental importer', () => {
     // In batches: at most 2 pieces per call here.
     expect(calls.filter((c) => c.fn === 'save_anki_notes')).toHaveLength(2);
     const before = await snapshot();
-    await tick();
+    tick();
 
     calls = [];
     storeCalls = 0;
@@ -145,7 +145,7 @@ describe('the incremental importer', () => {
   it('one article, one card and one question changed: only those are sent, and only that version goes up', async () => {
     await save(everything());
     const before = await snapshot();
-    await tick();
+    tick();
     calls = [];
     storeCalls = 0;
 
@@ -229,7 +229,7 @@ describe('the incremental importer', () => {
   it('--assessment imports one assessment and never touches another, not even when removing', async () => {
     await save(everything());
     const before = await snapshot();
-    await tick();
+    tick();
     calls = [];
 
     const p = only(everything(), AN);

@@ -1,5 +1,6 @@
 // Tests the usage recorder with a made-up browser: batches every 30 s or of 50, everything at once with `keepalive`
 // when the page hides (after the spans' parts), nothing while off, and a failure that changes nothing.
+import { nextTurn } from '@qv/test-setup/wait';
 import { describe, expect, it, vi } from 'vitest';
 import type { ActivityEvent } from '@qv/schema/user';
 import { ActivityRecorder } from '../ActivityRecorder';
@@ -51,7 +52,7 @@ function setUp(record: ActivityRepository['record'] = async (events) => events.l
 }
 
 const view = (path = '/') => ({ kind: 'page_view' as const, path });
-const settle = () => new Promise((r) => setTimeout(r, 0));
+const settle = nextTurn;
 
 describe('ActivityRecorder', () => {
   it('keeps nothing while off, and only while on', async () => {

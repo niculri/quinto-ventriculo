@@ -197,6 +197,9 @@ describe('the process', () => {
     const other = start({ ...env, IMPORT_KEY: 'clave' }, folder, exit);
     other.server.close();
     other.stop();
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledTimes(2);
+    });
     expect(() => required({}, 'DB_HOST')).toThrow('DB_HOST is missing');
   });
 

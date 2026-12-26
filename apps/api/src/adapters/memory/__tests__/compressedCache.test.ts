@@ -1,10 +1,13 @@
 // The machine's cache: gzipped, up to a size, and one read for everybody who asks at the same time.
 import { randomBytes } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { compressedCache } from '../compressedCache';
 import type { CompressedCache } from '../compressedCache';
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -60,7 +63,6 @@ describe('compressedCache', () => {
   });
 
   it('lets them go on alone when that one fails or takes too long', async () => {
-    vi.useFakeTimers();
     const cache = compressedCache(1_000_000, () => 0);
     await cache.match('a');
     const second = cache.match('a');

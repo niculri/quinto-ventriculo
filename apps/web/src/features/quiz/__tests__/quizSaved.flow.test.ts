@@ -1,14 +1,17 @@
 // Tests what a practice test page reads of a round saved: what another tab or device did since, the steps still being
 // saved when the page is left, and a round that comes back without a question the author removed.
+import { nextTurn } from '@qv/test-setup/wait';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { QueryClient } from '@tanstack/react-query';
 import type { QuizSectionDetail } from '@qv/schema';
 import { fakeApi } from '../../../test/fakes/api';
 import { QUIZ } from '../../../test/fixtures/quiz';
 import { renderApp } from '../../../test/render';
 import { memoryStorage } from '../../../test/storage';
 import { pageHides } from '../../../test/pageHides';
+import { quizKeys } from '../api/queries';
 import { answersOf, localQuizRepository } from '../api/repository';
 import type { QuizRepository, QuizStep } from '../api/repository';
 
@@ -33,7 +36,8 @@ function recording(storage: Storage, save?: (s: QuizStep) => Promise<void>) {
 }
 
 const question = (name: string) => screen.findByRole('heading', { level: 2, name });
-const settle = () => act(() => new Promise((r) => setTimeout(r, 20)));
+/** The repository in memory takes within the turn what was sent to it. */
+const settle = () => act(nextTurn);
 
 async function choose(user: User, name: RegExp) {
   const list = within(await screen.findByRole('list', { name: 'Alternativas' }));
@@ -54,14 +58,14 @@ describe('a round saved, read again', () => {
     const storage = memoryStorage();
     const here = renderApp(TAB, { quiz: localQuizRepository(storage) });
     await firstAnswered(user);
-    await settle();
     await act(() => here.router.navigate(COURSE));
+    await settle();
 
     const there = renderApp(IN_ROUND, { quiz: localQuizRepository(storage) });
     await choose(user, /A la caja TATA/);
     await question('¿Qué es la lámina?');
-    await settle();
     there.unmount();
+    await settle();
 
     await act(() => here.router.navigate(TAB, { state: { inRound: true } }));
     expect(await question('¿Qué es la lámina?')).toBeInTheDocument();
@@ -73,11 +77,15 @@ describe('a round saved, read again', () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => (release = r));
     const { repo } = recording(memoryStorage(), () => gate);
-    const page = renderApp(TAB, { quiz: repo });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const page = renderApp(TAB, { quiz: repo, queryClient });
     await firstAnswered(user);
     await act(() => page.router.navigate(COURSE));
     await act(() => page.router.navigate(TAB, { state: { inRound: true } }));
+    // Everything else the page reads has arrived: only the round saved is left, waiting for the save.
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
     await settle();
+    expect(queryClient.isFetching({ queryKey: quizKeys.saved(QUIZ.id), exact: true })).toBe(1);
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
     release();
     expect(await question('¿Dónde se une TBP?')).toBeInTheDocument();
@@ -119,8 +127,8 @@ describe('a round restored without a question the author removed', () => {
     await firstAnswered(user);
     await choose(user, /Al ribosoma/);
     await question('¿Qué es la lámina?');
-    await settle();
     first.unmount();
+    await settle();
     const oldId = steps.at(-1)!.roundInfo!.id;
 
     const base = fakeApi();

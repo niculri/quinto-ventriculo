@@ -180,7 +180,15 @@ describe('Rust regular expressions in JavaScript', () => {
 });
 
 describe('speed', () => {
-  it('50 000 cards in a few tens of milliseconds', { timeout: 120_000 }, () => {
+  it('prepares the text of each card once, and the next searches do not read it again', () => {
+    let reads = 0;
+    const counted = (fields: string[]) =>
+      new Proxy(fields, {
+        get(target, key, self) {
+          if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+          return Reflect.get(target, key, self) as unknown;
+        },
+      });
     const words = [
       'vértebra',
       'lumbar',
@@ -192,17 +200,17 @@ describe('speed', () => {
       'Atlas',
     ];
     const cards: SearchCard[] = [];
-    for (let i = 0; i < 50_000; i++) {
+    for (let i = 0; i < 1000; i++) {
       const w = (k: number) => words[(i * 7 + k * 3) % words.length]!;
       cards.push(
         card({
           noteGuid: `n${i}`,
           deckId: String((i % 7) + 1),
           tags: [`Anatomía::S${i % 12}`, 'control'],
-          fields: [
+          fields: counted([
             `${w(0)} ${w(1)} número ${i} con texto de relleno para que el campo tenga un largo típico`,
             `${w(2)} ${w(3)} y una explicación más larga del reverso de la tarjeta ${i}`,
-          ],
+          ]),
           type: i % 3 === 0 ? 'review' : 'new',
           queue: i % 3 === 0 ? 'review' : 'new',
           due: i % 3 === 0 ? 490 + (i % 20) : null,
@@ -211,30 +219,22 @@ describe('speed', () => {
         }),
       );
     }
-    const time = (query: string) => {
-      let ms = Infinity;
-      let found = 0;
-      for (let i = 0; i < 3; i++) {
-        const start = performance.now();
-        const match = compileSearch(parseSearch(query), ctx);
-        found = cards.filter(match).length;
-        ms = Math.min(ms, performance.now() - start);
-      }
-      return { ms, found };
+    const search = (query: string) => {
+      reads = 0;
+      const found = cards.filter(compileSearch(parseSearch(query), ctx)).length;
+      return { found, reads };
     };
-    // Warm-up: the first runs build the per-card text caches.
-    time('cuerpo');
-    time('nc:cuerpo');
-    const text = time('vértebra');
-    const mixed = time('lumbar -arco tag:anatomía::s3 is:due');
-    const wildcard = time('v*bra*lumbar or nc:apofisis');
-    expect(text.found).toBeGreaterThan(0);
-    expect(mixed.found).toBeGreaterThan(0);
-    expect(wildcard.found).toBeGreaterThan(0);
-    // Each one takes 5–25 ms; the loose bound only catches something gone really wrong on a busy machine.
-    expect(text.ms).toBeLessThan(2000);
-    expect(mixed.ms).toBeLessThan(2000);
-    expect(wildcard.ms).toBeLessThan(2000);
+    expect(search('cuerpo').reads).toBeGreaterThan(0);
+    for (const query of [
+      'nc:cuerpo',
+      'vértebra',
+      'lumbar -arco tag:anatomía::s3 is:due',
+      'v*bra*lumbar or nc:apofisis',
+    ]) {
+      const result = search(query);
+      expect(result.found).toBeGreaterThan(0);
+      expect(result.reads).toBe(0);
+    }
   });
 });
 

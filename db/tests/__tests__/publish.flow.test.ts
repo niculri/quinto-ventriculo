@@ -920,9 +920,8 @@ describe('migrations, keys and tables that publishing has to handle', () => {
 });
 
 describe('a big publication', () => {
-  // Each note has two cards, ~3.5 KB as the real ones. PGlite runs Postgres in WebAssembly in one process, so this is
-  // not Supabase's time.
-  it('publishes and undoes 25,000 changed notes in less than 30 s each', async () => {
+  // Each note has two cards, ~3.5 KB as the real ones.
+  it('publishes and undoes 25,000 changed notes', async () => {
     const N = 25_000;
     const deck = leafOf(AN);
     const text = (i: number, s: string) =>
@@ -950,21 +949,12 @@ describe('a big publication', () => {
     );
     const before = await dump('public', ['anki_notes', 'anki_cards']);
 
-    let started = performance.now();
     const r = (await publish()) as { id: number; changes: Record<string, { update: number }> };
-    const publishing = performance.now() - started;
     expect(r.changes.anki_notes!.update).toBe(N);
     expect(r.changes.anki_cards!.update).toBe(2 * N);
     expect(await pending()).toEqual([]);
 
-    started = performance.now();
     await revert(r.id);
-    const undoing = performance.now() - started;
     expect(await dump('public', ['anki_notes', 'anki_cards'])).toEqual(before);
-    console.log(
-      `Publicar ${N} notas cambiadas (${2 * N} tarjetas) en PGlite: ${(publishing / 1000).toFixed(1)} s; deshacer: ${(undoing / 1000).toFixed(1)} s.`,
-    );
-    expect(publishing).toBeLessThan(30_000);
-    expect(undoing).toBeLessThan(30_000);
   }, 240_000);
 });

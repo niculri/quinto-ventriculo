@@ -1,5 +1,6 @@
 // Tests for whether images are on the site: a key that cannot be one is not asked about, `has` is cheaper than `get`,
 // and many keys are found listing their folders, with the same answer as asking each one and few calls.
+import { nextTurn } from '@qv/test-setup/wait';
 import { describe, expect, it } from 'vitest';
 import type { MediaListing, MediaStore } from '../../ports/media';
 import { isOnSite, missingOnSite } from '../mediaPresence';
@@ -49,7 +50,7 @@ function fakeStore(keys: string[], limit = 1000, listing = true) {
   const call = async <T>(answer: () => T): Promise<T> => {
     waiting += 1;
     count.most = Math.max(count.most, waiting);
-    await new Promise((r) => setTimeout(r, 1));
+    await nextTurn();
     waiting -= 1;
     return answer();
   };

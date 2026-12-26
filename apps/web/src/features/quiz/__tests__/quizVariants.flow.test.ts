@@ -276,6 +276,10 @@ describe('saving on the results', () => {
     await finishRound(user);
     const alert = await screen.findByRole('alert', {}, { timeout: 8000 });
     expect(alert.parentElement).toHaveClass('wrap', 'wide');
+    // Saved before the page goes, so no retry outlives the test.
+    fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });
 

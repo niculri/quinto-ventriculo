@@ -1,5 +1,6 @@
 // Characterizes each part of a practice test page: the page's theme, redirects and errors, the remembered tab and the
 // topics of a link, the cover, the bar, the keys, the focus, the figures, the results, reports and saving.
+import { nextTurn } from '@qv/test-setup/wait';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -205,10 +206,9 @@ describe('the topics of a link', () => {
     const first = renderApp(`${BASE}/pautas`, { quiz: localQuizRepository(storage) });
     await start();
     await userEvent.click(option(/Splicing alternativo/));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
+    // Leaving sends what waits, and the repository in memory takes it within the turn.
     first.unmount();
+    await act(nextTurn);
     renderApp(
       { pathname: `${BASE}/pautas`, search: '?topics=02', state: { inRound: true } } as {
         pathname: string;

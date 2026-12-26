@@ -10,6 +10,7 @@ import tseslint from 'typescript-eslint';
 import { domainPackages } from './eslintDomainPackages.js';
 import { fileNames } from './eslintFileNames.js';
 import { LITERAL_TEXT } from './eslintLiteralText.js';
+import { tests } from './eslintTests.js';
 import { webLayers } from './eslintWebLayers.js';
 
 // Files that the size and complexity rules do not apply to: tests, their fixtures and helpers, and scripts.
@@ -164,6 +165,7 @@ export default tseslint.config(
       '@typescript-eslint/no-empty-function': 'off',
     },
   },
+  tests,
   // Configuration files outside every tsconfig, and plain JavaScript, are linted without type information.
   {
     ...tseslint.configs.disableTypeChecked,

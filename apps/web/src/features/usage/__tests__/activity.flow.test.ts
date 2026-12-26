@@ -1,6 +1,6 @@
 // A student's usage events on the real pages: pages, a note read, a study session, the atlas without its text and a
 // plate; nothing without the privacy policy in force accepted, nor in the admin mode.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LEGAL_VERSIONS } from '@qv/schema';
@@ -83,6 +83,14 @@ const without = (events: ActivityEvent[]) =>
     const { at: _at, device: _device, ...rest } = e as ActivityEvent & { visit?: string };
     return 'visit' in rest ? { ...rest, visit: 'v' } : rest;
   });
+
+/** The clock of the recorder's timer too: a test of what it does not record moves it past a sending. */
+function fakeSending() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(START);
+}
+
+const pastASending = () => act(() => vi.advanceTimersByTimeAsync(60_000));
 
 describe('the usage of a student', () => {
   it('a note read: the page seen, then its seconds with the tab visible each time it hides', async () => {
@@ -210,6 +218,7 @@ describe('the usage of a student', () => {
   });
 
   it('nothing without the privacy policy in force accepted', async () => {
+    fakeSending();
     const activity = localActivityRepository();
     const account = localAccountRepository({
       initial: {
@@ -222,13 +231,14 @@ describe('the usage of a student', () => {
     });
     renderApp('/settings/account', { activity, account });
     await screen.findByRole('heading', { level: 1 });
+    await pastASending();
     visibility = 'hidden';
     document.dispatchEvent(new Event('visibilitychange'));
-    await new Promise((r) => setTimeout(r, 20));
     expect(activity.events()).toEqual([]);
   });
 
   it('nothing in the admin mode', async () => {
+    fakeSending();
     window.localStorage.setItem('qv-admin-mode', 'admin');
     const activity = localActivityRepository();
     renderApp(NOTE_PATH, {
@@ -237,10 +247,9 @@ describe('the usage of a student', () => {
       adminApi: fakeApi(),
     });
     await screen.findByRole('heading', { level: 1, name: 'Traducción' });
-    vi.setSystemTime(START + 95_000);
+    await pastASending();
     visibility = 'hidden';
     document.dispatchEvent(new Event('visibilitychange'));
-    await new Promise((r) => setTimeout(r, 20));
     expect(activity.events()).toEqual([]);
   });
 });

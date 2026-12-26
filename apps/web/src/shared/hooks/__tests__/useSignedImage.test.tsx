@@ -1,5 +1,6 @@
 // Tests useSignedImage: a drawn photo kept while only its signature changes, one not drawn signed again before it expires,
 // an expired one that fails signed again once, any other failure a notice, and «Reintentar» with the focus back.
+import { nextTurn } from '@qv/test-setup/wait';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,7 @@ function Photo({ src, renew }: { src: string | undefined; renew: RenewMedia }) {
 }
 
 const img = () => screen.getByRole('img', { hidden: true });
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+const settle = () => act(nextTurn);
 const visibility = (state: DocumentVisibilityState) => {
   act(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });

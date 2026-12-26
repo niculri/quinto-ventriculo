@@ -1,10 +1,19 @@
 // For the batteries that run an in-memory repository and the API's adapter over the SQL (PGlite) with the same
 // steps: each step's result or error, with the moments and ids that only have to match in shape made comparable.
+import { nextTurn } from '@qv/test-setup/wait';
+import { vi } from 'vitest';
 
 /** Building a database from its migrations takes about a second, and many more with the machine busy. */
 export const DATABASE_TIMEOUT = 60_000;
 
 type Outcome = { value: unknown } | { error: string };
+
+async function nextMillisecond() {
+  const at = Date.now();
+  // A step may have left the date faked: that clock only moves when told to.
+  if (vi.isFakeTimers()) vi.advanceTimersByTime(1);
+  while (Date.now() === at) await nextTurn();
+}
 
 async function outcome(step: () => Promise<unknown>): Promise<Outcome> {
   try {
@@ -38,7 +47,7 @@ export async function onBoth<R>(
     const out: Outcome[] = [];
     for (const step of steps) {
       // Two steps never in the same millisecond: each side's clock tells them apart, as the database's does.
-      await new Promise((r) => setTimeout(r, 2));
+      await nextMillisecond();
       out.push(await outcome(() => step(repo)));
     }
     return out;

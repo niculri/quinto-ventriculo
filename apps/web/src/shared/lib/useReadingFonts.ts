@@ -30,7 +30,10 @@ function readingFontsReady(reading: Reading): Promise<void> {
     const loading = fonts
       ? Promise.all(FACES[reading].map((f) => fonts.load(f)))
       : Promise.resolve();
-    const timeout = new Promise<void>((resolve) => setTimeout(resolve, FONT_WAIT_MS));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, FONT_WAIT_MS);
+    });
     wait = Promise.race([
       loading.then(
         () => undefined,
@@ -38,6 +41,7 @@ function readingFontsReady(reading: Reading): Promise<void> {
       ),
       timeout,
     ]).then(() => {
+      clearTimeout(timer);
       done.add(reading);
     });
     ready.set(reading, wait);

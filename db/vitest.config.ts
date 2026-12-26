@@ -1,9 +1,10 @@
 // Vitest for the database tests (PGlite).
 import { defineProject } from 'vitest/config';
-import { testGroup } from '../vitestGroups.ts';
+import { sameEveryRun, testGroup } from '../vitestGroups.ts';
 
 export default defineProject({
   test: {
+    ...sameEveryRun,
     ...testGroup,
     name: 'db',
     testTimeout: 30_000,
@@ -12,6 +13,6 @@ export default defineProject({
     // The test files of a worker share their modules, so tests/pglite.ts builds each database once per worker
     // instead of once per file. No helper of these tests keeps other state between files.
     isolate: false,
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: [...sameEveryRun.setupFiles, './tests/setup.ts'],
   },
 });

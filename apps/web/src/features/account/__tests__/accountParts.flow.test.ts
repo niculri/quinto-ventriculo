@@ -309,12 +309,14 @@ describe('«Datos de usuario»: the corners', () => {
   const EMAIL = SESSION_ANA.user.email;
 
   it('the file of «Descargar mis datos» is named by the day in Santiago, and the button is ready again', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+    // The timers too: the file's address is let go a while after the click.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2026-11-10T01:30:00Z'));
     try {
       const account = acceptedAccount();
       vi.spyOn(account, 'exportData').mockResolvedValue(new Blob(['{}']));
-      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
+      const revoked = vi.fn();
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: revoked });
       const clicked: string[] = [];
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
         this: HTMLAnchorElement,
@@ -329,6 +331,8 @@ describe('«Datos de usuario»: the corners', () => {
       );
       expect(await screen.findByRole('button', { name: 'Descargar mis datos' })).toBeEnabled();
       expect(screen.queryByRole('alert')).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(revoked).toHaveBeenCalledWith('blob:x');
     } finally {
       vi.useRealTimers();
     }

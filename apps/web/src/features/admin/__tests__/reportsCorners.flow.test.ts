@@ -205,12 +205,21 @@ describe('the number beside «Reportes»', () => {
 
   it('a student never asks for it', async () => {
     const openCount = vi.fn(async () => 3);
-    renderApp('/home', {
-      admin: localAdminRepository({ admin: false }),
-      reports: { ...localReportsRepository({ admin: false }), openCount },
-    });
-    expect(await screen.findByRole('main')).toBeInTheDocument();
-    await act(async () => new Promise((r) => setTimeout(r, 50)));
-    expect(openCount).not.toHaveBeenCalled();
+    const admin = localAdminRepository({ admin: false });
+    const isAdmin = vi.spyOn(admin, 'isAdmin');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderApp('/home', {
+        admin,
+        reports: { ...localReportsRepository({ admin: false }), openCount },
+      });
+      expect(await screen.findByRole('main')).toBeInTheDocument();
+      // Past the moment the answer «not an administrator» is drawn, when a count would be asked.
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(isAdmin).toHaveBeenCalled();
+      expect(openCount).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

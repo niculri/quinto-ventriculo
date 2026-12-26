@@ -1,4 +1,5 @@
 // Tests of the practice test pages: the course's lists, the cover, rounds, reloads and not found.
+import { nextTurn } from '@qv/test-setup/wait';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { focusManager } from '@tanstack/react-query';
@@ -184,10 +185,9 @@ describe('a practice test', () => {
     await user.click(await screen.findByRole('button', { name: /Splicing alternativo/ }));
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
+    // Leaving sends what waits, and the repository in memory takes it within the turn.
     first.unmount();
+    await act(nextTurn);
 
     const fromLink = renderApp(`${BASE}/pautas`, { quiz: localQuizRepository(storage) });
     expect(await screen.findByRole('region', { name: 'Ronda a medias' })).toBeInTheDocument();
@@ -235,10 +235,9 @@ describe('a practice test', () => {
     await screen.findByRole('heading', { level: 2, name: '¿Qué muestra el gel?' });
     await user.keyboard('S');
     await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
+    // Leaving sends what waits, and the repository in memory takes it within the turn.
     first.unmount();
+    await act(nextTurn);
 
     const second = renderApp(
       { pathname: `${BASE}/pautas`, state: { inRound: true } },

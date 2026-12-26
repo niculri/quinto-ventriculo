@@ -2,6 +2,7 @@
 
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
+import { nextTurn } from '@qv/test-setup/wait';
 import { defaultPreferences, localStudyRepository } from '../../../progress/api/repository';
 import { deckNode } from '../../../../test/decksFakes';
 import { daySummaryQuery } from '../queries';
@@ -34,8 +35,16 @@ function summaryOf(saved: () => Promise<unknown>) {
 
 describe('the summary of the day', () => {
   it('waits for the writes of the session before reading', async () => {
-    const { order, run } = summaryOf(() => new Promise((r) => setTimeout(r, 5)));
-    const result = await run();
+    let finishWrites = () => {};
+    const writes = new Promise<void>((resolve) => {
+      finishWrites = resolve;
+    });
+    const { order, run } = summaryOf(() => writes);
+    const reading = run();
+    await nextTurn();
+    expect(order).toEqual([]);
+    finishWrites();
+    const result = await reading;
     expect(order).toEqual(['saved', 'read']);
     expect(result.summary).toBeTruthy();
   });

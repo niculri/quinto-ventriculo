@@ -1,5 +1,6 @@
 // Tests the card viewer opened from a row of the cards page: its Shadow DOM, its keys and its arrows.
 
+import { nextTurn } from '@qv/test-setup/wait';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -94,7 +95,7 @@ describe('card viewer (a row of the cards page)', () => {
       const back = await cardRoot(/Reverso/);
       const toggle = back.querySelector<HTMLButtonElement>('#toggle')!;
       toggle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
-      await new Promise((r) => setTimeout(r, 0));
+      await nextTurn();
       expect(screen.getByRole('region', { name: /Reverso/ })).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: /Frente/ })).toBeNull();
     }

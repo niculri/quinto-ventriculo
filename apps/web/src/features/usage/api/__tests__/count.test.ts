@@ -1,10 +1,13 @@
 // Tests of the usage counts: only the page that opens a piece counts it, and a search counts once, when completed.
-import { renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UsageOpenRequest } from '@qv/schema';
+import { nextTurn } from '@qv/test-setup/wait';
+import { WRITE_DEFAULTS } from '../../../../app/queryClient';
 import { fakeApi } from '../../../../test/fakes/api';
 import { fullAnkiStudy } from '../../../../test/fakes/repositories';
 import { DECK_PATH } from '../../../../test/fixtures/deck';
@@ -32,7 +35,19 @@ function spyApi() {
 }
 
 const ARTICLE = '/semesters/2/courses/biologia-celular/notes/11-traduccion';
-const settle = () => new Promise((r) => setTimeout(r, 300));
+/** The site, with a way to wait for its reads. */
+function openApp(route: string, options: Parameters<typeof renderApp>[1]) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: WRITE_DEFAULTS },
+  });
+  return { ...renderApp(route, { ...options, queryClient: client }), client };
+}
+
+/** Every read has answered and what follows from it has run: a count not sent by now is not coming. */
+async function settle(client: QueryClient) {
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await act(nextTurn);
+}
 
 beforeEach(() => forgetLastSearch());
 
@@ -45,70 +60,71 @@ describe('what is opened', () => {
         createElement(ApiClientContext, { value: current }, children),
     });
     await waitFor(() => expect(sent).toHaveLength(1));
-    current = spyApi().api;
+    const other = spyApi();
+    current = other.api;
     rerender();
-    await settle();
     expect(sent).toEqual([{ kind: 'note', id: 'same-piece-twice' }]);
+    expect(other.sent).toEqual([]);
   });
 
   it('a note counts once, and its «Ponte a prueba» (which reads the test) does not count the test', async () => {
     const { api, sent, read } = spyApi();
-    renderApp(ARTICLE, { api });
+    const { client } = openApp(ARTICLE, { api });
     await screen.findByRole('heading', { level: 1, name: 'Traducción' });
     await waitFor(() => expect(read).toContain(`quiz:${QUIZ.id}`));
-    await settle();
+    await settle(client);
     expect(sent).toEqual([{ kind: 'note', id: '11-traduccion' }]);
   });
 
   it('the home page counts nothing', async () => {
     const { api, sent } = spyApi();
-    renderApp('/home', { api, study: fullAnkiStudy() });
+    const { client } = openApp('/home', { api, study: fullAnkiStudy() });
     await screen.findByRole('heading', { name: 'Hola, Ana' });
-    await settle();
+    await settle(client);
     expect(sent).toEqual([]);
   });
 
   it('a deck’s page counts the deck once', async () => {
     const { api, sent } = spyApi();
-    renderApp(DECK_PATH, { api, study: fullAnkiStudy() });
+    const { client } = openApp(DECK_PATH, { api, study: fullAnkiStudy() });
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
-    await settle();
+    await settle(client);
     // A deck inside a week redirects to its assessment's page, which is the deck counted.
     expect(sent).toEqual([{ kind: 'deck', id: '4' }]);
   });
 
   it('studying a deck counts it once', async () => {
     const { api, sent } = spyApi();
-    renderApp(`${DECK_PATH}/study`, { api, study: fullAnkiStudy() });
+    const { client } = openApp(`${DECK_PATH}/study`, { api, study: fullAnkiStudy() });
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
-    await settle();
+    await settle(client);
     expect(sent).toEqual([{ kind: 'deck', id: '20' }]);
   });
 
   it('from the home page, «Estudiar» counts the deck (the home page did not read it)', async () => {
     const { api, sent } = spyApi();
-    renderApp('/home', { api, study: fullAnkiStudy() });
+    const { client } = openApp('/home', { api, study: fullAnkiStudy() });
     const today = await screen.findByRole('region', { name: 'Hoy' });
     await userEvent.click(await within(today).findByRole('link', { name: /^Estudiar/ }));
     await screen.findByRole('button', { name: 'Mostrar respuesta' });
-    await settle();
+    await settle(client);
     expect(sent).toEqual([{ kind: 'deck', id: '3' }]);
   });
 
   it('a deck’s page, then its study and back: the same open (10 minutes); another deck counts', async () => {
     const { api, sent } = spyApi();
-    const { router } = renderApp(DECK_PATH, { api, study: fullAnkiStudy() });
+    const { router, client } = openApp(DECK_PATH, { api, study: fullAnkiStudy() });
     await waitFor(() => expect(sent).toEqual([{ kind: 'deck', id: '4' }]));
     const deckPage = router.state.location.pathname;
     await router.navigate(`${deckPage}/study`);
     await screen.findByRole('button', { name: 'Mostrar respuesta' });
     await router.navigate(-1);
     await waitFor(() => expect(router.state.location.pathname).toBe(deckPage));
-    await settle();
+    await settle(client);
     expect(sent).toEqual([{ kind: 'deck', id: '4' }]);
     await router.navigate(`${DECK_PATH}/study`);
     await screen.findByRole('button', { name: 'Mostrar respuesta' });
-    await settle();
+    await settle(client);
     expect(sent).toEqual([
       { kind: 'deck', id: '4' },
       { kind: 'deck', id: '20' },
@@ -117,9 +133,11 @@ describe('what is opened', () => {
 
   it('a test’s cover counts the test once', async () => {
     const { api, sent } = spyApi();
-    renderApp('/semesters/2/courses/biologia-celular/tests/certamen-2/practica', { api });
+    const { client } = openApp('/semesters/2/courses/biologia-celular/tests/certamen-2/practica', {
+      api,
+    });
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
-    await settle();
+    await settle(client);
     expect(sent).toEqual([{ kind: 'quiz', id: QUIZ.id }]);
   });
 
@@ -129,9 +147,15 @@ describe('what is opened', () => {
     await screen.findByRole('heading', { name: 'Hola, Ana' });
     await userEvent.keyboard('{Meta>}k{/Meta}');
     const box = await screen.findByRole('combobox', { name: 'Buscar en la página' });
-    for (const letter of 'subunid') {
-      await userEvent.type(box, letter);
-      await new Promise((r) => setTimeout(r, 260));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      for (const letter of 'subunid') {
+        await userEvent.type(box, letter);
+        // Past the debounce, so each prefix is searched.
+        await act(() => vi.advanceTimersByTimeAsync(260));
+      }
+    } finally {
+      vi.useRealTimers();
     }
     expect(await screen.findByText('subunidades')).toBeInTheDocument();
     expect(sent).toEqual([]);
@@ -146,17 +170,18 @@ describe('what is opened', () => {
     );
     expect(await screen.findByText('subunidades')).toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
-    await settle();
+    // The count goes out with the key, before the palette closes.
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
     expect(searches()).toEqual([{ kind: 'search', from: 'home' }]);
   });
 
   it('the results page counts on Enter or a result, not while typing', async () => {
     const { api, sent } = spyApi();
-    renderApp('/search', { api });
+    const { client } = openApp('/search', { api });
     const box = await screen.findByRole('searchbox', { name: 'Buscar en todos los apuntes' });
     await userEvent.type(box, 'ribosomas');
     expect(await screen.findByText('1 sección en 1 apunte')).toBeInTheDocument();
-    await settle();
+    await settle(client);
     expect(sent).toEqual([]);
     await userEvent.click(screen.getByRole('link', { name: 'Traducción' }));
     // Opening the note counts too, on its own; the search counts once, when the result is chosen.
@@ -198,6 +223,7 @@ describe('a search, without the page', () => {
     });
     expect(() => countSearch(later, 'uno', 'home')).not.toThrow();
     expect(() => countSearch(atOnce, 'dos', 'home')).not.toThrow();
-    await settle();
+    // A rejection nobody handles is reported once what is queued has run.
+    await nextTurn();
   });
 });

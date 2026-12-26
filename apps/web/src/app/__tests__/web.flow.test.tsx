@@ -1,5 +1,5 @@
 // Tests of the whole web app: access, catalog, notes, search, URLs and the small functions behind them.
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -530,10 +530,15 @@ describe('note', () => {
   });
 
   it('does not save any reading progress', async () => {
-    renderApp('/notes/11-traduccion');
-    await screen.findByRole('heading', { level: 1, name: 'Traducción' });
-    await new Promise((r) => setTimeout(r, 300));
-    expect(localStorage.getItem('qv-demo-readings')).toBeNull();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderApp('/notes/11-traduccion');
+      await screen.findByRole('heading', { level: 1, name: 'Traducción' });
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(localStorage.getItem('qv-demo-readings')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

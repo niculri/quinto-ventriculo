@@ -1,0 +1,15 @@
+{
+  "name": "@qv/test-setup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "What every test runs under: a clock, a source of randomness and a network that are the same in each run",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./clock": "./src/clock.ts",
+    "./wait": "./src/wait.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

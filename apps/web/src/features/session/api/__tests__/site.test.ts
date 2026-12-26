@@ -1,4 +1,5 @@
 // The site's own login in the browser: over a fake API that keeps one session, with its addresses and schemas.
+import { nextTurn } from '@qv/test-setup/wait';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_PREFIX, API_ROUTES } from '@qv/schema/http';
 import { noticeCodeForError } from '../../model/notices';
@@ -175,7 +176,7 @@ describe('entering and leaving', () => {
     await s.current();
     await s.signOut();
     answer(json({ user: ANA }));
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTurn();
     expect(await s.current()).toBeNull();
     expect(document.cookie).not.toContain('qv-signed-in');
     expect(localStorage.getItem('qv-user')).toBeNull();

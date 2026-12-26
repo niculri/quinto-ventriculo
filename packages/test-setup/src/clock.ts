@@ -14,15 +14,15 @@ export function moveClock(ms: number): void {
 
 export function startClock(): void {
   const Real = globalThis.Date;
-  const began = Real.now();
-  const now = () => START + Real.now() - began + moved.ms;
+  const read = Real.now.bind(Real);
+  const began = read();
+  Real.now = () => START + read() - began + moved.ms;
   globalThis.Date = new Proxy(Real, {
     construct: (target, args: unknown[], newTarget) =>
       Reflect.construct(
         target,
-        args.length > 0 ? args : [now()],
+        args.length > 0 ? args : [target.now()],
         newTarget === globalThis.Date ? target : newTarget,
       ) as Date,
-    get: (target, key) => (key === 'now' ? now : (Reflect.get(target, key) as unknown)),
   });
 }

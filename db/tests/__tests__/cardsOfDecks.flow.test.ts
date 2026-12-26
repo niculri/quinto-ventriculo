@@ -41,7 +41,7 @@ beforeAll(async () => {
   );
   await db.query('analyze public.card_states');
   // Seeding 20,000 rows takes ~4 s here and more than the default 10 s on a CI runner.
-}, 60_000);
+});
 
 describe('card_states_of_decks', () => {
   it('the rows of those decks only, in one value, as the table has them (without user_id), by note and card', async () => {

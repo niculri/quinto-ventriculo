@@ -17,4 +17,7 @@ export const testGroup =
 export const sameEveryRun = {
   setupFiles: [fileURLToPath(new URL('./packages/test-setup/src/setup.ts', import.meta.url))],
   env: { TZ: 'America/Santiago' },
+  // Only to end a test that hangs: a limit near what the work takes would fail by chance on a busy computer.
+  testTimeout: 120_000,
+  hookTimeout: 120_000,
 };

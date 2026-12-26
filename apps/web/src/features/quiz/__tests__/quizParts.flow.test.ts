@@ -939,9 +939,8 @@ describe('reporting a question', () => {
         number: 1,
       },
     });
-    await waitFor(
-      () => expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
-      { timeout: 5000 },
+    await waitFor(() =>
+      expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
     );
 
     await finishRound(user);

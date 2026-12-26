@@ -135,7 +135,7 @@ beforeAll(async () => {
       now: () => clock,
     }),
   });
-}, 30_000);
+});
 
 /** Ana as every test finds her: invited, and without a session. */
 beforeEach(async () => {

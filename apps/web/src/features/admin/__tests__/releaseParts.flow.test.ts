@@ -152,9 +152,7 @@ describe('«Publicaciones», piece by piece', () => {
       },
     });
     const anatomy = await screen.findByRole('article', { name: 'Anatomía I · Certamen 1' });
-    await waitFor(() => expect(anatomy).toHaveTextContent(/no se pudo contar/), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(anatomy).toHaveTextContent(/no se pudo contar/));
     expect(text(within(anatomy).getByText('A quién llega').parentElement!)).toMatchSnapshot();
   });
 
@@ -191,11 +189,7 @@ describe('«Publicaciones», piece by piece', () => {
       }),
     );
     expect(
-      await screen.findByText(
-        /No se pudieron revisar las imágenes, los textos o el avance/,
-        {},
-        { timeout: 5000 },
-      ),
+      await screen.findByText(/No se pudieron revisar las imágenes, los textos o el avance/),
     ).toHaveAttribute('role', 'alert');
     expect(text(screen.getByRole('region', { name: 'Lista de revisión' }))).toMatchSnapshot();
   });
@@ -230,9 +224,7 @@ describe('«Publicaciones», piece by piece', () => {
     await waitFor(() => expect(rule('ord_meaning')).toHaveTextContent('Revisando…'));
     expect(rule('ord_meaning')).toHaveTextContent('T-PR-01-002');
     answer(['g1']);
-    await waitFor(() => expect(rule('ord_meaning')).not.toHaveTextContent('T-PR-01-002'), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(rule('ord_meaning')).not.toHaveTextContent('T-PR-01-002'));
     expect(rule('ord_meaning')).toHaveTextContent('T-PR-01-001');
     expect(rule('ord_meaning_unstudied')).toHaveTextContent(
       'T-PR-01-002: los huecos c1, c2 preguntan ahora lo que preguntaba otro número; nadie la ha estudiado, así que nadie pierde avance.',
@@ -263,11 +255,7 @@ describe('«Publicaciones», piece by piece', () => {
       },
     });
     expect(
-      await screen.findByText(
-        /No se pudieron revisar las imágenes, los textos o el avance/,
-        {},
-        { timeout: 5000 },
-      ),
+      await screen.findByText(/No se pudieron revisar las imágenes, los textos o el avance/),
     ).toHaveAttribute('role', 'alert');
     const row = document.querySelector('[data-rule="guid_changed"]')!;
     expect(row).toHaveTextContent('Revisando…');

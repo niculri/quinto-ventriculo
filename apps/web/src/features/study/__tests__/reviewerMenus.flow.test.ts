@@ -126,9 +126,8 @@ describe('a report from the study screen', () => {
     await fromMore('Reportar error');
     await report();
     const shownAt = Date.now();
-    await waitFor(
-      () => expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
-      { timeout: 6000 },
+    await waitFor(() =>
+      expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
     );
     expect(Date.now() - shownAt).toBeGreaterThanOrEqual(2900);
   });

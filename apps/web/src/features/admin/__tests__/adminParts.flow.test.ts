@@ -76,7 +76,7 @@ describe('«Administración», the texts of each section', () => {
         },
       },
     });
-    const retry = await screen.findByRole('button', { name: 'Reintentar' }, { timeout: 5000 });
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
     expect(text(retry.closest('div.mt-6')!)).toMatchSnapshot();
     fail = false;
     await userEvent.click(retry);
@@ -257,9 +257,7 @@ describe('«Administración», the texts of each section', () => {
         },
       }),
     });
-    expect(
-      await screen.findByText('No se pudo cargar.', {}, { timeout: 5000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('No se pudo cargar.')).toBeInTheDocument();
     expect(
       screen.getByRole('switch', { name: 'Ocultar los semestres sin contenido' }),
     ).toBeDisabled();

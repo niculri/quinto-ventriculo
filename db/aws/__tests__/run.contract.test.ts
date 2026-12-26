@@ -61,7 +61,7 @@ describe.skipIf(!SERVER)('run', () => {
         [[ANA, EVA], emails],
       );
     });
-  }, 60_000);
+  });
 
   afterAll(() =>
     inside(at('postgres'), async (db) => {

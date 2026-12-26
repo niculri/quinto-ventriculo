@@ -453,7 +453,7 @@ describe('a round of writing the name', () => {
     await user.click(await screen.findByRole('button', { name: 'Comenzar' }));
     await answer(user, 'recto lateral');
     await pageHides();
-    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('No se pudo guardar tu ronda.');
     fail = false;
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));

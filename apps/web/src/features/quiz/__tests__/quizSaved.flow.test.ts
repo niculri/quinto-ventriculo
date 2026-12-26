@@ -108,14 +108,10 @@ describe('a round saved, read again', () => {
     await act(() => page.router.navigate(COURSE));
     await act(() => page.router.navigate(TAB, { state: { inRound: true } }));
     expect(
-      await screen.findByRole(
-        'heading',
-        { level: 2, name: '¿Dónde se une TBP?' },
-        { timeout: 8_000 },
-      ),
+      await screen.findByRole('heading', { level: 2, name: '¿Dónde se une TBP?' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('1 buenas y 0 malas')).toBeInTheDocument();
-  }, 15_000);
+  });
 });
 
 describe('a round restored without a question the author removed', () => {

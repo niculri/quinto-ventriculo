@@ -37,7 +37,7 @@ beforeAll(async () => {
     }),
   };
   await material(ana);
-}, 60_000);
+});
 
 const caller = (who: Person): StudentCaller => ({ token: tokenOf(who) });
 

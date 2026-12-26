@@ -22,7 +22,5 @@ export default defineProject({
     environment: 'jsdom',
     setupFiles: [...sameEveryRun.setupFiles, './src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],
-    // A whole study session in the browser's DOM takes seconds, more with the machine busy.
-    testTimeout: 60_000,
   },
 });

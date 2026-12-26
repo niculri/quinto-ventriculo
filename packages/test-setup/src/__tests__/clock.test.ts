@@ -24,3 +24,10 @@ it('moves forward when a test asks for it', () => {
   moveClock(60_000);
   expect(Date.now() - before).toBeGreaterThanOrEqual(60_000);
 });
+
+it('can be spied on', () => {
+  const spy = vi.spyOn(Date, 'now').mockReturnValue(7);
+  expect([Date.now(), new Date().getTime()]).toEqual([7, 7]);
+  spy.mockRestore();
+  expect(Date.now()).toBeGreaterThanOrEqual(START);
+});

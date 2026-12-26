@@ -1,11 +1,12 @@
 // Runs before every test file of the repository: the same hour, the same randomness and no network in each run.
 import { resolve } from 'node:path';
-import { afterAll, afterEach, beforeEach, expect } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect, vi } from 'vitest';
 import { startClock } from './clock';
 import { closeNetwork, takeAttempts } from './network';
 import { fixRandom, seedRandom } from './random';
 import { once } from './shared';
 import { stopTimers, watchTimers } from './timers';
+import { waitLonger } from './wait';
 
 const root = `${resolve(import.meta.dirname, '../../..')}/`;
 const file = (expect.getState().testPath ?? '').replace(root, '');
@@ -15,6 +16,7 @@ once('started', () => {
   fixRandom();
   closeNetwork();
   watchTimers();
+  waitLonger(vi);
   return true;
 });
 seedRandom(file);

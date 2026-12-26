@@ -471,9 +471,8 @@ describe('reporting what is selected', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText('Gracias: tu reporte le llegó al autor.')).toBeInTheDocument();
     expect(document.getSelection()!.rangeCount).toBe(0);
-    await waitFor(
-      () => expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
-      { timeout: 6000 },
+    await waitFor(() =>
+      expect(screen.queryByText('Gracias: tu reporte le llegó al autor.')).toBeNull(),
     );
   });
 });

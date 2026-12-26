@@ -274,7 +274,7 @@ describe('saving on the results', () => {
     await user.click(options().getByRole('button', { name: /Nada/ }));
     fail = true;
     await finishRound(user);
-    const alert = await screen.findByRole('alert', {}, { timeout: 8000 });
+    const alert = await screen.findByRole('alert');
     expect(alert.parentElement).toHaveClass('wrap', 'wide');
     // Saved before the page goes, so no retry outlives the test.
     fail = false;

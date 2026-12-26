@@ -575,7 +575,7 @@ describe('a commit of only docs (they do not run the CI)', () => {
     const f = fake(
       docsAfterCode({
         ciBySha: {
-          [SHA]: [run({ headSha: SHA, event: 'schedule', conclusion: 'failure' })],
+          [SHA]: [run({ headSha: SHA, event: 'workflow_dispatch', conclusion: 'failure' })],
           [CODE]: [run({ headSha: CODE })],
         },
       }),

@@ -6,7 +6,7 @@ import type { Commit, DeployEnvironment } from './deployEnvironment';
 export const CI_WORKFLOW_FILE = 'ci.yml';
 // A `ship/…` branch enters main by itself when its run is green, and main has no run of its own for that commit.
 const mainOrShipped = (branch: string) => branch === 'main' || branch.startsWith('ship/');
-const MAIN_EVENTS = new Set(['push', 'schedule', 'workflow_dispatch']);
+const MAIN_EVENTS = new Set(['push', 'workflow_dispatch']);
 export const DEFAULT_WAIT_MINUTES = 30;
 const POLL_SECONDS = 20;
 

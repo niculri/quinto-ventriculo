@@ -1,0 +1,36 @@
+# Node, the packages and, if asked, Playwright's browsers. What is downloaded is asked for again when it does not
+# arrive: the tests are never run twice to hide a failure.
+name: Setup
+description: Node, the packages and Playwright's browsers
+
+inputs:
+  browsers:
+    description: The browsers to install, separated by spaces
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+    - shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        again() {
+          for wait in 10 30; do
+            "$@" && return
+            echo "::warning::No se pudo descargar; se intenta de nuevo en $wait s."
+            sleep "$wait"
+          done
+          "$@"
+        }
+        again npm ci
+        if [ -n "$BROWSERS" ]; then
+          cd apps/web
+          # One word per browser.
+          # shellcheck disable=SC2086
+          again npx playwright install --with-deps $BROWSERS
+        fi

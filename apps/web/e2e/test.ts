@@ -1,6 +1,8 @@
 // The `test` every spec imports instead of Playwright's: each page starts at midday of the site's day, whatever the
 // hour the suite runs at, and its time goes on as usual.
+import { relative, resolve } from 'node:path';
 import { test as base } from '@playwright/test';
+import { isQuarantined } from '@qv/test-setup/quarantine';
 
 export { expect } from '@playwright/test';
 
@@ -24,7 +26,9 @@ function middayOfToday(): Date {
  */
 export const test = base.extend<{ realClock: boolean }>({
   realClock: [false, { option: true }],
-  context: async ({ context, realClock }, run) => {
+  context: async ({ context, realClock }, run, info) => {
+    const file = relative(resolve(import.meta.dirname, '../../..'), info.file);
+    info.skip(isQuarantined(file, info.titlePath.slice(1).join(' > ')), 'in quarantine');
     if (!realClock) await context.clock.install({ time: middayOfToday() });
     await run(context);
   },

@@ -9,13 +9,10 @@ on:
     paths-ignore: ['docs/**', '.claude/**', '*.md']
   pull_request:
     paths-ignore: ['docs/**', '.claude/**', '*.md']
-  # Before 4:00 in Chile all year (UTC−3 and UTC−4), when the site's day starts and hour-dependent tests could fail.
-  schedule:
-    - cron: '30 5 * * *'
   workflow_dispatch:
 
 concurrency:
-  # By event: a nightly run must not cancel the push run of the same commit, which npm run deploy needs green.
+  # By event: a run by hand must not cancel the push run of the same commit, which npm run deploy needs green.
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -25,18 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run typecheck
       # The typed lint of the whole repository passes Node's default heap (about 4 GB) on the runner.
       - run: npm run lint
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       # Compared with the push's or pull request's base, and a ship/ branch always with main, however many times it is
-      # pushed; the nightly run and a run by hand compare with themselves.
+      # pushed; a run by hand compares with itself.
       - name: Ratchets (lint suppressions and import cycles)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -52,6 +45,7 @@ jobs:
           npm run --silent suppressions -- --base "$base"
           npm run --silent deps -- --base "$base"
       - run: npm run test-names
+      - run: npm run quarantine
       # knip loads vite.config.ts, which refuses to run in production mode without the users' URL.
       - run: npm run knip
         env:
@@ -69,11 +63,7 @@ jobs:
         shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npx vitest run --coverage --reporter=default --reporter=blob --shard=${{ matrix.shard }}/5
         env:
           QV_COVERAGE: '1'
@@ -99,11 +89,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npx vitest run aws/__tests__/run.contract.test.ts
         working-directory: db
         env:
@@ -115,11 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@v4
         with:
           pattern: vitest-*
@@ -139,11 +121,7 @@ jobs:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npx vitest run --project web --shard=${{ matrix.shard }}/2
 
   e2e:
@@ -155,13 +133,9 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-        working-directory: apps/web
+          browsers: chromium
       - run: npx playwright test --project=desktop --project=phone --shard=${{ matrix.shard }}/6
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
@@ -181,13 +155,9 @@ jobs:
         part: [1, 2]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-        working-directory: apps/web
+          browsers: webkit
       - run: npx playwright test --project=iphone --shard=${{ matrix.part }}/2
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
@@ -197,16 +167,37 @@ jobs:
           path: apps/web/test-results
           retention-days: 7
 
+  # The tests a branch adds or changes run ten times before they enter main, as many as fit in the time.
+  repeat:
+    name: New and changed tests, ten times
+    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/ship/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'refs/heads/main' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          if git diff --quiet --diff-filter=AMR FETCH_HEAD HEAD -- 'apps/web/e2e/*.spec.ts'; then
+            browsers=
+          else
+            browsers='chromium webkit'
+          fi
+          echo "browsers=$browsers" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup
+        with:
+          browsers: ${{ steps.base.outputs.browsers }}
+      - run: npm run repeat -- vitest --budget 3 --changed-since FETCH_HEAD
+      - run: npm run repeat -- e2e --budget 3 --changed-since FETCH_HEAD
+        if: ${{ !cancelled() && steps.base.outputs.browsers != '' }}
+
   build:
     name: Build the web and the Worker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run build
         env:
           VITE_USERS_SUPABASE_URL: https://example.supabase.co
@@ -219,7 +210,7 @@ jobs:
   to-main:
     name: Into main
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ship/')
-    needs: [check, test, postgres, coverage, compiled, e2e, e2e-iphone, build]
+    needs: [check, test, postgres, coverage, compiled, e2e, e2e-iphone, repeat, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write

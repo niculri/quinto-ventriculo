@@ -1,0 +1,68 @@
+# Every test, ten times a night and in another order each time, to find the ones that fail by chance. It holds nothing
+# back: a failed run sends an email, and its summary says which test failed, how many times and with which seed.
+name: Watch
+
+on:
+  # GitHub's email goes to whoever last changed this line.
+  schedule:
+    - cron: '10 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch
+  cancel-in-progress: true
+
+jobs:
+  vitest:
+    name: Tests (${{ matrix.shard }}/5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      # GitHub gives twenty machines for everything: most stay free for the CI of a branch pushed meanwhile.
+      max-parallel: 3
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 30
+    env:
+      QV_POSTGRES: postgres://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run repeat -- vitest --rounds 10 --seed ${{ github.run_number }}00 -- --shard=${{ matrix.shard }}/5
+
+  e2e:
+    name: End to end (${{ matrix.browser }}, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        browser: [chromium]
+        projects: ['--project=desktop --project=phone']
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+        include:
+          - { browser: webkit, projects: '--project=iphone', part: 1/2 }
+          - { browser: webkit, projects: '--project=iphone', part: 2/2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          browsers: ${{ matrix.browser }}
+      - run: npm run repeat -- e2e --rounds 10 -- ${{ matrix.projects }} --shard=${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: watch-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: apps/web/test-results
+          retention-days: 7

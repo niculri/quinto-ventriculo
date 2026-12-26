@@ -89,6 +89,10 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
   que quedó esperando (un `setInterval` sin parar es una falla). Una prueba no espera un rato ni mide segundos (`qv/no-test-wait`): espera lo que mira
   (`findBy…`, `waitFor`), mueve el reloj (`vi.advanceTimersByTimeAsync`, `moveClock`) o deja correr lo que está en cola
   (`nextTurn`). Una unitaria (`X.test.ts`) usa solo memoria (`qv/unit-in-memory`).
+- **Una prueba que falla a veces es una falla.** Cada noche `watch.yml` corre todas diez veces, en otro orden cada vez, y avisa
+  por correo con la semilla para repetirla; las nuevas o cambiadas de una rama `ship/` se repiten antes de entrar a `main`
+  (`npm run repeat`). Mientras se arregla la causa, una prueba puede esperar en `quarantine.json` (`file`, `test` con sus
+  grupos unidos por « > », `since` y `pending`): máximo 3 y 7 días, y al octavo la CI falla (`npm run quarantine`).
 - **Foto del esquema:** `db/users/schema/` y `db/content/schema/` guardan lo que dejan las migraciones en `public`, un
   archivo por función y por tabla agrupados por dominio. Se generan con `npm run db:schema` y
   `db/tests/__tests__/schemaSnapshot.contract.test.ts` falla si una migración cambia algo y no se rehízo; un objeto nuevo se
@@ -145,7 +149,7 @@ contenido) está en un repositorio privado aparte; si existe `CLAUDE.local.md` (
 
 ## Antes de subir un cambio
 Las pruebas corren en GitHub, no en el computador del autor. Un cambio sube a una rama `ship/<nombre>`: la CI corre todo
-(tipos, lint, trinquetes, nombres, knip, formato, Vitest al 100 %, e2e y compilación) y, si queda en verde, la rama entra
+(tipos, lint, trinquetes, nombres, cuarentena, knip, formato, Vitest al 100 %, e2e, repeticiones y compilación) y, si queda en verde, la rama entra
 sola a `main` y se borra. Si `main` avanzó mientras tanto, se suma a la rama y se vuelve a subir. El hook `pre-push` solo
 revisa, en segundos, que no salga nada privado: si el privado tiene `tests/prohibidos.txt`, detiene el push que traiga uno
 de esos patrones en cualquiera de sus commits (`.githooks/forbidden.mjs`). No uses `--no-verify` para saltarlo.

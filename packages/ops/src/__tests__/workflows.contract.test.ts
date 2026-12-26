@@ -11,18 +11,27 @@ const workflow = (name: string) =>
 describe('GitHub workflows', () => {
   const ci = workflow('ci.yml');
   const deploy = workflow('deploy.yml');
+  const watch = workflow('watch.yml');
 
-  it('CI runs every night between 0:00 and 4:00 in Chile, and by hand', () => {
-    const cron = /-\s*cron:\s*'(\d+) (\d+) \* \* \*'/.exec(ci);
-    expect(cron).not.toBeNull();
-    const utcMinutes = Number(cron![2]) * 60 + Number(cron![1]);
-    // Chile is UTC−3 in summer and UTC−4 in winter: both have to fall inside [0:00, 4:00).
-    for (const offset of [3, 4]) {
-      const local = (utcMinutes - offset * 60 + 24 * 60) % (24 * 60);
-      expect(local).toBeGreaterThanOrEqual(0);
-      expect(local).toBeLessThan(4 * 60);
-    }
+  it('the CI runs for what changes; every night the watch repeats every test, in parts that together are all', () => {
+    expect(ci).not.toMatch(/^\s*schedule:/m);
     expect(ci).toMatch(/^\s{2}workflow_dispatch:/m);
+    expect(watch).toMatch(/schedule:\s+- cron: '\d+ \d+ \* \* \*'/);
+    expect(watch).toContain('shard: [1, 2, 3, 4, 5]\n');
+    expect(watch).toContain('--shard=${{ matrix.shard }}/5');
+    expect(watch).toContain('part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]');
+    expect(watch).toMatch(/part: 1\/2 \}[\s\S]*part: 2\/2 \}/);
+    for (const project of ['desktop', 'phone', 'iphone']) {
+      expect(watch).toContain(`--project=${project}`);
+    }
+  });
+
+  it('only what is downloaded is asked for again, never a test', () => {
+    for (const w of [ci, watch]) {
+      expect(w).not.toContain('npm ci');
+      expect(w).not.toContain('playwright install');
+      expect(w).not.toMatch(/continue-on-error|--retry|--retries=[1-9]/);
+    }
   });
 
   it('a push or a pull request of only docs does not run the CI: the same list as npm run deploy', () => {
@@ -30,7 +39,6 @@ describe('GitHub workflows', () => {
       m[1]!.split(',').map((p) => p.trim().replace(/^'|'$/g, '')),
     );
     expect(lists).toEqual([[...CI_IGNORED_PATHS], [...CI_IGNORED_PATHS]]);
-    expect(ci).not.toMatch(/schedule:[\s\S]*paths/);
     for (const path of ['docs/configuracion.md', '.claude/specs/x.md', 'README.md', 'CLAUDE.md']) {
       expect(ciIgnored(path)).toBe(true);
     }
@@ -46,7 +54,7 @@ describe('GitHub workflows', () => {
     }
   });
 
-  it('a nightly run does not cancel a push run of the same commit (nor the other way round)', () => {
+  it('a run by hand does not cancel a push run of the same commit (nor the other way round)', () => {
     expect(ci).toContain('group: ci-${{ github.event_name }}-${{ github.ref }}');
   });
 
@@ -65,11 +73,11 @@ describe('GitHub workflows', () => {
     expect(deploy).not.toMatch(/^\s*schedule:/m);
   });
 
-  it('knip and the test names check run in npm run check and in the CI', () => {
+  it('knip, the test names and the quarantine are checked in npm run check and in the CI', () => {
     const { scripts } = JSON.parse(
       readFileSync(join(repositoryRoot(), 'package.json'), 'utf8'),
     ) as { scripts: Record<string, string> };
-    for (const script of ['knip', 'test-names']) {
+    for (const script of ['knip', 'test-names', 'quarantine']) {
       expect(scripts.check).toContain(`npm run ${script}`);
       expect(ci).toContain(`npm run ${script}`);
     }

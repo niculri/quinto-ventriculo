@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterAll, afterEach, beforeEach, expect, vi } from 'vitest';
 import { startClock } from './clock';
 import { closeNetwork, takeAttempts } from './network';
+import { isQuarantined } from './quarantine';
 import { fixRandom, seedRandom } from './random';
 import { once } from './shared';
 import { stopTimers, watchTimers } from './timers';
@@ -22,8 +23,10 @@ once('started', () => {
 seedRandom(file);
 
 // Each test has its own series, so it sees the same one alone or with the rest of its file.
-beforeEach(() => {
-  seedRandom(`${file} ${expect.getState().currentTestName ?? ''}`);
+beforeEach(({ skip }) => {
+  const test = expect.getState().currentTestName ?? '';
+  skip(isQuarantined(file, test), 'in quarantine');
+  seedRandom(`${file} ${test}`);
 });
 
 afterEach(() => {

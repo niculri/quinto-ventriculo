@@ -24,7 +24,11 @@ describe('ciVerdict', () => {
       ciVerdict(
         [
           run({ createdAt: '2026-11-08T01:00:00Z' }),
-          run({ createdAt: '2026-11-09T05:30:00Z', event: 'schedule', conclusion: 'failure' }),
+          run({
+            createdAt: '2026-11-09T05:30:00Z',
+            event: 'workflow_dispatch',
+            conclusion: 'failure',
+          }),
         ],
         SHA,
       ).kind,

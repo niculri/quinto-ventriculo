@@ -4,7 +4,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { copyDatabase } from '../copy';
 import { run } from '../run';
-import { DROP_SERVICE_POLICIES } from '../server';
+import { BACKUP_ROLE, DROP_SERVICE_POLICIES } from '../server';
 
 const SERVER = process.env.QV_POSTGRES;
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -129,13 +129,17 @@ describe.skipIf(!SERVER)('run', () => {
     await inside(at('postgres'), (db) =>
       db.query(`alter role qv_backup password '${OWNER.password}'`),
     );
+    await inside(at('postgres', OWNER.user), async (db) => {
+      await db.query('grant service_role to qv_backup');
+      await db.query(BACKUP_ROLE);
+    });
     for (const name of ['qv_content', 'qv_users']) {
       const hidden = await inside(at(name, 'qv_backup'), async (db) => {
         const { rows } = await db.query<{ hidden: string }>(
           `select c.oid::regclass::text as hidden from pg_class c
             where c.relkind = 'r' and c.relnamespace::regnamespace::text !~ '^(pg_|information_schema)'
               and (not has_table_privilege(c.oid, 'select') or c.relrowsecurity and not exists (
-                select from pg_policy p where p.polrelid = c.oid and p.polname = 'service_role_all'))`,
+                select from pg_policy p where p.polrelid = c.oid and p.polname = 'backup_reads'))`,
         );
         return rows;
       });
@@ -144,6 +148,11 @@ describe.skipIf(!SERVER)('run', () => {
     await inside(at('qv_users', 'qv_backup'), async (db) => {
       expect((await db.query('select id from public.profiles')).rowCount).toBe(2);
       await expect(db.query('delete from auth.users')).rejects.toThrow('permission denied');
+      await expect(db.query('update public.profiles set id = id')).rejects.toThrow(
+        'permission denied',
+      );
+      await expect(db.query('delete from public.profiles')).rejects.toThrow('permission denied');
+      await expect(db.query('set role service_role')).rejects.toThrow('permission denied');
       await expect(db.query('drop table public.profiles')).rejects.toThrow('must be owner');
     });
   });

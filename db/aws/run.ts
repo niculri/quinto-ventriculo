@@ -51,6 +51,7 @@ export async function run({ owner, root }: RunOptions) {
   const made = await inside('postgres', (server) =>
     ensureDatabases(server, (name) => inside(name, isEmpty)),
   );
+  await inside('postgres', (server) => server.exec(BACKUP_ROLE));
   const applied: Record<string, string[]> = {};
   for (const name of NAMES) {
     applied[name] = await inside(databaseName(name), async (db) => {
@@ -62,7 +63,7 @@ export async function run({ owner, root }: RunOptions) {
       }
     });
   }
-  await inside('postgres', (server) => server.exec(API_ROLE + BACKUP_ROLE));
+  await inside('postgres', (server) => server.exec(API_ROLE));
   return { made, applied };
 }
 

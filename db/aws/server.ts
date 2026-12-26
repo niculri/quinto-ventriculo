@@ -56,23 +56,32 @@ alter role qv_api set idle_in_transaction_session_timeout = '15s';
 `;
 
 /**
- * The nightly copy's role: it reads every table (those with RLS, by service_role's policies) and restores the copy in a
- * database of its own to test it.
+ * The nightly copy's role, before the migrations: it reads every table (those with RLS, by a policy of its own), writes
+ * none, and restores the copy in a database of its own to test it.
  */
 export const BACKUP_ROLE = `
 do $$
+declare
+  other text;
 begin
   if not exists (select from pg_roles where rolname = 'qv_backup') then
     create role qv_backup login createdb;
   end if;
-  grant pg_read_all_data, service_role to qv_backup;
+  -- Nothing else: whatever it was given by hand or before goes.
+  for other in
+    select r.rolname from pg_auth_members m join pg_roles r on r.oid = m.roleid
+     where m.member = 'qv_backup'::regrole and r.rolname not in ('pg_read_all_data', 'rds_iam')
+  loop
+    execute format('revoke %I from qv_backup', other);
+  end loop;
+  grant pg_read_all_data to qv_backup;
   if exists (select from pg_roles where rolname = 'rds_iam') then
     grant rds_iam to qv_backup;
   end if;
 end $$;
 `;
 
-/** After the migrations: service_role reads and writes every table with RLS, the new ones too. */
+/** After the migrations: service_role reads and writes every table with RLS, and the nightly copy reads it, the new ones too. */
 export const SERVICE_POLICIES = `
 do $$
 declare
@@ -86,6 +95,13 @@ begin
     execute format('create policy service_role_all on %I.%I to service_role using (true) with check (true)',
       t.nspname, t.relname);
   end loop;
+  for t in
+    select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind in ('r', 'p') and c.relrowsecurity
+       and not exists (select from pg_policy p where p.polrelid = c.oid and p.polname = 'backup_reads')
+  loop
+    execute format('create policy backup_reads on %I.%I for select to qv_backup using (true)', t.nspname, t.relname);
+  end loop;
 end $$;
 `;
 
@@ -95,8 +111,8 @@ do $$
 declare
   p record;
 begin
-  for p in select schemaname, tablename from pg_policies where policyname = 'service_role_all' loop
-    execute format('drop policy service_role_all on %I.%I', p.schemaname, p.tablename);
+  for p in select schemaname, tablename, policyname from pg_policies where policyname in ('service_role_all', 'backup_reads') loop
+    execute format('drop policy %I on %I.%I', p.policyname, p.schemaname, p.tablename);
   end loop;
 end $$;
 `;

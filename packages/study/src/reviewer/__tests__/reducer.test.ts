@@ -251,6 +251,18 @@ describe('what the web leans on', () => {
   });
 });
 
+it('undoing a burying whose card no longer has a place in the queue shows the next one', () => {
+  const first = opened();
+  const { noteGuid, ord } = first.shown!.entry;
+  const { data, ...buried } = run(first, { type: 'hide', action: 'bury_card', now: AT });
+  const cards = data.deck.cards.filter((c) => c.noteGuid !== noteGuid || c.ord !== ord);
+  const gone = { ...buried, data: { ...data, deck: { ...data.deck, cards } } };
+  const undone = run(gone, { type: 'undo', now: AT });
+  expect(undone.history).toEqual([]);
+  expect(undone.shown).not.toBeNull();
+  expect(undone.shown!.entry).not.toMatchObject({ noteGuid, ord });
+});
+
 describe('a deck with nothing to study', () => {
   it('opening it is already the end, not a screen still waiting for its first card', () => {
     const data = START.data();

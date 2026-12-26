@@ -27,6 +27,7 @@ function Versions({ piece }: { piece: PieceDetail }) {
       <AdminSectionTitle title={piece.title} />
       <p className="mt-1 text-sm text-muted">
         {s.where(kind, placeName(piece))}. {piece.live ? s.live(piece.live) : s.notLive}
+        {piece.withdrawnReason ? ` ${piecesStrings.withdrawn(piece.withdrawnReason)}` : ''}
       </p>
       {done ? <Done>{done}</Done> : null}
       <EntrySearch id={piece.id} kind={piece.kind} />

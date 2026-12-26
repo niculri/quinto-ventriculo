@@ -11,11 +11,10 @@ import { pieceVersionsStrings } from './strings/PieceVersions.strings';
 const s = moveDialogStrings;
 
 /** What is compared with the site is only the version that waits; of an old one, the rule. */
-function notesOf(piece: PieceDetail, version: PieceVersion) {
-  const { kind, live } = piece;
-  if (version.base === live)
-    return warningsOf({ ...version, kind, withdrawnReason: piece.withdrawnReason });
-  return s.progress[kind] ?? [];
+function notesOf({ kind, live, withdrawnReason }: PieceDetail, version: PieceVersion) {
+  const known = { ...version, kind, withdrawnReason };
+  if (version.base === live) return warningsOf(known);
+  return [...warningsOf({ ...known, summary: null }), ...(s.progress[kind] ?? [])];
 }
 
 function textsOf(piece: PieceDetail, to: number | null) {

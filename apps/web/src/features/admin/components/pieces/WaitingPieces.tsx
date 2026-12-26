@@ -17,7 +17,7 @@ import { waitingPiecesStrings } from './strings/WaitingPieces.strings';
 
 const s = waitingPiecesStrings;
 
-function ReadyPieces({ pieces }: { pieces: WaitingPiece[] }) {
+function ReadyPieces({ pieces, alone }: { pieces: WaitingPiece[]; alone: boolean }) {
   const { placeName } = usePlaceNames();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
   const [publishing, setPublishing] = useState<WaitingPiece[] | null>(null);
@@ -62,9 +62,9 @@ function ReadyPieces({ pieces }: { pieces: WaitingPiece[] }) {
             />
           ))}
         </section>
-      ) : (
+      ) : alone ? (
         <p className={`${card} mt-6 px-5 py-10 text-center text-sm text-muted`}>{s.empty}</p>
-      )}
+      ) : null}
       {publishing ? (
         <PublishDialog
           pieces={publishing}
@@ -92,7 +92,10 @@ export function WaitingPieces() {
       ) : (
         <>
           <PieceQuestions pieces={waiting.data.filter((p) => p.status === 'needs_answer')} />
-          <ReadyPieces pieces={waiting.data.filter((p) => p.status === 'ready')} />
+          <ReadyPieces
+            pieces={waiting.data.filter((p) => p.status === 'ready')}
+            alone={!waiting.data.length}
+          />
           <FailedPieces pieces={waiting.data.filter((p) => p.status === 'failed')} />
         </>
       )}

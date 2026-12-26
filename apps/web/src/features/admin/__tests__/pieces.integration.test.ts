@@ -132,6 +132,7 @@ describe('what waits', () => {
       answerPiece,
     });
     expect(await screen.findByText('Publicada · T-1')).toBeInTheDocument();
+    expect(screen.queryByText('No hay nada por publicar.')).not.toBeInTheDocument();
     expect(screen.getByText('Sin imágenes')).toBeInTheDocument();
     await click('No, es otra');
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya se respondió.');
@@ -395,6 +396,15 @@ describe('a piece', () => {
     expect(within(newest).queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument();
     expect(within(await row(1)).getByText(/^Retirada el/)).toBeInTheDocument();
     expect(screen.getByText(/No está en el sitio\.$/)).toBeInTheDocument();
+  });
+
+  it('that left the site says why before it is published again', async () => {
+    const off = { live: null, withdrawnReason: 'un reclamo' };
+    open('/admin/releases/pieces/deck%3A1', { piece: async () => piece(off) });
+    expect(await screen.findByText(/No está en el sitio\. Se retiró: un reclamo$/)).toBeVisible();
+    await userEvent.click(within(await row(2)).getByRole('button', { name: 'Publicar' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Publicar la versión 2' });
+    expect(within(dialog).getByText('Se retiró: un reclamo')).toBeInTheDocument();
   });
 
   it('finds the story of a card by its code or its words', async () => {

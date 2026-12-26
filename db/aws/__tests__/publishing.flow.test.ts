@@ -8,10 +8,17 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 let db: PGlite;
 
+/** publish_items() as the migration of the decks leaves it, without what it needs of the rest of the content. */
+const publishItemsOfNow = () =>
+  /create or replace function publishing\.publish_items[\s\S]*?\nend \$\$;/.exec(
+    read('content/aws/20261225200000_publishing_decks.sql'),
+  )![0];
+
 beforeAll(async () => {
   db = await PGlite.create();
   await db.exec(read('base.sql'));
   await db.exec(read('content/aws/20261224100000_publishing.sql'));
+  await db.exec(publishItemsOfNow());
   await db.exec('set role service_role; set search_path = publishing');
 });
 afterAll(() => db.close());
@@ -36,8 +43,8 @@ async function deck(id: string, version: number, cards: string[], base: number |
   for (const [i, card] of cards.entries()) {
     const [key, identity = key] = card.split('=');
     await db.query(
-      `insert into version_entries (item_id, version, key, identity, deck_id, position, hash)
-       values ($1, $2, $3, $4, $1, $5, 'p')`,
+      `insert into version_entries (item_id, version, key, identity, deck_id, position, hash, source_ord)
+       values ($1, $2, $3, $4, $1, $5, 'p', 0)`,
       [id, version, key, identity, i],
     );
   }

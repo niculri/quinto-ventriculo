@@ -23,6 +23,7 @@ export const announcementsPageStrings = {
   of: (release: string) => `De la publicación «${release}»`,
   ofRelease: (id: number) => `De la publicación n.º ${String(id)}`,
   site: 'Del sitio',
+  material: 'De lo publicado',
   by: (who: string, time: string) => `${who}, ${time}`,
   undone: 'La publicación se deshizo.',
   withdraw: 'Retirar',

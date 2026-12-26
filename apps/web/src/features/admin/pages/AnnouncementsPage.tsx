@@ -136,7 +136,13 @@ const statusText = (a: AdminAnnouncement) =>
   a.status === 'waiting' ? s.status.waiting(formatDateTime(a.publishAt)) : s.status[a.status];
 
 const origin = (a: AdminAnnouncement) =>
-  a.releaseId === null ? s.site : a.releaseTitle ? s.of(a.releaseTitle) : s.ofRelease(a.releaseId);
+  a.releaseId === null
+    ? a.kind === 'site'
+      ? s.site
+      : s.material
+    : a.releaseTitle
+      ? s.of(a.releaseTitle)
+      : s.ofRelease(a.releaseId);
 
 function Row({ a }: { a: AdminAnnouncement }) {
   const [open, setOpen] = useState(false);

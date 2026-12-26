@@ -271,12 +271,14 @@ describe('«Anuncios»', () => {
     renderApp('/admin/announcements', {
       admin: localAdminRepository({ admin: true }),
       api: releaseApi({
-        announcements: async () => ({ announcements: LIST }),
+        announcements: async () => ({
+          announcements: [...LIST, row({ id: 9, kind: 'update' })],
+        }),
         withdrawAnnouncement,
       }),
     });
     await screen.findByText('Por salir');
-    const [waiting, out, undone, withdrawn] = [
+    const [waiting, out, undone, withdrawn, material] = [
       ...document.querySelectorAll<HTMLElement>('[data-announcement]'),
     ];
     expect(waiting).toHaveTextContent(
@@ -284,6 +286,7 @@ describe('«Anuncios»', () => {
     );
     expect(out).toHaveTextContent('Lo ven los alumnos·De la publicación «Física · Certamen 3»');
     expect(undone).toHaveTextContent('Retirado·De la publicación n.º 6');
+    expect(material).toHaveTextContent('De lo publicado');
     expect(undone).toHaveTextContent('La publicación se deshizo.');
     expect(within(withdrawn!).getByRole('button', { name: 'Retirar' })).toBeDisabled();
     await userEvent.click(within(waiting!).getByRole('button', { name: 'Retirar' }));

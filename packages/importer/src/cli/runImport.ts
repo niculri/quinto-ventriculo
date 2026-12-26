@@ -36,7 +36,7 @@ function targetOf(args: ImportArgs, output: string): Target {
   return new FolderTarget(output, args.only.length > 0);
 }
 
-/** `parseImportArgs` refuses the plates and the curriculum for `aws`. */
+/** `parseImportArgs` refuses the plates for `aws`. */
 const targetWithoutPieces = ({ target }: ImportArgs) => (target === 'draft' ? 'draft' : 'folder');
 
 async function resetDraftIfAsked(args: ImportArgs): Promise<void> {
@@ -79,7 +79,7 @@ export async function runImport(argv?: string[]): Promise<void> {
   }
   if (args.onlyCurriculum) {
     await resetDraftIfAsked(args);
-    await runCurriculumImport(targetWithoutPieces(args), { content, output });
+    await runCurriculumImport(args.target, { content, output });
     await saveAnnouncementIfAsked(args);
     await warmReviewIfDraft(args);
     return;

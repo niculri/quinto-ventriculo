@@ -14,6 +14,7 @@ const bundle = {
   assessments: [{ id: 'fisica/c1', courseId: 'fisica', name: 'Certamen 1', position: 1 }],
   notes: [{ id: 'AP-F-1', title: 'Fluidos', media: ['notes/a.webp', 'notes/b.webp'] }],
   quizzes: [{ id: 'practica', title: 'Práctica', media: [] }],
+  ...{ ankiNoteTypes: [], ankiPresets: [], ankiDecks: [], ankiNotes: [] },
 } as unknown as ContentBundle;
 
 const image = (key: string) =>
@@ -54,7 +55,7 @@ function site(answer: (id: string, sent: number) => Answer | undefined = () => u
 afterEach(() => vi.restoreAllMocks());
 
 describe('PieceTarget', () => {
-  it('sends the courses first, each piece whole, and says the decks do not go', async () => {
+  it('sends the courses first, each piece whole', async () => {
     const { target, sent, lines } = site();
     const report = await target.save(bundle, media);
     expect(sent.map((s) => s.id)).toEqual([
@@ -70,7 +71,6 @@ describe('PieceTarget', () => {
     expect(sent[1]!.piece.document).toMatchObject({ semesterName: '3° Semestre' });
     expect(report).toMatchObject({ changedNotes: ['AP-F-1'], changedQuizzes: ['practica'] });
     expect(lines).toContain('· Apunte «Fluidos»: versión 1');
-    expect(lines.at(-1)).toContain('los mazos todavía no suben');
   });
 
   it('sends only the courses of the assessments it is limited to, and only what it brings', async () => {
@@ -133,6 +133,93 @@ describe('PieceTarget', () => {
     const { target, sent } = site(() => answer);
     await expect(target.save(bundle, media)).rejects.toThrow(`course:fisica: ${said}`);
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('the decks', () => {
+  const IMAGE = 'cards/0123456789abcdef0123456789abcdef.webp';
+  const deck = (id: string, name: string, parentId: string | null) => ({
+    ...{ id, name, parentId, description: '', semester: 2, preset: 'Default', position: 0 },
+    ...{ courseId: 'fisica', assessmentId: 'fisica/c1' },
+  });
+  const ROOT = 'R::S::Física::Certamen 1';
+  const note = (guid: string, deckId: string) => ({
+    ...{ guid, noteTypeId: '1', fields: { Texto: `<img data-media="${IMAGE}">` }, tags: [] },
+    ...{ code: guid, version: 1, createdAt: null, hash: 'h', updatedAt: 'x', media: [IMAGE] },
+    cards: [
+      { ord: 0, deckId, frontHtml: `<img data-media="${IMAGE}">`, backHtml: '', sortField: '' },
+    ],
+  });
+  const withDecks = {
+    ...bundle,
+    ...{ courses: [], notes: [], quizzes: [] },
+    ankiNoteTypes: [
+      {
+        ...{ id: '1', name: 'Oclusión', kind: 'cloze', occlusion: true, fields: ['Texto'] },
+        ...{ templates: [], css: '', sortField: 0 },
+      },
+    ],
+    ankiDecks: [
+      deck('9', ROOT, null),
+      deck('3', `${ROOT}::Gymkana`, '9'),
+      deck('2', `${ROOT}::S1 - Carpo::02 - Mano`, '4'),
+      deck('4', `${ROOT}::S1 - Carpo`, '9'),
+    ],
+    ankiNotes: [note('b', '3'), note('a', '2')],
+    ankiGymkanas: [{ deckId: '3', regions: [], sources: [] }],
+  } as unknown as ContentBundle;
+
+  it('sends what they share first, and each one with its containers and its notes', async () => {
+    const { target, sent, lines } = site((id) => ({
+      status: 200,
+      body: added(id, id === 'deck:2' ? { status: 'needs_answer' } : { created: false }),
+    }));
+    const report = await target.save(withDecks, new Map());
+    expect(sent.map((s) => s.id)).toEqual(['card_design:shared', 'gymkana:3', 'deck:2']);
+    expect(sent[0]!.piece).not.toHaveProperty('partial');
+    expect(sent[1]!.piece.document).toMatchObject({
+      ...{ title: 'Gymkana', position: 1, gymkana: { deckId: '3' } },
+      decks: [{ id: '9' }, { id: '3' }],
+    });
+    const thumb = IMAGE.replace('cards/', 'cards/thumb/');
+    expect(sent[2]!.piece).toMatchObject({
+      media: [IMAGE, thumb],
+      document: {
+        ...{ title: 'S1 - Carpo · 02 - Mano', position: 2, gymkana: null },
+        decks: [{ id: '9' }, { id: '4' }, { id: '2' }],
+        notes: [{ guid: 'a', index: { kind: 'occlusion', thumb } }],
+      },
+    });
+    expect(report).toMatchObject({ changedCards: ['a'], unchangedCards: ['b'] });
+    expect(lines.at(-1)).toContain('pregunta si una tarjeta es la misma de antes');
+  });
+
+  it('only adds to what they share when it is limited to some assessments', async () => {
+    const { target, sent } = site();
+    await target.save(withDecks, new Map(), { notes: true, decks: true, assessments: ['x'] });
+    expect(sent.find((s) => s.id === 'card_design:shared')!.piece).toMatchObject({ partial: true });
+  });
+
+  it('makes the thumbnail the site misses from its image', async () => {
+    const stored: string[] = [];
+    let asked = 0;
+    const target = new PieceTarget({
+      by: 'prueba',
+      log: () => undefined,
+      thumbnail: async (whole) => Buffer.from(`mini ${whole.toString()}`),
+      store: {
+        has: async () => false,
+        put: async (key, body) => void stored.push(`${key}: ${body.toString()}`),
+      },
+      send: async (id) =>
+        id === 'deck:2' && asked++ === 0
+          ? { status: 422, body: { error: 'images_missing' } }
+          : { status: 200, body: added(id) },
+    });
+    const report = await target.save(withDecks, new Map([[IMAGE, image(IMAGE)]]));
+    const thumb = IMAGE.replace('cards/', 'cards/thumb/');
+    expect(stored.sort()).toEqual([`${IMAGE}: ${IMAGE}`, `${thumb}: mini ${IMAGE}`].sort());
+    expect(report).toMatchObject({ mediaUploaded: 1, thumbsUploaded: 1 });
   });
 });
 

@@ -1,13 +1,13 @@
 // The card browser's index of an assessment, and the signature of its thumbnails.
 import { Hono } from 'hono';
-import { THUMB_PREFIX, cardIndexKey } from '@qv/schema';
+import { THUMB_PREFIX } from '@qv/schema';
 import type { ThumbSignature } from '@qv/schema';
 import { API_ROUTES as R, AcceptsGzip, CardIndexParams } from '@qv/schema/http';
 import { varyOfSession } from '../middleware/authenticate';
 import type { AppContext } from '../context';
 import type { AppEnv } from '../env';
 import { MEDIA_MAX_AGE, apiError, fromStore } from '../http';
-import { cardIndexResponse } from '../services/cardIndex';
+import { cardIndexResponse, findCardIndex } from '../services/cardIndex';
 
 export function cardIndexRoutes({ deps, mw }: AppContext) {
   const routes = new Hono<AppEnv>();
@@ -18,7 +18,7 @@ export function cardIndexRoutes({ deps, mw }: AppContext) {
     const { course, assessment, hash } = params.data;
     const object = c.get('hidden').has(course)
       ? null
-      : await deps.media.get(cardIndexKey(`${course}/${assessment}`, hash));
+      : await findCardIndex(deps, `${course}/${assessment}`, hash);
     if (!object) {
       return c.json(
         apiError('not_found', 'Las tarjetas de este certamen cambiaron: recarga la página.'),

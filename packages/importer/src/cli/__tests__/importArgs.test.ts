@@ -115,11 +115,11 @@ describe('parseImportArgs', () => {
     });
   });
 
-  it('--target aws takes courses, notes and tests alone', () => {
-    expect(parseImportArgs(['--target', 'aws', '--only-tests'])).toMatchObject({ target: 'aws' });
-    for (const only of ['--only-decks', '--only-plates', '--only-curriculum']) {
-      expect(usageError('--target', 'aws', only)).toMatchObject({ kind: 'usage' });
+  it('--target aws takes everything but the plates', () => {
+    for (const only of ['--only-tests', '--only-decks', '--only-curriculum']) {
+      expect(parseImportArgs(['--target', 'aws', only])).toMatchObject({ target: 'aws' });
     }
+    expect(usageError('--target', 'aws', '--only-plates')).toMatchObject({ kind: 'usage' });
   });
 
   it('--only-plates goes alone and not by assessment', () => {

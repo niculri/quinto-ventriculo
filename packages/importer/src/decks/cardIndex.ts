@@ -64,6 +64,8 @@ type IndexInput = {
   assessments?: readonly string[];
 };
 
+type NoteToIndex = Omit<ImportedAnkiNote, 'hash' | 'updatedAt' | 'media'>;
+
 /** The text a row of the list shows for a note: its topic, its front and its back, by the kind of the note. */
 function rowText(kind: CardIndexKind, raw: Record<string, string>) {
   const topic = ankiPlainText(first(raw, ['Tema', 'Encabezado']));
@@ -82,10 +84,22 @@ function rowText(kind: CardIndexKind, raw: Record<string, string>) {
   return { topic, front: short(ankiPlainText(front)), back: short(ankiPlainText(back)) };
 }
 
+/** The row of a note without what the note itself says: what goes up with each deck. */
+export function indexEntry(type: AnkiNoteTypeRecord, note: NoteToIndex) {
+  const cards = [...note.cards].sort((a, b) => a.ord - b.ord);
+  const { fields, sortField, kind, topic, front, back, thumb, labels, origin } = indexNote(
+    type,
+    note,
+    cards,
+    [],
+  );
+  return { fields, sortField, kind, topic, front, back, thumb, labels, origin };
+}
+
 /** The row of a note in the index of one assessment; `mine` are its cards that are in that assessment's decks. */
 function indexNote(
   type: AnkiNoteTypeRecord,
-  note: ImportedAnkiNote,
+  note: NoteToIndex,
   cards: ImportedAnkiNote['cards'],
   mine: ImportedAnkiNote['cards'],
 ): CardIndexNote {

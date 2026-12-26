@@ -40,6 +40,7 @@ export function renderApp(
     activity?: ActivityRepository;
     adminApi?: ApiClient;
     google?: GoogleIdentityLoader;
+    byPieces?: boolean;
     /** Instead of one that never retries. */
     queryClient?: QueryClient;
   } = {},
@@ -57,6 +58,7 @@ export function renderApp(
     activity: op.activity ?? localActivityRepository(),
     ...(op.adminApi ? { adminApi: op.adminApi } : {}),
     ...(op.google ? { google: op.google } : {}),
+    byPieces: op.byPieces ?? false,
   };
   const router = createMemoryRouter(routes, { initialEntries: [route] });
   const r = render(

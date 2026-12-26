@@ -9,18 +9,21 @@ const ACCOUNTS = ['auth.users', 'auth.identities'];
 const OWN = ['public.release_writes', 'public.release_fingerprint_cache'];
 const BATCH = 1000;
 
-interface Table {
+export interface Table {
   /** With its schema, quoted. */
   name: string;
-  /** Quoted and separated by commas. */
-  columns: string;
+  /** Quoted. */
+  columns: string[];
+  /** Its columns that may be left out: they have a value of their own, or none. */
+  optional: string[];
 }
 
 /** The tables of `db`, with the columns that can be written: a generated one is worked out again. */
 async function tablesOf(db: pg.Client, name: AwsDatabase): Promise<Table[]> {
   const { rows } = await db.query<Table>(
     `select format('%I.%I', n.nspname, c.relname) as name,
-            string_agg(quote_ident(a.attname), ', ' order by a.attname collate "C") as columns
+            array_agg(quote_ident(a.attname) order by a.attname collate "C") as columns,
+            coalesce(array_agg(quote_ident(a.attname)::text) filter (where a.atthasdef or not a.attnotnull), '{}') as optional
        from pg_class c
        join pg_namespace n on n.oid = c.relnamespace
        join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
@@ -32,16 +35,25 @@ async function tablesOf(db: pg.Client, name: AwsDatabase): Promise<Table[]> {
   return rows;
 }
 
-/** What one side has and the other does not would be lost without a word. */
-function checkSame(source: Table[], target: Table[]) {
-  const listOf = (tables: Table[]) => tables.map((t) => `${t.name} (${t.columns})`);
-  const [was, is] = [listOf(source), listOf(target)];
-  const apart = [...was.filter((t) => !is.includes(t)), ...is.filter((t) => !was.includes(t))];
+/** The tables with the columns to copy. What one side has and the other does not would be lost without a word: only what
+ *  the target added, with a value of its own or none, stays out. */
+export function tablesToCopy(source: Table[], target: Table[]): Table[] {
+  const was = new Set(source.flatMap((t) => t.columns.map((c) => `${t.name} ${c}`)));
+  const tables = target.map(({ name, columns, optional }) => ({
+    name,
+    columns: columns.filter((c) => was.has(`${name} ${c}`) || !optional.includes(c)),
+    optional,
+  }));
+  const listOf = (all: Table[]) => all.map((t) => `${t.name} (${t.columns.join(', ')})`);
+  const [from, to] = [listOf(source), listOf(tables)];
+  const apart = [...from.filter((t) => !to.includes(t)), ...to.filter((t) => !from.includes(t))];
   if (apart.length > 0) throw new Error(`Not the same tables: ${apart.join('; ')}`);
+  return tables;
 }
 
 /** Each row travels as Postgres writes it, so that nothing is lost in between (a JSON null is not an empty column). */
-async function copyTable(from: pg.Client, to: pg.Client, { name, columns }: Table) {
+async function copyTable(from: pg.Client, to: pg.Client, { name, ...table }: Table) {
+  const columns = table.columns.join(', ');
   await to.query(
     `create temp table moving on commit drop as select ${columns} from ${name} with no data`,
   );
@@ -79,7 +91,7 @@ async function copySequences(from: pg.Client, to: pg.Client) {
 async function fingerprint(db: pg.Client, { name, columns }: Table) {
   const { rows } = await db.query<{ n: number; sum: string | null }>(
     `select count(*)::int as n, sum(('x' || left(md5(whole_row::text), 15))::bit(60)::bigint)::text as sum
-       from (select ${columns} from ${name}) whole_row`,
+       from (select ${columns.join(', ')} from ${name}) whole_row`,
   );
   return rows[0]!;
 }
@@ -124,9 +136,12 @@ export async function copyDatabase(
     await to.query(`${SAME_TEXT}; set local session_replication_role = replica`);
     const all = await tablesOf(to, name);
     // Supabase's accounts have many more columns than the site uses.
-    const ofTheSite = (tables: Table[]) => tables.filter((t) => !ACCOUNTS.includes(t.name));
-    checkSame(ofTheSite(await tablesOf(from, name)), ofTheSite(all));
-    const tables = all.filter((t) => !OWN.includes(t.name));
+    const isAccount = (t: Table) => ACCOUNTS.includes(t.name);
+    const ofTheSite = tablesToCopy(
+      (await tablesOf(from, name)).filter((t) => !isAccount(t)),
+      all.filter((t) => !isAccount(t)),
+    );
+    const tables = [...all.filter(isAccount), ...ofTheSite].filter((t) => !OWN.includes(t.name));
     await withoutTriggers(to, async () => {
       await to.query(`truncate ${all.map((t) => t.name).join(', ')} cascade`);
       for (const table of tables) await copyTable(from, to, table);

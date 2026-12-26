@@ -36,8 +36,24 @@ import {
   UsageReport,
   ClientErrorsReport,
 } from '@qv/schema';
-import { PREVIEW_HEADER, PREVIEW_VALUE, apiPaths } from '@qv/schema/http';
-import type { PlateSearch } from '@qv/schema/http';
+import {
+  AnsweredVersion,
+  PREVIEW_HEADER,
+  PREVIEW_VALUE,
+  PieceChanges,
+  PieceDetail,
+  PieceEntries,
+  PieceHistory,
+  PublicationAnswer,
+  WaitingPieces,
+  apiPaths,
+} from '@qv/schema/http';
+import type {
+  CardAnswer,
+  PieceHistoryQuery,
+  PlateSearch,
+  PublicationRequest,
+} from '@qv/schema/http';
 import { Curriculum } from '@qv/schema/curriculum';
 import { PlateBooks, PlateDetail, PlateSearchResponse } from '@qv/schema/plates';
 import type {
@@ -223,6 +239,26 @@ const releaseTaskMethods = (request: ReturnType<typeof requester>) => {
   };
 };
 
+/** «Publicaciones» piece by piece (the site in AWS). */
+const pieceMethods = (request: ReturnType<typeof requester>) => ({
+  waitingPieces: (signal?: AbortSignal) => request(apiPaths.waitingPieces(), WaitingPieces, signal),
+  pieceHistory: (query: PieceHistoryQuery, signal?: AbortSignal) =>
+    request(apiPaths.pieceHistory(query), PieceHistory, signal),
+  piece: (id: string, signal?: AbortSignal) => request(apiPaths.piece(id), PieceDetail, signal),
+  pieceEntries: (id: string, q: string, signal?: AbortSignal) =>
+    request(apiPaths.pieceEntries(id, q), PieceEntries, signal),
+  pieceChanges: (id: string, version: number, after: number | null, signal?: AbortSignal) =>
+    request(apiPaths.pieceChanges(id, version, after), PieceChanges, signal),
+  answerPiece: (id: string, version: number, body: CardAnswer) =>
+    request(apiPaths.answerPiece(id, version), AnsweredVersion, undefined, {
+      method: 'POST',
+      body,
+    }),
+  /** All of them or none: 409 with why and which one. */
+  publishPieces: (body: PublicationRequest) =>
+    request(apiPaths.publish(), PublicationAnswer, undefined, { method: 'POST', body }),
+});
+
 const announcementMethods = (request: ReturnType<typeof requester>) => ({
   /** The announcements the student may read, newest first. */
   news: (signal?: AbortSignal) => request(apiPaths.news(), NewsFeed, signal),
@@ -334,6 +370,7 @@ export function createApiClient(
     releaseLog: (signal?: AbortSignal) => request(apiPaths.releaseLog(), ReleaseLog, signal),
     ...announcementMethods(request),
     ...releaseTaskMethods(request),
+    ...pieceMethods(request),
     search: (query: string, limit = 20, signal?: AbortSignal) =>
       request(apiPaths.search(query, limit), SearchResponse, signal),
   };

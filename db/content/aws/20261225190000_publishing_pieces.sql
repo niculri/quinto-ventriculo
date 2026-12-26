@@ -1,5 +1,5 @@
--- «Publicaciones»: uploading the articles, the tests and the courses as versions, getting them ready, and writing what the
--- students read when one is published. The other kinds of piece come later.
+-- «Publicaciones»: uploading pieces as versions, getting them ready, and writing what the students read when one is published.
+-- What is only of the decks is in the next migration.
 
 -- The parts a document is kept in, so that two versions are compared by section or by question. '@…' is what is left.
 create function publishing.split(kind text, doc jsonb)
@@ -42,12 +42,29 @@ begin
       union all
       select a.v ->> 'id', a.i::integer, null::text, jsonb_strip_nulls(a.v)
         from jsonb_array_elements(doc -> 'assessments') with ordinality as a (v, i);
+  elsif kind = 'card_design' then
+    return query
+      select '@design', 0, null::text, doc - array['noteTypes', 'presets']
+      union all
+      select 'type:' || (t.v ->> 'id'), t.i::integer, null::text, t.v
+        from jsonb_array_elements(doc -> 'noteTypes') with ordinality as t (v, i)
+      union all
+      select 'preset:' || (p.v ->> 'name'), (10000 + p.i)::integer, null::text, p.v
+        from jsonb_array_elements(doc -> 'presets') with ordinality as p (v, i);
+  elsif kind = 'curriculum' then
+    return query
+      select '@curriculum', 0, null::text, doc || jsonb_build_object('curriculum', (doc -> 'curriculum') - 'courses')
+      union all
+      select c.v ->> 'id', c.i::integer, null::text, c.v
+        from jsonb_array_elements(doc -> 'curriculum' -> 'courses') with ordinality as c (v, i);
+  elsif publishing.is_deck(kind) then
+    return query select * from publishing.split_deck(doc);
   else
     raise exception 'unsupported_kind: %', kind using errcode = 'P0422';
   end if;
 end $$;
 
--- The document of a version, whole again.
+-- The document of a version, whole again (a deck's is not put together: its rows are written from its parts).
 create function publishing.document(of_item text, of_version integer) returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare
@@ -76,11 +93,20 @@ begin
     from publishing.version_entries e join publishing.parts p on p.hash = e.hash
    where e.item_id = of_item and e.version = of_version and e.key not like '@%';
   if k = 'course' then return whole || jsonb_build_object('assessments', parts); end if;
+  if k = 'curriculum' then return jsonb_set(whole, '{curriculum,courses}', parts); end if;
+  if k = 'card_design' then
+    return whole || (
+      select jsonb_build_object(
+               'noteTypes', coalesce(jsonb_agg(p.body order by e.position) filter (where e.key like 'type:%'), '[]'),
+               'presets', coalesce(jsonb_agg(p.body order by e.position) filter (where e.key like 'preset:%'), '[]'))
+        from publishing.version_entries e join publishing.parts p on p.hash = e.hash
+       where e.item_id = of_item and e.version = of_version);
+  end if;
   return whole || jsonb_build_object('sections', parts, 'hash', (
     select v.content_hash from publishing.item_versions v where v.item_id = of_item and v.version = of_version));
 end $$;
 
--- Compares a version with what is live and says what changes. The light kinds: it takes milliseconds.
+-- Compares a version with what is live and says what changes.
 create function publishing.prepare_version(of_item text, of_version integer) returns void
 language plpgsql set search_path = '' as $$
 declare
@@ -89,8 +115,11 @@ declare
 begin
   select i.kind, i.live_version into k, live from publishing.items i where i.id = of_item for update;
   update publishing.item_versions v set
-    base_version = live, status = 'ready', step = null, error = null,
-    summary = (
+    base_version = live, step = null, error = null,
+    status = case when exists (select from publishing.version_questions q
+                                where q.item_id = of_item and q.version = of_version and q.answer is null)
+                  then 'needs_answer' else 'ready' end,
+    summary = case when publishing.is_deck(k) then publishing.deck_summary(of_item, of_version, live) else (
       select jsonb_build_object(
           'whole', coalesce(bool_or(x.change <> 'same') filter (where x.whole), false),
           'added', count(*) filter (where not x.whole and x.change = 'added'),
@@ -108,7 +137,7 @@ begin
               on o.identity = n.identity
             left join publishing.parts np on np.hash = n.hash
             left join publishing.parts op on op.hash = o.hash
-        ) x),
+        ) x) end,
     warnings = (
       select coalesce(jsonb_agg(jsonb_build_object('kind', 'withdrawn_image', 'image', m.image_hash)), '[]')
         from publishing.version_images m join publishing.withdrawn_images w using (image_hash)
@@ -159,8 +188,12 @@ begin
   values (item, next, content, (p ->> 'schemaVersion')::integer, p ->> 'by');
   insert into publishing.parts (hash, body)
     select distinct on (n.hash) n.hash, n.body from pg_temp.new_parts n on conflict do nothing;
-  insert into publishing.version_entries (item_id, version, key, identity, code, position, hash)
-    select item, next, n.key, n.key, n.code, n.position, n.hash from pg_temp.new_parts n;
+  insert into publishing.version_entries (item_id, version, key, identity, code, position, hash, source_ord, deck_id)
+    select item, next, n.key, n.key, n.code, n.position, n.hash,
+           case when n.body ? 'deckId' and publishing.is_deck(k) then publishing.ord_of(n.key) end,
+           case when publishing.is_deck(k) then n.body ->> 'deckId' end
+      from pg_temp.new_parts n;
+  if publishing.is_deck(k) then perform publishing.match_notes(item, next); end if;
   insert into publishing.version_images (item_id, version, image_hash)
     select distinct item, next, m from jsonb_array_elements_text(coalesce(p -> 'media', '[]')) as m;
   perform publishing.prepare_version(item, next);
@@ -251,9 +284,12 @@ declare
   pub bigint;
   x record;
   own text;
+  -- The decks go all together: after the courses that come and before the ones that leave.
+  decks boolean := false;
+  why_not text;
 begin
   select i.id into own from jsonb_array_elements(batch) b join publishing.items i on i.id = b ->> 'id'
-   where i.kind not in ('note', 'quiz', 'course') limit 1;
+   where i.kind = 'book' limit 1;
   if found then raise exception 'unsupported_kind: %', own using errcode = 'P0409'; end if;
   drop table if exists pg_temp.b;
   drop table if exists pg_temp.gone;
@@ -277,11 +313,24 @@ begin
   for x in select i.id, i.kind, i.live_version as version
              from publishing.publication_items p join publishing.items i on i.id = p.item_id
             where p.publication_id = pub
-            order by case when i.kind = 'course' then case when i.live_version is null then 3 else 1 end
+            order by case when i.kind = 'course' then case when i.live_version is null then 4 else 1 end
+                          when i.kind = 'card_design' then 1 when publishing.is_deck(i.kind) then 3
                           when i.live_version is null then 0 else 2 end, i.id loop
     own := substr(x.id, strpos(x.id, ':') + 1);
     begin
-      if x.version is null then
+      if publishing.is_deck(x.kind) then
+        if not decks then perform publishing.write_decks(pub); end if;
+        decks := true;
+      elsif x.kind = 'card_design' then
+        if x.version is null then raise foreign_key_violation; end if;
+        perform publishing.write_design(publishing.document(x.id, x.version));
+      elsif x.kind = 'curriculum' then
+        delete from public.curriculum;
+        if x.version is not null then
+          perform public.save_curriculum(publishing.document(x.id, x.version) -> 'curriculum',
+            (select v.content_hash from publishing.item_versions v where v.item_id = x.id and v.version = x.version));
+        end if;
+      elsif x.version is null then
         if x.kind = 'course' then
           delete from public.assessments a where a.course_id = own;
           delete from public.courses c where c.id = own;
@@ -295,7 +344,10 @@ begin
       end if;
     exception
       when foreign_key_violation then
-        raise exception '%: %', case when x.kind = 'course' then 'has_material' else 'needs_course' end, x.id
+        get stacked diagnostics why_not = constraint_name;
+        raise exception '%: %', case when x.kind in ('course', 'card_design') then 'has_material'
+                                     when why_not in ('anki_notes_note_type_id_fkey', 'anki_decks_preset_fkey') then 'needs_design'
+                                     else 'needs_course' end, x.id
           using errcode = 'P0409';
       when unique_violation then
         raise exception 'address_taken: %', x.id using errcode = 'P0409';
@@ -310,6 +362,17 @@ begin
     exception when foreign_key_violation then
       raise exception 'has_material: %', x.id using errcode = 'P0409';
     end;
+  end loop;
+
+  if exists (select from publishing.publication_items p where p.publication_id = pub and p.item_id like 'card_design:%') then
+    perform publishing.drop_unused_design();
+  end if;
+  for x in select distinct i.assessment_id as id from publishing.items i
+            where publishing.is_deck(i.kind) and (
+              exists (select from publishing.publication_items p where p.publication_id = pub and p.item_id = i.id)
+              or i.live_version is not null and exists (
+                select from publishing.publication_items p where p.publication_id = pub and p.item_id like 'card_design:%')) loop
+    perform publishing.write_card_index(x.id);
   end loop;
 
   -- What was never out and was compared with something else is compared again with what is live now.
@@ -329,7 +392,9 @@ create function publishing.media_of(kind text, doc jsonb) returns jsonb
 language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(distinct m[1]), '[]')
     from regexp_matches(case when kind = 'note' then doc ->> 'html' else doc::text end,
-                        case when kind = 'note' then 'data-media="([^"]+)"' else '"media": ?"([^"]+)"' end, 'g') as m
+                        case when kind = 'note' then 'data-media="([^"]+)"'
+                             when kind in ('deck', 'gymkana') then '(?:data-media=\\"|"thumb": ")([^"\\]+)'
+                             else '"media": ?"([^"]+)"' end, 'g') as m
 $$;
 
 -- What the students read, as the documents an upload would bring.
@@ -374,9 +439,12 @@ declare
   x record;
   batch jsonb := '[]';
 begin
-  for x in select * from publishing.on_site() s
+  for x in select * from (select * from publishing.on_site() union all select * from publishing.decks_on_site(only_item)) s
             where (only_item is null or s.kind || ':' || s.id = only_item)
               and not exists (select from publishing.items i where i.id = s.kind || ':' || s.id) loop
+    if exists (select from jsonb_array_elements(x.doc -> 'notes') n where n -> 'index' = 'null') then
+      raise exception 'no_site_index: %:%', x.kind, x.id using errcode = 'P0422';
+    end if;
     batch := batch || jsonb_build_object('from', null, 'to', 1, 'id', publishing.keep_version(jsonb_build_object(
       'kind', x.kind, 'document', x.doc, 'hash', x.hash, 'schemaVersion', coalesce(
         (select (m.value #>> '{}')::integer from public.content_meta m where m.key = 'schema_version'), 1),
@@ -400,6 +468,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('publish_items', 0));
   if not exists (select from publishing.items i where i.id = item) then
     perform publishing.adopt(p ->> 'by', coalesce(item, ''));
+  end if;
+  if p ->> 'kind' = 'card_design' then
+    return publishing.keep_version(jsonb_set(p, '{document}', publishing.whole_design(p -> 'document', p ? 'partial')));
   end if;
   return publishing.keep_version(p);
 end $$;

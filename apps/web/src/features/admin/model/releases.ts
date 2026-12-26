@@ -9,6 +9,7 @@ import type {
   ReleaseOverview,
   ReleaseRecord,
 } from '@qv/schema';
+import { ApiRequestError } from '../../../shared/lib/api';
 import { plural } from '../../../shared/lib/plural';
 import { releasesStrings } from './strings/releases.strings';
 
@@ -166,6 +167,9 @@ export const releaseLine = (r: ReleaseRecord) =>
 
 export const failure = (e: unknown, fallback: string) =>
   e instanceof Error && e.message ? e.message : fallback;
+
+/** The server said no: sending the same again gets the same answer. */
+export const refused = (e: unknown) => e instanceof ApiRequestError && e.status === 409;
 
 export const letter = (i: unknown) =>
   typeof i === 'number' ? `${String.fromCharCode(97 + i)})` : releasesStrings.items.noLetter;

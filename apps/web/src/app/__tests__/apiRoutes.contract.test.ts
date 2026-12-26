@@ -24,7 +24,6 @@ const OTHER_CLIENTS: Partial<Record<ApiRouteName, string>> = {
   },
   googleReturn: 'Google, after the redirect',
   addVersion: 'the importer, with its key',
-  publish: 'the panel by pieces, not built yet',
   clientError: '`public/error-report.js`, when a page fails in the browser',
   studentData: '`createStudentData` (the student’s own data), checked below',
 };
@@ -78,6 +77,13 @@ const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = 
   releaseLog: (api) => api.releaseLog(),
   news: (api) => api.news(),
   announcements: (api) => api.announcements(),
+  waitingPieces: (api) => api.waitingPieces(),
+  pieceHistory: (api) => api.pieceHistory({ kind: 'note', before: '2026-11-20T12:00:00.1Z pA' }),
+  piece: (api) => api.piece('note:AP-1/b'),
+  pieceEntries: (api) => api.pieceEntries('deck:1', 'fémur?'),
+  pieceChanges: (api) => api.pieceChanges('deck:1', 2, 20),
+  answerPiece: (api) => api.answerPiece('deck:1', 2, { key: 'a/b', answer: 'same' }),
+  publishPieces: (api) => api.publishPieces({ items: [{ id: 'note:A', from: null, to: 1 }] }),
   saveAnnouncement: (api) =>
     api.saveAnnouncement({ kind: 'site', title: 'Sitio', body: '', items: [], releaseId: null }),
   withdrawAnnouncement: (api) => api.withdrawAnnouncement(4),

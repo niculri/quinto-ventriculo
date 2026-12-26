@@ -1,17 +1,17 @@
 // The site map: a few public routes and everything else behind ProtectedRoute, each page loaded on its first visit; only
 // the landing page and the legal pages may be indexed.
 import { Navigate, Outlet, ScrollRestoration } from 'react-router';
-import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { LandingPage } from '../features/landing/pages/LandingPage';
 import { AuthCallbackPage } from '../features/session/pages/AuthCallbackPage';
+import { adminSections } from './adminSections';
+import { page } from './page';
 import { ProtectedRoute } from './ProtectedRoute';
 import { LegalRoute } from './LegalRoute';
 import { RouteError } from '../shared/ui/RouteError';
 import { paths } from '../shared/lib/paths';
 import { usePageIndexing } from './usePageIndexing';
 import { SETTINGS_GROUPS } from '../features/settings/sections';
-import { ADMIN_GROUPS } from '../features/admin';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import {
   LegacyCourseRedirect,
@@ -29,11 +29,6 @@ function Root() {
     </>
   );
 }
-
-/** A route's page, loaded on its first visit: the module and the page it exports. */
-const page =
-  <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType) =>
-  async () => ({ Component: pick(await load()) });
 
 export const routes: RouteObject[] = [
   {
@@ -221,72 +216,7 @@ export const routes: RouteObject[] = [
               () => import('../features/admin/pages/AdminLayout'),
               (m) => m.AdminLayout,
             ),
-            children: [
-              { index: true, element: <Navigate to={ADMIN_GROUPS[0].sections[0].to} replace /> },
-              {
-                path: 'releases',
-                lazy: page(
-                  () => import('../features/admin/pages/ReleasesPage'),
-                  (m) => m.ReleasesPage,
-                ),
-              },
-              {
-                path: 'reports',
-                lazy: page(
-                  () => import('../features/admin/pages/ReportsPage'),
-                  (m) => m.ReportsPage,
-                ),
-              },
-              {
-                path: 'usage',
-                lazy: page(
-                  () => import('../features/admin/pages/UsagePage'),
-                  (m) => m.UsagePage,
-                ),
-              },
-              {
-                path: 'errors',
-                lazy: page(
-                  () => import('../features/admin/pages/ErrorsPage'),
-                  (m) => m.ErrorsPage,
-                ),
-              },
-              {
-                path: 'cards',
-                lazy: page(
-                  () => import('../features/admin/pages/CardQualityPage'),
-                  (m) => m.CardQualityPage,
-                ),
-              },
-              {
-                path: 'access',
-                lazy: page(
-                  () => import('../features/admin/pages/AccessPage'),
-                  (m) => m.AccessPage,
-                ),
-              },
-              {
-                path: 'site',
-                lazy: page(
-                  () => import('../features/admin/pages/SitePage'),
-                  (m) => m.SitePage,
-                ),
-              },
-              {
-                path: 'announcements',
-                lazy: page(
-                  () => import('../features/admin/pages/AnnouncementsPage'),
-                  (m) => m.AnnouncementsPage,
-                ),
-              },
-              {
-                path: 'unpublished',
-                lazy: page(
-                  () => import('../features/admin/pages/UnpublishedPage'),
-                  (m) => m.UnpublishedPage,
-                ),
-              },
-            ],
+            children: adminSections,
           },
           { path: 'settings/admin', element: <Navigate to={paths.adminReports} replace /> },
           {

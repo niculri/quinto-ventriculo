@@ -1,11 +1,10 @@
 // «Publicaciones» with real articles, tests and courses: uploading versions, what the students read after publishing,
 // restoring or withdrawing one, and what was on the site before becoming the first version of each piece.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AN, BC, article, catalog, quiz } from '../../tests/helpers/importFixtures';
 import { closeAfterEachTest, createDatabase } from '../../tests/pglite';
+import { applyAws } from '../testing';
 
 closeAfterEachTest();
 let db: PGlite;
@@ -23,10 +22,7 @@ type Test = ReturnType<typeof test>;
 
 beforeEach(async () => {
   db = await createDatabase('content');
-  for (const file of ['20261224100000_publishing.sql', '20261225190000_publishing_pieces.sql'])
-    await db.exec(
-      readFileSync(join(import.meta.dirname, '..', '..', 'content', 'aws', file), 'utf8'),
-    );
+  await applyAws(db, 'content');
   await db.exec('set role service_role');
 });
 
@@ -153,7 +149,7 @@ describe('uploading', () => {
   });
 
   it('refuses what is not a piece it knows, or without who sends it', async () => {
-    await expect(add('deck', { id: '1' })).rejects.toThrow('unsupported_kind');
+    await expect(add('book', { id: '1' })).rejects.toThrow('unsupported_kind');
     await expect(add('note', {})).rejects.toThrow('invalid_piece');
   });
 });
@@ -206,7 +202,19 @@ describe('publishing', () => {
     expect(await versions()).toEqual({ q1: [3, 1], q2: [3, 3] });
     await publish([QUIZ, 1, null]);
     await publish([QUIZ, null, 1]);
-    expect(await versions()).toEqual({ q1: [4, 4], q2: [4, 4] });
+    expect(await versions()).toEqual({ q1: [3, 1], q2: [3, 3] });
+    await publish([QUIZ, 1, null]);
+    await publish([QUIZ, null, 2]);
+    expect(await versions()).toEqual({ q1: [4, 1], q2: [4, 4] });
+  });
+
+  it('keeps the answers of a question that leaves its test and returns', async () => {
+    await publishAll();
+    await add('quiz', { ...test('¿Uno?'), hash: 'h2' });
+    await publish([QUIZ, 1, 2]);
+    expect(await versions()).toEqual({ q1: [1, 1] });
+    await publish([QUIZ, 2, 1]);
+    expect(await versions()).toEqual({ q1: [1, 1], q2: [1, 1] });
   });
 
   it('publishes nothing when an article goes without its course', async () => {
@@ -278,11 +286,11 @@ describe('publishing', () => {
     await expect(publish(['note:AP-BC-2', null, 1])).rejects.toThrow('address_taken: note:AP-BC-2');
   });
 
-  it('leaves the decks for when they can be written', async () => {
+  it('leaves the books of the atlas for when they can be written', async () => {
     await db.exec(
-      `insert into publishing.items (id, kind, title) values ('deck:1', 'deck', 'Mazo')`,
+      `insert into publishing.items (id, kind, title) values ('book:1', 'book', 'Libro')`,
     );
-    await expect(publish(['deck:1', null, 1])).rejects.toThrow('unsupported_kind: deck:1');
+    await expect(publish(['book:1', null, 1])).rejects.toThrow('unsupported_kind: book:1');
   });
 });
 
@@ -306,7 +314,7 @@ describe('adopting what is on the site', () => {
     await add('quiz', test('¿Uno?'));
     await publish([QUIZ, 1, 2]);
     await publish([QUIZ, 2, 1]);
-    expect(await versions()).toEqual({ q1: [1, 1], q2: [2, 2] });
+    expect(await versions()).toEqual({ q1: [1, 1], q2: [1, 1] });
   });
 
   it('gives back exactly what there was, also when the upload came first', async () => {

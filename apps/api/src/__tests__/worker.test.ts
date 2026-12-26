@@ -222,8 +222,8 @@ describe('worker composition', () => {
   it('with every binding, every route of the panel exists for an administrator and for nobody else', async () => {
     const { call } = await workerWith();
     // Publishing by pieces is only in AWS.
-    const panel = Object.values(API_ROUTES).filter(
-      (r) => r.pattern.startsWith('/admin/') && r !== API_ROUTES.publish,
+    const panel = Object.values(API_ROUTES).filter((r) =>
+      /^\/admin\/(?!publications|items)/.test(r.pattern),
     );
     expect(panel).toHaveLength(23);
     for (const { method, pattern } of panel) {

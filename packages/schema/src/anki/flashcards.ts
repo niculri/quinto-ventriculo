@@ -247,12 +247,14 @@ export type BrowseNote = z.infer<typeof BrowseNote>;
 export const BrowseData = z.object({ notes: z.array(BrowseNote) });
 export type BrowseData = z.infer<typeof BrowseData>;
 
-/** `deckId: null`: the card was taken out. */
-export const CardChange = z.object({
+const CardPlace = z.object({
   noteGuid: NoteGuid,
   ord: z.number().int().nonnegative(),
   deckId: DeckId.nullable(),
 });
+
+/** `deckId: null`: the card was taken out; `to` is the one that takes its progress. */
+export const CardChange = CardPlace.extend({ to: CardPlace.optional() });
 export type CardChange = z.infer<typeof CardChange>;
 
 export const CardChanges = z.object({

@@ -124,6 +124,8 @@ export const paths = {
   ankiSettings: '/settings/anki',
   admin: '/admin',
   adminReleases: '/admin/releases',
+  adminReleaseHistory: '/admin/releases/history',
+  adminPiece: (id: string) => `/admin/releases/pieces/${seg(id)}`,
   adminReports: '/admin/reports',
   adminUsage: '/admin/usage',
   adminErrors: '/admin/errors',

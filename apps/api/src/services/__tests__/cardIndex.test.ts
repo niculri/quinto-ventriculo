@@ -1,66 +1,60 @@
-// Tests for the answer with a card browser index: gzip as it is for a browser that takes it, plain for one that does not.
-import { gzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
-import { PREVIEW_HEADER } from '@qv/schema/http';
-import { cardIndexResponse } from '../cardIndex';
+// Where the card browser's index comes from: the answers kept for everybody, what is published by pieces, or the store.
+import { gunzipSync } from 'node:zlib';
+import { expect, it } from 'vitest';
+import { compressedCache } from '../../adapters/memory/compressedCache';
+import type { Dependencies } from '../../dependencies';
+import type { ContentCache } from '../../ports/contentCache';
+import { findCardIndex } from '../cardIndex';
 
-const PLAIN = '{"cards":[1,2,3]}';
-const gzipped = () => new Uint8Array(gzipSync(PLAIN));
-const streamOf = (bytes: Uint8Array) =>
-  new ReadableStream<Uint8Array>({
-    start(c) {
-      c.enqueue(bytes);
-      c.close();
+const A = 'fisica/certamen-1';
+const HASH = 'a'.repeat(32);
+
+function sources(contentCache: ContentCache, published: string | null) {
+  const asked: string[] = [];
+  const deps = {
+    contentCache,
+    publishing: {
+      cardIndex: async () => {
+        asked.push('database');
+        return published;
+      },
     },
-  });
+    media: {
+      get: async (key: string) => {
+        asked.push(key);
+        return null;
+      },
+    },
+  } as unknown as Dependencies;
+  return { asked, find: () => findCardIndex(deps, A, HASH) };
+}
+const text = async (found: Awaited<ReturnType<typeof findCardIndex>>) =>
+  gunzipSync(await new Response(found!.body as ReadableStream).arrayBuffer()).toString();
 
-describe('cardIndexResponse', () => {
-  it('a browser that takes gzip gets the bytes as they are, marked as gzip', async () => {
-    const r = cardIndexResponse(
-      { body: gzipped(), contentType: 'x', etag: '"e"' },
-      { preview: false, acceptsGzip: true, vary: 'Authorization' },
-    );
-    expect(r.headers.get('Content-Encoding')).toBe('gzip');
-    expect(r.headers.get('ETag')).toBe('"e"');
-    expect(new Uint8Array(await r.arrayBuffer())).toEqual(gzipped());
-  });
+it('asks the database once, and gives everybody what it kept', async () => {
+  const { asked, find } = sources(
+    compressedCache(1_000_000, () => 0),
+    '{"a":1}',
+  );
+  expect([await text(await find()), await text(await find())]).toEqual(['{"a":1}', '{"a":1}']);
+  expect(asked).toEqual(['database']);
+});
 
-  it('one that does not gets the JSON itself, whatever shape the store gave the bytes in', async () => {
-    for (const body of [gzipped(), gzipped().buffer, streamOf(gzipped())]) {
-      const r = cardIndexResponse(
-        { body: body as Uint8Array, contentType: 'x' },
-        { preview: false, acceptsGzip: false, vary: 'Authorization' },
-      );
-      expect(r.headers.get('Content-Encoding')).toBeNull();
-      expect(await r.text()).toBe(PLAIN);
-    }
-  });
+it('compresses what a cache kept as it was', async () => {
+  const plain = {
+    match: async () => ({ body: new Response('{}').body!, contentType: 'application/json' }),
+    put: async () => undefined,
+  };
+  expect(await text(await sources(plain, null).find())).toBe('{}');
+});
 
-  it('the draft’s index is never kept and says it is the draft; the published one is kept', () => {
-    const object = { body: gzipped(), contentType: 'x' };
-    const draft = cardIndexResponse(object, {
-      preview: true,
-      acceptsGzip: true,
-      vary: 'Authorization',
-    });
-    expect(draft.headers.get('Cache-Control')).toBe('no-store');
-    expect(draft.headers.get(PREVIEW_HEADER)).toBe('draft');
-    const published = cardIndexResponse(object, {
-      preview: false,
-      acceptsGzip: true,
-      vary: 'Authorization',
-    });
-    expect(published.headers.get('Cache-Control')).toMatch(/^private, max-age=\d+$/);
-    expect(published.headers.get(PREVIEW_HEADER)).toBeNull();
-    expect(published.headers.get('Vary')).toContain('Accept-Encoding');
-  });
-
-  it('a store that gives no bytes at all is an error, not an empty index', () => {
-    expect(() =>
-      cardIndexResponse(
-        { body: null as unknown as Uint8Array, contentType: 'x' },
-        { preview: false, acceptsGzip: true, vary: 'Authorization' },
-      ),
-    ).toThrow('The index has no body');
-  });
+it('looks in the store for one from before the pieces, without leaving anybody waiting', async () => {
+  const { asked, find } = sources(
+    compressedCache(1_000_000, () => 0),
+    null,
+  );
+  await find();
+  expect(await find()).toBeNull();
+  const file = `browse/${A}/${HASH}.json.gz`;
+  expect(asked).toEqual(['database', file, 'database', file]);
 });

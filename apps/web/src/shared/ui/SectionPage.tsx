@@ -8,6 +8,12 @@ import type { MenuGroup } from './SectionMenu';
 import { SectionMenu } from './SectionMenu';
 import { page } from './styles';
 
+/** A page under a section links back to it. */
+const crumbOf = ({ title, label, to }: MenuGroup['sections'][number], pathname: string): Crumb => ({
+  label: title ?? label,
+  ...(to === pathname ? {} : { to }),
+});
+
 export function SectionPage({
   crumbs,
   menuLabel,
@@ -21,10 +27,12 @@ export function SectionPage({
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
-  const open = groups.flatMap((g) => g.sections).filter((s) => s.to === pathname);
+  const open = groups
+    .flatMap((g) => g.sections)
+    .filter((s) => pathname === s.to || pathname.startsWith(`${s.to}/`));
   return (
     <div className={page}>
-      <Breadcrumbs items={[...crumbs, ...open.map((s) => ({ label: s.title ?? s.label }))]} />
+      <Breadcrumbs items={[...crumbs, ...open.map((s) => crumbOf(s, pathname))]} />
       <div className="flex flex-col gap-5 md:flex-row md:gap-10 lg:block">
         <div className="lg:hidden">
           <SectionMenu label={menuLabel} groups={groups} />

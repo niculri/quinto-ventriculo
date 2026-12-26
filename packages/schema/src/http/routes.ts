@@ -1,6 +1,7 @@
 // The API's routes: the method and pattern the Worker serves (Hono's syntax, under API_PREFIX) and the path the web
 // asks for. A contract test in the web checks that both sides use exactly these.
 import type { ReleaseItemKind } from '../release/release';
+import type { PieceHistoryQuery } from './pieces';
 import { PUBLISHED_SOURCE } from './requests';
 import { plateSearchParams } from './plateSearch';
 import type { PlateSearch } from './plateSearch';
@@ -62,6 +63,12 @@ export const API_ROUTES = {
   withdrawAnnouncement: route('POST', '/admin/announcements/withdraw'),
   addVersion: route('POST', '/import/items/:id/versions'),
   publish: route('POST', '/admin/publications'),
+  pieceHistory: route('GET', '/admin/publications'),
+  waitingPieces: route('GET', '/admin/items'),
+  piece: route('GET', '/admin/items/:id'),
+  pieceEntries: route('GET', '/admin/items/:id/entries'),
+  pieceChanges: route('GET', '/admin/items/:id/versions/:version/changes'),
+  answerPiece: route('POST', '/admin/items/:id/versions/:version/answers'),
   studentData: route('POST', '/rpc/:name{[a-z_]+}'),
   media: route('GET', '/media/:key{.+}'),
 } as const;
@@ -151,6 +158,20 @@ export const apiPaths = {
   withdrawAnnouncement: () => fill(R.withdrawAnnouncement.pattern),
   addVersion: (item: string) => fill(R.addVersion.pattern, { id: encodeURIComponent(item) }),
   publish: () => fill(R.publish.pattern),
+  pieceHistory: (query: PieceHistoryQuery) => {
+    const asked = Object.entries(query).filter(([, value]) => value) as [string, string][];
+    const params = new URLSearchParams(asked).toString();
+    return fill(R.pieceHistory.pattern) + (params && `?${params}`);
+  },
+  waitingPieces: () => fill(R.waitingPieces.pattern),
+  piece: (id: string) => fill(R.piece.pattern, { id: encodeURIComponent(id) }),
+  pieceEntries: (id: string, q: string) =>
+    `${fill(R.pieceEntries.pattern, { id: encodeURIComponent(id) })}?${new URLSearchParams({ q }).toString()}`,
+  pieceChanges: (id: string, version: number, after: number | null) =>
+    fill(R.pieceChanges.pattern, { id: encodeURIComponent(id), version }) +
+    (after === null ? '' : `?after=${String(after)}`),
+  answerPiece: (id: string, version: number) =>
+    fill(R.answerPiece.pattern, { id: encodeURIComponent(id), version }),
   studentData: (name: string) => fill(R.studentData.pattern, { name }),
   /** Without the signature: the Worker adds `?e=…&s=…`, or the browser's thumbnail signature. */
   media: (key: string) => fill(R.media.pattern, { key }),

@@ -17,9 +17,9 @@ Uso: npm run import -- [opciones]
   --target folder|draft|aws
                            folder = modo seco en .output/ (por omisión); draft = el borrador
                            (esquema draft de Supabase + R2: no cambia lo que ven los alumnos;
-                           se publica desde Opciones → Publicaciones); aws = cada ramo, apunte y
-                           test como versión nueva de su pieza en el sitio de AWS (sin publicar
-                           nada; los mazos, las láminas y la malla todavía no van)
+                           se publica desde Opciones → Publicaciones); aws = cada ramo, apunte,
+                           test y mazo, y la malla, como versión nueva de su pieza en el sitio de
+                           AWS (sin publicar nada; las láminas todavía no van)
   --output <carpeta>       carpeta del modo seco (por omisión, .output)
   --root <carpeta>         carpeta con el material (por omisión, la que contiene el repositorio)
   --content <carpeta>      content/ con el catálogo y los manifiestos (por omisión, QV_CONTENT_DIR o
@@ -187,11 +187,8 @@ function targetOf(
   if (args.resetDraft && target !== 'draft') {
     throw new ImportError('usage', '--reset-draft va solo con --target draft.');
   }
-  if (target === 'aws' && (args.onlyDecks || args.onlyPlates || args.onlyCurriculum)) {
-    throw new ImportError(
-      'usage',
-      '--target aws sube ramos, apuntes y tests: los mazos, las láminas y la malla todavía no van.',
-    );
+  if (target === 'aws' && args.onlyPlates) {
+    throw new ImportError('usage', '--target aws no sube las láminas: todavía no son piezas.');
   }
   return target;
 }

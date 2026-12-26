@@ -1,8 +1,34 @@
-// The card browser's index as the store keeps it, gzipped, answered to a browser that takes it and decompressed to one
-// that does not.
+// The card browser's index, gzipped: from what is published by pieces, kept for every student, or from the store.
 import { PREVIEW_HEADER, PREVIEW_VALUE } from '@qv/schema/http';
-import { MEDIA_MAX_AGE } from '../http';
+import { cardIndexKey } from '@qv/schema';
+import type { Dependencies } from '../dependencies';
+import { JSON_TYPE, MEDIA_MAX_AGE } from '../http';
 import type { MediaObject } from '../ports/media';
+
+/** An index never changes under its hash. */
+const KEPT_SECONDS = 3600;
+
+const gzip = (body: ReadableStream<Uint8Array>) =>
+  body.pipeThrough(new CompressionStream('gzip') as TransformStream<Uint8Array, Uint8Array>);
+
+/** Null when neither has it. */
+export async function findCardIndex(
+  { contentCache, publishing, media }: Dependencies,
+  assessmentId: string,
+  hash: string,
+): Promise<MediaObject | null> {
+  const contentType = JSON_TYPE['Content-Type'];
+  const key = cardIndexKey(assessmentId, hash);
+  const kept = await contentCache.match(key);
+  if (kept) return { body: kept.gzipped ? kept.body : gzip(kept.body), contentType };
+  const json = await publishing.cardIndex(assessmentId, hash);
+  if (json === null) {
+    contentCache.release?.(key);
+    return media.get(key);
+  }
+  await contentCache.put(key, new Response(json, { headers: JSON_TYPE }), KEPT_SECONDS);
+  return { body: gzip(new Blob([json]).stream()), contentType };
+}
 
 export function cardIndexResponse(
   object: MediaObject,

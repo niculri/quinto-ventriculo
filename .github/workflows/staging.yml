@@ -1,0 +1,42 @@
+# Publishes the API and the web of the chosen branch on staging, by hand. It enters AWS with a role that only this
+# environment of this repository may take, for an hour: there is no key to keep. The database's migrations go before, apart.
+name: Staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      AWS_REGION: sa-west-1
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_ROLE_SESSION_NAME: staging-${{ github.run_id }}
+      AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/github-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: packages/ops/aws/buildApi.sh "$RUNNER_TEMP/build"
+      # The AWS CLI changes the token for the role's credentials by itself. It lasts a few minutes, so it is asked for last.
+      - name: Token
+        run: |
+          (umask 077; curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -er .value > "$AWS_WEB_IDENTITY_TOKEN_FILE")
+      - run: packages/ops/aws/releaseApi.sh "$RUNNER_TEMP/build/api" "${GITHUB_SHA::12}" "${{ vars.RELEASES_BUCKET }}"
+      - run: packages/ops/aws/releaseWeb.sh "$RUNNER_TEMP/web" "${{ vars.WEB_BUCKET }}"
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}

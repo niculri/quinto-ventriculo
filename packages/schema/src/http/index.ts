@@ -121,13 +121,37 @@ export {
 } from './session';
 export {
   AddedVersion,
+  AnsweredVersion,
+  CardAnswer,
   IMPORT_KEY_HEADER,
   PIECE_BODY_BYTES,
+  PIECE_KINDS,
+  PieceChanges,
+  PieceChangesQuery,
+  PieceDetail,
+  PieceEntries,
+  PieceEntriesQuery,
+  PieceHistory,
+  PieceHistoryQuery,
+  PieceKind,
   PieceUpload,
+  PieceVersionParams,
+  VersionStatus,
+  WaitingPieces,
   PublicationAnswer,
   PublicationRequest,
   REFUSALS,
   courseDocuments,
   pieceId,
 } from './pieces';
-export type { CourseDocument, PublicationRefusal } from './pieces';
+export type {
+  CourseDocument,
+  DeckDocument,
+  PieceChange,
+  PieceEntry,
+  PieceEvent,
+  PieceVersion,
+  PublicationRefusal,
+  VersionSummary,
+  WaitingPiece,
+} from './pieces';

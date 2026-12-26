@@ -175,6 +175,12 @@ describe('with the users database', () => {
     expect(api.map((c) => c.headers.Authorization)).toEqual([undefined]);
   });
 
+  it('publishes by pieces only where the site signs in by itself', () => {
+    expect(createServices().byPieces).toBe(false);
+    vi.stubEnv('VITE_SIGN_IN', 'site');
+    expect(createServices().byPieces).toBe(true);
+  });
+
   it('Google’s own button only with a client ID, and its script is not added until asked', () => {
     expect(createServices().google).toBeUndefined();
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client.apps.googleusercontent.com');

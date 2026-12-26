@@ -41,7 +41,7 @@ function GroupedBranch({
                 <li key={to}>
                   <NavLink
                     to={to}
-                    active={pathname === to}
+                    active={pathname === to || pathname.startsWith(`${to}/`)}
                     icon={<Icon className={icon} aria-hidden="true" />}
                     after={Badge ? <Badge descriptionId={described} /> : null}
                     describedBy={Badge ? described : undefined}

@@ -43,7 +43,7 @@ import type { GoogleIdentityLoader } from '../features/session/api/googleIdentit
 import { ApiClientContext } from '../shared/hooks/useApi';
 import { StudyRepositoryContext } from '../features/progress/api/context';
 import { QuizRepositoryContext } from '../features/quiz/api/context';
-import { AdminRepositoryContext } from '../features/admin/api/context';
+import { AdminRepositoryContext, ByPiecesContext } from '../features/admin/api/context';
 import { ReportsRepositoryContext } from '../features/reports/api/context';
 import { AccountRepositoryContext } from '../features/account/api/context';
 import { storageKeys } from '../shared/lib/storage';
@@ -59,11 +59,14 @@ export interface Services {
   news: NewsRepository;
   activity: ActivityRepository;
   adminApi?: ApiClient;
+  /** «Publicaciones» goes piece by piece: the site in AWS. */
+  byPieces?: boolean;
   /** Google's sign-in button; without it the landing page signs in by redirect only. */
   google?: GoogleIdentityLoader;
 }
 
 export function createServices(): Services {
+  const inAws = import.meta.env.VITE_SIGN_IN === 'site';
   if (import.meta.env.VITE_DEMO) {
     const session = demoSessionService();
     const token = async () => (await session.current())?.token ?? null;
@@ -74,6 +77,7 @@ export function createServices(): Services {
     const api = demo.api;
     return {
       session,
+      byPieces: inAws,
       google: demoGoogleIdentity(window.localStorage),
       api,
       adminApi: createApiClient(token, '', PREVIEW_HEADERS),
@@ -101,19 +105,19 @@ export function createServices(): Services {
       activity: localActivityRepository({ storage: window.localStorage }),
     };
   }
-  const session =
-    import.meta.env.VITE_SIGN_IN === 'site'
-      ? siteSessionService()
-      : supabaseSession(
-          import.meta.env.VITE_USERS_SUPABASE_URL,
-          import.meta.env.VITE_USERS_SUPABASE_PUBLISHABLE_KEY,
-        );
+  const session = inAws
+    ? siteSessionService()
+    : supabaseSession(
+        import.meta.env.VITE_USERS_SUPABASE_URL,
+        import.meta.env.VITE_USERS_SUPABASE_PUBLISHABLE_KEY,
+      );
   const token = async () => (await session.current())?.token ?? null;
   const api = createApiClient(token);
   const data = createStudentData(session);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   return {
     session,
+    byPieces: inAws,
     ...(googleClientId ? { google: gisLoader(googleClientId) } : {}),
     api,
     adminApi: createApiClient(token, '', PREVIEW_HEADERS),
@@ -170,7 +174,9 @@ export function ServicesProvider({
                   <AccountRepositoryContext value={services.account}>
                     <NewsRepositoryContext value={services.news}>
                       <ActivityRepositoryContext value={services.activity}>
-                        {children}
+                        <ByPiecesContext value={services.byPieces ?? false}>
+                          {children}
+                        </ByPiecesContext>
                       </ActivityRepositoryContext>
                     </NewsRepositoryContext>
                   </AccountRepositoryContext>

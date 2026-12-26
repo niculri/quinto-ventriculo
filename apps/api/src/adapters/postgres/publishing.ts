@@ -1,5 +1,14 @@
 // «Publicaciones» in the content database (db/content/aws, schema `publishing`).
-import { AddedVersion, REFUSALS } from '@qv/schema/http';
+import {
+  AddedVersion,
+  PieceChanges,
+  PieceDetail,
+  PieceEntries,
+  PieceHistory,
+  REFUSALS,
+  VersionStatus,
+  WaitingPieces,
+} from '@qv/schema/http';
 import type { ContentVersionSource } from '../../ports/contentVersion';
 import type { PublicationOutcome, Publishing } from '../../ports/publishing';
 import { SERVICE } from './call';
@@ -21,16 +30,34 @@ export function postgresPublishing(db: Database): Publishing {
       const hash = 'hash' in document ? document.hash : undefined;
       return AddedVersion.parse(await call('add_version', { p: { ...piece, hash } }));
     },
-    async publish({ items, reason }, by) {
+    async publish({ items, reason, news }, by) {
       try {
-        const args = { batch: items, by_whom: by, why: reason ?? null };
-        return { publication: (await call('publish', args)) as number };
+        const args = { batch: items, by_whom: by, why: reason ?? null, news: news ?? null };
+        return { publication: (await call('publish_with_news', args)) as number };
       } catch (e) {
         const refused = refusalOf(e);
         if (refused) return refused;
         throw e;
       }
     },
+    async answer(id, version, { key, answer }) {
+      const args = { of_item: id, of_version: version, note: key, said: answer };
+      try {
+        return VersionStatus.parse(await call('answer', args));
+      } catch (e) {
+        if (refusalOf(e)) return null;
+        throw e;
+      }
+    },
+    cardIndex: async (assessment, hash) =>
+      (await call('card_index', { assessment, of_hash: hash })) as string | null,
+    waiting: async () => WaitingPieces.shape.pieces.parse(await call('waiting', {})),
+    history: async (query) => PieceHistory.parse(await call('history', { p: query })),
+    piece: async (id) => PieceDetail.nullable().parse(await call('item', { of_item: id })),
+    changes: async (id, version, after) =>
+      PieceChanges.parse(await call('changes', { of_item: id, of_version: version, after })),
+    entries: async (id, q) =>
+      PieceEntries.shape.entries.parse(await call('entries', { of_item: id, q })),
     last: async () => (await call('last_publication', {})) as number,
   };
 }

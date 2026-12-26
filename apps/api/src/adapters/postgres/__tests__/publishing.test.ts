@@ -20,6 +20,8 @@ it.each([raised('goes_with: x', '23505'), raised('something: else', 'P0409')])(
   'lets any other failure go on',
   async (error) => {
     await expect(failing(error).publish(request, 'a')).rejects.toBe(error);
+    const said = { key: 'n', answer: 'same' as const };
+    await expect(failing(error).answer('deck:1', 2, said)).rejects.toBe(error);
   },
 );
 

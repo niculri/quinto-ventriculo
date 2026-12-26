@@ -1,4 +1,5 @@
-// `npm run import -- --only-curriculum`: the dry run writes the folder; the draft goes to save_curriculum().
+// `npm run import -- --only-curriculum`: the dry run writes the folder; the draft goes to save_curriculum(); the site in AWS
+// gets it as a piece.
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,5 +57,26 @@ describe('runCurriculumImport', () => {
     expect(sent.calls).toEqual([{ schema: 'draft', fn: 'save_curriculum' }]);
     expect(out[0]).toBe(curriculumSummary(3, false));
     expect(out[1]).toMatch(/^Revisa y publica en /);
+  });
+
+  it('the site in AWS gets it as a piece', async () => {
+    vi.stubEnv('QV_AWS_SITE', 'https://sitio.test');
+    vi.stubEnv('QV_IMPORT_KEY', 'clave');
+    vi.stubEnv('AWS_REGION', 'sa-west-1');
+    vi.stubEnv('QV_MEDIA_BUCKET', 'fotos');
+    const state = { created: false, status: 'ready', summary: null, warnings: [] };
+    const fetched = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ item: 'curriculum:malla', version: 1, ...state }),
+      );
+    await runCurriculumImport('aws', { content, output: join(content, '.output') });
+    const [url, request] = fetched.mock.calls[0]!;
+    expect(url).toBe('https://sitio.test/api/import/items/curriculum%3Amalla/versions');
+    expect(JSON.parse(request!.body as string)).toMatchObject({
+      kind: 'curriculum',
+      document: { id: 'malla', curriculum: { courses: [{ id: 'anatomia-1' }, {}, {}] } },
+    });
+    expect(out).toContain(curriculumSummary(3, false));
   });
 });

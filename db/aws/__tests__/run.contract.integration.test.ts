@@ -42,6 +42,7 @@ describe.skipIf(!SERVER)('run', () => {
         `create role ${OWNER.user} login createdb createrole password '${OWNER.password}'`,
       );
       // As Aurora's owner can.
+      await db.query(`grant pg_read_all_data to ${OWNER.user} with admin option`);
       await db.query(`grant set on parameter session_replication_role to ${OWNER.user}`);
     });
     // Aurora is born with this database, empty and in the server's own order.
@@ -71,7 +72,7 @@ describe.skipIf(!SERVER)('run', () => {
       await db.query('drop database if exists qv_copy_content');
       await db.query('drop database if exists qv_users');
       await db.query(
-        'drop owned by qv_test_owner; drop role if exists qv_api, anon, authenticated, service_role, supabase_auth_admin, qv_test_owner',
+        'drop owned by qv_test_owner; drop role if exists qv_api, qv_backup, anon, authenticated, service_role, supabase_auth_admin, qv_test_owner',
       );
     }),
   );
@@ -122,6 +123,29 @@ describe.skipIf(!SERVER)('run', () => {
     expect(await profilesAs('authenticated', ana)).toEqual([ANA]);
     expect(await profilesAs('authenticated', { ...ana, email: 'otra@ug.uchile.cl' })).toEqual([]);
     expect(await profilesAs('service_role', {})).toEqual([ANA, EVA]);
+  });
+
+  it('lets the nightly copy read every table and write none that is not its own', async () => {
+    await inside(at('postgres'), (db) =>
+      db.query(`alter role qv_backup password '${OWNER.password}'`),
+    );
+    for (const name of ['qv_content', 'qv_users']) {
+      const hidden = await inside(at(name, 'qv_backup'), async (db) => {
+        const { rows } = await db.query<{ hidden: string }>(
+          `select c.oid::regclass::text as hidden from pg_class c
+            where c.relkind = 'r' and c.relnamespace::regnamespace::text !~ '^(pg_|information_schema)'
+              and (not has_table_privilege(c.oid, 'select') or c.relrowsecurity and not exists (
+                select from pg_policy p where p.polrelid = c.oid and p.polname = 'service_role_all'))`,
+        );
+        return rows;
+      });
+      expect(hidden, name).toEqual([]);
+    }
+    await inside(at('qv_users', 'qv_backup'), async (db) => {
+      expect((await db.query('select id from public.profiles')).rowCount).toBe(2);
+      await expect(db.query('delete from auth.users')).rejects.toThrow('permission denied');
+      await expect(db.query('drop table public.profiles')).rejects.toThrow('must be owner');
+    });
   });
 
   it('copies every row as it is, and nothing when something fails', async () => {

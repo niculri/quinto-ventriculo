@@ -1,4 +1,4 @@
-// What belongs to the whole server and not to a database: the two databases and the role the API enters with.
+// What belongs to the whole server and not to a database: the two databases and the roles that the API and the nightly copy enter with.
 import type { AwsDatabase, MigrationClient } from './migrate';
 
 const DATABASES: Record<AwsDatabase, string> = { content: 'qv_content', users: 'qv_users' };
@@ -53,6 +53,23 @@ end $$;
 alter role qv_api set statement_timeout = '8s';
 alter role qv_api set lock_timeout = '8s';
 alter role qv_api set idle_in_transaction_session_timeout = '15s';
+`;
+
+/**
+ * The nightly copy's role: it reads every table (those with RLS, by service_role's policies) and restores the copy in a
+ * database of its own to test it.
+ */
+export const BACKUP_ROLE = `
+do $$
+begin
+  if not exists (select from pg_roles where rolname = 'qv_backup') then
+    create role qv_backup login createdb;
+  end if;
+  grant pg_read_all_data, service_role to qv_backup;
+  if exists (select from pg_roles where rolname = 'rds_iam') then
+    grant rds_iam to qv_backup;
+  end if;
+end $$;
 `;
 
 /** After the migrations: service_role reads and writes every table with RLS, the new ones too. */

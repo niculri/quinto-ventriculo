@@ -1,4 +1,4 @@
-// Leaves a server of AWS up to date: its databases, their migrations and the API's role. Aurora's network lets nobody in
+// Leaves a server of AWS up to date: its databases, their migrations and their roles. Aurora's network lets nobody in
 // from outside, so a Lambda beside it calls this.
 import pg from 'pg';
 import { copyDatabase } from './copy';
@@ -6,6 +6,7 @@ import { migrate, migrationsOf } from './migrate';
 import type { AwsDatabase, MigrationClient } from './migrate';
 import {
   API_ROLE,
+  BACKUP_ROLE,
   DROP_SERVICE_POLICIES,
   SERVICE_POLICIES,
   databaseName,
@@ -61,7 +62,7 @@ export async function run({ owner, root }: RunOptions) {
       }
     });
   }
-  await inside('postgres', (server) => server.exec(API_ROLE));
+  await inside('postgres', (server) => server.exec(API_ROLE + BACKUP_ROLE));
   return { made, applied };
 }
 

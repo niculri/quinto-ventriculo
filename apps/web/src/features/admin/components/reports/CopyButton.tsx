@@ -1,11 +1,16 @@
 // A button that copies a text for the chat, and says for a moment that it did (or that it could not).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ClipboardCopy } from 'lucide-react';
 import { button } from '../../../../shared/ui/styles';
 import { copyButtonStrings as s } from './strings/CopyButton.strings';
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => {
+    if (done === 'idle') return;
+    const id = setTimeout(() => setDone('idle'), 2500);
+    return () => clearTimeout(id);
+  }, [done]);
   return (
     <button
       type="button"
@@ -15,7 +20,6 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
           .then(() => navigator.clipboard.writeText(text))
           .then(() => setDone('copied'))
           .catch(() => setDone('failed'));
-        setTimeout(() => setDone('idle'), 2500);
       }}
       className={`${button.base} ${button.secondary} px-3 py-1.5`}
     >

@@ -34,6 +34,16 @@ describe('CopyButton', () => {
     expect(shown()).toEqual(['Copiar para el chat']);
   });
 
+  it('leaves nothing waiting when it goes away', async () => {
+    vi.useFakeTimers();
+    clipboard(async () => undefined);
+    const { unmount } = render(<CopyButton text="x" label="Copiar todo" />);
+    await act(async () => screen.getByRole('button').click());
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('a clipboard that refuses says it could not', async () => {
     clipboard(async () => Promise.reject(new Error('denied')));
     render(<CopyButton text="x" label="Copiar todo" />);

@@ -26,7 +26,7 @@ function daysOf(activity: UsageActivity, range: Range) {
     days,
     labels: days.map((d) => longDay(d.day, false)),
     axis: days.map((d) => shortDay(d.day)),
-    every: range === 30 ? 7 : 14,
+    every: range === 30 ? 7 : 21,
   };
 }
 
@@ -135,7 +135,6 @@ export function MonthsPanel({ activity }: { activity: UsageActivity }) {
         labels={months.map((m) => LONG_MONTH.format(at(m.month)))}
         axisLabels={months.map((m) => MONTH.format(at(m.month)))}
         tickEvery={2}
-        minStep={36}
         series={[
           {
             key: 'new',

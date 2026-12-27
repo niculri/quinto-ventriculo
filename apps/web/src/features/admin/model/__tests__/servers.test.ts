@@ -23,7 +23,7 @@ describe('the figures', () => {
       '18 ms',
       '2,3 s',
     ]);
-    expect([bytes(1500), bytes(580.1e6), bytes(15.2e9)]).toEqual(['1,5 kB', '580,1 MB', '15,2 GB']);
+    expect([bytes(2400), bytes(580.1e6), bytes(15.2e9)]).toEqual(['2 kB', '580 MB', '15,2 GB']);
     expect([percent(null), bytes(null)]).toEqual(['—', '—']);
   });
 

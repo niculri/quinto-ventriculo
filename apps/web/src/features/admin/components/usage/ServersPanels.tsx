@@ -83,7 +83,6 @@ function LinesOf({
       {...axis}
       kind={kind}
       label={label}
-      minStep={5}
       format={format}
       series={lines.map((l) => ({ ...l, values: cut(l.values) }))}
     />

@@ -1,5 +1,5 @@
-// A chart of several figures over time, as lines, stacked columns or both, with its axis, a legend and the figures of the
-// point under the pointer, the finger or the keyboard. Past `minStep` px per point it scrolls sideways.
+// A chart of several figures over time, as lines, stacked columns or both, with its axis, legend and the figures of the
+// point under the pointer, the finger or the keyboard. It always fits its frame whole, up to the last point.
 import { useChartPoint } from '../../hooks/useChartPoint';
 import { NUMBER } from '../../model/usage';
 import { axisTicks } from '../../model/usageChart';
@@ -241,7 +241,6 @@ export function TrendChart({
   labels,
   series,
   kind = 'line',
-  minStep = 10,
   tickEvery,
   axisLabels,
   format = plain,
@@ -251,7 +250,6 @@ export function TrendChart({
   labels: readonly string[];
   series: readonly Series[];
   kind?: Kind;
-  minStep?: number;
   /** Every how many points, counted from the last, the bottom axis writes its short label. */
   tickEvery: number;
   axisLabels: readonly string[];
@@ -273,42 +271,40 @@ export function TrendChart({
       <Legend series={series} kind={kind} />
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
         <YAxis ticks={ticks} format={format} />
-        <div className="relative overflow-x-auto pb-1 [scrollbar-width:thin]">
-          <div className="relative" style={{ minWidth: n * minStep }}>
-            <div
-              role="img"
-              tabIndex={0}
-              aria-label={label}
-              onPointerMove={pick}
-              onPointerDown={pick}
-              onPointerLeave={leave}
-              onKeyDown={onKeyDown}
-              onBlur={clear}
-              className="relative rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              style={{ height: HEIGHT }}
+        <div className="relative pb-1">
+          <div
+            role="img"
+            tabIndex={0}
+            aria-label={label}
+            onPointerMove={pick}
+            onPointerDown={pick}
+            onPointerLeave={leave}
+            onKeyDown={onKeyDown}
+            onBlur={clear}
+            className="relative rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            style={{ height: HEIGHT }}
+          >
+            <GridLines ticks={ticks} />
+            <svg
+              viewBox={`0 0 ${String(W)} ${String(HEIGHT)}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="absolute inset-0 size-full overflow-visible"
             >
-              <GridLines ticks={ticks} />
-              <svg
-                viewBox={`0 0 ${String(W)} ${String(HEIGHT)}`}
-                preserveAspectRatio="none"
-                aria-hidden="true"
-                className="absolute inset-0 size-full overflow-visible"
-              >
-                <Marks series={series} kind={kind} top={top} n={n} />
-              </svg>
-              {at !== null ? (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-y-0 w-px bg-border-strong"
-                    style={{ left: `${String(xOf(at))}%` }}
-                  />
-                  <Tip at={at} left={xOf(at)} when={labels[at]!} series={series} format={format} />
-                </>
-              ) : null}
-            </div>
-            <XAxis axisLabels={axisLabels} tickEvery={tickEvery} xOf={xOf} />
+              <Marks series={series} kind={kind} top={top} n={n} />
+            </svg>
+            {at !== null ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-px bg-border-strong"
+                  style={{ left: `${String(xOf(at))}%` }}
+                />
+                <Tip at={at} left={xOf(at)} when={labels[at]!} series={series} format={format} />
+              </>
+            ) : null}
           </div>
+          <XAxis axisLabels={axisLabels} tickEvery={tickEvery} xOf={xOf} />
         </div>
       </div>
     </div>

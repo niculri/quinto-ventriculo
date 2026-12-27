@@ -51,7 +51,7 @@ export function DailyPanel({
         label={s.chart(name)}
         labels={days.map((d) => longDay(d.day, false))}
         axisLabels={days.map((d) => shortDay(d.day))}
-        tickEvery={range === 30 ? 7 : 14}
+        tickEvery={range === 30 ? 7 : 21}
         series={[{ key: metric, label: name, color: 'var(--brand)', values }]}
       />
     </Panel>

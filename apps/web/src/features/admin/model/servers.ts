@@ -16,8 +16,8 @@ export const milliseconds = written((v) =>
   v < 1000 ? `${WHOLE.format(v)} ms` : `${ONE.format(v / 1000)} s`,
 );
 export const bytes = written((v) => {
-  const [size, unit] = v < 1e6 ? [1e3, 'kB'] : v < 1e9 ? [1e6, 'MB'] : [1e9, 'GB'];
-  return `${ONE.format(v / size)} ${unit}`;
+  if (v < 1e6) return `${WHOLE.format(v / 1e3)} kB`;
+  return v < 1e9 ? `${WHOLE.format(v / 1e6)} MB` : `${ONE.format(v / 1e9)} GB`;
 });
 
 const known = (line: Line) => line.filter((v) => v !== null);
@@ -44,8 +44,8 @@ const HOUR = formatter({ hour: '2-digit', minute: '2-digit' });
 const DAY = formatter({ day: 'numeric', month: 'short' });
 const LONG_DAY = formatter({ weekday: 'long', day: 'numeric', month: 'long' });
 
-/** Every how many steps the axis writes one: six hours, a day or a week. */
-const TICKS: Record<ServerRange, number> = { day: 12, week: 8, month: 7 };
+/** Every how many steps the axis writes one: six hours, two days or a week. */
+const TICKS: Record<ServerRange, number> = { day: 12, week: 16, month: 7 };
 
 /** From the first step where any of the lines has a figure; null when none has. */
 export function chartOf(report: ServersReport, lines: Line[]) {

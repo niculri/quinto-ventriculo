@@ -1,4 +1,26 @@
-// Text helpers for the notes' HTML: slugs and attribute escaping.
+// Text helpers for the notes' HTML: its plain text, slugs and attribute escaping.
+import { notePlainText } from '@qv/html/note-text';
+import { mathText } from '@qv/math';
+
+const MATH_RE = /<(span|div) class="math-(?:inline|block)">([^<]*)<\/\1>/g;
+
+/** What `escapeAttribute` and the sanitizer escape in a formula. */
+const unescape = (text: string) =>
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+
+/** The text of a piece of the note, with its formulas readable («P₀ + ρgh») and not as LaTeX. */
+export function plainText(html: string): string {
+  return notePlainText(
+    html.replace(MATH_RE, (_, tag: string, tex: string) => {
+      const text = escapeAttribute(mathText(unescape(tex)));
+      return tag === 'div' ? ` ${text} ` : text;
+    }),
+  );
+}
 
 /** «Núcleo celular: parte 1» → «nucleo-celular-parte-1». */
 export function slugify(text: string, max = 64): string {

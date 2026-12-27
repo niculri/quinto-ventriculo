@@ -198,6 +198,134 @@
 }
 
 /*
+ * Formulas (model/math.ts): KaTeX draws them a little larger than the text, whose letters are shorter than its own. One
+ * on its own line scrolls inside its box when it is wider than the column; the page never does.
+ */
+.note-body {
+  --math-red: #b83227;
+  --math-blue: #1f5fad;
+  --math-green: #1a7340;
+  --math-orange: #a84f08;
+  --math-purple: #7d3c98;
+}
+.dark .note-body {
+  --math-red: #ff9a8b;
+  --math-blue: #8fbeff;
+  --math-green: #7dd3a0;
+  --math-orange: #f2a65a;
+  --math-purple: #d3a4ea;
+}
+.note-body .math-red {
+  color: var(--math-red);
+}
+.note-body .math-blue {
+  color: var(--math-blue);
+}
+.note-body .math-green {
+  color: var(--math-green);
+}
+.note-body .math-orange {
+  color: var(--math-orange);
+}
+.note-body .math-purple {
+  color: var(--math-purple);
+}
+.note-body .katex {
+  font-size: 1.1em;
+}
+.note-body .math-whole {
+  white-space: nowrap;
+}
+.note-body :is(h2, h3, h4) .katex {
+  font-size: 1em;
+}
+.note-body .math-block {
+  position: relative;
+  overflow: auto hidden;
+  margin: 1.1em 0;
+  padding: 0.2em 0;
+}
+.note-body .math-block .katex-display {
+  margin: 0;
+}
+.note-body :is(.math-steps, .math-long) {
+  clear: both;
+}
+/* A worked calculation: what goes before the «=», the equalities and, at the right, why. */
+.note-body .math-steps {
+  display: grid;
+  grid-template-columns: max-content minmax(min-content, 1fr) fit-content(15rem);
+  align-items: baseline;
+  row-gap: 0.7em;
+}
+.note-body .math-step {
+  display: contents;
+}
+.note-body .math-left {
+  grid-column: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+.note-body .math-chain {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em 0;
+}
+.note-body .math-part {
+  white-space: nowrap;
+}
+.note-body .math-note {
+  grid-column: 3;
+  padding-left: 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.note-body .math-between {
+  grid-column: 1 / -1;
+}
+/* Where the column is narrow, each equality goes on its own line and the reason under them. */
+@container (max-width: 41.99rem) {
+  .note-body .katex {
+    font-size: 1em;
+  }
+  .note-body .math-steps {
+    display: block;
+  }
+  .note-body .math-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 0.9em;
+  }
+  .note-body .math-step:last-child {
+    margin-bottom: 0;
+  }
+  .note-body .math-left {
+    min-width: 2em;
+  }
+  .note-body .math-chain {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  /* One wider than the screen goes on in the next line, after a sign. */
+  .note-body .math-part {
+    white-space: normal;
+  }
+  .note-body .math-note {
+    flex-basis: 100%;
+    margin-top: 0.3em;
+    padding-left: 0;
+  }
+  .note-body .math-between {
+    margin-bottom: 0.9em;
+  }
+}
+
+/*
  * Figures (notes/figures.ts, model/balance.ts): a thumbnail on the right with the text around it, or wide across the
  * column (a plate that does not read small, a panorama, a row), centered and below every float. Where the column is
  * too narrow for text beside a thumbnail (under 42rem: the phone and narrow windows), nothing floats. The

@@ -13,4 +13,12 @@ describe('DevReadingPage', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Ponte a prueba' })).toBeNull();
     expect(window.localStorage.getItem('qv-last-note')).toBeNull();
   });
+
+  it('with `?formulas` it shows the article with a formula of each kind, all of them drawn', async () => {
+    const { container } = renderApp('/dev/reading?formulas');
+    await screen.findByRole('heading', { level: 1, name: 'Fórmulas de prueba' });
+    const marks = [...container.querySelectorAll('.math-inline, .math-block')];
+    expect(marks.length).toBeGreaterThan(20);
+    expect(marks.every((m) => m.querySelector('.katex'))).toBe(true);
+  });
 });

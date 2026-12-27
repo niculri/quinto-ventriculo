@@ -18,6 +18,7 @@ const IPHONE_SPECS = [
   'a11y.spec.ts',
   'article.spec.ts',
   'cards.spec.ts',
+  'formulas.spec.ts',
   'home.spec.ts',
   'phone.spec.ts',
   'quiz.spec.ts',

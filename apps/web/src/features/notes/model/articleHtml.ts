@@ -1,5 +1,5 @@
 // Prepares a sanitized article's HTML before the first paint: the figures' balance and sizes, scrolling tables, Inter's
-// own superscript glyphs and images that open the viewer.
+// own superscript glyphs, its formulas and images that open the viewer.
 
 import { markSanitized } from '../../../shared/lib/sanitizedHtml';
 import type { SanitizedHtml } from '../../../shared/lib/sanitizedHtml';
@@ -8,22 +8,28 @@ import type { FigureSize } from './figures';
 import { sizeOf } from './figureSize';
 import { placeThumbs } from './placeThumbs';
 import { balanceFigures } from './balance';
+import { holdMath } from './math';
+import type { MathEngine } from './math';
 import { ARTICLE_TYPE } from './reading';
 import { articleHtmlStrings } from './strings/articleHtml.strings';
 
 /** What Inter's superscripts and subscripts (`sups`, `subs`) cover: the glyphs of ⁰–⁹ ⁺ ⁻ ₀–₉ ᵢ and more. */
 const OWN_GLYPHS = /^[a-z0-9()[\]=+−]+$/;
 
-export function prepareArticle(html: SanitizedHtml): SanitizedHtml {
+/** Without `math` (an article with no formulas), the marks of one would stay as their LaTeX. */
+export function prepareArticle(html: SanitizedHtml, math: MathEngine | null = null): SanitizedHtml {
   const template = document.createElement('template');
   template.innerHTML = html;
   const root = template.content;
+  const drawMath = math && holdMath(root, math);
   const widen = balanceFigures(root);
   sizeFigures(root);
   wrapTables(root);
   placeThumbs(root, ARTICLE_TYPE, widen);
   markOwnGlyphs(root);
   labelImages(root);
+  // Last: what KaTeX draws is long, and nothing before needs it.
+  drawMath?.();
   return markSanitized(template.innerHTML);
 }
 

@@ -55,6 +55,13 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## KaTeX y mhchem
+
+Las fórmulas de los artículos las dibuja KaTeX (https://github.com/KaTeX/KaTeX, MIT, © Khan Academy y colaboradores; su
+licencia va con el paquete y en `/third-party-licenses.txt`), sin cambios. Las químicas usan su extensión mhchem,
+adaptada por KaTeX de la de MathJax: © 2011-2015 The MathJax Consortium y © 2015-2018 Martin Hensel, Apache License 2.0
+(http://www.apache.org/licenses/LICENSE-2.0).
+
 ## Review Heatmap
 
 Los cálculos de «Días de estudio» (los tonos de cada día, el promedio diario, los días estudiados, las rachas y lo que

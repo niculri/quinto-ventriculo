@@ -19,29 +19,31 @@ const FACES = {
 type Reading = keyof typeof FACES;
 const FONT_WAIT_MS = 3000;
 
+/** Resolves when the fonts are here, or after a few seconds without them. */
+export function fontsReady(faces: readonly string[]): Promise<void> {
+  // jsdom has no `document.fonts`, and some old browsers neither.
+  const fonts = 'fonts' in document ? document.fonts : undefined;
+  const loading = fonts ? Promise.all(faces.map((f) => fonts.load(f))) : Promise.resolve();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, FONT_WAIT_MS);
+  });
+  return Promise.race([
+    loading.then(
+      () => undefined,
+      () => undefined,
+    ),
+    timeout,
+  ]).then(() => clearTimeout(timer));
+}
+
 const ready = new Map<Reading, Promise<void>>();
 const done = new Set<Reading>();
 
 function readingFontsReady(reading: Reading): Promise<void> {
   let wait = ready.get(reading);
   if (!wait) {
-    // jsdom has no `document.fonts`, and some old browsers neither.
-    const fonts = 'fonts' in document ? document.fonts : undefined;
-    const loading = fonts
-      ? Promise.all(FACES[reading].map((f) => fonts.load(f)))
-      : Promise.resolve();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, FONT_WAIT_MS);
-    });
-    wait = Promise.race([
-      loading.then(
-        () => undefined,
-        () => undefined,
-      ),
-      timeout,
-    ]).then(() => {
-      clearTimeout(timer);
+    wait = fontsReady(FACES[reading]).then(() => {
       done.add(reading);
     });
     ready.set(reading, wait);

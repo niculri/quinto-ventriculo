@@ -1,0 +1,18 @@
+{
+  "name": "@qv/math",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The articles' LaTeX: checked and drawn with KaTeX, split into steps and read as plain text",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/index.ts",
+    "./katex.css": "./src/katex.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "katex": "0.19.2"
+  }
+}

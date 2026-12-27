@@ -1,10 +1,11 @@
 // Converts a note's Markdown (apunte.md) to the wiki's sanitized HTML, with its table of contents and sections.
 import MarkdownIt from 'markdown-it';
 import { sanitizeNote as sanitize } from '@qv/html/sanitize';
-import { notePlainText as plainText } from '@qv/html/note-text';
 import type { TocEntry } from '@qv/schema';
 import { calloutLabel } from './callouts';
-import { escapeAttribute, slugify } from './text';
+import { mathRules } from './mathRules';
+import type { MathReports } from './mathRules';
+import { escapeAttribute, plainText, slugify } from './text';
 
 export interface ResolvedImage {
   key: string;
@@ -54,7 +55,7 @@ const SIDES = { der: 'right', izq: 'left' } as const;
 /** Characters the site's font (Inter) lacks, by one it has that means the same. */
 const SUBSTITUTES: [RegExp, string][] = [[/✕/gu, '×']];
 
-const md = new MarkdownIt({ html: true, linkify: false, typographer: false });
+const md = new MarkdownIt({ html: true, linkify: false, typographer: false }).use(mathRules);
 
 interface Context {
   resolve: ImageResolver;
@@ -62,6 +63,9 @@ interface Context {
   errors: string[];
   options: ConvertOptions;
 }
+
+/** markdown-it writes in what it is given, so it gets its own object with the note's lists. */
+const reportsOf = ({ errors, warnings }: Context): MathReports => ({ errors, warnings });
 
 export function listImages(markdown: string): string[] {
   const paths = new Set<string>();
@@ -194,10 +198,10 @@ function convertBlocks(lines: string[], ctx: Context): string {
     i++;
   }
 
-  const html = md.render(separateSources(output).join('\n'));
+  const html = md.render(separateSources(output).join('\n'), reportsOf(ctx));
   return html
     .replace(PLACEHOLDER_RE, (_, n: string) => blocks[Number(n)]!)
-    .replace(/<p><em>(\([^<]*\))<\/em><\/p>/g, '<p class="source">$1</p>');
+    .replace(/<p><em>(\((?:[^<]|<\/?span[^>]*>)*\))<\/em><\/p>/g, '<p class="source">$1</p>');
 }
 
 /** A `*(…)*` source line stuck to a bullet or paragraph would end up inside it, so it gets a blank line. */
@@ -243,7 +247,7 @@ function figure(
     resolved.width && resolved.height
       ? ` width="${resolved.width}" height="${resolved.height}"`
       : '';
-  const captionHtml = md.renderInline(caption);
+  const captionHtml = md.renderInline(caption, reportsOf(ctx));
   // From the converted caption, so escapes and lone asterisks («* p < 0,05») are not read as italics.
   const alt = escapeAttribute(plainText(captionHtml));
   const figcaption = caption.trim() ? `<figcaption>${captionHtml}</figcaption>` : '';

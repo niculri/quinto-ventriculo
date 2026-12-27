@@ -394,3 +394,17 @@ describe('prepareArticle', () => {
     expect(prepareArticle(once)).toBe(once);
   });
 });
+
+describe('an article with formulas', () => {
+  const engine = { drawMath: () => '<i>dibujo</i>', mathText: (tex: string) => tex };
+  const prepare = (html: string) => prepareSanitized(markSanitized(html), engine);
+  const block = (tex: string) => `<div class="math-block">${tex}</div>`;
+
+  it('a short one on its own line goes beside a thumbnail, and a thumbnail goes under a long one', () => {
+    const beside = prepare(`${fig(' style="width:40%"')}${block('x')}${para(120)}`);
+    expect(beside).toContain('is-thumb');
+    expect(beside).toContain('<i>dibujo</i>');
+    const long = prepare(`${fig(' style="width:40%"')}${block('x'.repeat(41))}${para(300)}`);
+    expect(long.indexOf('is-thumb')).toBeGreaterThan(long.indexOf('math-long'));
+  });
+});

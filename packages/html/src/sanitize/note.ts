@@ -66,6 +66,8 @@ const OPTIONS: sanitizeHtml.IOptions = {
       /^callout(?:-[a-z]+)?$/,
       /^figure(?:-[a-z]+)?$/,
       /^side(?:-right|-left)?$/,
+      'math-inline',
+      'math-block',
       'source',
       'missing-image',
       'note-summary',

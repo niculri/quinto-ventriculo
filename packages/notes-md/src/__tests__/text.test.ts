@@ -1,6 +1,15 @@
-// The slugs of headings and the escaping of attribute values.
+// The plain text of a note, the slugs of headings and the escaping of attribute values.
 import { describe, expect, it } from 'vitest';
-import { escapeAttribute, slugify } from '../text';
+import { escapeAttribute, plainText, slugify } from '../text';
+
+describe('plainText', () => {
+  it('reads a formula as a person would type it, apart when it is on its own line', () => {
+    expect(
+      plainText('<p>Si <span class="math-inline">\\text{a&lt;b \\&amp; &quot;}</span>:</p>'),
+    ).toBe('Si a<b & ":');
+    expect(plainText('uno<div class="math-block">x&gt;1</div>dos')).toBe('uno x > 1 dos');
+  });
+});
 
 describe('slugify', () => {
   it('loses accents, case and punctuation, and joins the words with one dash', () => {

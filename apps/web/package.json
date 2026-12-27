@@ -20,6 +20,7 @@
     "@qv/anki-search": "0.0.0",
     "@qv/gymkana": "0.0.0",
     "@qv/html": "0.0.0",
+    "@qv/math": "0.0.0",
     "@qv/quiz": "0.0.0",
     "@qv/release-review": "0.0.0",
     "@qv/schema": "0.0.0",

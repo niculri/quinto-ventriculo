@@ -1,7 +1,7 @@
-// Tests which of an article's table wrappers take the keyboard and a name: only those that scroll sideways.
+// Tests which of an article's tables and formulas take the keyboard and a name: only those that scroll sideways.
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useScrollableTables } from '../useScrollableTables';
+import { useScrollableBoxes } from '../useScrollableBoxes';
 
 const widths = new WeakMap<Element, { scroll: number; client: number }>();
 
@@ -39,14 +39,24 @@ Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('useScrollableTables', () => {
+describe('useScrollableBoxes', () => {
+  it('a formula is numbered apart from the tables', () => {
+    const root = article({ scroll: 900, client: 600 });
+    const formula = document.createElement('div');
+    formula.className = 'math-block';
+    widths.set(formula, { scroll: 900, client: 600 });
+    root.append(formula);
+    renderHook(() => useScrollableBoxes({ current: root }, 'html'));
+    expect(marks(formula)).toEqual(['0', 'region', 'Fórmula 1']);
+  });
+
   it('a table wider than its wrapper by more than a pixel is a named region in the Tab order; the rest are not', () => {
     const root = article(
       { scroll: 900, client: 600 },
       { scroll: 601, client: 600 },
       { scroll: 900, client: 600, caption: true },
     );
-    renderHook(() => useScrollableTables({ current: root }, 'html'));
+    renderHook(() => useScrollableBoxes({ current: root }, 'html'));
     expect(wrappers(root).map(marks)).toEqual([
       ['0', 'region', 'Tabla 1'],
       [null, null, null],
@@ -71,7 +81,7 @@ describe('useScrollableTables', () => {
       },
     );
     const root = article({ scroll: 900, client: 600 });
-    const { unmount } = renderHook(() => useScrollableTables({ current: root }, 'html'));
+    const { unmount } = renderHook(() => useScrollableBoxes({ current: root }, 'html'));
     const [wrapper] = wrappers(root);
     expect(observed).toEqual([wrapper]);
     widths.set(wrapper!, { scroll: 900, client: 900 });
@@ -84,7 +94,7 @@ describe('useScrollableTables', () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
-  it('an article without tables, or not in the page yet, is left alone', () => {
+  it('an article without tables nor formulas, or not in the page yet, is left alone', () => {
     const construct = vi.fn();
     vi.stubGlobal(
       'ResizeObserver',
@@ -96,8 +106,8 @@ describe('useScrollableTables', () => {
         disconnect() {}
       },
     );
-    renderHook(() => useScrollableTables({ current: document.createElement('div') }, 'html'));
-    renderHook(() => useScrollableTables({ current: null }, 'html'));
+    renderHook(() => useScrollableBoxes({ current: document.createElement('div') }, 'html'));
+    renderHook(() => useScrollableBoxes({ current: null }, 'html'));
     expect(construct).not.toHaveBeenCalled();
   });
 });

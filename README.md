@@ -22,6 +22,7 @@ apps/
 packages/
   schema/         tipos y validación (zod) compartidos
   notes-md/       Markdown de un artículo → HTML saneado, índice y secciones para el buscador
+  math/           las fórmulas de los artículos: KaTeX, los desarrollos por pasos y su texto
   anki-format/    lector de .apkg (formato clásico) con node:sqlite
   anki-render/    el lenguaje de plantillas de Anki (cloze, Image Occlusion), igual a Anki byte a byte
   srs/            el planificador de Anki (cola v3, pasos, fuzz, límites) con FSRS, probado contra Anki

@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import { creatorPhoto } from './build/creatorPhoto';
+import { fontsStayFiles } from './build/fontFiles';
 import { obfuscate } from './build/obfuscate';
 import { compilerPreset } from './build/reactCompiler';
 import { preloadFont } from './build/preloadFont';
@@ -126,6 +127,7 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       sourcemap: false,
+      assetsInlineLimit: fontsStayFiles,
       // A dot before the hash, not Vite's dash: the file names of the deploy of 19-11-2026 got the app's HTML cached as
       // `immutable` in some browsers (see apps/api/src/worker.ts), and new names are the only way those ever load again.
       rolldownOptions: {
@@ -142,6 +144,8 @@ export default defineConfig(({ command, mode }) => {
                 name: 'router',
                 test: /[\\/]node_modules[\\/](react-router|cookie|set-cookie-parser)[\\/]/,
               },
+              // Only the articles with formulas load it.
+              { name: 'katex', test: /[\\/]node_modules[\\/]katex[\\/]/ },
               { name: 'zod', test: /[\\/]node_modules[\\/]zod[\\/]/ },
             ],
           },

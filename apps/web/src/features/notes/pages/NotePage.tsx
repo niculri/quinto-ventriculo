@@ -11,6 +11,7 @@ import { locateNote } from '../../catalog/model/catalog';
 import { useCatalog, useNote } from '../../catalog/hooks/useCatalog';
 import { useCountOpen } from '../../usage/api/count';
 import { useActivitySpan } from '../../usage/hooks/useActivitySpan';
+import { useMathEngine } from '../hooks/useMathEngine';
 import { NoteView } from '../components/NoteView';
 import { NoteSkeleton } from '../components/NoteSkeleton';
 
@@ -24,6 +25,7 @@ export function NotePage() {
   );
   const catalog = useCatalog();
   const fonts = useReadingFonts('article');
+  const math = useMathEngine(note.data?.html);
   const location = catalog.data ? locateNote(catalog.data, 'slug', slug) : null;
 
   if (note.isError) {
@@ -41,7 +43,8 @@ export function NotePage() {
   // its first request is awaited: once it failed (it retries for seconds) or waits for the connection, the article goes.
   const pathComing =
     catalog.isPending && catalog.fetchStatus === 'fetching' && catalog.failureCount === 0;
-  if (!note.data || !fonts || pathComing) return <NoteSkeleton location={location} />;
+  if (!note.data || !fonts || !math.ready || pathComing)
+    return <NoteSkeleton location={location} />;
   if (
     location &&
     (String(location.semester.number) !== number || location.course.id !== courseId)

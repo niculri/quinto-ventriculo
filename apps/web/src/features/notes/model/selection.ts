@@ -1,6 +1,8 @@
 // Where a selection in an article is: its section and the words around it, for reporting that passage.
 import { QUOTE_CONTEXT, QUOTE_MAX } from '@qv/schema';
 import type { ReportLocation } from '@qv/schema/user';
+import { readableText } from './math';
+import { mathQuote, wholeFormulas } from './mathSelection';
 
 export function sectionAt(
   root: HTMLElement,
@@ -16,13 +18,13 @@ export function sectionAt(
     else break;
   }
   if (!found) return {};
-  const title = found.textContent.replace(/\s+/g, ' ').trim();
+  const title = readableText(found).replace(/\s+/g, ' ').trim();
   return { section: found.id, ...(title ? { sectionTitle: title.slice(0, 200) } : {}) };
 }
 
 const squash = (text: string) => text.replace(/\s+/g, ' ');
 
-const BLOCKS = 'p, li, td, th, dt, dd, h2, h3, h4, figcaption, blockquote, pre';
+const BLOCKS = 'p, li, td, th, dt, dd, h2, h3, h4, figcaption, blockquote, pre, .math-block';
 
 function blockOf(root: HTMLElement, node: Node): Node {
   const element = node instanceof Element ? node : node.parentElement;
@@ -35,17 +37,22 @@ export function readSelection(root: HTMLElement): ReportLocation | null {
   if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
   const range = selection.getRangeAt(0);
   if (!root.contains(range.commonAncestorContainer)) return null;
-  const exact = squash(selection.toString()).trim();
+  const exact = squash(mathQuote(range) ?? selection.toString()).trim();
   if (!exact) return null;
+  const whole = wholeFormulas(range);
   // Context only from its own block: two blocks' text joins without a space, and a text fragment would not match.
   const before = document.createRange();
   before.selectNodeContents(blockOf(root, range.startContainer));
-  before.setEnd(range.startContainer, range.startOffset);
+  before.setEnd(whole.startContainer, whole.startOffset);
   const after = document.createRange();
   after.selectNodeContents(blockOf(root, range.endContainer));
-  after.setStart(range.endContainer, range.endOffset);
-  const prefix = squash(before.toString()).slice(-QUOTE_CONTEXT).trimStart();
-  const suffix = squash(after.toString()).slice(0, QUOTE_CONTEXT).trimEnd();
+  after.setStart(whole.endContainer, whole.endOffset);
+  const prefix = squash(mathQuote(before) ?? before.toString())
+    .slice(-QUOTE_CONTEXT)
+    .trimStart();
+  const suffix = squash(mathQuote(after) ?? after.toString())
+    .slice(0, QUOTE_CONTEXT)
+    .trimEnd();
   return {
     ...sectionAt(root, range.startContainer),
     quote: {

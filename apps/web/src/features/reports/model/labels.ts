@@ -30,22 +30,37 @@ export function codeWithVersion(code: string | null, version: number | null): st
 const fragmentPart = (text: string) =>
   encodeURIComponent(text).replace(/-/g, '%2D').replace(/,/g, '%2C');
 
+/** A formula of a quote, which may have been cut in the middle of one. */
+const FORMULA = /\$+[^$]*(?:\$+|$)/;
+
 const words = (text: string) => text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+
+/** The page has a formula drawn, not its LaTeX: the link looks for the longest stretch without one. */
+function withoutFormulas(quote: NonNullable<ReportLocation['quote']>) {
+  const stretches = quote.exact.split(FORMULA);
+  if (stretches.length === 1) {
+    const prefix = quote.prefix?.split('$').at(-1);
+    return { exact: quote.exact, prefix, suffix: quote.suffix?.split('$')[0] };
+  }
+  return { exact: stretches.reduce((a, b) => (b.length > a.length ? b : a)) };
+}
 
 // A long quote goes as textStart,textEnd; the words around it go as prefix and suffix, so that a phrase repeated in
 // the article is found where it was.
 export function quoteLink(path: string, location: ReportLocation): string {
   const anchor = location.section ? `#${encodeURIComponent(location.section)}` : '';
-  const exact = location.quote?.exact ? words(location.quote.exact) : [];
+  const quote: { exact: string; prefix?: string | undefined; suffix?: string | undefined } =
+    location.quote ? withoutFormulas(location.quote) : { exact: '' };
+  const exact = words(quote.exact);
   if (!exact.length) return `${path}${anchor}`;
   const text =
     exact.length > 8
       ? `${fragmentPart(exact.slice(0, 4).join(' '))},${fragmentPart(exact.slice(-4).join(' '))}`
       : fragmentPart(exact.join(' '));
-  const prefix = words(location.quote?.prefix ?? '')
+  const prefix = words(quote.prefix ?? '')
     .slice(-3)
     .join(' ');
-  const suffix = words(location.quote?.suffix ?? '')
+  const suffix = words(quote.suffix ?? '')
     .slice(0, 3)
     .join(' ');
   const parts = [

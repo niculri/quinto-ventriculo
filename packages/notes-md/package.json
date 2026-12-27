@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@qv/html": "0.0.0",
+    "@qv/math": "0.0.0",
     "@qv/schema": "0.0.0",
     "markdown-it": "15.0.3"
   }

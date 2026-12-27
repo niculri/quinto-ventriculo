@@ -5,7 +5,8 @@ import type { TextType } from './reading';
 import { fitsBeside, tableHeight } from './besideTables';
 import type { Widen } from './balance';
 
-const CLEARS = 'h2, hr, .table-scroll:not(.is-beside), .figure-row, figure.is-wide, .note-summary';
+const CLEARS =
+  'h2, hr, .table-scroll:not(.is-beside), .figure-row, figure.is-wide, .note-summary, .math-steps, .math-long';
 const HEADING = 'h2, h3, h4, .note-summary';
 const START = 'p:not(.source), ul, ol, .callout';
 
@@ -17,6 +18,8 @@ const FRAME_PX = 30;
 /** What a caption's line loses to the frame and to the enlarge sign at its end. */
 const CAPTION_INSET_PX = 40;
 const NAV_PX = 38;
+/** A short formula on its own line, most of them with a fraction, and its margins. */
+const FORMULA_PX = 72;
 /**
  * Lines of text a stack of thumbnails may miss beside it. Past them it would leave a strip of more than a short
  * paragraph's height with nothing at its left: the last of the stack goes wide instead.
@@ -179,6 +182,7 @@ function missingFrom(blocks: Element[], start: number, size: Size, text: Text) {
 }
 
 function textHeight(el: Element, perLine: number, type: TextType): number {
+  if (el.matches('.math-block')) return FORMULA_PX;
   const parts = el.matches('ul, ol') ? [...el.children] : [el];
   const lines = parts.reduce(
     (sum, part) => sum + Math.max(1, Math.ceil(part.textContent.length / perLine)),

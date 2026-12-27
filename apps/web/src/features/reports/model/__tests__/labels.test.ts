@@ -62,6 +62,18 @@ describe('the link to a quote', () => {
     expect(quoteLink('/n', loc)).toBe('/n#s:~:text=1%202%203%204,6%207%208%209');
   });
 
+  it('a formula, which the page has drawn, is never looked for: neither in the quote nor around it', () => {
+    const link = (quote: NonNullable<ReportLocation['quote']>) => quoteLink('/n', { quote });
+    expect(link({ exact: 'la ley $P_0$ es muy general', prefix: 'antes' })).toBe(
+      '/n#:~:text=es%20muy%20general',
+    );
+    expect(link({ exact: 'la presión $$\\frac{F}' })).toBe('/n#:~:text=la%20presi%C3%B3n');
+    expect(link({ exact: 'uno', prefix: 'x}$ y con', suffix: 'dos $z' })).toBe(
+      '/n#:~:text=y%20con-,uno,-dos',
+    );
+    expect(link({ exact: '$x$' })).toBe('/n');
+  });
+
   it('eight words still go whole', () => {
     expect(quoteLink('/n', { quote: { exact: '1 2 3 4 5 6 7 8' } })).toBe(
       '/n#:~:text=1%202%203%204%205%206%207%208',

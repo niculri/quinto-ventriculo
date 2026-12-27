@@ -123,10 +123,11 @@ async function withoutTriggers<T>(to: pg.Client, work: () => Promise<T>): Promis
   return result;
 }
 
-/** The versions of what was there before (db/content/aws): of other rows, they would be a way back to something else. */
+/** The versions of what was there before (db/content/aws): of other rows, they would be a way back to something else.
+ *  The images that may not be published again stay: they are of no version. */
 async function piecesOf(db: pg.Client): Promise<string[]> {
   const { rows } = await db.query<{ name: string }>(
-    `select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'publishing'`,
+    `select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'publishing' and tablename <> 'withdrawn_images'`,
   );
   return rows.map((t) => t.name);
 }

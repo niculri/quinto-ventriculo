@@ -38,8 +38,8 @@ import { RATE_LIMIT_PERIOD } from '../ports/rateLimit';
 import { deepHealth } from '../services/health';
 import { MediaSigner } from '../services/mediaSigner';
 
-/** Of the machine's 2 GB, with room for two versions at once while one takes the other's place. */
-const CACHE_BYTES = 500 * 1024 * 1024;
+/** Of each process: the machine has 2 GB for two of them, and twice that while a version takes another's place. */
+const CACHE_BYTES = 250 * 1024 * 1024;
 
 export interface ApiSettings {
   content: Connections;
@@ -132,7 +132,7 @@ export function awsApi(op: ApiSettings) {
     origin: op.origin,
     clientAddress: cloudFrontAddress,
     contentCache: compressedCache(CACHE_BYTES, seconds),
-    // The Worker's limits (`ratelimits` in wrangler.jsonc).
+    // The Worker's limits (`ratelimits` in wrangler.jsonc), for each process: they stop an abuse, not a count.
     studentRateLimit: limit(300),
     addressRateLimit: limit(1000),
     mediaRateLimit: limit(10_000),

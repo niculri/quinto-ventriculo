@@ -1,11 +1,11 @@
-// Starts the API on its machine. ../../aws/server.ts calls it.
+// Starts one of the API's processes on its machine. ../../aws/server.ts calls it.
 import { S3Client } from '@aws-sdk/client-s3';
 import { awsApi } from './api';
 import { poolFrom, required } from './environment';
 import { apiServer, stopOn, versionOf } from './server';
 
-/** To each database. Each one takes some 10 MB of a server of 2 GB, and its two processors need no more. */
-const CONNECTIONS = 8;
+/** Of each process to each database. One takes some 10 MB of a server of 2 GB, and its two processors need no more. */
+const CONNECTIONS = 4;
 
 /** How often the opens and the errors are written. */
 const FLUSH_MS = 5000;

@@ -156,11 +156,14 @@ describe('the process', () => {
         steps.push('last');
         return Promise.resolve();
       };
-      stopOn(s, last, () => {
+      const stop = stopOn(s, last, () => {
         steps.push('exit');
         resolve();
-      })();
+      });
+      stop();
+      stop();
     });
+    await new Promise((resolve) => setImmediate(resolve));
     expect(steps).toEqual([]);
     answer(new Response('done'));
     expect(await (await asked).text()).toBe('done');

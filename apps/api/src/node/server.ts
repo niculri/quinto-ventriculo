@@ -46,7 +46,11 @@ export function apiServer(fetch: Fetch, version: string): Server {
 
 /** A newer version took its place: it finishes what it was answering, runs `last` and ends. */
 export function stopOn(server: Server, last: () => Promise<void>, exit: () => void) {
+  let stopping = false;
   return () => {
+    // The system's signal comes twice, its own and the first process's, and a second close would not wait.
+    if (stopping) return;
+    stopping = true;
     server.close(() => {
       void last().finally(exit);
     });

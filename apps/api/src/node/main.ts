@@ -4,14 +4,17 @@ import { awsApi } from './api';
 import { poolFrom, required } from './environment';
 import { apiServer, stopOn, versionOf } from './server';
 
+/** To each database. Each one takes some 10 MB of a server of 2 GB, and its two processors need no more. */
+const CONNECTIONS = 8;
+
 /** How often the opens and the errors are written. */
 const FLUSH_MS = 5000;
 
 export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) {
   const version = versionOf(folder);
   const { app, flush } = awsApi({
-    content: poolFrom(env, folder, 'qv_content', 12),
-    users: poolFrom(env, folder, 'qv_users', 12),
+    content: poolFrom(env, folder, 'qv_content', CONNECTIONS),
+    users: poolFrom(env, folder, 'qv_users', CONNECTIONS),
     s3: new S3Client({ region: required(env, 'AWS_REGION') }),
     mediaBucket: required(env, 'MEDIA_BUCKET'),
     mediaSecret: required(env, 'MEDIA_SECRET'),

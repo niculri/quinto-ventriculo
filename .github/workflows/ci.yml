@@ -3,7 +3,7 @@
 name: CI
 
 on:
-  # The same list as CI_IGNORED_PATHS in packages/ops/src/deployCi.ts: none of these goes into the build or a test.
+  # None of these goes into the build or a test.
   push:
     branches: [main, 'ship/**']
     paths-ignore: ['docs/**', '.claude/**', '*.md']
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # By event: a run by hand must not cancel the push run of the same commit, which npm run deploy needs green.
+  # By event: a run by hand must not cancel the push run of the same commit, which a release needs green.
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -229,7 +229,7 @@ jobs:
         working-directory: apps/api
 
   # main only moves forward to a commit that passed everything. A push with this token starts no other workflow, so the
-  # commit is not tested twice: `npm run deploy` takes this run.
+  # commit is not tested twice: a release takes this run.
   to-main:
     name: Into main
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ship/')

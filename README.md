@@ -29,7 +29,7 @@ packages/
   anki-search/    la sintaxis de búsqueda de Anki (parser y evaluador), probada contra Anki
   quiz/           la ronda de un test de práctica, sin React ni red
   importer/       CLI que lleva el material a la base de contenido y sus imágenes a R2
-  ops/            despliegue (npm run deploy) y prueba de humo
+  ops/            despliegue en AWS (aws/) y prueba de humo
 db/
   users/          migraciones de la base de usuarios
   content/        migraciones de la base de contenido

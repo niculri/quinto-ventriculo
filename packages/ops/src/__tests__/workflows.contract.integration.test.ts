@@ -1,8 +1,7 @@
-// Text checks on the workflows and the hook: only a CI run of a push to main deploys, and they agree on what runs.
+// Text checks on the workflows, the hook and the Worker: they agree on what runs, and none takes the domain.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CI_IGNORED_PATHS, CI_WORKFLOW_FILE, ciIgnored } from '../deployCi';
 import { repositoryRoot } from '../repositoryRoot';
 
 const workflow = (name: string) =>
@@ -10,7 +9,6 @@ const workflow = (name: string) =>
 
 describe('GitHub workflows', () => {
   const ci = workflow('ci.yml');
-  const deploy = workflow('deploy.yml');
   const watch = workflow('watch.yml');
 
   it('the CI runs for what changes; every night the watch repeats every test, in parts that together are all', () => {
@@ -34,43 +32,18 @@ describe('GitHub workflows', () => {
     }
   });
 
-  it('a push or a pull request of only docs does not run the CI: the same list as npm run deploy', () => {
-    const lists = [...ci.matchAll(/paths-ignore: \[(.*)\]/g)].map((m) =>
-      m[1]!.split(',').map((p) => p.trim().replace(/^'|'$/g, '')),
-    );
-    expect(lists).toEqual([[...CI_IGNORED_PATHS], [...CI_IGNORED_PATHS]]);
-    for (const path of ['docs/configuracion.md', '.claude/specs/x.md', 'README.md', 'CLAUDE.md']) {
-      expect(ciIgnored(path)).toBe(true);
-    }
-    for (const path of [
-      'packages/anki-search/README.md',
-      'apps/web/src/app.tsx',
-      'package.json',
-      'content/catalog.json',
-      'docs.ts',
-      '.github/workflows/ci.yml',
-    ]) {
-      expect(ciIgnored(path)).toBe(false);
-    }
+  it('a push or a pull request of only docs does not run the CI', () => {
+    const lists = [...ci.matchAll(/paths-ignore: \[(.*)\]/g)].map((m) => m[1]);
+    expect(lists).toEqual(["'docs/**', '.claude/**', '*.md'", "'docs/**', '.claude/**', '*.md'"]);
   });
 
   it('a run by hand does not cancel a push run of the same commit (nor the other way round)', () => {
     expect(ci).toContain('group: ci-${{ github.event_name }}-${{ github.ref }}');
   });
 
-  it('npm run deploy and deploy.yml look at the same workflow', () => {
-    expect(CI_WORKFLOW_FILE).toBe('ci.yml');
-    expect(ci).toMatch(/^name: CI$/m);
-    expect(deploy).toMatch(/workflows: \[CI\]/);
-  });
-
-  it('deploy.yml deploys only a CI run triggered by a push to this repository', () => {
-    expect(deploy).toContain("github.event.workflow_run.event == 'push'");
-    expect(deploy).toContain("github.event.workflow_run.conclusion == 'success'");
-    expect(deploy).toContain(
-      'github.event.workflow_run.head_repository.full_name == github.repository',
-    );
-    expect(deploy).not.toMatch(/^\s*schedule:/m);
+  it('the Worker does not claim the domain, which is of CloudFront', () => {
+    const worker = readFileSync(join(repositoryRoot(), 'apps', 'api', 'wrangler.jsonc'), 'utf8');
+    expect(worker).not.toMatch(/"routes"\s*:|custom_domain/);
   });
 
   it('knip, the test names and the quarantine are checked in npm run check and in the CI', () => {

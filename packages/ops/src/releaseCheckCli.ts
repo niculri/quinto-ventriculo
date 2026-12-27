@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { r2Media } from '@qv/importer';
 import { MediaKey } from '@qv/schema/http';
-import { envFileValue } from './deploySchema';
+import { envFileValue } from './envFile';
 import { runPsql } from './psql';
 import { releaseCheck } from './releaseCheck';
 import { repositoryRoot } from './repositoryRoot';

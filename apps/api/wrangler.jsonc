@@ -14,11 +14,7 @@
     // navigations get index.html; the API and missing files reach the Worker (src/worker.ts).
     "not_found_handling": "single-page-application",
   },
-  // A Cloudflare Redirect Rule sends the bare domain to www before it reaches the Worker.
-  "routes": [
-    { "pattern": "www.quintoventriculo.cl", "custom_domain": true },
-    { "pattern": "quintoventriculo.cl", "custom_domain": true },
-  ],
+  // No `routes`: the domain points to CloudFront, and a custom domain here would take it away from the site.
   "workers_dev": true,
   // Workers Paid: CPU time per request (waiting on the network does not count). Cloudflare's default is 30 s; 15 s
   // stops a runaway request well before it costs anything, and is far above what any route uses.

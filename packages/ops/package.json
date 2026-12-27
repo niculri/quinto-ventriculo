@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Publishing safely without branch protection: npm run deploy (only a pushed commit with green CI), npm run smoke (the site answers, without a session), npm run release:check (the review list of the draft, read-only)",
+  "description": "The release scripts of AWS (aws/), npm run smoke (the site answers, without a session), npm run release:check (the review list of the draft, read-only)",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "typecheck": "tsc -p ."

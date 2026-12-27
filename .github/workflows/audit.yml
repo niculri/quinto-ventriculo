@@ -1,4 +1,4 @@
-# Known vulnerabilities in what ships (the Worker and the web). Apart from the CI, which `npm run deploy` needs green:
+# Known vulnerabilities in what ships (the Worker and the web). Apart from the CI, which a release needs green:
 # an advisory published overnight must not hold back a fix. `npm audit` alone also lists the tools'.
 name: Audit
 

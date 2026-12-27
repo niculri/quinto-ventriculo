@@ -12,7 +12,6 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "deploy": "wrangler deploy",
     "types": "wrangler types"
   },
   "dependencies": {

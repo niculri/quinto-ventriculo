@@ -46,7 +46,7 @@ export function creatorPhoto(): Plugin {
       };
     },
     configResolved(config) {
-      // Said in every build, so that `npm run deploy` shows whether the picture went in (without the private
+      // Said in every build, so that a release shows whether the picture went in (without the private
       // repository the build does not fail: /about shows the initials).
       if (building) {
         config.logger.info(

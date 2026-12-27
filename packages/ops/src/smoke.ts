@@ -1,4 +1,4 @@
-// The smoke test of `npm run smoke` and `npm run deploy`: a few reads, without a session, that tell if the site answers.
+// The smoke test of `npm run smoke`: a few reads, without a session, that tell if the site answers.
 
 export const DEFAULT_SITE = 'https://www.quintoventriculo.cl';
 

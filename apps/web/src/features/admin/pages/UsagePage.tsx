@@ -1,5 +1,5 @@
 // «Administración» → «Uso»: how much the site is used, in figures of 5 students or more, never who.
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Catalog, UsageReport } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
@@ -18,9 +18,6 @@ import { Notice } from '../../../shared/ui/Notice';
 import { useRefreshUsage, useUsageReport } from '../hooks/useUsageReport';
 import { accountCount } from '../model/access';
 import { usagePageStrings as s } from './strings/UsagePage.strings';
-
-/** The visits and the pages are in Cloudflare Web Analytics; `:account` opens the viewer's own account. */
-const WEB_ANALYTICS_URL = 'https://dash.cloudflare.com/?to=/:account/web-analytics';
 
 export function UsagePage() {
   const usage = useUsageReport();
@@ -54,15 +51,6 @@ export function UsagePage() {
             />
             {s.refresh}
           </button>
-          <a
-            href={WEB_ANALYTICS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
-          >
-            {s.analytics}
-            <ExternalLink className="size-3.5" aria-hidden="true" />
-          </a>
         </div>
       </AdminSectionTitle>
       <p className="mt-2 text-sm text-muted">

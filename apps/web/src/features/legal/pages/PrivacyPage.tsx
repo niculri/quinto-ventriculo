@@ -106,13 +106,13 @@ export function PrivacyPage() {
           tema claro u oscuro, las secciones que dejaste abiertas, la última pestaña de un test, el
           alto de Inicio y los consejos que ya se te mostraron) y el último apunte que abriste, para
           ofrecértelo en «Seguir». No salen de ese navegador: la sesión se borra al cerrarla, y lo
-          demás cuando borras los datos del sitio en tu navegador. El sitio no usa cookies de
-          publicidad ni de seguimiento.
+          demás cuando borras los datos del sitio en tu navegador. El sitio usa una cookie propia
+          para mantener tu sesión abierta, y ninguna de publicidad ni de seguimiento.
         </p>
         <p>
-          <strong>Registros técnicos.</strong> Los servidores del sitio (Supabase y Cloudflare)
-          anotan datos de cada pedido, como la hora, lo que se pidió y la dirección IP, para
-          encontrar fallas y frenar ataques. Se borran solos en pocos días (a lo más 7).
+          <strong>Registros técnicos.</strong> Los servidores del sitio (Amazon Web Services) anotan
+          datos técnicos, como la hora y las fallas, para encontrar problemas y frenar ataques. Se
+          borran solos a los 30 días.
         </p>
         <p>
           <strong>Fallas de una página.</strong> Si una página del sitio falla en tu navegador, se
@@ -121,12 +121,11 @@ export function PrivacyPage() {
           · Safari 18»), el tamaño de la ventana y si era un teléfono. Si tenías la sesión abierta y
           ya habías aceptado esta política, se anota también el identificador de tu cuenta en el
           sitio (un código, no tu correo ni tu nombre), para saber a quién le pasó y poder
-          arreglarlo. Lo guarda Cloudflare.
+          arreglarlo. Queda en la base de datos del sitio.
         </p>
         <p>
           No guardamos tu clave (entras con Google, que nunca nos la da), tu RUT ni tus notas del
-          curso. Para contar las visitas usamos Cloudflare Web Analytics, que no usa cookies ni
-          guarda datos que te identifiquen.
+          curso. El sitio no usa servicios de medición de otras empresas.
         </p>
       </Part>
 
@@ -219,37 +218,33 @@ export function PrivacyPage() {
         <p>Estas empresas guardan o procesan los datos por encargo del sitio:</p>
         <ul>
           <li>
-            <strong>Supabase:</strong> la base de datos con tu cuenta, tu avance y lo demás del
-            punto 2, y la entrada con Google. Sus servidores están en São Paulo, Brasil.
-          </li>
-          <li>
-            <strong>Cloudflare:</strong> entrega el sitio y sus imágenes, reenvía el correo de
-            contacto, cuenta las visitas (Web Analytics), guarda las fallas de páginas (Analytics
-            Engine) y las copias de seguridad cifradas de la base de datos. Su red tiene servidores
-            en muchos países, y la empresa es de Estados Unidos.
-          </li>
-          <li>
-            <strong>GitHub:</strong> cada noche hace la copia de seguridad de la base de datos en
-            sus servidores y la deja cifrada en Cloudflare. La copia sin cifrar existe solo mientras
-            se hace y se borra al terminar; GitHub no la guarda. Es de Estados Unidos (de
-            Microsoft).
+            <strong>Amazon Web Services (AWS):</strong> los servidores del sitio, la base de datos
+            con tu cuenta, tu avance y lo demás del punto 2, las imágenes y las copias de seguridad
+            cifradas. Todo se guarda en Santiago de Chile. Para entregarte las páginas usa su red
+            (CloudFront), que tiene servidores en muchos países y responde desde el más cercano. La
+            empresa es de Estados Unidos.
           </li>
           <li>
             <strong>Google:</strong> te identifica cuando entras con tu cuenta @ug.uchile.cl y
-            recibe los correos que escribes al contacto. Es de Estados Unidos.
+            recibe los correos que escribes al contacto, en una casilla de Gmail del responsable. Es
+            de Estados Unidos.
+          </li>
+          <li>
+            <strong>Cloudflare:</strong> dirige el nombre del sitio a sus servidores y reenvía el
+            correo de contacto. No guarda tu cuenta ni tu avance. Es de Estados Unidos.
           </li>
         </ul>
         <p>
-          Por eso tus datos salen de Chile, a Brasil, a Estados Unidos y a los países donde
-          Cloudflare tiene servidores. No afirmamos que esos países tengan un nivel de protección
-          igual al de Chile. La garantía son los acuerdos de tratamiento de datos de Supabase,
-          Cloudflare y Google Cloud (en inglés, «Data Processing Agreement»), con cláusulas tipo
-          para enviar datos a otros países: los obligan a usarlos solo para dar su servicio al sitio
-          y a protegerlos. Con GitHub, cuyo acuerdo de tratamiento de datos no cubre las cuentas
-          personales como la del sitio, rigen sus términos de servicio y su declaración de
-          privacidad; por eso la copia sale de sus servidores ya cifrada, con una clave que GitHub
-          no tiene. Los correos que escribes al contacto llegan a una casilla de Gmail del
-          responsable.
+          Tus datos se guardan en Chile. Pueden pasar por servidores de otros países cuando entras
+          desde fuera, cuando te identificas con Google o si escribes al correo de contacto. No
+          afirmamos que esos países tengan un nivel de protección igual al de Chile. La garantía son
+          los acuerdos de tratamiento de datos de AWS, Google Cloud y Cloudflare (en inglés, «Data
+          Processing Agreement»), que los obligan a usarlos solo para dar su servicio al sitio y a
+          protegerlos.
+        </p>
+        <p>
+          Hasta 30 días después de la fecha de esta versión queda además una copia en los
+          proveedores de antes (Supabase, en Brasil, y Cloudflare), que después se borra.
         </p>
       </Part>
 
@@ -307,18 +302,17 @@ export function PrivacyPage() {
             que estudias.
           </li>
           <li>Cada sesión, hasta que la cierras.</li>
-          <li>Los registros técnicos, unos pocos días (a lo más 7).</li>
+          <li>Los registros técnicos, 30 días.</li>
           <li>
-            <strong>Las fallas de una página,</strong> tres meses: Cloudflare las borra solo al
-            cumplirse. El administrador ve las de los últimos 30 días. No se pueden borrar una por
-            una antes de ese plazo, pero si eliminas tu cuenta, las que quedan ya no dicen quién
-            eras: tu correo y tu nombre se borran de la base de datos, y el identificador solo no
-            lleva a nadie.
+            <strong>Las fallas de una página,</strong> tres meses. El administrador ve las de los
+            últimos 30 días. No se pueden borrar una por una antes de ese plazo, pero si eliminas tu
+            cuenta, las que quedan ya no dicen quién eras: tu correo y tu nombre se borran de la
+            base de datos, y el identificador solo no lleva a nadie.
           </li>
           <li>
             Las copias de seguridad de la base de datos se hacen cada noche y se guardan cifradas en
-            Cloudflare, por 30 días como máximo: lo que se borra de tu cuenta desaparece también de
-            ellas cuando vence la última copia que lo tenía.
+            Amazon Web Services, por 30 días como máximo: lo que se borra de tu cuenta desaparece
+            también de ellas cuando vence la última copia que lo tenía.
           </li>
           <li>
             Los correos que escribes al contacto quedan en esa casilla; si quieres que se borren,
@@ -334,11 +328,10 @@ export function PrivacyPage() {
             <Link to={paths.accountSettings} className="text-brand underline">
               Opciones → Datos de usuario
             </Link>
-            , «Descargar mis datos» te entrega un archivo JSON con todo lo tuyo que está en la base
-            de datos, incluido el registro de cómo usas el sitio, que puedes abrir o llevar a otro
-            programa. Las fallas de páginas no van en ese archivo, porque no están en la base de
-            datos: si quieres saber cuáles quedaron anotadas con tu cuenta, escribe a{' '}
-            <ContactLink />.
+            , «Descargar mis datos» te entrega un archivo JSON con todo lo tuyo, incluido el
+            registro de cómo usas el sitio, que puedes abrir o llevar a otro programa. Las fallas de
+            páginas no van en ese archivo, porque se guardan aparte: si quieres saber cuáles
+            quedaron anotadas con tu cuenta, escribe a <ContactLink />.
           </li>
           <li>
             <strong>Rectificación:</strong> tu nombre y tu foto vienen de Google: si los cambias

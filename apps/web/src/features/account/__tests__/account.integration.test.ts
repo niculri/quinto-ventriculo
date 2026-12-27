@@ -27,7 +27,7 @@ describe('/privacy and /terms', () => {
       await screen.findByRole('heading', { level: 1, name: 'Política de privacidad' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Versión ${LEGAL_VERSIONS.privacy.version} · 12 de diciembre de 2026`),
+      screen.getByText(`Versión ${LEGAL_VERSIONS.privacy.version} · 27 de diciembre de 2026`),
     ).toBeInTheDocument();
     expect(screen.queryByText('Traducción')).toBeNull();
     expect(screen.queryByRole('button', { name: /Entrar con Google/ })).toBeNull();
@@ -63,10 +63,10 @@ describe('/privacy and /terms', () => {
     expect(part(/Por qué podemos usarlos/)).toHaveTextContent(/consentimiento/);
     expect(part(/Quién los ve/)).toHaveTextContent(/reportes de errores con el nombre y el correo/);
     const where = part(/Quién los procesa y dónde están/);
-    expect(where).toHaveTextContent(/Supabase.*São Paulo, Brasil/);
+    expect(where).toHaveTextContent(/Amazon Web Services.*Santiago de Chile/);
     expect(where).toHaveTextContent(/Cloudflare/);
-    expect(where).toHaveTextContent(/salen de Chile/);
-    expect(where).toHaveTextContent(/GitHub:.*copia de seguridad.*cifrada en Cloudflare/);
+    expect(where).toHaveTextContent(/se guardan en Chile/);
+    expect(where).toHaveTextContent(/copias de seguridad cifradas/);
     expect(part(/Cómo los cuidamos/)).toHaveTextContent(/cifrado/);
     const time = part(/Cuánto tiempo los guardamos/);
     expect(time).toHaveTextContent(/7 días para arrepentirte/);

@@ -14,14 +14,12 @@ export function contentSecurityPolicy(supabaseUrl: string, googleButton: boolean
   const google = (part: keyof typeof GOOGLE) => (googleButton ? ` ${GOOGLE[part]}` : '');
   return [
     "default-src 'self'",
-    // Cloudflare Web Analytics injects its beacon into the HTML; it reports to /cdn-cgi/rum on the site's own domain,
-    // and to cloudflareinsights.com when installed by hand.
-    `script-src 'self' https://static.cloudflareinsights.com${google('script')}`,
+    `script-src 'self'${google('script')}`,
     // The widths of the note figures go in style attributes.
     `style-src 'self' 'unsafe-inline'${google('style')}`,
     "img-src 'self' data: https://lh3.googleusercontent.com",
     "font-src 'self'",
-    `connect-src 'self'${supabaseUrl && ` ${supabaseUrl}`} https://cloudflareinsights.com${google('connect')}`,
+    `connect-src 'self'${supabaseUrl && ` ${supabaseUrl}`}${google('connect')}`,
     ...(googleButton ? [`frame-src ${GOOGLE.frame}`] : []),
     "frame-ancestors 'none'",
     "base-uri 'self'",

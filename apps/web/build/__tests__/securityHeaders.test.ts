@@ -16,24 +16,13 @@ describe('contentSecurityPolicy', () => {
     const csp = contentSecurityPolicy('https://users.example.test', false);
     expect(csp).not.toContain('accounts.google.com');
     expect(directives(csp)['frame-src']).toBeUndefined();
-    expect(directives(contentSecurityPolicy('', false))['connect-src']).toEqual([
-      "'self'",
-      'https://cloudflareinsights.com',
-    ]);
-    expect(directives(csp)['connect-src']).toEqual([
-      "'self'",
-      'https://users.example.test',
-      'https://cloudflareinsights.com',
-    ]);
+    expect(directives(contentSecurityPolicy('', false))['connect-src']).toEqual(["'self'"]);
+    expect(directives(csp)['connect-src']).toEqual(["'self'", 'https://users.example.test']);
   });
 
   it('with Google, only its script, stylesheet, frame and calls under /gsi/', () => {
     const d = directives(contentSecurityPolicy('https://users.example.test', true));
-    expect(d['script-src']).toEqual([
-      "'self'",
-      'https://static.cloudflareinsights.com',
-      'https://accounts.google.com/gsi/client',
-    ]);
+    expect(d['script-src']).toEqual(["'self'", 'https://accounts.google.com/gsi/client']);
     expect(d['style-src']).toEqual([
       "'self'",
       "'unsafe-inline'",

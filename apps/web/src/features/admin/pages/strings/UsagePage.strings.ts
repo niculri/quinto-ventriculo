@@ -2,7 +2,6 @@
 
 export const usagePageStrings = {
   title: 'Uso',
-  analytics: 'Visitas y páginas en Cloudflare',
   intro:
     'Cifras exactas, desde 0, que suman a los alumnos sin decir quiénes. Los días son de Santiago y empiezan a las 4:00, como en Anki. Se calculan cada 10 minutos; «Recalcular» las trae al momento.',
   refresh: 'Recalcular',

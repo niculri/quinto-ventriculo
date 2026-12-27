@@ -86,10 +86,6 @@ describe('«Uso»', () => {
       screen.getByText('Las aperturas y las búsquedas no están configuradas en este sitio.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Lo más abierto')).toBeNull();
-    expect(screen.getByRole('link', { name: /Visitas y páginas en Cloudflare/ })).toHaveAttribute(
-      'href',
-      'https://dash.cloudflare.com/?to=/:account/web-analytics',
-    );
   });
 
   it('the most used, with links; by course and assessment; activation and invited', async () => {

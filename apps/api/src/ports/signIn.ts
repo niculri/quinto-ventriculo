@@ -35,7 +35,7 @@ export interface Accounts {
   ): Promise<Entered>;
   /** Null when it is no longer open; `renewed` when using it moved its end. */
   use(sessionId: string, userId: string): Promise<(OpenSession & { renewed: boolean }) | null>;
-  /** Asked on each request, and remembered for some seconds. */
+  /** Asked on each request, and remembered for some seconds by each process: one closed in another lasts those here. */
   isOpen(sessionId: string, userId: string): Promise<boolean>;
   /** Closes every session of the account, if this one is still open. */
   leave(sessionId: string, userId: string): Promise<void>;

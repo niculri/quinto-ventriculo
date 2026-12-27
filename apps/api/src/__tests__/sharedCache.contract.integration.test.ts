@@ -48,6 +48,7 @@ const NOT_CACHED = {
   clientError: 'a write',
   usage: 'administration',
   usageRefresh: 'administration',
+  servers: 'administration',
   clientErrors: 'administration',
   cardQuality: 'administration',
   release: 'administration',

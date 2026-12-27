@@ -33,6 +33,7 @@ import {
   ThumbSignature,
   UnpublishedLog,
   UsageOpenAck,
+  ServersReport,
   UsageReport,
   ClientErrorsReport,
 } from '@qv/schema';
@@ -58,6 +59,7 @@ import { Curriculum } from '@qv/schema/curriculum';
 import { PlateBooks, PlateDetail, PlateSearchResponse } from '@qv/schema/plates';
 import type {
   ClientErrorPeriod,
+  ServerRange,
   PublishFinishRequest,
   PublishRequest,
   SaveAnnouncementRequest,
@@ -338,6 +340,9 @@ export function createApiClient(
     /** The usage figures computed now, instead of the ones kept every 10 minutes. */
     refreshUsage: () =>
       request(apiPaths.usageRefresh(), UsageReport, undefined, { method: 'POST' }),
+    /** How the site runs on AWS. */
+    servers: (range: ServerRange, signal?: AbortSignal) =>
+      request(apiPaths.servers(range), ServersReport, signal),
     clientErrors: (days: ClientErrorPeriod, signal?: AbortSignal) =>
       request(apiPaths.clientErrors(days), ClientErrorsReport, signal),
     /** Which cards of a deck (and those below it) work, in sums of 5 students or more. */

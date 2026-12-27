@@ -19,16 +19,10 @@ import {
   QuizzesPanel,
   SectionsPanel,
 } from './ContentPanels';
-import { ErrorsPanel, IngestPanel, WorkerPanel } from './OperationsPanels';
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mt-8">
-      <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
-      {children}
-    </div>
-  );
-}
+import { DailyPanel } from './DailyPanel';
+import { ErrorsPanel, IngestPanel } from './OperationsPanels';
+import { ServersGroup } from './ServersGroup';
+import { Group } from '../dashboard/Group';
 
 const two = 'grid grid-cols-1 gap-4 xl:grid-cols-2';
 const three = 'grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3';
@@ -84,15 +78,15 @@ export function UsageDashboard({ data, errors }: { data: DashboardData | null; e
         <p className="text-xs text-muted">
           {data ? s.updated(formatDateTime(data.report.generatedAt)) : '\u00a0'}
         </p>
-        <RangeSwitch label={s.range} value={range} names={s.ranges} onChange={setRange} />
+        <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
       </div>
       <Overview data={data} errors={errors} range={range} />
-      {data ? <Details data={data} errors={errors} /> : null}
+      {data ? <Details data={data} errors={errors} range={range} /> : null}
     </>
   );
 }
 
-function Details({ data, errors }: { data: DashboardData; errors: Errors }) {
+function Details({ data, errors, range }: { data: DashboardData; errors: Errors; range: Range }) {
   const { report, activity, catalog, accounts } = data;
   return (
     <>
@@ -104,6 +98,9 @@ function Details({ data, errors }: { data: DashboardData; errors: Errors }) {
         <HoursPanel activity={activity} />
         <DevicesPanel activity={activity} />
       </div>
+      <Group title={s.groups.daily}>
+        <DailyPanel report={report} activity={activity} range={range} />
+      </Group>
       <Group title={s.groups.content}>
         <div className={three}>
           <SectionsPanel activity={activity} />
@@ -115,15 +112,15 @@ function Details({ data, errors }: { data: DashboardData; errors: Errors }) {
         </div>
       </Group>
       <Group title={s.groups.operations}>
-        <div className={three}>
+        <div className={two}>
           <FunnelPanel report={report} accounts={accounts} />
           <ErrorsPanel errors={errors} />
-          <WorkerPanel report={report} />
         </div>
         <div className="mt-4">
           <IngestPanel activity={activity} report={report} />
         </div>
       </Group>
+      <ServersGroup />
     </>
   );
 }

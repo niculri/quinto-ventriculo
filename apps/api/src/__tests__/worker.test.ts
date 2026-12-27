@@ -89,20 +89,6 @@ async function answer(input: RequestInfo | URL, init?: RequestInit) {
     if (fn === 'release_log') return json({ releases: [] });
     return json(pathname.startsWith('/rest/v1/rpc/') && !fn.startsWith('anki_') ? null : []);
   }
-  if (request.url === 'https://api.cloudflare.com/client/v4/graphql') {
-    const day = new Date().toISOString().slice(0, 10);
-    return json({
-      data: {
-        viewer: {
-          accounts: [
-            {
-              workersInvocationsAdaptive: [{ sum: { requests: 1234 }, dimensions: { date: day } }],
-            },
-          ],
-        },
-      },
-    });
-  }
   return json({ data: [] });
 }
 
@@ -223,7 +209,7 @@ describe('worker composition', () => {
     const { call } = await workerWith();
     // Publishing by pieces is only in AWS.
     const panel = Object.values(API_ROUTES).filter((r) =>
-      /^\/admin\/(?!publications|items)/.test(r.pattern),
+      /^\/admin\/(?!publications|items|servers)/.test(r.pattern),
     );
     expect(panel).toHaveLength(23);
     for (const { method, pattern } of panel) {
@@ -233,7 +219,7 @@ describe('worker composition', () => {
     }
   });
 
-  it('the version, the deep health with its six checks, and the usage report with its three readers', async () => {
+  it('the version, the deep health with its six checks, and the usage report with its two readers', async () => {
     const { call } = await workerWith();
     expect(await (await call('/api/health', null)).json()).toEqual({
       ok: true,
@@ -250,17 +236,15 @@ describe('worker composition', () => {
     });
     const usage = await (await call('/api/admin/usage', ADMIN)).json<{
       opensStatus: string;
-      workerRequests: { requests: number }[] | null;
     }>();
     expect(usage.opensStatus).toBe('ok');
     const errors = await (await call('/api/admin/errors?days=7', ADMIN)).json<{ days: number }>();
     expect(errors.days).toBe(7);
-    expect(usage.workerRequests?.map((d) => d.requests).at(-1)).toBe(1234);
     const bare = await workerWith(['CF_ANALYTICS_TOKEN']);
     const without = await (await bare.call('/api/admin/usage', ADMIN)).json<{
-      workerRequests: unknown;
+      opensStatus: string;
     }>();
-    expect(without.workerRequests).toBeNull();
+    expect(without.opensStatus).toBe('not_configured');
   });
 
   it('the three rate limits: by student with a session, by address without one, the images apart, and 429 once used up', async () => {

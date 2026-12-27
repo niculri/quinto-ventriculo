@@ -49,7 +49,7 @@ function partOrNull<T>(raw: unknown, parse: (raw: unknown) => T): T | null {
 export function usageReader(deps: Dependencies, catalog: PublishedCatalog): UsageReader {
   const sources: CloudflareUsageSources = {
     usageOpens: deps.configured.usageOpens ? deps.usageOpens : null,
-    workerRequests: deps.configured.workerRequests ? deps.workerRequests : null,
+    dailyFigures: deps.configured.dailyFigures ? deps.dailyFigures : null,
     now: () => deps.now() * 1000,
   };
   let refreshedAt = -Infinity;
@@ -92,7 +92,7 @@ export function usageReader(deps: Dependencies, catalog: PublishedCatalog): Usag
       try {
         const { figures, opens, again } = await (fresh ? computed(token) : read(token));
         const report = usageReport(figures.usage, opens.opens, {
-          workerRequests: opens.workerRequests,
+          daily: opens.daily,
           atlas: partOrNull(figures.atlas, atlasUsage),
           activity: partOrNull(figures.activity, activityUsage),
         });

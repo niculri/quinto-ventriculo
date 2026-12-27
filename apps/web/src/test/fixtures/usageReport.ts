@@ -27,7 +27,7 @@ export const emptyReport = (over: Partial<UsageReport> = {}): UsageReport => ({
   atlas: null,
   activity: null,
   opensStatus: 'ok',
-  workerRequests: null,
+  daily: null,
   ...over,
 });
 

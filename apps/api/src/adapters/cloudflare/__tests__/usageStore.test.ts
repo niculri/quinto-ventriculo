@@ -5,7 +5,7 @@ import { r2UsageCloudflareStore } from '../usageStore';
 const FIGURES = {
   computedAt: '2026-12-16T12:00:00.000Z',
   opens: { status: 'not_configured' as const },
-  workerRequests: null,
+  daily: null,
 };
 
 function bucket() {

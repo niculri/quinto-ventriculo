@@ -1,12 +1,11 @@
-// Tests the dashboard's panels on how the site runs: the errors from the browsers, the events recorded and the requests
-// to the Worker against what the plan includes.
+// Tests the dashboard's panels on how the site runs: the errors from the browsers and the events recorded.
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { FEW } from '@qv/schema';
 import type { ActivityDay, ClientErrorGroup } from '@qv/schema';
 import { activityOf, emptyReport } from '../../../../../test/fixtures/usageReport';
-import { ErrorsPanel, IngestPanel, WorkerPanel } from '../OperationsPanels';
+import { ErrorsPanel, IngestPanel } from '../OperationsPanels';
 
 const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -119,39 +118,5 @@ describe('IngestPanel', () => {
     expect(screen.getByText('Eventos por alumno activo · 30 días').nextSibling).toHaveTextContent(
       '—',
     );
-  });
-});
-
-describe('WorkerPanel', () => {
-  const requests = (n: number) => [
-    { day: '2026-11-27', requests: n },
-    { day: '2026-11-28', requests: 0 },
-  ];
-
-  it('the requests against the monthly 10.000.000 and a chart of them', () => {
-    const { container } = render(
-      <WorkerPanel report={emptyReport({ workerRequests: requests(2_500_000) })} />,
-    );
-    expect(
-      screen.getByText(/2\.500\.000 de 10\.000\.000 incluidos al mes \(25 ?%\)/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Pedidos al Worker por día' })).toBeInTheDocument();
-    expect(container.querySelector('rect')?.getAttribute('fill')).toBe('var(--area-health)');
-  });
-
-  it('from 80 % of the month on the columns turn red', () => {
-    const { container } = render(
-      <WorkerPanel report={emptyReport({ workerRequests: requests(8_000_000) })} />,
-    );
-    expect(container.querySelector('rect')?.getAttribute('fill')).toBe('var(--danger)');
-  });
-
-  it('when they could not be read it says so, without a chart or a total', () => {
-    render(<WorkerPanel report={emptyReport()} />);
-    expect(
-      screen.getByText('No se pudieron leer los pedidos. Intenta de nuevo en un rato.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.queryByText(/incluidos al mes/)).toBeNull();
   });
 });

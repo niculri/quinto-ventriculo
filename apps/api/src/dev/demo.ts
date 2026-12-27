@@ -13,7 +13,8 @@ import { publishingSite } from '../adapters/memory/publishing';
 import { folderReleaseRepository } from '../adapters/memory/releases';
 import { memorySiteSettings } from '../adapters/memory/settings';
 import { folderUnpublishedRepository } from '../adapters/memory/unpublished';
-import { demoUsageEvents, demoUsageStats } from '../adapters/memory/usage';
+import { demoServers, demoTraffic } from '../adapters/memory/servers';
+import { demoDailyFigures, demoUsageEvents, demoUsageStats } from '../adapters/memory/usage';
 import { supabaseVerifier } from '../adapters/supabase/session';
 import { supabaseStudentData } from '../adapters/supabase/studentData';
 import { createApp } from '../app';
@@ -138,6 +139,9 @@ export async function createDemoApp(outputFolder: string, options: DemoOptions =
     cardQuality: demoCardQuality(bundle),
     usageOpens: usageEvents,
     usageEvents,
+    dailyFigures: demoDailyFigures(),
+    serverMetrics: demoServers(),
+    trafficReader: demoTraffic(),
     clientErrors,
     clientErrorsReader: clientErrors,
     deepHealth: deepHealth({

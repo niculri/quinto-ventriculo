@@ -1,5 +1,5 @@
 // Zod schemas of the admin panel's usage figures: totals over students, never a row per student, from the users'
-// database plus the opens the Worker counts in Workers Analytics Engine (without who or what was searched).
+// database plus the opens the API counts (without who or what was searched).
 import { z } from 'zod';
 import { Slug } from '../content/content';
 import { DeckId } from '../anki/flashcards';
@@ -58,14 +58,28 @@ export type UsageOpenAck = z.infer<typeof UsageOpenAck>;
 
 const Day = z.iso.date();
 
-/** What Workers Paid includes in a month over the whole Cloudflare account; past it, each million is billed. */
-export const WORKER_MONTHLY_REQUESTS = 10_000_000;
-/** How many days back «Pedidos al Worker» goes, today included: about one billing month. */
-export const WORKER_REQUEST_DAYS = 30;
-
-/** The Worker's requests of one UTC day (Cloudflare's day, not the site's day). */
-export const WorkerRequestDay = z.object({ day: Day, requests: z.number().int().nonnegative() });
-export type WorkerRequestDay = z.infer<typeof WorkerRequestDay>;
+/** What happened on one site day, over everyone: what the panel charts besides `ActivityDay`. */
+export const DailyFigures = z.object({
+  day: Day,
+  /** Accounts made that day. */
+  accounts: z.number().int().nonnegative(),
+  /** Students who answered a card or a question. */
+  studying: z.number().int().nonnegative(),
+  cards: z.number().int().nonnegative(),
+  newCards: z.number().int().nonnegative(),
+  quizAnswers: z.number().int().nonnegative(),
+  roundsStarted: z.number().int().nonnegative(),
+  roundsFinished: z.number().int().nonnegative(),
+  plates: z.number().int().nonnegative(),
+  atlasSearches: z.number().int().nonnegative(),
+  reports: z.number().int().nonnegative(),
+  notes: z.number().int().nonnegative(),
+  decks: z.number().int().nonnegative(),
+  quizzes: z.number().int().nonnegative(),
+  searches: z.number().int().nonnegative(),
+  errors: z.number().int().nonnegative(),
+});
+export type DailyFigures = z.infer<typeof DailyFigures>;
 
 const PeriodTotals = <T extends z.ZodType>(f: T) => z.object({ today: f, last7: f, last30: f });
 
@@ -210,8 +224,8 @@ export const UsageReport = z.object({
   /** Null when admin_activity_report() could not be read (a database without it, or its query failed). */
   activity: UsageActivity.nullable(),
   opensStatus: z.enum(['ok', 'not_configured', 'unavailable']),
-  /** Oldest first; null when they could not be read (no Analytics token, or its query failed). */
-  workerRequests: z.array(WorkerRequestDay).nullable(),
+  /** The last `ACTIVITY_DAYS`, oldest first; null when they could not be read. */
+  daily: z.array(DailyFigures).nullable(),
 });
 export type UsageReport = z.infer<typeof UsageReport>;
 
@@ -330,7 +344,7 @@ export const AdminUsageSnapshotRow = z.object({
 });
 export type AdminUsageSnapshotRow = z.infer<typeof AdminUsageSnapshotRow>;
 
-/** What «Uso» reads from Cloudflare (the opens and the Worker's requests), as the Worker keeps it between visits. */
+/** The opens and the days' figures of «Uso», as the scheduled task keeps them between visits. */
 export const UsageCloudflareFigures = z.object({
   computedAt: z.iso.datetime(),
   opens: z.discriminatedUnion('status', [
@@ -356,6 +370,7 @@ export const UsageCloudflareFigures = z.object({
     }),
     z.object({ status: z.enum(['not_configured', 'unavailable']) }),
   ]),
-  workerRequests: z.array(WorkerRequestDay).nullable(),
+  /** Without them in the figures kept before 27-12-2026. */
+  daily: z.array(DailyFigures).nullable().default(null),
 });
 export type UsageCloudflareFigures = z.infer<typeof UsageCloudflareFigures>;

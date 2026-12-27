@@ -1,31 +1,16 @@
-// The dashboard's panels on how the site runs: the errors the browsers sent, the events it records each day and the
-// requests to the Worker against what the plan includes.
+// The dashboard's panels on how the pages run: the errors the browsers sent and the events the site records each day.
 import { Link } from 'react-router';
-import { WORKER_MONTHLY_REQUESTS } from '@qv/schema';
 import type { ClientErrorsReport, UsageActivity, UsageReport } from '@qv/schema';
 import { paths } from '../../../../shared/lib/paths';
 import { NUMBER, shortDay } from '../../model/usage';
 import { longDay } from '../../model/usageChart';
 import { sumOver } from '../../model/dashboard';
 import { clientErrorsStrings } from '../../model/strings/clientErrors.strings';
+import { Figure } from '../dashboard/Figure';
 import { Panel } from '../dashboard/Panel';
 import { RankList } from '../dashboard/RankList';
 import { TrendChart } from '../dashboard/TrendChart';
 import { operationsPanelsStrings as s } from './strings/OperationsPanels.strings';
-
-const PERCENT = new Intl.NumberFormat('es-CL', {
-  style: 'percent',
-  maximumFractionDigits: 1,
-});
-
-function Figure({ label, value, tone = '' }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="truncate text-xs text-muted">{label}</p>
-      <p className={`text-xl font-semibold tabular-nums ${tone || 'text-ink'}`}>{value}</p>
-    </div>
-  );
-}
 
 export function ErrorsPanel({
   errors,
@@ -111,46 +96,6 @@ export function IngestPanel({
           },
         ]}
       />
-    </Panel>
-  );
-}
-
-export function WorkerPanel({ report }: { report: UsageReport }) {
-  const days = report.workerRequests;
-  const total = days?.reduce((t, d) => t + d.requests, 0) ?? 0;
-  const share = total / WORKER_MONTHLY_REQUESTS;
-  return (
-    <Panel
-      title={s.worker.title}
-      hint={
-        days
-          ? s.worker.of(
-              NUMBER.format(total),
-              NUMBER.format(WORKER_MONTHLY_REQUESTS),
-              PERCENT.format(share),
-            )
-          : undefined
-      }
-    >
-      {days ? (
-        <TrendChart
-          kind="bars"
-          label={s.worker.chart}
-          labels={days.map((d) => longDay(d.day, false))}
-          axisLabels={days.map((d) => shortDay(d.day))}
-          tickEvery={7}
-          series={[
-            {
-              key: 'requests',
-              label: s.worker.requests,
-              color: share >= 0.8 ? 'var(--danger)' : 'var(--area-health)',
-              values: days.map((d) => d.requests),
-            },
-          ]}
-        />
-      ) : (
-        <p className="text-sm text-muted">{s.worker.unavailable}</p>
-      )}
     </Panel>
   );
 }

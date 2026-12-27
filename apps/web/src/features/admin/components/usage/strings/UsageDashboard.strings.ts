@@ -2,11 +2,15 @@
 
 export const usageDashboardStrings = {
   range: 'Período de los gráficos',
-  ranges: { 30: 'Últimos 30 días', 90: 'Últimos 90 días' },
+  ranges: [
+    { value: 30, label: 'Últimos 30 días' },
+    { value: 90, label: 'Últimos 90 días' },
+  ],
   updated: (at: string) => `Actualizado: ${at}`,
   groups: {
     overview: 'Resumen',
     engagement: 'Uso y retención',
+    daily: 'Día por día',
     content: 'Lo más usado',
     operations: 'Operación',
   },

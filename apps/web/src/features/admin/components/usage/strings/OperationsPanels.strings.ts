@@ -21,12 +21,4 @@ export const operationsPanelsStrings = {
     answers: 'Respuestas de Anki · 30 días',
     perStudent: 'Eventos por alumno activo · 30 días',
   },
-  worker: {
-    title: 'Pedidos al Worker',
-    chart: 'Pedidos al Worker por día',
-    requests: 'Pedidos',
-    unavailable: 'No se pudieron leer los pedidos. Intenta de nuevo en un rato.',
-    of: (total: string, included: string, share: string) =>
-      `${total} de ${included} incluidos al mes (${share})`,
-  },
 } as const;

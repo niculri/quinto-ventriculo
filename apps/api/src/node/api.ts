@@ -12,11 +12,13 @@ import { postgresContentClient, postgresRawRpc } from '../adapters/postgres/cont
 import { databaseCheck } from '../adapters/postgres/health';
 import { postgresPublishing, withPublications } from '../adapters/postgres/publishing';
 import {
+  postgresDailyFigures,
   postgresErrorsReader,
   postgresEventLog,
   postgresOpensReader,
   postgresUsageStore,
 } from '../adapters/postgres/usageEvents';
+import { postgresTraffic, postgresTrafficReader } from '../adapters/postgres/traffic';
 import { postgresStudentData } from '../adapters/postgres/studentData';
 import {
   asStudent,
@@ -35,6 +37,7 @@ import { supabaseUnpublishedRepository } from '../adapters/supabase/unpublished'
 import { signedSessions } from '../adapters/signed/session';
 import { createApp } from '../app';
 import { RATE_LIMIT_PERIOD } from '../ports/rateLimit';
+import type { ServerMetricsReader } from '../ports/servers';
 import { deepHealth } from '../services/health';
 import { MediaSigner } from '../services/mediaSigner';
 
@@ -55,6 +58,8 @@ export interface ApiSettings {
   /** The OAuth client of Google that the web's button uses too. */
   googleClientId: string;
   googleKeys?: JWTVerifyGetKey;
+  /** What AWS measures of the site; without it, the panel has no «Servidores». */
+  serverMetrics?: ServerMetricsReader;
   /** Without it, nobody uploads material. */
   importKey?: string;
 }
@@ -92,9 +97,11 @@ function usersOf(connections: Connections) {
   const db = databaseOf(connections);
   const ask = asStudent(db);
   const events = postgresEventLog(db);
+  const traffic = postgresTraffic(db);
   return {
     db,
-    events,
+    /** `all`: also the traffic of the minute that is still being counted. */
+    flush: (all: boolean) => Promise.all([events.flush(), traffic.flush(all)]),
     ports: {
       access: postgresAccessChecker(ask),
       studentData: postgresStudentData(db),
@@ -104,6 +111,9 @@ function usersOf(connections: Connections) {
       usageSnapshots: postgresUsageSnapshots(ask),
       usageCloudflare: postgresUsageStore(db),
       usageOpens: postgresOpensReader(db),
+      dailyFigures: postgresDailyFigures(db),
+      traffic: traffic.meter,
+      trafficReader: postgresTrafficReader(db),
       usageEvents: events.usage,
       clientErrors: events.errors,
       clientErrorsReader: postgresErrorsReader(db),
@@ -126,6 +136,7 @@ export function awsApi(op: ApiSettings) {
       tokens: sessions,
     },
     ...(op.importKey ? { importKey: op.importKey } : {}),
+    ...(op.serverMetrics ? { serverMetrics: op.serverMetrics } : {}),
     media,
     signer: new MediaSigner(op.mediaSecret),
     version: op.version,
@@ -142,5 +153,10 @@ export function awsApi(op: ApiSettings) {
       media: s3Check(media),
     }),
   });
-  return { app, flush: () => users.events.flush() };
+  return {
+    app,
+    flush: async (all = false) => {
+      await users.flush(all);
+    },
+  };
 }

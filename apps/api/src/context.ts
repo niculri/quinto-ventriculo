@@ -19,6 +19,8 @@ import { siteSettingsReader } from './services/siteSettings';
 import type { SiteSettingsReader } from './services/siteSettings';
 import { studentNews } from './services/studentNews';
 import type { StudentNews } from './services/studentNews';
+import { serversReader } from './services/servers';
+import type { ServersReader } from './services/servers';
 import { usageReader } from './services/usageReader';
 import type { UsageReader } from './services/usageReader';
 
@@ -38,6 +40,7 @@ interface Middlewares {
   settingsAdmin: MiddlewareHandler<AppEnv>;
   unpublishedAdmin: MiddlewareHandler<AppEnv>;
   usageAdmin: MiddlewareHandler<AppEnv>;
+  serversAdmin: MiddlewareHandler<AppEnv>;
   errorsAdmin: MiddlewareHandler<AppEnv>;
   cardQualityAdmin: MiddlewareHandler<AppEnv>;
 }
@@ -48,6 +51,7 @@ interface Services {
   publishedCatalog: PublishedCatalog;
   publishedIds: PublishedIds;
   usage: UsageReader;
+  servers: ServersReader;
   cardQuality: CardQualityReader;
   news: StudentNews;
 }
@@ -78,6 +82,7 @@ export function createContext(deps: Dependencies): AppContext {
       settingsAdmin: requireAdmin(deps, configured.settings),
       unpublishedAdmin: requireAdmin(deps, configured.unpublished),
       usageAdmin: requireAdmin(deps, configured.usageStats),
+      serversAdmin: requireAdmin(deps, configured.serverMetrics),
       errorsAdmin: requireAdmin(deps, configured.clientErrorsReader),
       cardQualityAdmin: requireAdmin(deps, configured.cardQuality),
     },
@@ -87,6 +92,7 @@ export function createContext(deps: Dependencies): AppContext {
       publishedCatalog: catalog,
       publishedIds: publishedIds(deps),
       usage: usageReader(deps, catalog),
+      servers: serversReader(deps),
       cardQuality: cardQualityReader(deps, catalog),
       news: studentNews(deps),
     },

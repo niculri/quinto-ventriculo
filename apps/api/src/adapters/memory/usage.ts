@@ -1,6 +1,12 @@
 // Made-up «Uso» figures, atlas, activity and opens for the local demo, over the demo catalog's units, tests and courses.
+import { ACTIVITY_DAYS } from '@qv/schema';
 import type { AdminUsageRow, ContentBundle } from '@qv/schema';
-import type { UsageEvent, UsageGroups, UsageStatsSource } from '../../ports/usage';
+import type {
+  DailyFiguresReader,
+  UsageEvent,
+  UsageGroups,
+  UsageStatsSource,
+} from '../../ports/usage';
 import { siteDay } from '../../services/usageReport';
 import { demoActivityRow } from './demoActivity';
 import { resolved } from './resolved';
@@ -127,3 +133,31 @@ export function demoUsageEvents(bundle: ContentBundle, now: () => number = Date.
   add({ kind: 'search', path: '/api/search', context: 'search' }, 3, 5);
   return memoryUsageEvents({ now, seed });
 }
+
+/** What happened on each day, made up. */
+export const demoDailyFigures = (now: () => number = Date.now): DailyFiguresReader => ({
+  read: () =>
+    resolved(() =>
+      Array.from({ length: ACTIVITY_DAYS }, (_, i) => {
+        const studying = wave(i, 9, 5);
+        return {
+          day: siteDay(now() - (ACTIVITY_DAYS - 1 - i) * DAY_MS),
+          accounts: i % 6 === 0 ? 5 : i % 4 === 0 ? 2 : 0,
+          studying,
+          cards: studying * 37,
+          newCards: studying * 8,
+          quizAnswers: studying * 14,
+          roundsStarted: Math.round(studying / 2) + 3,
+          roundsFinished: Math.round(studying / 3) + 2,
+          plates: studying * 4,
+          atlasSearches: studying * 2,
+          reports: i % 9 === 0 ? 1 : 0,
+          notes: studying * 3,
+          decks: studying * 2,
+          quizzes: studying,
+          searches: wave(i, 6, 4),
+          errors: i % 11 === 0 ? 2 : 0,
+        };
+      }),
+    ),
+});

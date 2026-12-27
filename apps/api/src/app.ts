@@ -9,6 +9,7 @@ import type { AppOptions } from './dependencies';
 import type { AppEnv } from './env';
 import { apiError } from './http';
 import { limitRequests } from './middleware/rateLimit';
+import { measureTraffic } from './middleware/traffic';
 import { announcementsRoutes } from './routes/admin/announcements';
 import { cardQualityRoutes } from './routes/admin/cardQuality';
 import { publicationsRoutes } from './routes/admin/publications';
@@ -16,6 +17,7 @@ import { releaseTasksRoutes } from './routes/admin/releaseTasks';
 import { releasesRoutes } from './routes/admin/releases';
 import { siteSettingsRoutes } from './routes/admin/siteSettings';
 import { unpublishedRoutes } from './routes/admin/unpublished';
+import { serversRoutes } from './routes/admin/servers';
 import { usageRoutes } from './routes/admin/usage';
 import { clientErrorsRoutes } from './routes/admin/clientErrors';
 import { ankiRoutes } from './routes/anki';
@@ -39,6 +41,7 @@ export function createApp(options: AppOptions) {
   const ctx = createContext(resolveDependencies(options));
   const app = new Hono<AppEnv>().basePath(API_PREFIX);
 
+  app.use('*', measureTraffic(ctx.deps));
   app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-origin' }));
   app.use('*', limitRequests(ctx.deps));
   app.onError((err, c) => {
@@ -63,6 +66,7 @@ export function createApp(options: AppOptions) {
     clientErrorRoutes,
     usageOpenRoutes,
     usageRoutes,
+    serversRoutes,
     clientErrorsRoutes,
     cardQualityRoutes,
     releasesRoutes,

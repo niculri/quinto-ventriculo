@@ -1,6 +1,7 @@
 // Tests for the pieces of the usage report: the site's day, the groups of the users' database and the opens' figures.
 import { describe, expect, it } from 'vitest';
 import { FEW, SEARCH_CONTEXTS } from '@qv/schema';
+import { demoDailyFigures } from '../../adapters/memory/usage';
 import type { AdminUsageRow } from '@qv/schema';
 import { CATALOG, row } from '../../test/usageApp';
 import type { OpenCounts } from '../../ports/usage';
@@ -248,12 +249,10 @@ describe('usageReport', () => {
     expect(some.opensStatus).toBe('ok');
   });
 
-  it('the Worker requests go as they are, or null when nobody read them', () => {
-    expect(usageReport(stats(), { status: 'unavailable' }).workerRequests).toBeNull();
-    const days = [{ day: '2026-11-23', requests: 4210 }];
-    expect(
-      usageReport(stats(), { status: 'unavailable' }, { workerRequests: days }).workerRequests,
-    ).toEqual(days);
+  it('the figures by day go as they are, or null when nobody read them', async () => {
+    expect(usageReport(stats(), { status: 'unavailable' }).daily).toBeNull();
+    const days = await demoDailyFigures().read();
+    expect(usageReport(stats(), { status: 'unavailable' }, { daily: days }).daily).toEqual(days);
   });
 
   it('exact figures of 1 to 4 students and lists of 1 student go as they are', () => {

@@ -13,6 +13,7 @@ import type { SessionUser } from '@qv/schema/http';
 import { connectionsTo } from '../../test/connections';
 import { piecesDatabase } from '../../test/pieces';
 import { signedSessions } from '../../adapters/signed/session';
+import { demoServers } from '../../adapters/memory/servers';
 import { awsApi, cloudFrontAddress } from '../api';
 import { poolFrom, required } from '../environment';
 import { start } from '../main';
@@ -54,6 +55,7 @@ beforeAll(async () => {
     sessionSecret: SECRET,
     googleClientId: 'site',
     importKey: 'clave',
+    serverMetrics: demoServers(),
   });
   server = apiServer((request, env, context) => app.fetch(request, env, context), 'v1');
   base = await listening(server);
@@ -188,16 +190,25 @@ describe('the process', () => {
     const get = (path: string) =>
       fetch(`http://127.0.0.1:${String(port)}${path}`, { headers: { Connection: 'close' } });
     expect(await (await get('/up')).json()).toEqual({ ok: true, release: versionOf(folder) });
-    // Without a session the API answers by itself, before asking any database.
-    const refused = await get('/api/catalog');
-    expect([refused.status, await refused.text()]).toEqual([401, expect.any(String)]);
+    // Nobody measures it, so there is no traffic to leave in a database when it ends.
+    expect(await (await get('/api/health')).json()).toMatchObject({ ok: true });
     await vi.advanceTimersByTimeAsync(5000);
     running.stop();
     await vi.waitFor(() => {
       expect(exit).toHaveBeenCalledTimes(1);
     });
     vi.useRealTimers();
-    const other = start({ ...env, IMPORT_KEY: 'clave' }, folder, exit);
+    const other = start(
+      {
+        ...env,
+        IMPORT_KEY: 'clave',
+        METRICS: 'QV/test',
+        INSTANCE_ID: 'i-1',
+        DISTRIBUTION_ID: 'D1',
+      },
+      folder,
+      exit,
+    );
     other.server.close();
     other.stop();
     await vi.waitFor(() => {

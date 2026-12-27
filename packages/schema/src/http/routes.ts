@@ -3,6 +3,7 @@
 import type { ReleaseItemKind } from '../release/release';
 import type { PieceHistoryQuery } from './pieces';
 import { PUBLISHED_SOURCE } from './requests';
+import type { ServerRange } from './servers';
 import { plateSearchParams } from './plateSearch';
 import type { PlateSearch } from './plateSearch';
 
@@ -42,6 +43,7 @@ export const API_ROUTES = {
   clientError: route('POST', '/client-error'),
   usage: route('GET', '/admin/usage'),
   usageRefresh: route('POST', '/admin/usage/refresh'),
+  servers: route('GET', '/admin/servers'),
   clientErrors: route('GET', '/admin/errors'),
   cardQuality: route('GET', '/admin/card-quality'),
   release: route('GET', '/admin/release'),
@@ -135,6 +137,8 @@ export const apiPaths = {
   clientError: () => fill(R.clientError.pattern),
   usage: () => fill(R.usage.pattern),
   usageRefresh: () => fill(R.usageRefresh.pattern),
+  servers: (range: ServerRange) =>
+    `${fill(R.servers.pattern)}?${new URLSearchParams({ range }).toString()}`,
   clientErrors: (days: number) =>
     `${fill(R.clientErrors.pattern)}?${new URLSearchParams({ days: String(days) }).toString()}`,
   cardQuality: (deckId: string) =>

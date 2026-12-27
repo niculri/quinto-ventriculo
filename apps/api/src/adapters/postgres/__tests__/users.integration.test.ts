@@ -11,11 +11,13 @@ import { jobsHandler } from '../../../node/jobs';
 import { databaseOf } from '../call';
 import type { Database } from '../call';
 import {
+  postgresDailyFigures,
   postgresErrorsReader,
   postgresEventLog,
   postgresOpensReader,
   postgresUsageStore,
 } from '../usageEvents';
+import { postgresTraffic, postgresTrafficReader } from '../traffic';
 import {
   asStudent,
   postgresAccessChecker,
@@ -212,6 +214,57 @@ describe('what the API keeps in the users’ database', () => {
   });
 });
 
+describe('what the panel charts', () => {
+  it('counts what happened each day, with zeros where nothing did', async () => {
+    await db.query(
+      'insert into public.profiles (id, email) values ($1, $2) on conflict (id) do nothing',
+      [OWNER, OWNER_EMAIL],
+    );
+    await db.exec(`update public.profiles set created_at = now();
+      truncate panel.usage_events; insert into panel.usage_events (at, kind, path, context)
+        values (now(), 'note', '/api/notes/a', ''), (now() - interval '3 days', 'search', '/api/search', 'note')`);
+    const days = await postgresDailyFigures(users).read();
+    expect(days).toHaveLength(90);
+    expect(days.at(-1)).toMatchObject({ accounts: 1, notes: 1, searches: 0, cards: 0 });
+    expect(days.at(-4)).toMatchObject({ accounts: 0, notes: 0, searches: 1 });
+  });
+
+  it('adds up the answers of every process, once a minute or when it ends', async () => {
+    let now = Date.UTC(2026, 11, 27, 18, 3);
+    const one = postgresTraffic(users, () => now);
+    const other = postgresTraffic(users, () => now);
+    await one.flush(true);
+    one.meter.record({ area: 'material', status: 200, ms: 20 });
+    one.meter.record({ area: 'material', status: 503, ms: 20_000 });
+    other.meter.record({ area: 'material', status: 200, ms: 5 });
+    await one.flush();
+    const read = () => postgresTrafficReader(users).read(Date.UTC(2026, 11, 27, 17), 1800);
+    expect(await read()).toEqual([]);
+    await other.flush(true);
+    now += 60_000;
+    await one.flush();
+    expect(await read()).toEqual([
+      {
+        step: 2,
+        area: 'material',
+        requests: 3,
+        errors: 1,
+        took: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      },
+    ]);
+  });
+
+  it('loses the traffic it cannot write, without failing', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const call = vi.fn(() => Promise.reject(new Error('down')));
+    const traffic = postgresTraffic({ call, read: vi.fn() });
+    traffic.meter.record({ area: 'panel', status: 200, ms: 1 });
+    await traffic.flush(true);
+    await traffic.flush(true);
+    expect([call, logged].map((f) => f.mock.calls.length)).toEqual([1, 1]);
+  });
+});
+
 describe('the scheduled tasks', () => {
   const event = (job: string) => ({ Records: [{ messageId: 'm', body: JSON.stringify({ job }) }] });
 
@@ -232,7 +285,10 @@ describe('the scheduled tasks', () => {
   it('leaves the opens ready for the panel', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     await jobsHandler({ users, content })(event('usage'));
-    expect(await postgresUsageStore(users).get()).toMatchObject({ opens: { status: 'ok' } });
+    expect(await postgresUsageStore(users).get()).toMatchObject({
+      opens: { status: 'ok' },
+      daily: expect.any(Array) as unknown,
+    });
   });
 
   it('leaves the comparison of the draft ready for «Publicaciones»', async () => {

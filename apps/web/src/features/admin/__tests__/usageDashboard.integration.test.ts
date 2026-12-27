@@ -71,7 +71,7 @@ const REPORT: UsageReport = {
     ],
   },
   opensStatus: 'not_configured',
-  workerRequests: null,
+  daily: null,
 };
 
 const ERROR: ClientErrorGroup = {

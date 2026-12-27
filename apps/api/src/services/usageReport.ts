@@ -1,4 +1,4 @@
-// Builds the «Uso» report: the users' database figures with the opens counted in Workers Analytics Engine, all exact.
+// Builds the «Uso» report: the users' database figures with the opens the API counts, all exact.
 import {
   AdminUsageRow,
   GYMKANA_DECK_LABEL,
@@ -14,7 +14,7 @@ import type {
   UsageFigures,
   UsageOpenFigures,
   UsageOpens,
-  WorkerRequestDay,
+  DailyFigures,
 } from '@qv/schema';
 import { AdminAtlasUsageRow } from '@qv/schema/http';
 import type { AtlasUsage, UsageActivity } from '@qv/schema/http';
@@ -174,7 +174,7 @@ export function usageReport(
   stats: unknown,
   opens: { status: 'ok'; counts: OpenCounts } | { status: 'not_configured' | 'unavailable' },
   extra: {
-    workerRequests?: WorkerRequestDay[] | null;
+    daily?: DailyFigures[] | null;
     atlas?: AtlasUsage | null;
     activity?: UsageActivity | null;
   } = {},
@@ -220,6 +220,6 @@ export function usageReport(
     atlas: extra.atlas ?? null,
     activity: extra.activity ?? null,
     opensStatus: opens.status,
-    workerRequests: extra.workerRequests ?? null,
+    daily: extra.daily ?? null,
   });
 }

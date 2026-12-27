@@ -49,17 +49,17 @@ const visitBehind = (app: ReturnType<typeof appWith>['app'], behind: Promise<unk
 };
 
 describe('GET /api/admin/usage', () => {
-  it('the Worker requests are null when their reader fails, and the rest of the report still comes', async () => {
+  it('the figures by day are null when their reader fails, and the rest of the report still comes', async () => {
     const failing = appWith({
-      workerRequests: {
+      dailyFigures: {
         read: async () => {
-          throw new Error('Analytics caído');
+          throw new Error('down');
         },
       },
     }).app;
     const r = await get(failing, '/api/admin/usage', ADMIN);
     expect(r.status).toBe(200);
-    expect(UsageReport.parse(await r.json()).workerRequests).toBeNull();
+    expect(UsageReport.parse(await r.json()).daily).toBeNull();
   });
 
   it('a student and an anonymous visitor get «no existe», never a figure', async () => {

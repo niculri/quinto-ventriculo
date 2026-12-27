@@ -2,7 +2,11 @@
 // that fails is tried again by the queue.
 import type { Database } from '../adapters/postgres/call';
 import { SERVICE } from '../adapters/postgres/call';
-import { postgresOpensReader, postgresUsageStore } from '../adapters/postgres/usageEvents';
+import {
+  postgresDailyFigures,
+  postgresOpensReader,
+  postgresUsageStore,
+} from '../adapters/postgres/usageEvents';
 import { computeCloudflareUsage } from '../services/usageCloudflare';
 
 const DATABASE_TASKS = [
@@ -30,11 +34,11 @@ async function usage({ users, content }: Databases) {
     inDatabase('refresh_usage_snapshot')({ users, content }),
     computeCloudflareUsage({
       usageOpens: postgresOpensReader(users),
-      workerRequests: null,
+      dailyFigures: postgresDailyFigures(users),
       now: Date.now,
     }),
   ]);
-  if (opens.opens.status !== 'ok') throw new Error('the opens could not be read');
+  if (opens.opens.status !== 'ok' || !opens.daily) throw new Error('the opens could not be read');
   await postgresUsageStore(users).put(opens);
   return figures;
 }

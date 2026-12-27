@@ -1,16 +1,14 @@
-// The period the dashboard's charts show, as two joined buttons.
-import type { Range } from '../../model/dashboard';
-
-export function RangeSwitch({
+// The period some charts show, as joined buttons.
+export function RangeSwitch<T extends string | number>({
   label,
   value,
-  names,
+  options,
   onChange,
 }: {
   label: string;
-  value: Range;
-  names: Record<Range, string>;
-  onChange: (r: Range) => void;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
 }) {
   return (
     <div
@@ -18,17 +16,17 @@ export function RangeSwitch({
       aria-label={label}
       className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs"
     >
-      {([30, 90] as const).map((r) => (
+      {options.map((o) => (
         <button
-          key={r}
+          key={o.value}
           type="button"
-          aria-pressed={value === r}
+          aria-pressed={value === o.value}
           onClick={() => {
-            onChange(r);
+            onChange(o.value);
           }}
-          className={`rounded-md px-3 py-1.5 font-medium ${value === r ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
+          className={`rounded-md px-3 py-1.5 font-medium ${value === o.value ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}
         >
-          {names[r]}
+          {o.label}
         </button>
       ))}
     </div>

@@ -16,6 +16,10 @@ import type { ContentCache } from './ports/contentCache';
 import { NO_CONTENT_VERSION } from './ports/contentVersion';
 import type { ContentVersionSource } from './ports/contentVersion';
 import { NO_DEEP_HEALTH } from './ports/health';
+import { NO_SERVER_METRICS } from './ports/servers';
+import type { ServerMetricsReader } from './ports/servers';
+import { NO_TRAFFIC, NO_TRAFFIC_READER } from './ports/traffic';
+import type { TrafficMeter, TrafficReader } from './ports/traffic';
 import type { DeepHealth } from './ports/health';
 import type { MediaStore } from './ports/media';
 import { NO_PLATES } from './ports/plates';
@@ -40,7 +44,7 @@ import {
   NO_USAGE_EVENTS,
   NO_USAGE_OPENS,
   NO_USAGE_STATS,
-  NO_WORKER_REQUESTS,
+  NO_DAILY_FIGURES,
 } from './ports/usage';
 import type {
   UsageCloudflareStore,
@@ -48,7 +52,7 @@ import type {
   UsageRecorder,
   UsageSnapshots,
   UsageStatsSource,
-  WorkerRequestsReader,
+  DailyFiguresReader,
 } from './ports/usage';
 import { liveUsageSnapshots } from './services/liveUsageSnapshots';
 import type { MediaSigner } from './services/mediaSigner';
@@ -105,7 +109,11 @@ export interface AppOptions {
   signIn?: SignIn;
   clientErrors?: ClientErrorRecorder;
   clientErrorsReader?: ClientErrorsReader | null;
-  workerRequests?: WorkerRequestsReader | null;
+  dailyFigures?: DailyFiguresReader;
+  /** «Servidores»: what AWS measures, and what the API measures of itself. */
+  serverMetrics?: ServerMetricsReader;
+  traffic?: TrafficMeter;
+  trafficReader?: TrafficReader;
   deepHealth?: DeepHealth;
   /** Keyed by the student's id, on every request whose token verifies. */
   studentRateLimit?: RateLimiter;
@@ -129,7 +137,8 @@ interface Configured {
   usageOpens: boolean;
   usageEvents: boolean;
   clientErrorsReader: boolean;
-  workerRequests: boolean;
+  dailyFigures: boolean;
+  serverMetrics: boolean;
   deepHealth: boolean;
 }
 
@@ -169,7 +178,10 @@ export interface Dependencies {
   signIn: SignIn;
   clientErrors: ClientErrorRecorder;
   clientErrorsReader: ClientErrorsReader;
-  workerRequests: WorkerRequestsReader;
+  dailyFigures: DailyFiguresReader;
+  serverMetrics: ServerMetricsReader;
+  traffic: TrafficMeter;
+  trafficReader: TrafficReader;
   deepHealth: DeepHealth;
   studentRateLimit: RateLimiter;
   addressRateLimit: RateLimiter;
@@ -218,7 +230,10 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     signIn: options.signIn ?? NO_SIGN_IN,
     clientErrors: options.clientErrors ?? NO_CLIENT_ERRORS,
     clientErrorsReader: options.clientErrorsReader ?? NO_CLIENT_ERRORS_READER,
-    workerRequests: options.workerRequests ?? NO_WORKER_REQUESTS,
+    dailyFigures: options.dailyFigures ?? NO_DAILY_FIGURES,
+    serverMetrics: options.serverMetrics ?? NO_SERVER_METRICS,
+    traffic: options.traffic ?? NO_TRAFFIC,
+    trafficReader: options.trafficReader ?? NO_TRAFFIC_READER,
     deepHealth: options.deepHealth ?? NO_DEEP_HEALTH,
     studentRateLimit: options.studentRateLimit ?? NO_RATE_LIMIT,
     addressRateLimit: options.addressRateLimit ?? NO_RATE_LIMIT,
@@ -236,7 +251,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
       usageOpens: !!options.usageOpens,
       usageEvents: !!options.usageEvents,
       clientErrorsReader: !!options.clientErrorsReader,
-      workerRequests: !!options.workerRequests,
+      dailyFigures: !!options.dailyFigures,
+      serverMetrics: !!options.serverMetrics,
       deepHealth: !!options.deepHealth,
     },
   };

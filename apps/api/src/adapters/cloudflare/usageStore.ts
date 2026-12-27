@@ -1,4 +1,4 @@
-// The Cloudflare part of «Uso» kept in R2, one object the cron rewrites: never signed, so no student can ask for it.
+// The opens of «Uso» kept in R2, one object the cron rewrites: never signed, so no student can ask for it.
 import type { UsageCloudflareStore } from '../../ports/usage';
 
 const USAGE_CLOUDFLARE_KEY = '_internal/usage/cloudflare.json';

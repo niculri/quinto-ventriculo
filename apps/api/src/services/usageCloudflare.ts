@@ -1,11 +1,11 @@
-// The Cloudflare part of «Uso» (the opens and the Worker's requests): computed by the Worker's cron and, when it is
-// missing or old, by the panel itself.
+// The opens and the days' figures of «Uso»: computed by the scheduled task and, when they are missing or old, by the
+// panel itself.
 import { UsageCloudflareFigures } from '@qv/schema/http';
-import type { UsageCloudflareStore, UsageOpensReader, WorkerRequestsReader } from '../ports/usage';
+import type { DailyFiguresReader, UsageCloudflareStore, UsageOpensReader } from '../ports/usage';
 
 export interface CloudflareUsageSources {
   usageOpens: UsageOpensReader | null;
-  workerRequests: WorkerRequestsReader | null;
+  dailyFigures: DailyFiguresReader | null;
   now: () => number;
 }
 
@@ -24,17 +24,17 @@ export async function computeCloudflareUsage(
       return { status: 'unavailable' };
     }
   };
-  const requests = async () => {
-    if (!sources.workerRequests) return null;
+  const byDay = async () => {
+    if (!sources.dailyFigures) return null;
     try {
-      return await sources.workerRequests.read();
+      return await sources.dailyFigures.read();
     } catch (e) {
       console.error(e);
       return null;
     }
   };
-  const [o, workerRequests] = await Promise.all([opens(), requests()]);
-  return { computedAt: new Date(sources.now()).toISOString(), opens: o, workerRequests };
+  const [o, daily] = await Promise.all([opens(), byDay()]);
+  return { computedAt: new Date(sources.now()).toISOString(), opens: o, daily };
 }
 
 /** What is kept, if any, and whether it is old: whoever reads it does not wait for the new ones. */

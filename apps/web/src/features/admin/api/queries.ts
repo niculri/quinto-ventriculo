@@ -1,7 +1,7 @@
 // What the administration pages read, with their keys: the site settings, access, usage and the unpublished log (the
 // admin role is in `isAdmin.ts`).
 import { queryOptions } from '@tanstack/react-query';
-import type { ClientErrorPeriod } from '@qv/schema';
+import type { ClientErrorPeriod, ServerRange } from '@qv/schema';
 import type { ApiClient } from '../../../shared/lib/api';
 import { catalogKeys } from '../../catalog/api/queries';
 import { isAdminKey } from './isAdmin';
@@ -13,6 +13,7 @@ export const adminKeys = {
   siteSettings: ['site-settings'] as const,
   access: ['access-report'] as const,
   usage: ['usage-report'] as const,
+  servers: (range: ServerRange) => ['servers', range] as const,
   clientErrors: (days: number) => ['client-errors', days] as const,
   accountLabels: (ids: readonly string[]) => ['account-labels', ...ids] as const,
   cardQuality: (deckId: string) => ['card-quality', deckId] as const,
@@ -35,6 +36,13 @@ export const usageQuery = (api: ApiClient) =>
   queryOptions({
     queryKey: adminKeys.usage,
     queryFn: ({ signal }) => api.usage(signal),
+    staleTime: 60_000,
+  });
+
+export const serversQuery = (api: ApiClient, range: ServerRange) =>
+  queryOptions({
+    queryKey: adminKeys.servers(range),
+    queryFn: ({ signal }) => api.servers(range, signal),
     staleTime: 60_000,
   });
 

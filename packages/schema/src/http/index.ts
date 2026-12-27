@@ -76,6 +76,7 @@ export {
   AdminUsageRow,
   AdminUsageSnapshotRow,
   AtlasUsage,
+  DailyFigures,
   FEW,
   SEARCH_CONTEXTS,
   USAGE_EVENT_KINDS,
@@ -88,10 +89,15 @@ export {
   UsageOpenRequest,
   UsageOpens,
   UsageReport,
-  WORKER_MONTHLY_REQUESTS,
-  WORKER_REQUEST_DAYS,
-  WorkerRequestDay,
 } from './usage';
+export {
+  ApiTraffic,
+  SERVER_RANGES,
+  ServersQuery,
+  ServersReport,
+  TRAFFIC_AREAS,
+} from './servers';
+export type { ServerRange, TrafficArea } from './servers';
 export {
   AdminCardQualityRow,
   CARD_QUALITY_LIMITS,

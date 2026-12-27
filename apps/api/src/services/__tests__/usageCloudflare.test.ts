@@ -1,7 +1,8 @@
-// Tests for the Cloudflare part of «Uso»: computed from its sources, kept, and said to be old after 20 minutes.
+// Tests for the opens and the days of «Uso»: computed from its sources, kept, and said to be old after 20 minutes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import type { UsageCloudflareFigures } from '@qv/schema/http';
+import { demoDailyFigures } from '../../adapters/memory/usage';
 import type { UsageCloudflareStore } from '../../ports/usage';
 import {
   computeCloudflareUsage,
@@ -13,7 +14,7 @@ const NOW = Date.UTC(2026, 11, 16, 12, 0, 0);
 const COUNTS = { hourly: [], items: [], searches: [] };
 const sources = (over: Partial<Parameters<typeof computeCloudflareUsage>[0]> = {}) => ({
   usageOpens: { read: async () => COUNTS },
-  workerRequests: { read: async () => [{ day: '2026-12-15', requests: 7 }] },
+  dailyFigures: demoDailyFigures(() => NOW),
   now: () => NOW,
   ...over,
 });
@@ -27,20 +28,18 @@ afterEach(() => {
 });
 
 describe('computeCloudflareUsage', () => {
-  it('the opens and the Worker requests, stamped with the moment', async () => {
+  it('the opens and the figures by day, stamped with the moment', async () => {
     expect(await computeCloudflareUsage(sources())).toEqual({
       computedAt: '2026-12-16T12:00:00.000Z',
       opens: { status: 'ok', counts: COUNTS },
-      workerRequests: [{ day: '2026-12-15', requests: 7 }],
+      daily: await demoDailyFigures(() => NOW).read(),
     });
   });
 
   it('a source that is not configured is not_configured and null, without an error', async () => {
-    const figures = await computeCloudflareUsage(
-      sources({ usageOpens: null, workerRequests: null }),
-    );
+    const figures = await computeCloudflareUsage(sources({ usageOpens: null, dailyFigures: null }));
     expect(figures.opens).toEqual({ status: 'not_configured' });
-    expect(figures.workerRequests).toBeNull();
+    expect(figures.daily).toBeNull();
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -48,16 +47,22 @@ describe('computeCloudflareUsage', () => {
     const figures = await computeCloudflareUsage(
       sources({
         usageOpens: { read: () => Promise.reject(new Error('sin red')) },
-        workerRequests: { read: () => Promise.reject(new Error('403')) },
+        dailyFigures: { read: () => Promise.reject(new Error('403')) },
       }),
     );
     expect(figures.opens).toEqual({ status: 'unavailable' });
-    expect(figures.workerRequests).toBeNull();
+    expect(figures.daily).toBeNull();
     expect(error).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('the figures kept', () => {
+  it('those of before the figures by day still fit', async () => {
+    const before = { computedAt: new Date(NOW).toISOString(), opens: { status: 'unavailable' } };
+    const kept = await keptCloudflareUsage(memoryStore(before), () => NOW);
+    expect(kept?.figures.daily).toBeNull();
+  });
+
   const memoryStore = (kept: unknown = null) => {
     const store = {
       kept,
@@ -72,7 +77,7 @@ describe('the figures kept', () => {
   const keptAt = (minutesAgo: number): UsageCloudflareFigures => ({
     computedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
     opens: { status: 'unavailable' },
-    workerRequests: null,
+    daily: null,
   });
 
   it('figures are given as they are kept, saying whether they are old', async () => {

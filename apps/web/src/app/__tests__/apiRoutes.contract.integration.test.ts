@@ -57,6 +57,7 @@ const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = 
   unpublishedLog: (api) => api.unpublishedLog(),
   usage: (api) => api.usage(),
   refreshUsage: (api) => api.refreshUsage(),
+  servers: (api) => api.servers('day'),
   clientErrors: (api) => api.clientErrors(30),
   cardQuality: (api) => api.cardQuality('20'),
   usageOpen: (api) => api.usageOpen({ kind: 'search', from: 'home' }),

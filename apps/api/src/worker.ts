@@ -12,7 +12,6 @@ import { cloudflareContentCache } from './adapters/cloudflare/contentCache';
 import { cloudflareHealthCache, latestBackupCheck, mediaCheck } from './adapters/cloudflare/health';
 import { bindingRateLimiter } from './adapters/cloudflare/rateLimit';
 import { r2Store } from './adapters/cloudflare/r2';
-import { workerRequestsReader } from './adapters/cloudflare/workerRequests';
 import { supabaseAccessChecker } from './adapters/supabase/access';
 import { supabaseAdminChecker } from './adapters/supabase/admin';
 import { contentClient } from './adapters/supabase/client';
@@ -68,16 +67,15 @@ let app: ReturnType<typeof createApp> | null = null;
 /** Cloudflare's `caches.default` (the WebWorker lib's CacheStorage type does not have it). */
 const dataCenterCache = () => (caches as unknown as { default: Cache }).default;
 
-/** What «Uso» reads from Cloudflare with the analytics token: the opens, the browsers' errors and the requests. */
+/** What «Uso» reads from Cloudflare with the analytics token: the opens and the browsers' errors. */
 function analyticsReaders(env: Env) {
   if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) {
-    return { usageOpens: null, clientErrorsReader: null, workerRequests: null };
+    return { usageOpens: null, clientErrorsReader: null };
   }
   const op = { accountId: env.CF_ACCOUNT_ID, token: env.CF_ANALYTICS_TOKEN };
   return {
     usageOpens: analyticsEngineReader(op),
     clientErrorsReader: analyticsEngineErrorsReader(op),
-    workerRequests: workerRequestsReader(op),
   };
 }
 
@@ -216,11 +214,10 @@ export default {
   },
   // Every 10 minutes (`triggers` in wrangler.jsonc): the Cloudflare part of «Uso», so the panel only reads it.
   scheduled(_controller, env, ctx) {
-    // Both or neither: they need the same analytics token.
-    const { usageOpens, workerRequests } = analyticsReaders(env);
+    const { usageOpens } = analyticsReaders(env);
     if (!usageOpens) return;
     ctx.waitUntil(
-      computeCloudflareUsage({ usageOpens, workerRequests, now: Date.now }).then((figures) =>
+      computeCloudflareUsage({ usageOpens, dailyFigures: null, now: Date.now }).then((figures) =>
         r2UsageCloudflareStore(env.MEDIA).put(figures),
       ),
     );

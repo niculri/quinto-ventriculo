@@ -10,7 +10,6 @@ import { AdminSectionTitle } from '../components/AdminSectionTitle';
 import { UsageChart } from '../components/usage/UsageChart';
 import { UsageDetails } from '../components/usage/UsageDetails';
 import { UsageSummary } from '../components/usage/UsageSummary';
-import { WorkerRequests } from '../components/usage/WorkerRequests';
 import { UsageDashboard } from '../components/usage/UsageDashboard';
 import { useAccessReport } from '../hooks/useAccess';
 import { useClientErrors } from '../hooks/useClientErrors';
@@ -112,7 +111,6 @@ function Body({ data, errors }: { data: Loaded; errors: ReturnType<typeof useCli
       <UsageSummary report={data.usage} />
       <UsageChart report={data.usage} />
       <UsageDetails report={data.usage} catalog={data.catalog} accounts={data.accounts} />
-      <WorkerRequests report={data.usage} />
     </>
   );
 }

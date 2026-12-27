@@ -12,7 +12,7 @@ export function Panel({
   children,
 }: {
   title: string;
-  hint?: string | undefined;
+  hint: string;
   aside?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -25,7 +25,7 @@ export function Panel({
           <h3 id={id} className="text-sm font-semibold text-ink">
             {title}
           </h3>
-          {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
+          <p className="mt-0.5 text-xs text-muted">{hint}</p>
         </div>
         {aside}
       </header>

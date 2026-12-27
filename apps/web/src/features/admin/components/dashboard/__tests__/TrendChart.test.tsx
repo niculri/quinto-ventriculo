@@ -131,6 +131,23 @@ describe('TrendChart', () => {
     expect(tip()).toHaveTextContent('Activos0');
   });
 
+  it('a point without a figure breaks its line and shows a dash, and a lone one is a dot', () => {
+    const { container } = render(chart([{ ...A, values: [1, null, 3, 4] }]));
+    const lines = [...container.querySelectorAll('polyline')].map((l) => l.getAttribute('points'));
+    expect(lines).toHaveLength(2);
+    const [first, second] = lines[0]!.split(' ');
+    expect(first).toBe(second);
+    point(0.34);
+    expect(tip()).toHaveTextContent('Activos—');
+  });
+
+  it('the axis and the tip write the figures with their unit', () => {
+    render(chart([A], { format: (v) => `${String(v)} ms` }));
+    expect(screen.getAllByText('0 ms').length).toBeGreaterThan(0);
+    point(0);
+    expect(tip()).toHaveTextContent('Activos1 ms');
+  });
+
   it('with bars the tip goes with the middle of the bar, where the guide line is', () => {
     render(
       <TrendChart

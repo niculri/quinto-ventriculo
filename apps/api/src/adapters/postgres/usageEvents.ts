@@ -1,8 +1,9 @@
 // The opens, the searches and the browsers' errors in the users' database: written in groups every few seconds, so that
 // no request waits for them, and read back counted for the panel.
-import { ERRORS_SHOWN, ERROR_ACCOUNTS_SHOWN, ClientErrorGroup } from '@qv/schema';
+import { ERRORS_SHOWN, ERROR_ACCOUNTS_SHOWN, ClientErrorGroup, DailyFigures } from '@qv/schema';
 import type { ClientErrorRecorder, ClientErrorsReader } from '../../ports/clientErrors';
 import type {
+  DailyFiguresReader,
   OpenCounts,
   UsageCloudflareStore,
   UsageOpensReader,
@@ -88,6 +89,11 @@ export function postgresEventLog(db: Database): EventLog {
 
 export const postgresOpensReader = (db: Database): UsageOpensReader => ({
   read: async () => JSON.parse(await db.call(SERVICE, 'panel', 'usage_opens', {})) as OpenCounts,
+});
+
+export const postgresDailyFigures = (db: Database): DailyFiguresReader => ({
+  read: async () =>
+    DailyFigures.array().parse(JSON.parse(await db.call(SERVICE, 'panel', 'daily_figures', {}))),
 });
 
 export const postgresErrorsReader = (db: Database): ClientErrorsReader => ({

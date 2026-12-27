@@ -8,10 +8,14 @@ export interface Series {
   key: string;
   label: string;
   color: string;
-  values: readonly number[];
+  /** Null where there is no figure: a line breaks there. */
+  values: readonly (number | null)[];
   /** In a `combo` chart, `bar` draws it as columns; the rest go as lines over them. */
   mark?: 'bar' | 'line';
 }
+
+type Format = (value: number) => string;
+const plain: Format = (v) => NUMBER.format(v);
 
 const HEIGHT = 200;
 const W = 1000;
@@ -42,17 +46,23 @@ function Legend({ series, kind }: { series: readonly Series[]; kind: Kind }) {
   );
 }
 
+/** A series without a figure there says so; one that ended before has 0. */
+const tipFigure = (v: number | null | undefined, format: Format) =>
+  v === null ? '—' : format(v ?? 0);
+
 function Tip({
   at,
   left,
   when,
   series,
+  format,
 }: {
   at: number;
   /** Where the point sits, in percent of the width. */
   left: number;
   when: string;
   series: readonly Series[];
+  format: Format;
 }) {
   const side =
     left > 60
@@ -71,11 +81,26 @@ function Tip({
             <span className="size-2 rounded-sm" style={{ background: s.color }} />
             {s.label}
           </span>
-          <span className="font-semibold text-ink">{NUMBER.format(s.values[at] ?? 0)}</span>
+          <span className="font-semibold text-ink">{tipFigure(s.values[at], format)}</span>
         </p>
       ))}
     </div>
   );
+}
+
+/** The points of each stretch without a gap; one alone twice, so that it is drawn as a dot. */
+function stretches(values: readonly (number | null)[]): [number, number][][] {
+  const all: [number, number][][] = [];
+  let open: [number, number][] | null = null;
+  values.forEach((v, i) => {
+    if (v === null) {
+      open = null;
+      return;
+    }
+    if (!open) all.push((open = []));
+    open.push([i, v]);
+  });
+  return all.map((points) => (points.length > 1 ? points : [points[0]!, points[0]!]));
 }
 
 function Lines({
@@ -87,17 +112,20 @@ function Lines({
   x: (i: number) => number;
   y: (v: number) => number;
 }) {
-  return series.map((s) => (
-    <polyline
-      key={s.key}
-      points={s.values.map((v, i) => `${String(x(i))},${String(y(v))}`).join(' ')}
-      fill="none"
-      stroke={s.color}
-      strokeWidth="2"
-      strokeLinejoin="round"
-      vectorEffect="non-scaling-stroke"
-    />
-  ));
+  return series.flatMap((s) =>
+    stretches(s.values).map((points) => (
+      <polyline
+        key={`${s.key}-${String(points[0]![0])}`}
+        points={points.map(([i, v]) => `${String(x(i))},${String(y(v))}`).join(' ')}
+        fill="none"
+        stroke={s.color}
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    )),
+  );
 }
 
 function Marks({
@@ -144,7 +172,7 @@ function Marks({
   );
 }
 
-function YAxis({ ticks }: { ticks: readonly number[] }) {
+function YAxis({ ticks, format }: { ticks: readonly number[]; format: Format }) {
   const top = ticks.at(-1)!;
   return (
     <div
@@ -152,14 +180,14 @@ function YAxis({ ticks }: { ticks: readonly number[] }) {
       className="relative text-right text-xs text-muted tabular-nums"
       style={{ height: HEIGHT }}
     >
-      <span className="invisible block h-0 overflow-hidden">{NUMBER.format(top)}</span>
+      <span className="invisible block h-0 overflow-hidden">{format(top)}</span>
       {ticks.map((t) => (
         <span
           key={t}
           className="absolute right-0 translate-y-1/2 leading-none"
           style={{ bottom: `${String((100 * t) / top)}%` }}
         >
-          {NUMBER.format(t)}
+          {format(t)}
         </span>
       ))}
     </div>
@@ -216,6 +244,7 @@ export function TrendChart({
   minStep = 10,
   tickEvery,
   axisLabels,
+  format = plain,
 }: {
   label: string;
   /** The name of each point (a day, a week), as long as the tip shows it. */
@@ -226,6 +255,8 @@ export function TrendChart({
   /** Every how many points, counted from the last, the bottom axis writes its short label. */
   tickEvery: number;
   axisLabels: readonly string[];
+  /** How the axis and the tip write a figure, with its unit. */
+  format?: Format;
 }) {
   const n = labels.length;
   const totals = Array.from({ length: n }, (_, i) =>
@@ -241,7 +272,7 @@ export function TrendChart({
     <div className="flex flex-col gap-3">
       <Legend series={series} kind={kind} />
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-        <YAxis ticks={ticks} />
+        <YAxis ticks={ticks} format={format} />
         <div className="relative overflow-x-auto pb-1 [scrollbar-width:thin]">
           <div className="relative" style={{ minWidth: n * minStep }}>
             <div
@@ -272,7 +303,7 @@ export function TrendChart({
                     className="absolute inset-y-0 w-px bg-border-strong"
                     style={{ left: `${String(xOf(at))}%` }}
                   />
-                  <Tip at={at} left={xOf(at)} when={labels[at]!} series={series} />
+                  <Tip at={at} left={xOf(at)} when={labels[at]!} series={series} format={format} />
                 </>
               ) : null}
             </div>

@@ -53,6 +53,9 @@ export {
   ACTIVITY_DEVICES,
   ACTIVITY_SECTIONS,
   ActivityDay,
+  DailyFigures,
+  SERVER_RANGES,
+  ServersReport,
   UsageActivity,
   USAGE_EVENT_KINDS,
   UsageCount,
@@ -62,9 +65,6 @@ export {
   UsageOpenRequest,
   UsageOpens,
   UsageReport,
-  WORKER_MONTHLY_REQUESTS,
-  WORKER_REQUEST_DAYS,
-  WorkerRequestDay,
   siteSemesters,
   SiteSettingsView,
   withoutCourses,
@@ -79,6 +79,8 @@ export type {
   ClientErrorPeriod,
   ActivitySection,
   SearchContext,
+  ServerRange,
+  TrafficArea,
   UsageEventKind,
 } from './http';
 export {

@@ -615,6 +615,7 @@ describe('who is not an administrator gets nothing of the admin mode', () => {
     clientError: ['POST', '/api/client-error', '{}'],
     usage: ['GET', '/api/admin/usage'],
     usageRefresh: ['POST', '/api/admin/usage/refresh'],
+    servers: ['GET', '/api/admin/servers?range=day'],
     clientErrors: ['GET', '/api/admin/errors'],
     cardQuality: ['GET', '/api/admin/card-quality?deck=20'],
     release: ['GET', '/api/admin/release'],

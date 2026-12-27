@@ -62,7 +62,7 @@ const REPORT: UsageReport = {
   },
   activity: null,
   opensStatus: 'not_configured',
-  workerRequests: null,
+  daily: null,
 };
 
 describe('«Uso»', () => {
@@ -271,38 +271,6 @@ describe('«Uso»', () => {
     ).toBe('course');
     expect(searchContext('/admin/usage')).toBe('other');
   });
-  it('«Pedidos al Worker» adds up the 30 UTC days against the 10.000.000 a month, today first, and marks it near them', async () => {
-    const month = (today: number) =>
-      Array.from({ length: 30 }, (_, i) => ({
-        day: new Date(Date.UTC(2026, 9, 25 + i)).toISOString().slice(0, 10),
-        requests: i === 29 ? today : i === 28 ? 120 : 0,
-      }));
-    const view = renderApp('/admin/usage', {
-      admin: admin(),
-      api: fakeApi({ usage: async () => ({ ...REPORT, workerRequests: month(850) }) }),
-    });
-    const table = await screen.findByRole('table', { name: 'Pedidos al Worker' });
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(30);
-    expect(rows[0]!.textContent).toBe('Hoy, hasta ahora850');
-    expect(rows[1]!.textContent).toBe('dom, 22 nov120');
-    expect(rows[29]!.textContent).toBe('dom, 25 oct0');
-    const total = screen.getByText('Últimos 30 días: 970 de 10.000.000 (menos de 1 %)');
-    expect(total).not.toHaveClass('font-semibold');
-    view.unmount();
-    const busy = renderApp('/admin/usage', {
-      admin: admin(),
-      api: fakeApi({ usage: async () => ({ ...REPORT, workerRequests: month(8_499_880) }) }),
-    });
-    expect(await screen.findByText('Últimos 30 días: 8.500.000 de 10.000.000 (85 %)')).toHaveClass(
-      'font-semibold',
-    );
-    busy.unmount();
-    renderApp('/admin/usage', { admin: admin(), api: fakeApi({ usage: async () => REPORT }) });
-    expect(
-      await screen.findByText('No se pudieron leer los pedidos. Intenta de nuevo en un rato.'),
-    ).toBeInTheDocument();
-  });
 
   it('when the report or the catalog does not come, «Reintentar» asks for both again', async () => {
     let fails = true;
@@ -322,7 +290,7 @@ describe('«Uso»', () => {
     const before = usage.mock.calls.length;
     fails = false;
     await userEvent.click(retry);
-    expect(await screen.findByRole('region', { name: 'Pedidos al Worker' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Resumen' })).toBeInTheDocument();
     expect(usage.mock.calls.length).toBeGreaterThan(before);
   });
 

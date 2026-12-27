@@ -1,6 +1,6 @@
 // What the API counts of how the site is used: opens and searches as anonymous points, the users' database figures and
-// the Worker's own requests against what the plan includes.
-import type { SearchContext, UsageEventKind, WorkerRequestDay } from '@qv/schema';
+// what happened each day.
+import type { DailyFigures, SearchContext, UsageEventKind } from '@qv/schema';
 import type { UsageCloudflareFigures } from '@qv/schema/http';
 
 export interface UsageEvent {
@@ -41,13 +41,13 @@ export interface UsageStatsSource {
   activity(token: string): Promise<unknown>;
 }
 
-/** The Worker's requests of the last days, by UTC day: what Cloudflare counts against the plan. */
-export interface WorkerRequestsReader {
-  read(): Promise<WorkerRequestDay[]>;
+/** What happened on each of the last `ACTIVITY_DAYS`, over everyone. */
+export interface DailyFiguresReader {
+  read(): Promise<DailyFigures[]>;
 }
 
-export const NO_WORKER_REQUESTS: WorkerRequestsReader = {
-  read: () => Promise.reject(new Error('The Worker requests are not configured')),
+export const NO_DAILY_FIGURES: DailyFiguresReader = {
+  read: () => Promise.reject(new Error('The figures by day are not configured')),
 };
 
 export const NO_USAGE_EVENTS: UsageRecorder = {

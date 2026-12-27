@@ -123,6 +123,14 @@ async function withoutTriggers<T>(to: pg.Client, work: () => Promise<T>): Promis
   return result;
 }
 
+/** The versions of what was there before (db/content/aws): of other rows, they would be a way back to something else. */
+async function piecesOf(db: pg.Client): Promise<string[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'publishing'`,
+  );
+  return rows.map((t) => t.name);
+}
+
 /** Replaces everything `to` has and says how many rows. Its triggers and foreign keys rest meanwhile: the rows already went through them. */
 export async function copyDatabase(
   name: AwsDatabase,
@@ -143,7 +151,8 @@ export async function copyDatabase(
     );
     const tables = [...all.filter(isAccount), ...ofTheSite].filter((t) => !OWN.includes(t.name));
     await withoutTriggers(to, async () => {
-      await to.query(`truncate ${all.map((t) => t.name).join(', ')} cascade`);
+      const replaced = [...all.map((t) => t.name), ...(await piecesOf(to))];
+      await to.query(`truncate ${replaced.join(', ')} cascade`);
       for (const table of tables) await copyTable(from, to, table);
     });
     await copySequences(from, to);

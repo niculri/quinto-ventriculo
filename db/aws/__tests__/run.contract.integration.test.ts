@@ -193,7 +193,9 @@ describe.skipIf(!SERVER)('run', () => {
       await from.query('delete from public.release_writes');
       await inside(at('qv_copy_content', OWNER.user), async (to) => {
         await to.query('create table public.decimals (x float8)');
+        await to.query(`insert into publishing.parts (hash, body) values ('before', '{}')`);
         await copyDatabase('content', from, to);
+        expect((await to.query('select from publishing.parts')).rowCount).toBe(0);
         expect((await to.query('select x from public.decimals')).rows).toEqual([{ x: 0.1 + 0.2 }]);
         expect((await to.query('select * from public.release_writes')).rowCount).toBe(0);
         const { rows } = await to.query(`select tgname from pg_trigger where tgenabled = 'D'`);

@@ -44,7 +44,6 @@ export function AppShell() {
   const pageWidth = {
     '--page-max': FRAME_STYLE[width].max,
     '--page-start': FRAME_STYLE[width].start,
-    '--menu-w': menuFolded ? '3.5rem' : '16rem',
   } as CSSProperties;
 
   useSearchShortcut(setSearching);

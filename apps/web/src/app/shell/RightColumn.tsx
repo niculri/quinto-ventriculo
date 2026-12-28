@@ -1,5 +1,5 @@
-// The right column of the pages that use it (a note's index, the cards' filters), fixed to the window like the menu,
-// beside the page's column: on a screen wider than that column, it moves in as far as the column leaves room.
+// The right column of the pages that use it (a note's index, the cards' filters): the menu's mirror, fixed to the
+// window's right edge at any width, with the menu's padding.
 import { appShellStrings } from '../strings/AppShell.strings';
 
 export function RightColumn({ setRail }: { setRail: (el: HTMLElement | null) => void }) {
@@ -14,7 +14,7 @@ export function RightColumn({ setRail }: { setRail: (el: HTMLElement | null) => 
       <div
         ref={setRail}
         data-toc-scroll
-        className="fixed top-16 right-[max(0px,calc((100vw_-_var(--menu-w,16rem)_-_16rem_-_var(--page-max,1000rem))/2))] bottom-(--footer-shown,0px) z-20 w-64 overflow-y-auto overscroll-contain border-l border-border pt-5 pr-6 pb-10 pl-5 lg:pt-3.25"
+        className="fixed top-16 right-0 bottom-(--footer-shown,0px) z-20 w-64 overflow-y-auto overscroll-contain border-l border-border px-3 pt-3.25 pb-10"
       />
     </aside>
   );

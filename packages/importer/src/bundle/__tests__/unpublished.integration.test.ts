@@ -200,9 +200,9 @@ describe('content/unpublished.json', () => {
       expect(of('quimica-general-y-organica')).toEqual(['Certamen 1', 'Certamen 2']);
       expect(of('medicina-persona-y-sociedad')).toEqual(['Certamen 1', 'Certamen 2']);
       expect(of('introduccion-a-la-profesion-medica')).toEqual([
-        'Curso de vida y comunicación efectiva',
-        'Primeros auxilios y signos vitales',
-        'Ser médica/o en la Universidad de Chile',
+        'Unidad 1 - Ser médico',
+        'Unidad 2 - Ciclo vital y curso de vida',
+        'Unidad 3 - Primeros auxilios y signos vitales',
       ]);
       expect(of('bioestadistica')).toEqual([
         ...[1, 2, 3, 4, 5, 6].map((i) => `Control sumativo ${i}`),

@@ -68,7 +68,7 @@ function CourseView({
         ]}
       />
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="basis-full sm:basis-auto">
+        <div className="min-w-0 basis-full sm:flex-1">
           <h1 className={`flex items-center gap-3 ${pageTitle}`}>
             <CourseIcon emoji={course.emoji} className="size-7" />
             {course.name}

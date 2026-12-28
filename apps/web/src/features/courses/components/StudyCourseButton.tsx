@@ -14,7 +14,7 @@ export function StudyCourseButton({ courseId }: { courseId: string }) {
       disabled={!toggle}
       onClick={() => toggle?.(courseId)}
       title={on ? s.takeOut : s.add}
-      className={`${button.base} ${button.small}`}
+      className={`${button.base} ${button.small} min-w-44`}
     >
       <Star className={`size-4 ${on ? 'fill-current text-brand' : ''}`} aria-hidden="true" />
       {on ? s.studying : s.study}

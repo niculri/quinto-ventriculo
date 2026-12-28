@@ -1,6 +1,6 @@
 // The search of «Atlas anatomía» as the URL keeps it.
 import { describe, expect, it } from 'vitest';
-import { queryParams, readQuery, toggleBook } from '../searchState';
+import { queryParams, readQuery, toggleBooks } from '../searchState';
 
 describe('the search in the URL', () => {
   it('reads the text, the books and «as typed»', () => {
@@ -28,7 +28,9 @@ describe('the search in the URL', () => {
   });
 
   it('a book is kept or let go', () => {
-    expect(toggleBook(['netter'], 'feneis')).toEqual(['netter', 'feneis']);
-    expect(toggleBook(['netter', 'feneis'], 'netter')).toEqual(['feneis']);
+    expect(toggleBooks(['netter'], ['feneis'])).toEqual(['netter', 'feneis']);
+    expect(toggleBooks(['netter', 'feneis'], ['netter'])).toEqual(['feneis']);
+    expect(toggleBooks(['netter'], ['a1', 'a2'])).toEqual(['netter', 'a1', 'a2']);
+    expect(toggleBooks(['a2', 'netter'], ['a1', 'a2'])).toEqual(['netter']);
   });
 });

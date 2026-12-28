@@ -72,7 +72,7 @@ describe('the plates', () => {
       'cursor=-1',
       'cursor=123456',
       'literal=yes',
-      `books=${'a,'.repeat(21)}a`,
+      `books=${'a,'.repeat(40)}a`,
     ]) {
       const r = await get(`/api/plates/search?q=x&${query}`);
       expect(r.status, query).toBe(400);

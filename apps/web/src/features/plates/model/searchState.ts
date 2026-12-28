@@ -33,5 +33,6 @@ export function queryParams(query: PlateQuery): Record<string, string> {
   };
 }
 
-export const toggleBook = (books: readonly string[], id: string) =>
-  books.includes(id) ? books.filter((b) => b !== id) : [...books, id];
+/** Keeps a book (all its volumes) or lets it go, also when a link kept only one of its volumes. */
+export const toggleBooks = (books: readonly string[], ids: readonly string[]) =>
+  books.some((b) => ids.includes(b)) ? books.filter((b) => !ids.includes(b)) : [...books, ...ids];

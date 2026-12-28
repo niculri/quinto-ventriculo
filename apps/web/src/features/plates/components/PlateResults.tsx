@@ -8,7 +8,8 @@ import { ErrorWithRetry, Notice } from '../../../shared/ui/Notice';
 import { Loading } from '../../../shared/ui/Loading';
 import type { PlateSearchState } from '../hooks/usePlateSearch';
 import type { PlateViewState } from '../hooks/usePlateView';
-import { toggleBook } from '../model/searchState';
+import { joinVolumes } from '../model/bookGroups';
+import { toggleBooks } from '../model/searchState';
 import type { PlateQuery } from '../model/searchState';
 import { BookChips } from './BookChips';
 import { PlateGrid } from './PlateGrid';
@@ -72,17 +73,19 @@ export function PlateResults({
     const at = books.findIndex((b) => b.id === id);
     return at < 0 ? books.length : at;
   };
-  const counts = data.books
-    .toSorted((a, b) => order(a.id) - order(b.id))
-    .map((b) => {
-      const book = byId.get(b.id);
-      return {
-        id: b.id,
-        label: book ? shortName(book) : b.id,
-        count: b.count,
-        similar: b.similar,
-      };
-    });
+  const counts = joinVolumes(
+    data.books
+      .toSorted((a, b) => order(a.id) - order(b.id))
+      .map((b) => {
+        const book = byId.get(b.id);
+        return {
+          id: b.id,
+          label: book ? shortName(book) : b.id,
+          count: b.count,
+          similar: b.similar,
+        };
+      }),
+  );
 
   return (
     <>
@@ -97,7 +100,7 @@ export function PlateResults({
       <BookChips
         books={counts}
         selected={query.books}
-        onToggle={(id) => onChange({ ...query, books: toggleBook(query.books, id) })}
+        onToggle={(ids) => onChange({ ...query, books: toggleBooks(query.books, ids) })}
       />
       {data.total ? (
         <div className="mt-3.5 mb-4 pl-0.5">

@@ -5,7 +5,7 @@ import { PlateBookId } from '../plates/plates';
 export const PLATE_QUERY_LENGTH = 100;
 /** The words a search may have (the database searches no more). */
 export const PLATE_QUERY_WORDS = 12;
-const MAX_BOOKS = 20;
+const MAX_BOOKS = 40;
 
 /** The words of a search as the database counts them: letters and digits, whatever is between them. */
 const plateQueryWords = (q: string) =>

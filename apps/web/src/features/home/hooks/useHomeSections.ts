@@ -8,6 +8,7 @@ import { buildAnkiTree, courseDeck } from '../../catalog/model/tree';
 import { paths } from '../../../shared/lib/paths';
 import { useSavePreferences } from '../../progress/queries';
 import type { StudyPreferences } from '../../progress/api/repository';
+import { courseContext, withCareer } from '../model/career';
 import { showFirstSteps } from '../model/firstSteps';
 import { leftOut, myCourses } from '../model/myCourses';
 import { keptDecks, todayCourses } from '../model/todayCourses';
@@ -18,7 +19,8 @@ export function useHomeSections(catalog: Catalog, saved: StudyPreferences, plan:
   const tree = buildAnkiTree(catalog);
   const out = leftOut(shown);
   const today = todayCourses(catalog, plan, out);
-  const mine = myCourses(catalog, shown, new Set(today.map((n) => n.ref.course.id)));
+  const context = courseContext(catalog, plan, shown);
+  const mine = myCourses(catalog, shown, context.active);
   const somethingOn = anyOn(keptDecks(tree, out), plan);
   const withDecks = mine.cards.filter((c) => courseDeck(tree, c.id));
   const choose = withDecks.length >= 1 ? paths.chooseUnits(withDecks[0]!) : '#tus-ramos';
@@ -30,6 +32,8 @@ export function useHomeSections(catalog: Catalog, saved: StudyPreferences, plan:
   return {
     save: (prefs: StudyPreferences) => save.mutate({ from: shown, to: prefs }),
     shown,
+    career: withCareer(shown, context),
+    context,
     today,
     mine,
     choose,

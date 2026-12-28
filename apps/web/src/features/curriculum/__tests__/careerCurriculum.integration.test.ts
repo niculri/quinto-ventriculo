@@ -15,6 +15,9 @@ import { renderApp } from '../../../test/render';
 
 afterEach(() => localStorage.clear());
 
+/** What a student of the second semester is taking before changing anything. */
+const SEMESTER = ['biologia-celular', 'fisica'];
+
 const api = (curriculum: ApiClient['curriculum'] = async () => CURRICULUM) =>
   fakeApi({ catalog: async () => ({ ...CATALOG, hasCurriculum: true }), curriculum });
 const study = () => localStudyRepository(null, { welcomeSeen: true, semester: 2 });
@@ -57,13 +60,13 @@ describe('the curriculum in «La carrera»', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Química: cursando.');
     await waitFor(async () =>
-      expect((await repo.preferences())?.addedCourses).toEqual(['quimica']),
+      expect((await repo.preferences())?.takingCourses).toEqual([...SEMESTER, 'quimica']),
     );
     await user.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect(
       screen.getByRole('button', { name: 'Química: nuevo. Toca para cambiar' }),
     ).toBeInTheDocument();
-    await waitFor(async () => expect((await repo.preferences())?.addedCourses).toEqual([]));
+    await waitFor(async () => expect((await repo.preferences())?.takingCourses).toEqual(SEMESTER));
   });
 
   it('«Deshacer» takes back only that change, not what another device saved in the meantime', async () => {
@@ -74,10 +77,12 @@ describe('the curriculum in «La carrera»', () => {
     await repo.savePreferences({ completedCourses: { add: ['fisica'], remove: [] } });
     await user.click(screen.getByRole('button', { name: 'Química: nuevo. Toca para cambiar' }));
     await waitFor(async () =>
-      expect((await repo.preferences())?.addedCourses).toEqual(['quimica']),
+      expect((await repo.preferences())?.takingCourses).toEqual(['biologia-celular', 'quimica']),
     );
     await user.click(screen.getByRole('button', { name: 'Deshacer' }));
-    await waitFor(async () => expect((await repo.preferences())?.addedCourses).toEqual([]));
+    await waitFor(async () =>
+      expect((await repo.preferences())?.takingCourses).toEqual(['biologia-celular']),
+    );
     expect((await repo.preferences())?.completedCourses).toEqual(['fisica']);
   });
 
@@ -103,7 +108,7 @@ describe('the curriculum in «La carrera»', () => {
     await user.click(screen.getByRole('button', { name: 'Deshacer' }));
     release();
     await waitFor(() => expect(saves).toBe(2));
-    await waitFor(async () => expect((await local.preferences())?.addedCourses).toEqual([]));
+    await waitFor(async () => expect((await local.preferences())?.takingCourses).toEqual(SEMESTER));
     expect(
       screen.getByRole('button', { name: 'Química: nuevo. Toca para cambiar' }),
     ).toBeInTheDocument();

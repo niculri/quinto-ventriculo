@@ -1,7 +1,10 @@
-// The site's menu folded to its icons: the first rows link straight to their page; the last one opens the whole menu
-// over the page.
+// The site's menu folded to its icons: the first rows and the courses the student studies link straight to their page;
+// the one between them opens the whole menu over the page.
 import { ListTree } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
+import { paths } from '../../../shared/lib/paths';
+import { CourseIcon } from '../../../shared/ui/CourseIcon';
+import { useStudiedCourses } from '../../home/hooks/useStudiedCourses';
 import { topLinks } from './topLinks';
 import { menuRailStrings } from './strings/MenuRail.strings';
 
@@ -10,6 +13,7 @@ const button =
 
 export function MenuRail({ onOpenTree }: { onOpenTree: () => void }) {
   const { pathname } = useLocation();
+  const courses = useStudiedCourses()?.courses ?? [];
   return (
     <ul className="flex flex-col items-center gap-1 pt-4">
       {topLinks.map(({ to, label, Icon }) => (
@@ -37,6 +41,13 @@ export function MenuRail({ onOpenTree }: { onOpenTree: () => void }) {
           <ListTree className="size-[1.15rem]" aria-hidden="true" />
         </button>
       </li>
+      {courses.map((c) => (
+        <li key={c.id}>
+          <Link to={paths.course(c)} aria-label={c.name} title={c.name} className={button}>
+            <CourseIcon emoji={c.emoji} className="size-[1.15rem]" />
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

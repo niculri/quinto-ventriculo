@@ -86,6 +86,7 @@ const PreferencesRow = z.object({
   added_courses: z.array(z.string()),
   removed_courses: z.array(z.string()),
   completed_courses: z.array(z.string()),
+  taking_courses: z.array(z.string()).nullable(),
   dismissed: z.array(z.string()),
 });
 

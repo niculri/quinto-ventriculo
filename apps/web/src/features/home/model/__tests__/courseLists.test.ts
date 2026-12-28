@@ -8,6 +8,7 @@ const none = {
   addedCourses: [] as string[],
   removedCourses: [] as string[],
   completedCourses: [] as string[],
+  takingCourses: null,
 };
 const ids = (r: ReturnType<typeof courseLists>) => ({
   studying: r.studying.map((c) => c.id),

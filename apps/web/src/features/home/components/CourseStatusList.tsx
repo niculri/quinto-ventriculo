@@ -20,6 +20,7 @@ export function CourseStatusList({
   catalog,
   courses,
   statusOf,
+  passed,
   moved,
   onChange,
   empty = null,
@@ -28,6 +29,8 @@ export function CourseStatusList({
   catalog: Catalog;
   courses: readonly CourseWithAssessments[];
   statusOf: (id: string) => CourseStatus;
+  /** The courses already passed: one of them being studied says it is to go over it. */
+  passed: ReadonlySet<string>;
   moved: ReadonlySet<string>;
   onChange: (id: string, status: CourseStatus) => void;
   empty?: ReactNode;
@@ -52,6 +55,9 @@ export function CourseStatusList({
               <span className="block font-semibold break-words">{c.name}</span>
               <span className="block text-sm text-muted">
                 <span className="whitespace-nowrap">{semesterName.get(c.semester)}</span>
+                {passed.has(c.id) && statusOf(c.id) === 'studying' ? (
+                  <span className="whitespace-nowrap"> · {s.review}</span>
+                ) : null}
                 {moved.has(c.id) ? (
                   <>
                     {' '}

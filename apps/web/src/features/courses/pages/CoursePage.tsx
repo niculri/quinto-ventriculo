@@ -15,6 +15,7 @@ import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { Heatmap } from '../../stats/components/Heatmap';
 import { useCourseDecks } from '../hooks/useCourseDecks';
 import { joined, withMaterial } from '../model/material';
+import { StudyCourseButton } from '../components/StudyCourseButton';
 import { AssessmentCards } from '../components/AssessmentCards';
 import { coursePageStrings as s } from './strings/CoursePage.strings';
 import { assessmentCardsStrings } from '../components/strings/AssessmentCards.strings';
@@ -66,10 +67,13 @@ function CourseView({
           { label: course.name },
         ]}
       />
-      <h1 className={`flex items-center gap-3 ${pageTitle}`}>
-        <CourseIcon emoji={course.emoji} className="size-7" />
-        {course.name}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className={`flex items-center gap-3 ${pageTitle}`}>
+          <CourseIcon emoji={course.emoji} className="size-7" />
+          {course.name}
+        </h1>
+        <StudyCourseButton courseId={course.id} />
+      </div>
       <p className="mt-1 text-sm text-muted">{material}</p>
 
       {decks.decks || quizzes > 0 ? (

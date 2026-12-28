@@ -17,6 +17,7 @@ create table public.study_preferences (
   dismissed text[] default '{}'::text[] not null,
   show_answer_timer boolean default false not null,
   completed_courses text[] default '{}'::text[] not null,
+  taking_courses text[],
   constraint study_preferences_pkey PRIMARY KEY (user_id),
   constraint study_preferences_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint study_preferences_added_courses_check CHECK (((cardinality(added_courses) <= 100) AND (array_position(added_courses, NULL::text) IS NULL) AND (array_to_string(added_courses, ','::text) ~ '^([a-z0-9]+(-[a-z0-9]+)*(,[a-z0-9]+(-[a-z0-9]+)*)*)?$'::text) AND (cardinality(string_to_array(array_to_string(added_courses, ','::text), ','::text)) = cardinality(added_courses)) AND (octet_length(array_to_string(added_courses, ','::text)) <= 4000))),
@@ -26,6 +27,7 @@ create table public.study_preferences (
   constraint study_preferences_learn_ahead_minutes_check CHECK (((learn_ahead_minutes >= 0) AND (learn_ahead_minutes <= 1440))),
   constraint study_preferences_removed_courses_check CHECK (((cardinality(removed_courses) <= 100) AND (array_position(removed_courses, NULL::text) IS NULL) AND (array_to_string(removed_courses, ','::text) ~ '^([a-z0-9]+(-[a-z0-9]+)*(,[a-z0-9]+(-[a-z0-9]+)*)*)?$'::text) AND (cardinality(string_to_array(array_to_string(removed_courses, ','::text), ','::text)) = cardinality(removed_courses)) AND (octet_length(array_to_string(removed_courses, ','::text)) <= 4000))),
   constraint study_preferences_semester_check CHECK (((semester >= 1) AND (semester <= 14))),
+  constraint study_preferences_taking_courses_check CHECK (((cardinality(taking_courses) <= 100) AND (array_position(taking_courses, NULL::text) IS NULL) AND (array_to_string(taking_courses, ','::text) ~ '^([a-z0-9]+(-[a-z0-9]+)*(,[a-z0-9]+(-[a-z0-9]+)*)*)?$'::text) AND (cardinality(string_to_array(array_to_string(taking_courses, ','::text), ','::text)) = cardinality(taking_courses)) AND (octet_length(array_to_string(taking_courses, ','::text)) <= 4000))),
   constraint study_preferences_time_zone_check CHECK ((time_zone ~ '^[A-Za-z][A-Za-z0-9_+/-]{0,63}$'::text))
 );
 

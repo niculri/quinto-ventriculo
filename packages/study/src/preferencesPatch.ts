@@ -3,13 +3,19 @@
 import { PreferencesPatch } from '@qv/schema/user';
 import type { ListPatch, StudyPreferences } from '@qv/schema/user';
 
-type ListName = 'addedCourses' | 'removedCourses' | 'completedCourses' | 'dismissed';
+type ListName =
+  | 'addedCourses'
+  | 'removedCourses'
+  | 'completedCourses'
+  | 'takingCourses'
+  | 'dismissed';
 
 /** How many of each list the database keeps (its checks): the newest stay. */
 const PREFERENCE_LIST_CAPS: Record<ListName, number> = {
   addedCourses: 100,
   removedCourses: 100,
   completedCourses: 100,
+  takingCourses: 100,
   dismissed: 50,
 };
 
@@ -17,10 +23,14 @@ const LISTS: readonly ListName[] = [
   'addedCourses',
   'removedCourses',
   'completedCourses',
+  'takingCourses',
   'dismissed',
 ];
-/** A course is in one of these at most: what a patch adds to one leaves the others. */
-const COURSE_LISTS: readonly ListName[] = ['addedCourses', 'removedCourses', 'completedCourses'];
+/** The list a course cannot be in at the same time: what a patch adds to one leaves the other. */
+const OTHER_LIST: Partial<Record<ListName, ListName>> = {
+  addedCourses: 'removedCourses',
+  removedCourses: 'addedCourses',
+};
 const FIELDS = [
   'timeZone',
   'dayStartsAt',
@@ -44,10 +54,13 @@ export function preferencesPatch(
     if (before?.[field] !== next[field]) patch[field] = next[field];
   }
   for (const list of LISTS) {
+    const now = next[list];
+    // (the courses taken, null until they are chosen: an empty choice is one too)
+    if (now === null) continue;
     const was = before?.[list] ?? [];
-    const add = next[list].filter((x) => !was.includes(x));
-    const remove = was.filter((x) => !next[list].includes(x));
-    if (add.length || remove.length) patch[list] = { add, remove };
+    const add = now.filter((x) => !was.includes(x));
+    const remove = was.filter((x) => !now.includes(x));
+    if (add.length || remove.length || before?.[list] === null) patch[list] = { add, remove };
   }
   return PreferencesPatch.parse(patch);
 }
@@ -67,13 +80,18 @@ export function applyPreferencesPatch(
   for (const field of FIELDS) {
     if (patch[field] !== undefined) Object.assign(next, { [field]: patch[field] });
   }
-  const moved = COURSE_LISTS.flatMap((list) => patch[list]?.add ?? []);
   for (const list of LISTS) {
-    const change =
-      COURSE_LISTS.includes(list) && moved.length
-        ? { add: patch[list]?.add ?? [], remove: [...(patch[list]?.remove ?? []), ...moved] }
-        : patch[list];
-    if (change) next[list] = applyListPatch(prefs[list], change, PREFERENCE_LIST_CAPS[list]);
+    const change = patch[list];
+    const other = OTHER_LIST[list];
+    const moved = (other && patch[other]?.add) ?? [];
+    if (!change && !moved.length) continue;
+    next[list] = applyListPatch(
+      prefs[list] ?? [],
+      { add: change?.add ?? [], remove: [...(change?.remove ?? []), ...moved] },
+      PREFERENCE_LIST_CAPS[list],
+    );
   }
+  // A course completed is no longer taken, also when the page that sends the patch had not seen it completed.
+  next.takingCourses &&= next.takingCourses.filter((id) => !next.completedCourses.includes(id));
   return next;
 }

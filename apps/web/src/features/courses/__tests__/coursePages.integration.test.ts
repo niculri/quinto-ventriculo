@@ -216,3 +216,51 @@ describe('the chips of a note', () => {
     expect(main().queryByRole('link', { name: 'Test de Otra' })).toBeNull();
   });
 });
+
+describe('the course in «Estudiando»', () => {
+  const button = async (name = 'Estudiar este ramo') =>
+    (await inMain()).findByRole('button', { name });
+  const inMenu = () =>
+    within(screen.getByRole('navigation', { name: 'Menú del sitio' })).queryByRole('list', {
+      name: 'Estudiando',
+    });
+
+  it('its button puts it in the menu, above «Medicina», and takes it out', async () => {
+    const study = fullAnkiStudy();
+    renderApp('/semesters/2/courses/biologia-celular', { study });
+    await waitFor(async () => expect(await button()).toBeEnabled());
+    await userEvent.click(await button());
+    await waitFor(() =>
+      expect(within(inMenu()!).getByRole('link', { name: 'Biología celular' })).toHaveAttribute(
+        'href',
+        '/semesters/2/courses/biologia-celular',
+      ),
+    );
+    await userEvent.click(await button('Estudiando'));
+    expect(await button()).toBeInTheDocument();
+    expect(within(inMenu()!).queryByRole('link', { name: 'Biología celular' })).toBeNull();
+  });
+
+  it('a course already passed can be studied again: the curriculum keeps it as passed', async () => {
+    const study = fullAnkiStudy();
+    await study.savePreferences({ completedCourses: { add: ['biologia-celular'], remove: [] } });
+    renderApp('/semesters/2/courses/biologia-celular', { study });
+    await waitFor(async () => expect(await button()).toBeEnabled());
+    await userEvent.click(await button());
+    await waitFor(async () =>
+      expect(await study.preferences()).toMatchObject({
+        addedCourses: ['biologia-celular'],
+        completedCourses: ['biologia-celular'],
+      }),
+    );
+  });
+
+  it('without the preferences the menu keeps «Medicina» and the button waits', async () => {
+    const study = { ...fullAnkiStudy(), preferences: () => Promise.reject(new Error('caído')) };
+    renderApp('/semesters/2/courses/biologia-celular', { study });
+    const menu = within(await screen.findByRole('navigation', { name: 'Menú del sitio' }));
+    expect(await menu.findByText('Medicina')).toBeInTheDocument();
+    expect(await button()).toBeDisabled();
+    expect(inMenu()).toBeNull();
+  });
+});

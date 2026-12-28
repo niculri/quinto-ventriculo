@@ -72,7 +72,12 @@ describe('«Tus ramos» in «Opciones»', () => {
     await waitFor(() => expect(list('Completados')).toBeNull());
     expect(within(list('Estudiando')!).getByText('Anatomía I')).toBeInTheDocument();
     const prefs = await study.preferences();
-    expect(prefs).toMatchObject({ completedCourses: [], addedCourses: ['anatomia-1'] });
+    // Studied again, to go over it: the curriculum still has it as passed.
+    expect(within(list('Estudiando')!).getByText(/Repasando/)).toBeInTheDocument();
+    expect(prefs).toMatchObject({
+      completedCourses: ['anatomia-1'],
+      addedCourses: ['anatomia-1'],
+    });
   });
 
   it('«Fuera» is the home page’s ✕, and a course out goes back to studying from its list', async () => {

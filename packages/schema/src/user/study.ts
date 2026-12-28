@@ -100,6 +100,8 @@ export const StudyPreferences = z.object({
   addedCourses: z.array(z.string()),
   removedCourses: z.array(z.string()),
   completedCourses: z.array(z.string()),
+  /** What the student is taking in their career; null while it still follows the other lists. */
+  takingCourses: z.array(z.string()).nullable(),
   dismissed: z.array(z.string()),
 });
 export type StudyPreferences = z.infer<typeof StudyPreferences>;
@@ -113,6 +115,7 @@ export const PreferencesPatch = StudyPreferences.extend({
   addedCourses: ListPatch,
   removedCourses: ListPatch,
   completedCourses: ListPatch,
+  takingCourses: ListPatch,
   dismissed: ListPatch,
 }).partial();
 export type PreferencesPatch = z.infer<typeof PreferencesPatch>;

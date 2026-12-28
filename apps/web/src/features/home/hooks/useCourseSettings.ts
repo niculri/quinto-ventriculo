@@ -6,9 +6,9 @@ import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { usePreferences, useSavePreferences, useStudyPlan } from '../../progress/queries';
 import { errorText } from '../../../shared/lib/errorText';
 import { courseLists, withStatuses } from '../model/courseLists';
-import { courseStatus, leftOut } from '../model/myCourses';
+import { courseContext, withCareer } from '../model/career';
+import { courseStatus } from '../model/myCourses';
 import type { CourseStatus } from '../model/myCourses';
-import { activeCourses } from '../model/todayCourses';
 import { useCourseSettingsStrings as s } from './strings/useCourseSettings.strings';
 
 export function useCourseSettings() {
@@ -34,9 +34,9 @@ export function useCourseSettings() {
     };
   }
 
-  const active = activeCourses(catalogData, planData, leftOut(prefs));
-  const lists = courseLists(catalogData, prefs, active);
-  const next = withStatuses(prefs, changes);
+  const context = courseContext(catalogData, planData, prefs);
+  const lists = courseLists(catalogData, prefs, context.active);
+  const next = changes.size ? withStatuses(withCareer(prefs, context), changes) : prefs;
 
   const change = (id: string, status: CourseStatus) => {
     setSaved(false);
@@ -65,6 +65,7 @@ export function useCourseSettings() {
     ready: true as const,
     catalog: catalogData,
     lists,
+    passed: new Set(prefs.completedCourses),
     statusOf: (id: string) => changes.get(id) ?? courseStatus(prefs, id),
     moved,
     change,

@@ -45,7 +45,7 @@ describe('applying a patch', () => {
     expect(applyListPatch(['a', 'b'], { add: ['c'], remove: [] }, 2)).toEqual(['b', 'c']);
   });
 
-  it('a course a patch adds to one course list leaves the other two, as the database does', () => {
+  it('a course a patch adds to a list leaves the one it cannot also be in, as the database does', () => {
     const prefs = {
       ...base,
       addedCourses: ['a', 'b'],
@@ -61,18 +61,32 @@ describe('applying a patch', () => {
       addedCourses: { add: [], remove: ['a'] },
       completedCourses: { add: ['a'], remove: [] },
     });
-    // A page that does not know the completed list brings «d» back and takes «b» out.
+    // «d», already completed, is studied again and stays completed.
     expect(
       applyPreferencesPatch(prefs, {
         addedCourses: { add: ['d'], remove: [] },
         removedCourses: { add: ['b'], remove: [] },
       }),
-    ).toMatchObject({ addedCourses: ['a', 'd'], removedCourses: ['c', 'b'], completedCourses: [] });
+    ).toMatchObject({
+      addedCourses: ['a', 'd'],
+      removedCourses: ['c', 'b'],
+      completedCourses: ['d'],
+    });
     expect(applyPreferencesPatch(prefs, { dismissed: { add: ['x'], remove: [] } })).toMatchObject({
       addedCourses: ['a', 'b'],
       removedCourses: ['c'],
       completedCourses: ['d'],
     });
+  });
+
+  it('the courses taken are null until they are chosen, also as none, and lose the completed ones', () => {
+    const none = preferencesPatch(base, { ...base, takingCourses: [] });
+    expect(none).toEqual({ takingCourses: { add: [], remove: [] } });
+    expect(applyPreferencesPatch(base, none).takingCourses).toEqual([]);
+    const done = { completedCourses: { add: ['a'], remove: [] } };
+    expect(applyPreferencesPatch(base, done).takingCourses).toBeNull();
+    const taking = { ...base, takingCourses: ['a', 'b'] };
+    expect(applyPreferencesPatch(taking, done).takingCourses).toEqual(['b']);
   });
 
   it('the dismissed list keeps 50, the course lists 100', () => {

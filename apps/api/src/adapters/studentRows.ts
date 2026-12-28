@@ -48,7 +48,8 @@ const CARD = [
 
 const PREFERENCES = [
   'time_zone,day_starts_at,learn_ahead_minutes,new_cards_ignore_review_limit,apply_all_parent_limits,full_anki',
-  'four_buttons,welcome_seen,semester,show_answer_timer,added_courses,removed_courses,completed_courses,dismissed',
+  'four_buttons,welcome_seen,semester,show_answer_timer,added_courses,removed_courses,completed_courses',
+  'taking_courses,dismissed',
 ].flatMap((names) => names.split(','));
 
 const CARD_LOG = [

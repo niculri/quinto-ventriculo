@@ -51,6 +51,7 @@ function CourseSettings() {
                   catalog={f.catalog}
                   courses={f.lists[status]}
                   statusOf={f.statusOf}
+                  passed={f.passed}
                   moved={f.moved}
                   onChange={f.change}
                   empty={

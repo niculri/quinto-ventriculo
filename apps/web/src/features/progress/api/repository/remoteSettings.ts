@@ -121,6 +121,7 @@ async function readPreferences(ctx: StudyContext): Promise<StudyPreferences | nu
     addedCourses: r.added_courses,
     removedCourses: r.removed_courses,
     completedCourses: r.completed_courses,
+    takingCourses: r.taking_courses,
     dismissed: r.dismissed,
   };
 }

@@ -198,6 +198,7 @@ describe('preferences as a patch', () => {
       addedCourses: [],
       removedCourses: [],
       completedCourses: [],
+      takingCourses: null,
       dismissed: [],
     });
   });
@@ -234,7 +235,7 @@ describe('preferences as a patch', () => {
     expect(back).toMatchObject({ addedCourses: ['anatomia-1', 'fisica'], removedCourses: [] });
   });
 
-  it('a course is in one course list at most: what one gains the others lose, also for a page that only knows two', async () => {
+  it('a course is added or taken out, never both, and can be added while it is completed', async () => {
     await save(ANA, { addedCourses: { add: ['anatomia-1', 'fisica'], remove: [] } });
     await save(ANA, { addedCourses: { add: ['quimica'], remove: [] } });
     const done = await save(ANA, {
@@ -242,19 +243,18 @@ describe('preferences as a patch', () => {
       completedCourses: { add: ['quimica', 'anatomia-1'], remove: [] },
     });
     expect(done).toMatchObject({
-      addedCourses: ['fisica'],
+      addedCourses: ['anatomia-1', 'fisica'],
       removedCourses: [],
       completedCourses: ['quimica', 'anatomia-1'],
     });
-    // A page from before the completed list adds one back, and takes another out, without naming that list.
-    const old = await save(ANA, {
+    const again = await save(ANA, {
       addedCourses: { add: ['quimica'], remove: [] },
       removedCourses: { add: ['anatomia-1'], remove: [] },
     });
-    expect(old).toMatchObject({
+    expect(again).toMatchObject({
       addedCourses: ['fisica', 'quimica'],
       removedCourses: ['anatomia-1'],
-      completedCourses: [],
+      completedCourses: ['quimica', 'anatomia-1'],
     });
     const full = Array.from({ length: 105 }, (_, i) => `ramo-${i}`);
     const many = await save(BETO, { completedCourses: { add: full, remove: [] } });
@@ -262,7 +262,7 @@ describe('preferences as a patch', () => {
     await expect(
       save(ANA, {
         addedCourses: { add: ['fisica'], remove: [] },
-        completedCourses: { add: ['fisica'], remove: [] },
+        removedCourses: { add: ['fisica'], remove: [] },
       }),
     ).rejects.toThrow(/invalid_preferences/);
     for (const completedCourses of [
@@ -275,6 +275,33 @@ describe('preferences as a patch', () => {
       );
     }
     expect(await save(ANA, {})).toMatchObject({ addedCourses: ['fisica', 'quimica'] });
+  });
+
+  it('the courses taken are null until the first change, and a course is taken or completed, never both', async () => {
+    const add = (...ids: string[]) => ({ add: ids, remove: [] });
+    expect(await save(ANA, { completedCourses: add('quimica') })).toMatchObject({
+      takingCourses: null,
+    });
+    expect(await save(ANA, { takingCourses: add() })).toMatchObject({ takingCourses: [] });
+    // The page that sends this had not seen «quimica» completed.
+    expect(
+      await save(ANA, { takingCourses: add('quimica', 'fisica', 'anatomia-1') }),
+    ).toMatchObject({
+      takingCourses: ['fisica', 'anatomia-1'],
+      completedCourses: ['quimica'],
+    });
+    expect(await save(ANA, { completedCourses: add('fisica') })).toMatchObject({
+      takingCourses: ['anatomia-1'],
+      completedCourses: ['quimica', 'fisica'],
+    });
+    const again = {
+      takingCourses: add('fisica'),
+      completedCourses: { add: [], remove: ['fisica'] },
+    };
+    expect(await save(ANA, again)).toMatchObject({
+      takingCourses: ['anatomia-1', 'fisica'],
+      completedCourses: ['quimica'],
+    });
   });
 
   it('a full list keeps the newest', async () => {

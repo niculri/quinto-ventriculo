@@ -28,7 +28,7 @@ export function Sections({
   plan: StudyPlan;
   rounds: readonly OpenRound[];
 }) {
-  const { save, shown, today, mine, choose, steps, showSteps } = useHomeSections(
+  const { save, shown, career, context, today, mine, choose, steps, showSteps } = useHomeSections(
     catalog,
     saved,
     plan,
@@ -55,7 +55,13 @@ export function Sections({
           className="mt-6 sm:mt-8"
         />
       ) : null}
-      <MyCourses catalog={catalog} prefs={shown} courses={mine} onChange={save} />
+      <MyCourses
+        catalog={catalog}
+        prefs={career}
+        context={context}
+        courses={mine}
+        onChange={save}
+      />
       <p className="mt-6 sm:mt-8">
         <Link
           to={paths.courses}

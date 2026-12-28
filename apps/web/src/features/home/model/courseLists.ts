@@ -2,14 +2,8 @@
 // with the changes not saved yet.
 
 import type { Catalog, CourseWithAssessments } from '@qv/schema';
-import type { StudyPreferences } from '@qv/schema/user';
 import { courseStatus, myCourses, setCourseStatus } from './myCourses';
-import type { CourseStatus } from './myCourses';
-
-type Choice = Pick<
-  StudyPreferences,
-  'semester' | 'addedCourses' | 'removedCourses' | 'completedCourses'
->;
+import type { Choice, CourseStatus } from './myCourses';
 
 export type CourseLists = Record<CourseStatus, CourseWithAssessments[]>;
 

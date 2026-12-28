@@ -3,7 +3,7 @@
 export const courseSettingsPageStrings = {
   title: 'Tus ramos',
   intro:
-    'Marca como completo un ramo que ya terminaste, o déjalo fuera si no lo vas a estudiar: deja de aparecer en «Hoy» y en tu inicio. Tu avance no se borra, y puedes volver a estudiarlo cuando quieras.',
+    'Los ramos que estudias aparecen en el menú, en «Hoy» y en tu inicio. Marca como completo uno que ya terminaste, o déjalo fuera si no lo vas a estudiar. Tu avance no se borra, y puedes volver a estudiar un ramo para repasarlo: en la malla sigue como pasado.',
   studying: 'Estudiando',
   completed: 'Completados',
   out: 'Fuera',

@@ -42,6 +42,7 @@ const none = {
   addedCourses: [] as string[],
   removedCourses: [] as string[],
   completedCourses: [] as string[],
+  takingCourses: null as string[] | null,
 };
 const ids = (xs: CourseWithAssessments[]) => xs.map((c) => c.id);
 
@@ -131,13 +132,20 @@ describe('«Tus ramos»', () => {
     expect(ids(r.addable)).toEqual(['a1', 'a2', 'c3']);
     expect(leftOut(semester)).toEqual(['c3', 'a2']);
     const back = addCourse(semester, 'c3');
-    expect(back).toEqual({ ...none, semester: 2, addedCourses: ['c3'], completedCourses: ['a2'] });
+    // Going over it: studied, and still completed.
+    expect(back).toEqual({ ...semester, addedCourses: ['c3'] });
+    expect(ids(myCourses(CATALOG, back, new Set()).cards)).toEqual(['b2', 'c3']);
     expect(courseStatus(back, 'c3')).toBe('studying');
-    expect(removeCourse(semester, 'a2')).toEqual({
-      ...none,
-      semester: 2,
-      removedCourses: ['a2'],
-      completedCourses: ['c3'],
+    expect(removeCourse(back, 'c3')).toEqual(semester);
+  });
+
+  it('completing a course ends taking it; studying it or taking it out does not', () => {
+    const p = { ...none, takingCourses: ['a1', 'b2'] };
+    expect(setCourseStatus(p, 'a1', 'completed').takingCourses).toEqual(['b2']);
+    expect(setCourseStatus(p, 'a1', 'studying').takingCourses).toEqual(['a1', 'b2']);
+    expect(removeCourse(p, 'a1')).toMatchObject({
+      removedCourses: ['a1'],
+      takingCourses: ['a1', 'b2'],
     });
   });
 

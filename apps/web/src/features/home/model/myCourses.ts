@@ -1,4 +1,5 @@
-// «Tus ramos» on the home page: which courses the student sees, and adding, taking out or completing a course.
+// «Tus ramos»: which courses the student studies on the site, and adding, taking out or completing one. What they are
+// taking or passed in their career is the curriculum's (career.ts): a course already passed can be studied again.
 
 import type { Catalog, CourseWithAssessments } from '@qv/schema';
 import { courseHasMaterial } from '@qv/schema/http';
@@ -8,12 +9,12 @@ import { myCoursesStrings } from './strings/myCourses.strings';
 /** The database keeps at most this many in each list. */
 export const MAX_CHOSEN_COURSES = 100;
 
-type Choice = Pick<
+export type Choice = Pick<
   StudyPreferences,
-  'semester' | 'addedCourses' | 'removedCourses' | 'completedCourses'
+  'semester' | 'addedCourses' | 'removedCourses' | 'completedCourses' | 'takingCourses'
 >;
 
-/** What the student does with a course: study it, have completed it, or have taken it out. */
+/** What the student does with a course: study it (again, if it was completed), have completed it, or have taken it out. */
 export type CourseStatus = 'studying' | 'completed' | 'out';
 
 export interface MyCourses {
@@ -53,42 +54,47 @@ export function myCourses(
 
 const without = (list: readonly string[], id: string) => list.filter((x) => x !== id);
 
-/** The courses left out of «Hoy» and «Tus ramos»: taken out or completed. */
-export const leftOut = (choice: Pick<Choice, 'removedCourses' | 'completedCourses'>) => [
+/** The courses left out of «Hoy» and «Tus ramos»: taken out, or completed and not added to study them again. */
+export const leftOut = (
+  choice: Pick<Choice, 'addedCourses' | 'removedCourses' | 'completedCourses'>,
+) => [
   ...choice.removedCourses,
-  ...choice.completedCourses,
+  ...choice.completedCourses.filter((id) => !choice.addedCourses.includes(id)),
 ];
 
-/** A course is in one list at most; were it in two, taken out wins over completed. */
 export function courseStatus(choice: Choice, id: string): CourseStatus {
   if (choice.removedCourses.includes(id)) return 'out';
-  return choice.completedCourses.includes(id) ? 'completed' : 'studying';
+  return leftOut(choice).includes(id) ? 'completed' : 'studying';
 }
 
-const LIST_OF = {
-  studying: 'addedCourses',
-  completed: 'completedCourses',
-  out: 'removedCourses',
-} as const satisfies Record<CourseStatus, keyof Choice>;
+/** The course goes last in its list, so it is kept when the list is full. */
+const withLast = (list: readonly string[], id: string) =>
+  [...without(list, id), id].slice(-MAX_CHOSEN_COURSES);
 
-/** The course in the list of `status` (last, so it is kept when the list is full) and in no other. */
+/** Studying a course or taking it out leaves its career as it was; completing it is passing it, and no longer studying it. */
 export function setCourseStatus<T extends Choice>(prefs: T, id: string, status: CourseStatus): T {
   const next = {
     ...prefs,
     addedCourses: without(prefs.addedCourses, id),
     removedCourses: without(prefs.removedCourses, id),
-    completedCourses: without(prefs.completedCourses, id),
   };
-  const list = LIST_OF[status];
-  next[list] = [...next[list], id].slice(-MAX_CHOSEN_COURSES);
-  return next;
+  if (status === 'studying') return { ...next, addedCourses: withLast(prefs.addedCourses, id) };
+  if (status === 'out') return { ...next, removedCourses: withLast(prefs.removedCourses, id) };
+  return {
+    ...next,
+    completedCourses: withLast(prefs.completedCourses, id),
+    takingCourses: prefs.takingCourses && without(prefs.takingCourses, id),
+  };
 }
 
 export const addCourse = <T extends Choice>(prefs: T, id: string): T =>
   setCourseStatus(prefs, id, 'studying');
 
+/** No longer studied: a course being gone over goes back to the completed ones; any other is taken out. */
 export const removeCourse = <T extends Choice>(prefs: T, id: string): T =>
-  setCourseStatus(prefs, id, 'out');
+  prefs.completedCourses.includes(id)
+    ? { ...prefs, addedCourses: without(prefs.addedCourses, id) }
+    : setCourseStatus(prefs, id, 'out');
 
 /** «A, B y C», with «e» instead of «y» before an «i» sound. */
 export function listText(names: readonly string[]): string {

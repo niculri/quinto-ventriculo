@@ -61,8 +61,8 @@ export function PrivacyPage() {
             deshacer tus últimas respuestas; los mazos que activaste; la fecha de tus certámenes;
             tus opciones de estudio (tu zona horaria, a qué hora empieza tu día, tus configuraciones
             de mazos); el semestre que elegiste en Inicio y los ramos que agregaste a «Tus ramos» o
-            quitaste de ahí; y los avisos que cerraste (los primeros pasos y los consejos), para que
-            no vuelvan a aparecer.
+            quitaste de ahí; los que marcaste en la malla como pasados o cursando; y los avisos que
+            cerraste (los primeros pasos y los consejos), para que no vuelvan a aparecer.
           </li>
           <li>
             <strong>Tus tests.</strong> Cada ronda que empezaste, cada respuesta (qué alternativa

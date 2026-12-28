@@ -1,16 +1,15 @@
-// The student's progress on the curriculum: each course passed, studying or new as «Tus ramos» says, shown at once when
+// The student's progress on the curriculum: each course passed, studying or new, shown at once when
 // changed and saved a moment after the last change, all of them in one save; «Deshacer» goes back one change.
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { Catalog } from '@qv/schema';
 import type { Curriculum } from '@qv/schema/curriculum';
 import type { StudyPreferences } from '@qv/schema/user';
 import { applyPreferencesPatch, preferencesPatch } from '@qv/study';
-import { leftOut } from '../../home/model/myCourses';
-import { activeCourses } from '../../home/model/todayCourses';
+import { courseContext, withCareer } from '../../home/model/career';
 import { usePreferences, useSavePreferences, useStudyPlan } from '../../progress/queries';
 import { curriculumProgress } from '../model/eligibility';
 import { curriculumStatus, setCurriculumStatus, setGroupStatus } from '../model/status';
-import type { CourseContext, CurriculumStatus } from '../model/status';
+import type { CurriculumStatus } from '../model/status';
 import { useCurriculumProgressStrings as s } from './strings/useCurriculumProgress.strings';
 
 /** The changes made within this time of each other go in one save. */
@@ -71,13 +70,9 @@ export function useCurriculumProgress(curriculum: Curriculum, catalog: Catalog) 
   useEffect(() => () => flushLeft(), []);
 
   if (!saved || !plan.data) return { ready: false as const };
-  const shown = pending ? replay(saved, pending) : saved;
-  const ctx: CourseContext = {
-    catalogSemester: new Map(
-      catalog.semesters.flatMap((x) => x.courses).map((c) => [c.id, c.semester]),
-    ),
-    active: activeCourses(catalog, plan.data, leftOut(shown)),
-  };
+  const chosen = pending ? replay(saved, pending) : saved;
+  const ctx = courseContext(catalog, plan.data, chosen);
+  const shown = withCareer(chosen, ctx);
   const nameOf = (id: string) => curriculum.courses.find((c) => c.id === id)!.name;
 
   const apply = (next: StudyPreferences, text: string) => {
@@ -88,7 +83,7 @@ export function useCurriculumProgress(curriculum: Curriculum, catalog: Catalog) 
 
   return {
     ready: true as const,
-    progress: curriculumProgress(curriculum, (id) => curriculumStatus(shown, id, ctx)),
+    progress: curriculumProgress(curriculum, (id) => curriculumStatus(shown, id)),
     change: (id: string, to: CurriculumStatus) => {
       const c = setCurriculumStatus(shown, id, to, ctx);
       apply(c.prefs, s.one(nameOf(id), to) + (c.leftToday ? s.leftToday : ''));

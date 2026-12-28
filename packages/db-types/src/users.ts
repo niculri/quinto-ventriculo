@@ -932,6 +932,7 @@ export type Database = {
           removed_courses: string[]
           semester: number | null
           show_answer_timer: boolean
+          taking_courses: string[] | null
           time_zone: string
           updated_at: string
           user_id: string
@@ -950,6 +951,7 @@ export type Database = {
           removed_courses?: string[]
           semester?: number | null
           show_answer_timer?: boolean
+          taking_courses?: string[] | null
           time_zone?: string
           updated_at?: string
           user_id?: string
@@ -968,6 +970,7 @@ export type Database = {
           removed_courses?: string[]
           semester?: number | null
           show_answer_timer?: boolean
+          taking_courses?: string[] | null
           time_zone?: string
           updated_at?: string
           user_id?: string

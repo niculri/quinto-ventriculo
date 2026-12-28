@@ -9,6 +9,8 @@ import { Select } from '../../../shared/ui/Select';
 import { tapArea, cardGrid } from '../../../shared/ui/styles';
 import type { StudyPreferences } from '../../progress/api/repository';
 import { useAddFocus } from '../hooks/useAddFocus';
+import { chooseSemester } from '../model/career';
+import type { Career, CourseContext } from '../model/career';
 import { addableOptions, semesterOptions } from '../model/courseOptions';
 import { addCourse, listText, removeCourse } from '../model/myCourses';
 import type { MyCourses as MyCourseLists } from '../model/myCourses';
@@ -18,11 +20,13 @@ import { CourseCard } from './CourseCard';
 export function MyCourses({
   catalog,
   prefs,
+  context,
   courses,
   onChange,
 }: {
   catalog: Catalog;
-  prefs: StudyPreferences;
+  prefs: Career<StudyPreferences>;
+  context: CourseContext;
   courses: MyCourseLists;
   onChange: (prefs: StudyPreferences) => void;
 }) {
@@ -51,7 +55,7 @@ export function MyCourses({
             value={prefs.semester === null ? '' : String(prefs.semester)}
             options={options}
             onChange={(v) => {
-              if (v) onChange({ ...prefs, semester: Number(v) });
+              if (v) onChange(chooseSemester(prefs, Number(v), context));
             }}
             className="w-48"
           />

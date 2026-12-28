@@ -82,6 +82,7 @@ describe('the preferences', () => {
     addedCourses: [],
     removedCourses: [],
     completedCourses: [],
+    takingCourses: null,
     dismissed: [],
   };
 

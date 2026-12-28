@@ -28,7 +28,11 @@ describe('the courses of «Hoy»', () => {
   });
 
   it('leave out a completed course the same, and its decks do not count as on', () => {
-    const done = leftOut({ removedCourses: [], completedCourses: ['anatomia-1'] });
+    const done = leftOut({
+      addedCourses: [],
+      removedCourses: [],
+      completedCourses: ['anatomia-1'],
+    });
     expect(ids(on, done)).toEqual([]);
     expect(ids(answered, done)).toEqual([]);
     const tree = buildAnkiTree(CATALOG);

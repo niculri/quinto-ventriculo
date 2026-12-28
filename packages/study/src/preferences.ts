@@ -16,6 +16,7 @@ export function defaultPreferences(timeZone = browserTimeZone()): StudyPreferenc
     addedCourses: [],
     removedCourses: [],
     completedCourses: [],
+    takingCourses: null,
     dismissed: [],
   };
 }

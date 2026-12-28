@@ -1,8 +1,10 @@
-// Each course of the curriculum in «Tus ramos»: passed is completed, studying is «Estudiando», new is the rest, and
-// changing one in the curriculum leaves «Opciones» → «Tus ramos» saying the same.
+// Each course of the curriculum as passed, studying or new, and what changing it does to «Tus ramos»: a course being
+// taken is studied there, and one already passed can be studied again.
 import { describe, expect, it } from 'vitest';
 import { defaultPreferences } from '../../../progress/api/repository';
-import { courseLists } from '../../../home/model/courseLists';
+import { withCareer } from '../../../home/model/career';
+import type { CourseContext } from '../../../home/model/career';
+import { addCourse, courseStatus, removeCourse } from '../../../home/model/myCourses';
 import { CATALOG } from '../../../../test/fixtures/catalog';
 import { CURRICULUM } from '../../../../test/fixtures/curriculum';
 import {
@@ -14,7 +16,6 @@ import {
   setCurriculumStatus,
   setGroupStatus,
 } from '../status';
-import type { CourseContext, CurriculumStatus } from '../status';
 
 const ctx = (active: string[] = []): CourseContext => ({
   catalogSemester: new Map(
@@ -22,16 +23,14 @@ const ctx = (active: string[] = []): CourseContext => ({
   ),
   active: new Set(active),
 });
-const prefs = (semester: number | null = 2) => ({
-  ...defaultPreferences('America/Santiago'),
-  semester,
-});
-const statuses = (p: ReturnType<typeof prefs>, c = ctx()) =>
-  Object.fromEntries(CURRICULUM.courses.map((x) => [x.id, curriculumStatus(p, x.id, c)]));
+const prefs = (semester: number | null = 2, c = ctx()) =>
+  withCareer({ ...defaultPreferences('America/Santiago'), semester }, c);
+const statuses = (p: ReturnType<typeof prefs>) =>
+  Object.fromEntries(CURRICULUM.courses.map((x) => [x.id, curriculumStatus(p, x.id)]));
 
 describe('the status of a course', () => {
   it('the chosen semester’s courses of the catalog and the active ones are studying; the rest, new', () => {
-    const s = statuses(prefs(2), ctx(['anatomia-1']));
+    const s = statuses(prefs(2, ctx(['anatomia-1'])));
     expect(s).toMatchObject({
       'anatomia-1': 'studying',
       'biologia-celular': 'studying',
@@ -41,32 +40,32 @@ describe('the status of a course', () => {
     });
   });
 
-  it('completed is passed and taken out is new', () => {
+  it('completed is passed, and taking a course out of «Tus ramos» does not change it', () => {
     const p = { ...prefs(2), completedCourses: ['quimica'], removedCourses: ['fisica'] };
-    expect(statuses(p)).toMatchObject({ quimica: 'passed', fisica: 'new' });
+    expect(statuses(p)).toMatchObject({ quimica: 'passed', fisica: 'studying' });
   });
 });
 
 describe('changing it', () => {
-  it('passed goes to the completed ones; studying to the added ones; new leaves them', () => {
+  it('passed goes to the completed ones; studying to those taken; new leaves them', () => {
     const c = ctx();
     let p = setCurriculumStatus(prefs(null), 'ingles-1', 'passed', c).prefs;
     expect(p.completedCourses).toEqual(['ingles-1']);
     p = setCurriculumStatus(p, 'ingles-2', 'studying', c).prefs;
-    expect(p.addedCourses).toEqual(['ingles-2']);
+    expect(p).toMatchObject({ takingCourses: ['ingles-2'], addedCourses: [] });
     const back = setCurriculumStatus(p, 'ingles-2', 'new', c);
-    expect(back).toEqual({ prefs: { ...p, addedCourses: [] }, leftToday: false });
+    expect(back).toEqual({ prefs: { ...p, takingCourses: [] }, leftToday: false });
     expect(setCurriculumStatus(p, 'ingles-1', 'new', c).prefs.completedCourses).toEqual([]);
   });
 
   it('a course studied by default: studying adds nothing, new takes it out of «Tus ramos» and says it leaves «Hoy»', () => {
     const c = ctx(['anatomia-1']);
-    const done = { ...prefs(2), completedCourses: ['fisica'] };
+    const done = { ...prefs(2), takingCourses: ['biologia-celular'], completedCourses: ['fisica'] };
     expect(setCurriculumStatus(done, 'fisica', 'studying', c).prefs).toMatchObject({
       addedCourses: [],
       completedCourses: [],
     });
-    expect(setCurriculumStatus(prefs(2), 'anatomia-1', 'new', c)).toMatchObject({
+    expect(setCurriculumStatus(prefs(2, c), 'anatomia-1', 'new', c)).toMatchObject({
       prefs: { removedCourses: ['anatomia-1'] },
       leftToday: true,
     });
@@ -82,29 +81,32 @@ describe('changing it', () => {
     expect(passed.completedCourses).toEqual(['quimica', 'ingles-1']);
   });
 
-  it('studying in the curriculum is «Estudiando» in «Tus ramos», for every course of the catalog', () => {
-    const c = ctx(['anatomia-1']);
-    const steps: [string, CurriculumStatus][] = [
-      ['fisica', 'passed'],
-      ['biologia-celular', 'new'],
-      ['anatomia-1', 'new'],
-      ['anatomia-1', 'studying'],
-      ['biologia-celular', 'studying'],
-      ['fisica', 'new'],
-    ];
-    let p = prefs(2);
-    for (const [id, to] of steps) {
-      p = setCurriculumStatus(p, id, to, c).prefs;
-      const lists = courseLists(CATALOG, p, c.active);
-      for (const [catalogId] of c.catalogSemester) {
-        const want = lists.studying.some((x) => x.id === catalogId)
-          ? 'studying'
-          : lists.completed.some((x) => x.id === catalogId)
-            ? 'passed'
-            : 'new';
-        expect(curriculumStatus(p, catalogId, c), `${id} → ${to}: ${catalogId}`).toBe(want);
-      }
-    }
+  it('a course being taken is studied on the site, and stops being so when it is passed', () => {
+    const c = ctx();
+    const taken = setCurriculumStatus(prefs(null), 'anatomia-1', 'studying', c).prefs;
+    expect(courseStatus(taken, 'anatomia-1')).toBe('studying');
+    const passed = setCurriculumStatus(taken, 'anatomia-1', 'passed', c);
+    expect(passed.leftToday).toBe(true);
+    expect(courseStatus(passed.prefs, 'anatomia-1')).toBe('completed');
+  });
+
+  it('a course already passed is studied again without changing the curriculum', () => {
+    const c = ctx();
+    const passed = setCurriculumStatus(prefs(null), 'anatomia-1', 'passed', c).prefs;
+    const again = addCourse(passed, 'anatomia-1');
+    expect(curriculumStatus(again, 'anatomia-1')).toBe('passed');
+    expect(courseStatus(again, 'anatomia-1')).toBe('studying');
+    expect(removeCourse(again, 'anatomia-1')).toEqual(passed);
+  });
+
+  it('a course studied without taking it stays in «Tus ramos» when it is marked passed', () => {
+    const c = ctx();
+    const p = addCourse(prefs(null), 'anatomia-1');
+    const passed = setCurriculumStatus(p, 'anatomia-1', 'passed', c);
+    expect(passed).toMatchObject({
+      prefs: { addedCourses: ['anatomia-1'], completedCourses: ['anatomia-1'] },
+      leftToday: false,
+    });
   });
 });
 

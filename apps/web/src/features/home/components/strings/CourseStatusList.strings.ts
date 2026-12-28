@@ -5,5 +5,6 @@ export const courseStatusListStrings = {
   studying: 'Estudiando',
   completed: 'Completo',
   out: 'Fuera',
+  review: 'Repasando',
   moved: 'Cambiado',
 } as const;

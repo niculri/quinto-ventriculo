@@ -92,7 +92,11 @@ describe('preferences and presets', () => {
       inShape,
     );
     expect(got.memory).toEqual(got.sql);
-    expect(got.raw.sql[3]).toMatchObject({ addedCourses: [], completedCourses: ['c1', 'c2'] });
+    expect(got.raw.sql[3]).toMatchObject({
+      addedCourses: ['c1'],
+      completedCourses: ['c1', 'c2'],
+      takingCourses: null,
+    });
     for (const side of [got.raw.sql, got.raw.memory]) {
       expect(StudyPreferences.parse(side[3])).toBeTruthy();
       expect(UserPreset.array().parse(side[8])).toBeTruthy();

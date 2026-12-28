@@ -255,12 +255,23 @@ describe('the course in «Estudiando»', () => {
     );
   });
 
-  it('without the preferences the menu keeps «Medicina» and the button waits', async () => {
-    const study = { ...fullAnkiStudy(), preferences: () => Promise.reject(new Error('caído')) };
+  it('its button changes at once, while the change is being saved', async () => {
+    const study = { ...fullAnkiStudy(), savePreferences: () => new Promise<never>(() => {}) };
     renderApp('/semesters/2/courses/biologia-celular', { study });
-    const menu = within(await screen.findByRole('navigation', { name: 'Menú del sitio' }));
-    expect(await menu.findByText('Medicina')).toBeInTheDocument();
-    expect(await button()).toBeDisabled();
-    expect(inMenu()).toBeNull();
+    await waitFor(async () => expect(await button()).toBeEnabled());
+    await userEvent.click(await button());
+    expect(await button('Estudiando')).toBeInTheDocument();
   });
+
+  it.each(['preferences', 'deckActivations'])(
+    'without %s the menu keeps «Medicina» and the button waits',
+    async (read) => {
+      const study = { ...fullAnkiStudy(), [read]: () => Promise.reject(new Error('caído')) };
+      renderApp('/semesters/2/courses/biologia-celular', { study });
+      const menu = within(await screen.findByRole('navigation', { name: 'Menú del sitio' }));
+      expect(await menu.findByText('Medicina')).toBeInTheDocument();
+      expect(await button()).toBeDisabled();
+      expect(inMenu()).toBeNull();
+    },
+  );
 });

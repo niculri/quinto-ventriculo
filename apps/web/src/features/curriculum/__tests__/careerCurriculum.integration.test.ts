@@ -49,6 +49,12 @@ describe('the curriculum in «La carrera»', () => {
     ).toBeInTheDocument();
   });
 
+  it('before the preferences are read, the map without anyone’s progress', async () => {
+    career({ ...study(), preferences: () => new Promise(() => {}) });
+    expect(await screen.findByText(/Una malla inventada para las pruebas/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Toca para cambiar/ })).toBeNull();
+  });
+
   it('a touch on the square changes it at once and saves it a moment later; «Deshacer» brings it back', async () => {
     const user = userEvent.setup();
     const repo = career();

@@ -67,14 +67,16 @@ function CourseView({
           { label: course.name },
         ]}
       />
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className={`flex items-center gap-3 ${pageTitle}`}>
-          <CourseIcon emoji={course.emoji} className="size-7" />
-          {course.name}
-        </h1>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="basis-full sm:basis-auto">
+          <h1 className={`flex items-center gap-3 ${pageTitle}`}>
+            <CourseIcon emoji={course.emoji} className="size-7" />
+            {course.name}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{material}</p>
+        </div>
         <StudyCourseButton courseId={course.id} />
       </div>
-      <p className="mt-1 text-sm text-muted">{material}</p>
 
       {decks.decks || quizzes > 0 ? (
         <Heatmap

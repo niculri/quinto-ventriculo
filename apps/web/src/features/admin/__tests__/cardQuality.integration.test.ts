@@ -155,6 +155,27 @@ describe('«Calidad de las tarjetas»', () => {
     expect(table).toHaveTextContent('Respuesta en menos de 2 s');
   });
 
+  it('going back from a card finds the scope and the list as they were', async () => {
+    const { router } = renderApp('/admin/cards', {
+      admin: admin(),
+      api: fakeApi({ cardQuality: async (deck) => report(deck) }),
+    });
+    await screen.findByRole('table', { name: 'Las más difíciles' });
+    await userEvent.click(screen.getByRole('button', { name: 'Certamen: Todo el ramo' }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Certamen 1' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Las sospechosas/ }));
+    await screen.findByRole('table', { name: 'Las sospechosas' });
+    await userEvent.click(await screen.findByRole('link', { name: 'Abrir en el explorador' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('table', { name: 'Las sospechosas' })).toBeNull(),
+    );
+    await act(async () => router.navigate(-1));
+    expect(await screen.findByRole('table', { name: 'Las sospechosas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Certamen: Certamen 1' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Las más difíciles/ }));
+    expect(await screen.findByRole('table', { name: 'Las más difíciles' })).toBeInTheDocument();
+  });
+
   it('searches the list by text or code, sorts by a column and opens a card over the page', async () => {
     open(async (deck) => report(deck));
     const table = await screen.findByRole('table', { name: 'Las más difíciles' });

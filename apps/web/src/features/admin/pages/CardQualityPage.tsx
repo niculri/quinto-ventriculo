@@ -1,6 +1,5 @@
 // «Administración» → «Tarjetas»: which cards work and which do not, in sums of every student's answers, never who; by
 // course, assessment and unit, with the hardest and the suspicious and the list as a CSV file to fix the deck with.
-import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { CARD_QUALITY_LIMITS } from '@qv/schema';
 import { ErrorWithRetry, Notice } from '../../../shared/ui/Notice';
@@ -14,6 +13,7 @@ import { QualityTable } from '../components/cardQuality/QualityTable';
 import { ScopePicker } from '../components/cardQuality/ScopePicker';
 import { scopePickerStrings } from '../components/cardQuality/strings/ScopePicker.strings';
 import { useCardQuality } from '../hooks/useCardQuality';
+import { useQualityFilters } from '../hooks/useQualityFilters';
 import {
   LONGEST_SUMMARY,
   csvName,
@@ -23,15 +23,13 @@ import {
   qualityScope,
   qualitySummary,
 } from '../model/cardQuality';
-import type { QualityList as ListKind, ScopeChoice } from '../model/cardQuality';
 import { cardQualityPageStrings as s } from './strings/CardQualityPage.strings';
 
 const MIN = CARD_QUALITY_LIMITS.minStudents;
 
 export function CardQualityPage() {
   const { catalog, tree } = useAnkiTree();
-  const [wanted, setWanted] = useState<ScopeChoice>({ course: '', assessment: '', unit: '' });
-  const [list, setList] = useState<ListKind>('hardest');
+  const { wanted, setWanted, list, setList } = useQualityFilters();
   const scope = qualityScope(tree, wanted);
   const { query, indexes } = useCardQuality(scope.deck, tree);
   const report = query.data ?? null;

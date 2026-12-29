@@ -792,34 +792,40 @@ describe('the keyboard in the study screen', () => {
     );
   });
 
-  it('a tip once: after answering, a dot on «Más» says that «Ver apunte» is in it, until it opens', async () => {
-    window.localStorage.removeItem('qv-tips-shown');
-    window.sessionStorage.clear();
-    const study = await withWeekOn();
-    const { container } = renderApp(`${DECK_PATH}/study`, {
-      study,
-      api: fakeApi({ catalog: async () => withMaterial() }),
-    });
-    const tip = 'Aquí está «Ver apunte»: lleva al apunte del que sale esta tarjeta.';
-    const more = () => screen.getByRole('button', { name: 'Más' });
-    await cardText(/Frente de la tarjeta/);
-    fireEvent.keyDown(window, { key: ' ' });
-    await cardText(/Reverso de la tarjeta/);
-    expect(more()).not.toHaveAccessibleDescription();
-    fireEvent.keyDown(document.body, { key: 'Enter' });
-    await cardText(/Frente de la tarjeta/);
-    fireEvent.keyDown(window, { key: ' ' });
-    await waitFor(() => expect(more()).toHaveAccessibleDescription(tip));
-    expect(more()).toHaveAttribute('title', tip);
-    expect(container.querySelectorAll('[data-hint]')).toHaveLength(1);
-    await userEvent.click(more());
-    expect(await screen.findByRole('menuitem', { name: 'Ver apunte' })).toBeInTheDocument();
-    expect(more()).not.toHaveAccessibleDescription();
-    expect(container.querySelector('[data-hint]')).toBeNull();
-    await waitFor(async () =>
-      expect((await study.preferences())?.dismissed).toContain('tip-material'),
-    );
-  });
+  it.each([
+    ['simple', withWeekOn],
+    ['full', async () => fullAnkiStudy()],
+  ])(
+    'a tip once in the %s mode: after answering, a dot on «Más» says that «Ver apunte» is in it, until it opens',
+    async (_mode, student) => {
+      window.localStorage.removeItem('qv-tips-shown');
+      window.sessionStorage.clear();
+      const study = await student();
+      const { container } = renderApp(`${DECK_PATH}/study`, {
+        study,
+        api: fakeApi({ catalog: async () => withMaterial() }),
+      });
+      const tip = 'Aquí está «Ver apunte»: lleva al apunte del que sale esta tarjeta.';
+      const more = () => screen.getByRole('button', { name: 'Más' });
+      await cardText(/Frente de la tarjeta/);
+      fireEvent.keyDown(window, { key: ' ' });
+      await cardText(/Reverso de la tarjeta/);
+      expect(more()).not.toHaveAccessibleDescription();
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      await cardText(/Frente de la tarjeta/);
+      fireEvent.keyDown(window, { key: ' ' });
+      await waitFor(() => expect(more()).toHaveAccessibleDescription(tip));
+      expect(more()).toHaveAttribute('title', tip);
+      expect(container.querySelectorAll('[data-hint]')).toHaveLength(1);
+      await userEvent.click(more());
+      expect(await screen.findByRole('menuitem', { name: 'Ver apunte' })).toBeInTheDocument();
+      expect(more()).not.toHaveAccessibleDescription();
+      expect(container.querySelector('[data-hint]')).toBeNull();
+      await waitFor(async () =>
+        expect((await study.preferences())?.dismissed).toContain('tip-material'),
+      );
+    },
+  );
 
   it('with the welcome open, the keys do nothing behind it; closed, they work', async () => {
     const study = localStudyRepository(null);

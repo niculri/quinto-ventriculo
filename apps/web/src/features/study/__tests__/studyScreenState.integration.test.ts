@@ -33,36 +33,25 @@ describe('the screen’s title', () => {
 });
 
 describe('«Deshacer», when there is something to undo', () => {
-  it('in the simple mode its button is on only after something was done, and off again once undone', async () => {
-    renderApp(`${DECK_PATH}/study`, { study: await simpleStudent() });
-    await cardText(/Frente de la tarjeta/);
-    const undo = () => screen.getByRole('button', { name: 'Deshacer' });
-    expect(undo()).toBeDisabled();
-    fireEvent.keyDown(window, { key: ' ' });
-    await cardText(/Reverso de la tarjeta/);
-    expect(undo()).toBeDisabled();
-    fireEvent.keyDown(window, { key: '2' });
-    await waitFor(() => expect(undo()).toBeEnabled());
-    await userEvent.click(undo());
-    await waitFor(() => expect(undo()).toBeDisabled());
-  });
-
-  it('in the full mode its item of «Más» too', async () => {
-    renderApp(`${DECK_PATH}/study`, { study: fullAnkiStudy() });
-    await cardText(/Frente de la tarjeta/);
-    const item = async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Más' }));
-      const found = await screen.findByRole('menuitem', { name: /^Deshacer/ });
-      return found;
-    };
-    expect(await item()).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard('{Escape}');
-    fireEvent.keyDown(window, { key: ' ' });
-    await cardText(/Reverso de la tarjeta/);
-    fireEvent.keyDown(window, { key: '3' });
-    await cardText(/Frente de la tarjeta/);
-    await waitFor(async () => expect(await item()).not.toHaveAttribute('aria-disabled', 'true'));
-  });
+  it.each([
+    ['simple', simpleStudent, '2'],
+    ['full', async () => fullAnkiStudy(), '3'],
+  ])(
+    'in the %s mode its button is on only after something was done, and off again once undone',
+    async (_mode, student, good) => {
+      renderApp(`${DECK_PATH}/study`, { study: await student() });
+      await cardText(/Frente de la tarjeta/);
+      const undo = () => screen.getByRole('button', { name: 'Deshacer' });
+      expect(undo()).toBeDisabled();
+      fireEvent.keyDown(window, { key: ' ' });
+      await cardText(/Reverso de la tarjeta/);
+      expect(undo()).toBeDisabled();
+      fireEvent.keyDown(window, { key: good });
+      await waitFor(() => expect(undo()).toBeEnabled());
+      await userEvent.click(undo());
+      await waitFor(() => expect(undo()).toBeDisabled());
+    },
+  );
 });
 
 describe('the warning of a heavy day', () => {

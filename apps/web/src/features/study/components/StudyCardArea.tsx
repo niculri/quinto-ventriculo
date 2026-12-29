@@ -12,7 +12,6 @@ export function StudyCardArea({
   revealed,
   failed,
   night,
-  full,
   fourButtons,
   timer,
 }: {
@@ -21,7 +20,6 @@ export function StudyCardArea({
   revealed: boolean;
   failed: boolean;
   night: boolean;
-  full: boolean;
   fourButtons: boolean;
   /** «Mostrar el temporizador». */
   timer: boolean;
@@ -47,7 +45,6 @@ export function StudyCardArea({
           shown={shown}
           revealed={revealed}
           fourButtons={fourButtons}
-          full={full}
           failed={failed}
         />
       </div>

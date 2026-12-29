@@ -1,5 +1,5 @@
 // The study screen's top bar: «Volver», what is left (the three counts, or the time in the simple mode), the card's
-// flag and «Más» (in the simple mode, with «Deshacer» beside it, the card's material in it and its one-time tip on it).
+// flag, «Deshacer» and «Más», with the card's material in it and its one-time tip on it.
 import { Flag, Undo2 } from 'lucide-react';
 import type { Counts } from '@qv/srs';
 import { FLAGS } from '@qv/study';
@@ -57,7 +57,7 @@ export function StudyTopBar({
   held: boolean;
 }) {
   const material = useCardMaterial(shown?.entry.deckId);
-  const tip = useTip('tip-material', !full && revealed && !!material && answered > 0);
+  const tip = useTip('tip-material', revealed && !!material && answered > 0);
   return (
     <div className={`${answerBar} pb-2`}>
       <BackButton to={exit.to} label={exit.label} className="justify-self-start" />
@@ -78,32 +78,32 @@ export function StudyTopBar({
       </div>
       <div className="flex min-w-0 items-center justify-end gap-2">
         <FlagMark full={full} flag={currentFlag} />
+        <UndoButton canUndo={canUndo} onUndo={act.undo} />
         {full ? (
           <MoreMenu
             disabled={!shown || held}
             onBury={act.hide}
             onFlag={act.flag}
-            onUndo={act.undo}
-            canUndo={canUndo}
             currentFlag={currentFlag}
             optionsPath={paths.deckOptions({ deck: node.id })}
             onReport={onReport}
+            material={material}
+            revealed={revealed}
+            hint={tip.show}
+            onHintSeen={tip.close}
           />
         ) : (
-          <>
-            <UndoButton canUndo={canUndo} onUndo={act.undo} />
-            <SimpleMenu
-              disabled={!shown || held}
-              marked={currentFlag !== 0}
-              onHide={act.hide}
-              onMark={() => act.flag(currentFlag || REVIEW_FLAG)}
-              onReport={onReport}
-              material={material}
-              revealed={revealed}
-              hint={tip.show}
-              onHintSeen={tip.close}
-            />
-          </>
+          <SimpleMenu
+            disabled={!shown || held}
+            marked={currentFlag !== 0}
+            onHide={act.hide}
+            onMark={() => act.flag(currentFlag || REVIEW_FLAG)}
+            onReport={onReport}
+            material={material}
+            revealed={revealed}
+            hint={tip.show}
+            onHintSeen={tip.close}
+          />
         )}
       </div>
     </div>
@@ -155,7 +155,7 @@ function FlagMark({ full, flag }: { full: boolean; flag: number }) {
   const flagInfo = FLAGS.find((f) => f.flag === flag);
   return flagInfo && full ? (
     <Flag
-      className="size-5"
+      className="size-5 flex-none"
       style={{ color: flagInfo.color, fill: flagInfo.color }}
       role="img"
       aria-label={studyTopBarStrings.topBar.flag(flagInfo.label)}
@@ -167,7 +167,7 @@ function FlagMark({ full, flag }: { full: boolean; flag: number }) {
       role="img"
       aria-label={reviewMenuStrings.topBar.marked}
     />
-  ) : full ? null : (
+  ) : (
     // Its place stays: marking does not move what is on top.
     <span className="size-5 flex-none" aria-hidden="true" />
   );

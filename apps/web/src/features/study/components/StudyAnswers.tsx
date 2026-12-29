@@ -12,24 +12,22 @@ import { reviewScreenStrings } from './strings/ReviewScreen.strings';
 /** A second tap this soon after the one on «Mostrar respuesta», and this near it, is a double tap, not an answer. */
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 24;
+/** «Mostrar respuesta» is as high as the buttons that replace it, so the card does not change size. */
+const BAR_HEIGHT = 'h-[4.125rem]';
 
 export function StudyAnswers({
   act,
   shown,
   revealed,
   fourButtons,
-  full,
   failed,
 }: {
   act: StudyActions;
   shown: Shown;
   revealed: boolean;
   fourButtons: boolean;
-  full: boolean;
   failed: boolean;
 }) {
-  // Simple mode: «Mostrar respuesta» as high as the buttons that replace it, so the card does not change size.
-  const barHeight = full ? '' : 'h-[4.125rem]';
   const revealTapRef = useRef({ at: Number.NEGATIVE_INFINITY, x: 0, y: 0 });
   // Only a tap or a click: `detail` is 0 when the button is pressed with the keyboard.
   const answer = (event: MouseEvent, rating: (typeof RATINGS)[number]['rating']) => {
@@ -46,7 +44,7 @@ export function StudyAnswers({
             key={rating}
             type="button"
             onClick={(event) => answer(event, rating)}
-            className={`${ANSWER_BUTTON} flex-col gap-0.5 px-1 py-2 ${barHeight}`}
+            className={`${ANSWER_BUTTON} flex-col gap-0.5 px-1 py-2 ${BAR_HEIGHT}`}
             aria-label={studyAnswersStrings.ratingLabel(label, shown.labels[rating - 1]!)}
             disabled={failed}
           >
@@ -67,7 +65,7 @@ export function StudyAnswers({
           }
           act.reveal();
         }}
-        className={`${button.base} ${button.primary} w-full py-3 text-base ${barHeight}`}
+        className={`${button.base} ${button.primary} w-full py-3 text-base ${BAR_HEIGHT}`}
       >
         {reviewScreenStrings.showAnswer}
       </button>

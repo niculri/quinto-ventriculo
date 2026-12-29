@@ -356,6 +356,30 @@ test('«Modo avanzado» adds options, and the four buttons are a choice of their
   await expect(page.getByRole('group', { name: 'Responder' }).getByRole('button')).toHaveCount(4);
 });
 
+test('studying in «Modo avanzado»: a flag and the answer move neither the bar nor the card', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/settings/anki');
+  await page.getByRole('switch', { name: /Modo avanzado/ }).check();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+  await page.goto(`${COURSE_URL}/anki/certamen-1`);
+  await page.getByRole('switch', { name: 'Activar S1 - Semana de prueba' }).click();
+  await page.goto(`${DECK_URL}/study`);
+  const undo = page.getByRole('button', { name: 'Deshacer' });
+  await expect(undo).toBeDisabled();
+  await expect(front(page)).toBeVisible();
+  const [bar, height] = [await undo.boundingBox(), (await front(page).boundingBox())?.height];
+  await page.keyboard.press('Control+4');
+  await expect(page.getByRole('img', { name: 'Marcador azul' })).toBeVisible();
+  expect(await undo.boundingBox()).toEqual(bar);
+  await page.getByRole('button', { name: 'Mostrar respuesta' }).click();
+  const back = page.getByRole('region', { name: 'Reverso de la tarjeta' });
+  await expect(back).toBeVisible();
+  expect((await back.boundingBox())?.height).toBe(height);
+});
+
 test('the cards: no table nor Anki’s syntax, filters with their counts, and «Reportar error» in the viewer', async ({
   page,
   isMobile,

@@ -109,7 +109,6 @@ export function Reviewer({
           revealed={revealed}
           failed={!!failure || held}
           night={night}
-          full={full}
           fourButtons={fourButtons}
           timer={showAnswerTimer}
         />

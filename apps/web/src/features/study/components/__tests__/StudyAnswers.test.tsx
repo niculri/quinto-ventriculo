@@ -13,14 +13,7 @@ function Harness({ answer }: { answer: StudyActions['answer'] }) {
   const [revealed, setRevealed] = useState(false);
   const act = { reveal: () => setRevealed(true), answer } as unknown as StudyActions;
   return (
-    <StudyAnswers
-      act={act}
-      shown={shown}
-      revealed={revealed}
-      fourButtons={false}
-      full={false}
-      failed={false}
-    />
+    <StudyAnswers act={act} shown={shown} revealed={revealed} fourButtons={false} failed={false} />
   );
 }
 

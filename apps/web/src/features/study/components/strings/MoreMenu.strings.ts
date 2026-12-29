@@ -3,7 +3,6 @@
 export const moreMenuStrings = {
   menu: {
     report: 'Reportar error',
-    undo: 'Deshacer',
     buryCard: 'Enterrar tarjeta',
     buryNote: 'Enterrar nota',
     suspendCard: 'Suspender tarjeta',

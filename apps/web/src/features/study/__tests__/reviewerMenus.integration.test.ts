@@ -53,13 +53,13 @@ describe('«Más» in the full mode', () => {
     );
   });
 
-  it('suspends the card, and undoes from the menu', async () => {
+  it('suspends the card, and undoes from the bar', async () => {
     const study = fullAnkiStudy();
     renderApp(`${DECK_PATH}/study`, { study });
     await cardText(/Frente/);
     await fromMore('Suspender tarjeta');
     expect(await screen.findByText('Tarjeta suspendida.')).toBeInTheDocument();
-    await fromMore('Deshacer');
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect(await screen.findByText('Deshecho: Suspender tarjeta')).toBeInTheDocument();
     expect(await cardText(/Frente/)).toContain('¿Cuántas vértebras');
   });

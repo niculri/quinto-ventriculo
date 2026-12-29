@@ -7,7 +7,11 @@
   var seen = {};
   var lastChunk = 0;
   // What the browser itself says when nothing of ours failed.
-  var NOISE = /^Script error\.?$|ResizeObserver loop/;
+  // `window.ethereum` is what a wallet's extension adds to every page, and its errors come without a file.
+  var NOISE = /^Script error\.?( \(|$)|ResizeObserver loop|window\.ethereum/;
+  // The files of one failed load fail together: they are one report.
+  var SAME_LOAD_MS = 10000;
+  var leaving = false;
 
   function own(url) {
     return typeof url === 'string' && url.indexOf(location.origin + '/') === 0;
@@ -15,9 +19,13 @@
 
   function report(kind, message, stack) {
     var said = text.clean(message).slice(0, 300);
-    if (kind === 'chunk') lastChunk = Date.now();
+    if (kind === 'chunk') {
+      var before = lastChunk;
+      lastChunk = Date.now();
+      if (lastChunk - before < SAME_LOAD_MS) return;
+    }
     var key = kind + '|' + said;
-    if (sent >= MAX || seen[key]) return;
+    if (sent >= MAX || seen[key] || NOISE.test(said)) return;
     seen[key] = true;
     sent += 1;
     var body = JSON.stringify({
@@ -63,24 +71,29 @@
       var t = e.target;
       if (t && t.nodeType === 1) {
         var url = t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' ? t.href : '';
-        if (own(url)) report('chunk', 'No cargó ' + url);
+        if (own(url) && !leaving) report('chunk', 'No cargó ' + url);
         return;
       }
-      if ((e.filename && !own(e.filename)) || NOISE.test(e.message || '')) return;
+      if (e.filename && !own(e.filename)) return;
       var where = e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : '';
       report('unhandled', (e.message || 'Error') + where, e.error && e.error.stack);
     },
     true,
   );
 
+  // Leaving the page cuts what was still loading, and Safari counts it as failed.
+  function left(e) {
+    leaving = e.type === 'pagehide';
+  }
+  window.addEventListener('pagehide', left);
+  window.addEventListener('pageshow', left);
+
   // A page of the app that cannot be imported is not an `error` of any element, and the router keeps its rejection:
   // Vite says so here. The <link> that failed, if there was one, tells which file, before or after this event
-  // depending on the browser, so this waits a second to see whether it did.
+  // depending on the browser, so this waits a second for it to be the one that is reported.
   window.addEventListener('vite:preloadError', function (e) {
-    var at = Date.now();
     var r = e.payload;
     setTimeout(function () {
-      if (lastChunk > at - 3000) return;
       report('chunk', r && r.message ? r.message : 'No cargó un archivo');
     }, 1000);
   });

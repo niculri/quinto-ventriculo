@@ -158,6 +158,31 @@ describe('public/error-report.js', () => {
     ]);
   });
 
+  it('the files of one failed load are one report, and none of a page being left', () => {
+    vi.useFakeTimers();
+    load();
+    const failed = (name: string) => {
+      const link = document.createElement('link');
+      link.href = `${location.origin}/assets/${name}.js`;
+      document.head.append(link);
+      link.dispatchEvent(new Event('error'));
+    };
+    failed('uno');
+    failed('dos');
+    vi.advanceTimersByTime(10_000);
+    failed('tres');
+    vi.advanceTimersByTime(10_000);
+    window.dispatchEvent(new Event('pagehide'));
+    failed('cuatro');
+    window.dispatchEvent(new Event('pageshow'));
+    failed('cinco');
+    expect(sent.map((s) => s.message)).toEqual([
+      'No cargó /assets/uno.js',
+      'No cargó /assets/tres.js',
+      'No cargó /assets/cinco.js',
+    ]);
+  });
+
   it('does not report what is not the site: files of someone else, pictures, extensions, the browser itself', () => {
     load();
     const blocked = document.createElement('script');
@@ -177,6 +202,7 @@ describe('public/error-report.js', () => {
       { message: 'x is not defined', filename: 'chrome-extension://abc/content.js', lineno: 3 },
       { message: 'Script error.', filename: '', lineno: 0 },
       { message: 'ResizeObserver loop completed with undelivered notifications.' },
+      { message: "undefined is not an object (evaluating 'window.ethereum.selectedAddress')" },
     ]) {
       window.dispatchEvent(new ErrorEvent('error', init));
     }

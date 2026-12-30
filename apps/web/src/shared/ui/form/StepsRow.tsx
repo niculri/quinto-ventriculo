@@ -21,16 +21,18 @@ export function StepsRow({
   onChange: (v: number[]) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(() => stepsToString(value));
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    setText(stepsToString(value));
+  // As text: the same steps come in another array each time the options are read, also while typing.
+  const saved = stepsToString(value);
+  const [text, setText] = useState(saved);
+  const [shown, setShown] = useState(saved);
+  if (shown !== saved) {
+    setShown(saved);
+    setText(saved);
   }
   const commit = () => {
     const steps = stringToSteps(text);
     setText(stepsToString(steps));
-    if (stepsToString(steps) !== stepsToString(value)) onChange(steps);
+    if (stepsToString(steps) !== saved) onChange(steps);
   };
   return (
     <Row label={label} id={id} help={stepsRowStrings.stepsHelp}>

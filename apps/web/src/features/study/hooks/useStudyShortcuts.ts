@@ -1,5 +1,5 @@
 // Anki's shortcuts on the study screen: space or Enter shows the answer and answers «Bien», the numbers answer, and
-// Ctrl+Z, Ctrl+1–7 and - = @ ! undo, flag, bury and suspend; with two buttons, 1 is «Otra vez» and 2 is «Bien».
+// Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z), Ctrl+1–7 and - = @ ! undo, redo, flag, bury and suspend; F toggles fullscreen.
 import { useEffect, useEffectEvent } from 'react';
 import type { Rating } from '@qv/srs';
 import type { HideAction } from '@qv/study';
@@ -15,13 +15,18 @@ const HIDE_KEYS: Record<string, HideAction> = {
 
 const SIMPLE_HIDE_KEYS: Record<string, HideAction> = { '-': 'bury_card', '@': 'suspend_card' };
 
-// Undo, a flag, or burying and suspending: whether the key was one of them.
+// Undo, redo, a flag, or burying and suspending: whether the key was one of them.
 function command(e: KeyboardEvent, act: StudyActions, full: boolean): boolean {
   const mod = e.ctrlKey || e.metaKey;
   const hideKeys = full ? HIDE_KEYS : SIMPLE_HIDE_KEYS;
-  if (mod && e.key.toLowerCase() === 'z') {
+  const lower = e.key.toLowerCase();
+  if (mod && lower === 'z') {
     e.preventDefault();
-    act.undo();
+    if (e.shiftKey) act.redo();
+    else act.undo();
+  } else if (mod && lower === 'y') {
+    e.preventDefault();
+    act.redo();
   } else if (mod && /^[1-7]$/.test(e.key) && full) {
     e.preventDefault();
     act.flag(Number(e.key));
@@ -60,6 +65,7 @@ export function useStudyShortcuts(
   revealed: boolean,
   full: boolean,
   fourButtons: boolean,
+  onToggleFullscreen?: () => void,
 ) {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const origin = keyOrigin(e);
@@ -73,6 +79,11 @@ export function useStudyShortcuts(
       return;
     }
     if (command(e, act, full) || mod || e.altKey) return;
+    if (e.key.toLowerCase() === 'f' && onToggleFullscreen) {
+      e.preventDefault();
+      onToggleFullscreen();
+      return;
+    }
     answer(e, act, revealed, reveals, fourButtons);
   });
   useEffect(() => {

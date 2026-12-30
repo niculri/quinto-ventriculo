@@ -1,6 +1,6 @@
 // The study screen's top bar: «Volver», what is left (the three counts, or the time in the simple mode), the card's
-// flag, «Deshacer» and «Más», with the card's material in it and its one-time tip on it.
-import { Flag, Undo2 } from 'lucide-react';
+// flag, «Deshacer», «Rehacer», fullscreen and «Más», with the card's material in it and its one-time tip on it.
+import { Flag, Maximize2, Minimize2, Redo2, Undo2 } from 'lucide-react';
 import type { Counts } from '@qv/srs';
 import { FLAGS } from '@qv/study';
 import type { Shown } from '@qv/study';
@@ -22,26 +22,14 @@ import { reviewMenuStrings } from './strings/ReviewMenu.strings';
 /** «Marcar para revisar» is one flag; a card flagged otherwise in the full mode also counts as marked. */
 const REVIEW_FLAG = 1;
 
-export function StudyTopBar({
-  counts,
-  shown,
-  flag: currentFlag,
-  canUndo,
-  act,
-  node,
-  exit,
-  full,
-  medianAnswerMs,
-  onReport,
-  revealed,
-  answered,
-  unsaved,
-  held,
-}: {
+interface StudyTopBarProps {
   counts: Counts;
   shown: Shown | null;
   flag: number;
   canUndo: boolean;
+  canRedo: boolean;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
   act: StudyActions;
   node: CourseDeckNode;
   exit: StudyExit;
@@ -55,7 +43,27 @@ export function StudyTopBar({
   unsaved: number;
   /** Too many wait: nothing else is taken, so the menus are off. */
   held: boolean;
-}) {
+}
+
+export function StudyTopBar({
+  counts,
+  shown,
+  flag: currentFlag,
+  canUndo,
+  canRedo,
+  fullscreen,
+  onToggleFullscreen,
+  act,
+  node,
+  exit,
+  full,
+  medianAnswerMs,
+  onReport,
+  revealed,
+  answered,
+  unsaved,
+  held,
+}: StudyTopBarProps) {
   const material = useCardMaterial(shown?.entry.deckId);
   const tip = useTip('tip-material', revealed && !!material && answered > 0);
   return (
@@ -76,9 +84,11 @@ export function StudyTopBar({
           unsaved={unsaved}
         />
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-2">
+      <div className="flex min-w-0 items-center justify-end gap-1">
         <FlagMark full={full} flag={currentFlag} />
         <UndoButton canUndo={canUndo} onUndo={act.undo} />
+        <RedoButton canRedo={canRedo} onRedo={act.redo} />
+        <FullscreenButton fullscreen={fullscreen} onToggle={onToggleFullscreen} />
         {full ? (
           <MoreMenu
             disabled={!shown || held}
@@ -188,7 +198,60 @@ function UndoButton({ canUndo, onUndo }: { canUndo: boolean; onUndo: () => void 
       title={studyTopBarStrings.topBar.undoTitle(keys('Ctrl+Z'))}
     >
       <Undo2 className="size-5 sm:size-4" aria-hidden="true" />
-      <span className="hidden sm:inline">{studyTopBarStrings.topBar.undo}</span>
+      <span className="hidden md:inline">{studyTopBarStrings.topBar.undo}</span>
+    </button>
+  );
+}
+
+function RedoButton({ canRedo, onRedo }: { canRedo: boolean; onRedo: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={!canRedo}
+      onClick={(e) => {
+        onRedo();
+        // Focus does not stay here: space and Enter have to keep showing the answer.
+        e.currentTarget.blur();
+      }}
+      className={`${button.base} ${button.ghost} ${fingerArea}`}
+      aria-label={studyTopBarStrings.topBar.redo}
+      title={studyTopBarStrings.topBar.redoTitle(keys('Ctrl+Y'))}
+    >
+      <Redo2 className="size-5 sm:size-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+export function FullscreenButton({
+  fullscreen,
+  onToggle,
+}: {
+  fullscreen: boolean;
+  onToggle: () => void;
+}) {
+  const label = fullscreen
+    ? studyTopBarStrings.topBar.exitFullscreen
+    : studyTopBarStrings.topBar.enterFullscreen;
+  const title = fullscreen
+    ? studyTopBarStrings.topBar.exitFullscreenTitle('F')
+    : studyTopBarStrings.topBar.enterFullscreenTitle('F');
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        onToggle();
+        e.currentTarget.blur();
+      }}
+      className={`${button.base} ${button.ghost} ${fingerArea}`}
+      aria-label={label}
+      aria-pressed={fullscreen}
+      title={title}
+    >
+      {fullscreen ? (
+        <Minimize2 className="size-5 sm:size-4" aria-hidden="true" />
+      ) : (
+        <Maximize2 className="size-5 sm:size-4" aria-hidden="true" />
+      )}
     </button>
   );
 }

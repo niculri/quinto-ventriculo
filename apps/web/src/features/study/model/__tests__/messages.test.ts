@@ -31,6 +31,8 @@ describe('the words of a toast', () => {
     );
     expect(toastText(toast({ kind: 'nothingToUndo' }), true)).toBe('No hay nada que deshacer');
     expect(toastText(toast({ kind: 'undone', action: 'flag' }), true)).toMatch(/^Deshecho: /);
+    expect(toastText(toast({ kind: 'nothingToRedo' }), true)).toBe('No hay nada que rehacer');
+    expect(toastText(toast({ kind: 'redone', action: 'answer' }), true)).toMatch(/^Rehecho: /);
   });
 });
 

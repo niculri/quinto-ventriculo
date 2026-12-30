@@ -257,3 +257,50 @@ describe('a session without a connection', () => {
     expect(later.defaultPrevented).toBe(false);
   });
 });
+
+describe('«Rehacer» and fullscreen on the study screen', () => {
+  it('redoes an undone step with the button, Ctrl+Y and Ctrl+Shift+Z, and toggles fullscreen with the button and F', async () => {
+    renderApp(`${DECK_PATH}/study`, { study: fullAnkiStudy() });
+    await cardText(/Frente de la tarjeta/);
+
+    const redo = () => screen.getByRole('button', { name: 'Rehacer' });
+    expect(redo()).toBeDisabled();
+
+    // Answer, undo, then redo with the button.
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    fireEvent.keyDown(window, { key: '3' });
+    await cardText(/Frente de la tarjeta/);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await screen.findByText(/^Deshecho:/);
+    expect(redo()).toBeEnabled();
+
+    await userEvent.click(redo());
+    await screen.findByText(/^Rehecho:/);
+    expect(redo()).toBeDisabled();
+
+    // Undo again and redo with Ctrl+Y, then undo and redo with Ctrl+Shift+Z.
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await screen.findByText(/^Deshecho:/);
+    fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
+    await screen.findByText(/^Rehecho:/);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await screen.findByText(/^Deshecho:/);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true });
+    await screen.findByText(/^Rehecho:/);
+
+    // Fullscreen toggles via button and via F key.
+    await userEvent.click(screen.getByRole('button', { name: 'Pantalla completa' }));
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+});

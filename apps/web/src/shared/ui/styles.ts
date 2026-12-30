@@ -81,12 +81,15 @@ export const page =
 export const studyScreen =
   'mx-auto flex h-[calc(100dvh-4rem-1px)] max-w-5xl flex-col px-2 pt-2 pb-[env(safe-area-inset-bottom)] max-sm:h-dvh max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3';
 
+/** The study screen in fullscreen mode: full viewport height and width, with comfortable side padding. */
+export const studyScreenFull =
+  'mx-auto flex h-dvh w-full max-w-none flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)] sm:px-6 sm:pt-3';
+
 /**
  * The top row of the screens where one answers (studying a deck, a final review): «Volver» on the left, what
  * is left in the middle of the screen whatever the length of the sides, the tools on the right. Three columns:
  * the two sides with the same width (at least `--bar-side`, room for the tools on the right), the middle as
- * wide as its text up to what is left (then cut). Its buttons have no background until they are touched, so the row
- * goes their padding (10 px) past the card at each side: the arrow starts where the card does.
+ * wide as its text up to what is left (then cut). Slight horizontal padding keeps the controls inset from the card edges.
  */
 export const answerBar =
-  'sm:-mx-2.5 grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:7.5rem] sm:[--bar-side:14rem]';
+  'px-1 sm:px-2 grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:8.5rem] sm:[--bar-side:15rem] md:[--bar-side:17rem]';

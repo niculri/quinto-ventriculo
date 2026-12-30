@@ -15,6 +15,8 @@ export const messagesStrings = {
     neverAgain: 'Esta tarjeta no se mostrará más.',
     undone: (action: string) => `Deshecho: ${action}`,
     nothingToUndo: 'No hay nada que deshacer',
+    redone: (action: string) => `Rehecho: ${action}`,
+    nothingToRedo: 'No hay nada que rehacer',
     undoRefused:
       'No se deshizo: después estudiaste en otra pestaña o dispositivo, y lo que hiciste quedó guardado.',
     cardNotSaved:

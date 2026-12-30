@@ -511,3 +511,62 @@ describe('undoing before what was done is saved', () => {
     });
   }
 });
+
+describe('redoing an undone step', () => {
+  it('replays an undone answer, bury or flag and clears the stack on a new change', () => {
+    let s = run(opened(), { type: 'reveal' }, { type: 'answer', rating: 3, now: AT });
+    const afterAnswer = s.shown?.entry.noteGuid;
+    s = run(s, { type: 'undo', now: AT });
+    expect(s.redoStack).toHaveLength(1);
+
+    s = run(s, { type: 'redo', now: AT });
+    expect(s.redoStack).toHaveLength(0);
+    expect(s.shown?.entry.noteGuid).toBe(afterAnswer);
+    expect(s.toast?.kind).toBe('redone');
+
+    // Redoing when nothing is left on the stack says so.
+    const empty = run(s, { type: 'redo', now: AT });
+    expect(empty.toast?.kind).toBe('nothingToRedo');
+
+    // Redoing a buried card and a flag.
+    let h = run(
+      opened(),
+      { type: 'hide', action: 'bury_card', now: AT },
+      { type: 'undo', now: AT },
+    );
+    h = run(h, { type: 'redo', now: AT });
+    expect(h.toast?.kind).toBe('redone');
+
+    let f = run(opened(), { type: 'flag', value: 2 }, { type: 'undo', now: AT });
+    f = run(f, { type: 'redo', now: AT });
+    expect(f.toast?.kind).toBe('redone');
+    expect(f.data.rows.get(cardKey(f.shown!.entry))?.flag).toBe(2);
+
+    // A new action clears the redo stack.
+    const branched = run(
+      opened(),
+      { type: 'flag', value: 1 },
+      { type: 'undo', now: AT },
+      { type: 'flag', value: 3 },
+    );
+    expect(branched.redoStack).toHaveLength(0);
+  });
+
+  it('ignores redo on failure, clears on undoRefused, and drops stale redo items', () => {
+    const undone = run(opened(), { type: 'flag', value: 1 }, { type: 'undo', now: AT });
+    const failed = run(undone, { type: 'saveFailed', failure: { kind: 'notSaved' } });
+    expect(run(failed, { type: 'redo', now: AT })).toBe(failed);
+
+    expect(run(undone, { type: 'undoRefused' }).redoStack).toHaveLength(0);
+
+    const changed = run(undone, { type: 'cardChanged', card: undone.shown!.entry, now: AT });
+    expect(changed.redoStack).toHaveLength(0);
+
+    const skipped = run(undone, { type: 'skipMissing', card: undone.shown!.entry, now: AT });
+    expect(skipped.redoStack).toHaveLength(0);
+
+    // If the shown card no longer matches the redo item (or no card is shown), redo clears the stack.
+    const mismatch = run({ ...undone, shown: null }, { type: 'redo', now: AT });
+    expect(mismatch.redoStack).toHaveLength(0);
+  });
+});

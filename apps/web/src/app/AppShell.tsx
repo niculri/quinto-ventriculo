@@ -1,6 +1,6 @@
 // The frame of the signed-in app: top bar, the site's menu on the left (a drawer on the phone), the page, the right
 // column and the footer. Answering a test or studying a deck hides the menu and the column; a wide page, the bar too.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { SearchPalette } from '../features/search/components/SearchPalette';
@@ -23,6 +23,22 @@ import { RightColumn } from './shell/RightColumn';
 import { usePageScrollRestore } from './shell/usePageScrollRestore';
 import { useFooterShown } from './shell/useFooterShown';
 import { PAGE_SCROLLER_ID } from '../shared/lib/pageScroll';
+
+function useLockOuterScroll(locked: boolean) {
+  // Anki and practice screens fill the viewport and scroll only inside the card: stop outer scroll and rubber-band bounce.
+  useEffect(() => {
+    if (!locked) return;
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    const prevOverscroll = html.style.overscrollBehavior;
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    return () => {
+      html.style.overflow = prevOverflow;
+      html.style.overscrollBehavior = prevOverscroll;
+    };
+  }, [locked]);
+}
 
 export function AppShell() {
   const [searching, setSearching] = useState(false);
@@ -51,10 +67,13 @@ export function AppShell() {
   const frameRef = useRef<HTMLDivElement>(null);
   useFooterShown(frameRef, pathname);
   useRevalidateOnNavigation(pathname, adminMode.active);
+  useLockOuterScroll(studying);
 
   return (
     <ActivityProvider pathname={pathname} adminMode={adminMode.active}>
-      <div className="flex min-h-dvh flex-col">
+      <div
+        className={`flex flex-col ${studying ? 'h-dvh overflow-hidden overscroll-none' : 'min-h-dvh'}`}
+      >
         <a
           href="#content"
           className="sr-only z-50 rounded-md bg-brand px-3 py-2 text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -77,7 +96,11 @@ export function AppShell() {
               {hideNav ? null : <SideMenu folded={menuFolded} onToggle={toggleMenu} />}
               <div
                 id={PAGE_SCROLLER_ID}
-                className="flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto lg:overscroll-contain"
+                className={`flex min-w-0 flex-1 flex-col ${
+                  studying
+                    ? 'h-dvh overflow-hidden overscroll-none'
+                    : 'lg:h-dvh lg:overflow-y-auto lg:overscroll-contain'
+                }`}
               >
                 {/* The bar is fixed to the window: this keeps its room. */}
                 {wide ? null : (
@@ -89,7 +112,13 @@ export function AppShell() {
                 {/* At least a screen tall below the bar, so the footer never shows while a page loads. */}
                 <main
                   id="content"
-                  className={`relative min-w-0 flex-none ${wide ? 'min-h-dvh' : 'min-h-[calc(100dvh-4rem)]'}`}
+                  className={`relative min-w-0 flex-none ${
+                    wide
+                      ? 'min-h-dvh'
+                      : studying
+                        ? 'min-h-[calc(100dvh-4rem-1px)] max-sm:min-h-dvh'
+                        : 'min-h-[calc(100dvh-4rem)]'
+                  }`}
                 >
                   <Outlet />
                 </main>

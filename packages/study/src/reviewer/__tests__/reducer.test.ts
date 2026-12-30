@@ -251,6 +251,46 @@ describe('what the web leans on', () => {
   });
 });
 
+// The first card, answered «Otra vez», comes due while the second is on screen: undoing the second must not show the
+// first, or it seems to go back two (QV-B017).
+describe('undoing while a learning card has come due', () => {
+  const NEW_CARD_FIRST = SCENARIOS[2]!;
+  const LATER = NEW_CARD_FIRST.start + 11 * 60_000;
+  const cardOf = (state: StudyState) => cardKey(state.shown!.entry);
+  const first = opened(NEW_CARD_FIRST);
+  const second = run(first, reveal, answer(1, NEW_CARD_FIRST.start));
+  const learning = cardOf(first);
+
+  it.each([
+    ['an answer', [reveal, answer(3, LATER)]],
+    ['an answer that kept the card learning', [reveal, answer(1, LATER)]],
+    ['a burying', [{ type: 'hide', action: 'bury_card', now: LATER }]],
+    ['a suspension', [{ type: 'hide', action: 'suspend_card', now: LATER }]],
+  ] as [string, StudyAction[]][])('%s brings back its own card, one at a time', (_, doing) => {
+    const third = run(second, ...doing);
+    expect(cardOf(third)).toBe(learning);
+    const undone = run(third, { type: 'undo', now: LATER });
+    expect(cardOf(undone)).toBe(cardOf(second));
+    expect(cardOf(run(undone, { type: 'undo', now: LATER }))).toBe(learning);
+  });
+
+  it('the card brought back can be answered, and then the one that was due comes', () => {
+    const undone = run(second, reveal, answer(3, LATER), { type: 'undo', now: LATER });
+    const again = run(undone, reveal, answer(3, LATER));
+    expect(again.history).toHaveLength(2);
+    expect(cardOf(again)).toBe(learning);
+    expect(countsOf(again)).toEqual(countsOf(run(second, reveal, answer(3, LATER))));
+  });
+
+  it('what is fetched ahead is what comes after the card brought back', () => {
+    const undone = run(second, reveal, answer(3, LATER), { type: 'undo', now: LATER });
+    const ahead = undone.outbox.at(-1)!;
+    if (ahead.kind !== 'prefetch') throw new Error('the last command is not a prefetch');
+    expect(cardKey(ahead.entries[0]!)).toBe(learning);
+    expect(ahead.entries.map(cardKey)).not.toContain(cardOf(undone));
+  });
+});
+
 it('undoing a burying whose card no longer has a place in the queue shows the next one', () => {
   const first = opened();
   const { noteGuid, ord } = first.shown!.entry;

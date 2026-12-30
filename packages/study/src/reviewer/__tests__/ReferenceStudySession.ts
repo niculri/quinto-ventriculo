@@ -127,7 +127,7 @@ export class ReferenceStudySession {
     this.queue = queueOf(this.data, this.rootId);
   }
 
-  showNext(carried?: AnswerToday) {
+  showNext(carried?: AnswerToday, undone?: CardRef) {
     const now = Date.now();
     this.now = now;
     const timing = timingFor(this.data.prefs, now);
@@ -135,7 +135,7 @@ export class ReferenceStudySession {
       this.rebuild(carried);
     }
     this.queue.updateCutoff(timing.now);
-    const entry = this.queue.next();
+    const entry = this.queue.next(undone);
     this.revealed = false;
     if (!entry) {
       this.shown = null;
@@ -151,7 +151,7 @@ export class ReferenceStudySession {
       this.queue.learnAheadSecs,
     );
     this.shown = { entry, states, labels, shownAt: now, capSecs: config.capAnswerTimeToSecs };
-    this.prefetch(this.queue.upcoming(4).slice(1));
+    this.prefetch(this.queue.upcoming(4).filter((e) => cardKey(e) !== cardKey(entry)));
     this.changed();
   }
 
@@ -367,7 +367,7 @@ export class ReferenceStudySession {
       });
       this.setToast(studyStrings.session.undone(actionLabel(action, this.data.prefs.fullAnki)));
       if (item.kind === 'action' && item.action === 'flag') this.changed();
-      else this.showNext();
+      else this.showNext(undefined, item.card);
       return;
     }
     this.setToast(studyStrings.session.nothingToUndo);

@@ -41,6 +41,7 @@ export {
   entriesOf,
   kindOf,
   moveToFrontIn,
+  nextIn,
   nextLearningDue,
   nextOf,
   undoIn,

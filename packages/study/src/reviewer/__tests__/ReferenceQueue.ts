@@ -7,8 +7,8 @@ import {
   entriesOf,
   kindOf,
   moveToFrontIn,
+  nextIn,
   nextLearningDue,
-  nextOf,
   undoIn,
   upcomingOf,
   withCutoff,
@@ -45,8 +45,10 @@ export class ReferenceQueue {
     return entriesOf(this.state);
   }
 
-  next(): QueueEntry | null {
-    return nextOf(this.state);
+  next(undone?: CardKey): QueueEntry | null {
+    const { queue, entry } = nextIn(this.state, undone);
+    this.state = queue;
+    return entry;
   }
 
   upcoming(n: number): QueueEntry[] {

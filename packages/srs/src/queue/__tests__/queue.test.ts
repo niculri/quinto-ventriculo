@@ -16,6 +16,7 @@ import {
   entriesOf,
   kindOf,
   moveToFrontIn,
+  nextIn,
   nextLearningDue,
   nextOf,
   undoIn,
@@ -560,6 +561,31 @@ describe('what the queue refuses and what an update that removed nothing restore
     });
     expect(undone.main[0]).toEqual(day);
     expect(countsOf(undone).learning).toBe(3);
+  });
+});
+
+describe('nextIn', () => {
+  it('gives the first card and the same queue, and an undone card at the front goes before one that has come due', () => {
+    const q = sample();
+    expect(nextIn(q)).toEqual({ queue: q, entry: nextOf(q) });
+    const undone = q.main[0]!;
+    expect(nextOf(q)).not.toEqual(undone);
+    expect(nextIn(q, undone)).toEqual({ queue: q, entry: undone });
+  });
+
+  it('an undone card that is not at the front of its list does not jump the queue', () => {
+    const q = sample();
+    expect(nextIn(q, q.main[1]).entry).toEqual(nextOf(q));
+  });
+
+  it('with the learning list out of order, the card it gives can be answered', () => {
+    const [due] = sample().learning;
+    const waiting = { ...due!, noteGuid: 'waiting', due: NOW + 3000 };
+    const q = deepFreeze({ ...sample(), learning: [waiting, due!] });
+    const { queue, entry } = nextIn(q);
+    expect(entry).toMatchObject({ noteGuid: due!.noteGuid });
+    expect(queue.learning.map((e) => e.noteGuid)).toEqual([due!.noteGuid, 'waiting']);
+    expect(() => answeredIn(queue, entry!, review(), timing)).not.toThrow();
   });
 });
 

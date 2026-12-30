@@ -113,6 +113,24 @@ export function nextOf(q: QueueState): QueueEntry | null {
   return later ? plain(later) : null;
 }
 
+/**
+ * The card to show, and the queue with it at the front of its list, where `answeredIn` takes it: `undone`, the card an
+ * undo put back there, though a learning card has come due since; otherwise `nextOf`.
+ */
+export function nextIn(
+  q: QueueState,
+  undone?: CardKey,
+): { queue: QueueState; entry: QueueEntry | null } {
+  const atFront = (key: CardKey) =>
+    [q.learning[0], q.main[0]].find((e) => e && keyOf(e) === keyOf(key));
+  const back = undone && atFront(undone);
+  if (back) return { queue: q, entry: plain(back) };
+  const entry = nextOf(q);
+  // The learning list is not strictly in order: the first card due may come after one that is not.
+  if (entry && !atFront(entry)) return { queue: moveToFrontIn(q, entry)!, entry };
+  return { queue: q, entry };
+}
+
 export function upcomingOf(q: QueueState, n: number): QueueEntry[] {
   return entriesOf(q).slice(0, n);
 }

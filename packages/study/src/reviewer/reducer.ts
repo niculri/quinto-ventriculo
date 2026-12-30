@@ -10,7 +10,7 @@ import {
   buildQueue as buildQueueState,
   describeNextStates,
   moveToFrontIn,
-  nextOf,
+  nextIn,
   retrievability,
   schedulingStates,
   undoIn,
@@ -160,12 +160,17 @@ const currentRef = (state: StudyState): CardRef | null => {
   return { noteGuid, ord, deckId };
 };
 
-function showNext(state: StudyState, now: number, carried?: AnswerToday): StudyState {
+function showNext(
+  state: StudyState,
+  now: number,
+  carried?: AnswerToday,
+  undone?: CardRef,
+): StudyState {
   const timing = timingFor(state.data.prefs, now);
   const s = timing.today !== state.queue.today ? withData(state, state.data, now, carried) : state;
-  const queue = withCutoff(s.queue, timing.now);
-  const entry = nextOf(queue);
+  const { queue, entry } = nextIn(withCutoff(s.queue, timing.now), undone);
   if (!entry) return { ...s, queue, now, revealed: false, started: true, shown: null };
+  const ahead = upcomingOf(queue, 4).filter((e) => cardKey(e) !== cardKey(entry));
   const row = s.data.rows.get(cardKey(entry));
   const record = toRecord(row, s.data.prefs) ?? asNew(row);
   const config = s.configs.get(entry.deckId)!;
@@ -180,7 +185,7 @@ function showNext(state: StudyState, now: number, carried?: AnswerToday): StudyS
       started: true,
       shown: { entry, states, labels, shownAt: now, capSecs: config.capAnswerTimeToSecs },
     },
-    { kind: 'prefetch', entries: upcomingOf(queue, 4).slice(1) },
+    { kind: 'prefetch', entries: ahead },
   );
 }
 
@@ -347,7 +352,7 @@ function undo(state: StudyState, now: number): StudyState {
   const action = item.kind === 'answer' ? 'answer' : item.action;
   s = emit(s, { kind: 'undo', undoes: item.id, action, card: item.card });
   s = withToast(s, { kind: 'undone', action });
-  return item.kind === 'action' && item.action === 'flag' ? s : showNext(s, now);
+  return action === 'flag' ? s : showNext(s, now, undefined, item.card);
 }
 
 // Its answer was not saved: the card leaves the session, with what could undo it, and the card shown stays shown.

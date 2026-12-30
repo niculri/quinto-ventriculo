@@ -22,7 +22,7 @@
     "@qv/release-review": "0.0.0",
     "@qv/schema": "0.0.0",
     "@supabase/supabase-js": "2.118.0",
-    "hono": "4.13.21",
+    "hono": "4.13.28",
     "jose": "6.2.14",
     "pg": "8.23.1"
   },

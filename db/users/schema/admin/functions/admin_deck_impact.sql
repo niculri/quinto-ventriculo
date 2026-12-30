@@ -7,27 +7,39 @@ CREATE OR REPLACE FUNCTION public.admin_deck_impact(deck_ids text[])
  SET search_path TO ''
  SET statement_timeout TO '8s'
 AS $function$
+declare
+  v_ids text[];
 begin
-  if not public.is_admin() then
+  if not public.is_admin() or not public.token_session_open() then
     raise exception 'Solo para administradores.' using errcode = '42501';
   end if;
   if deck_ids is null or cardinality(deck_ids) > 300 then
     raise exception 'admin_deck_impact: at most 300 decks' using errcode = '22023';
   end if;
+  select coalesce(array_agg(distinct v order by v), array[]::text[]) into v_ids
+    from unnest(deck_ids) as v
+   where v ~ '^[0-9]{1,20}$';
   return query
-    select d.id, coalesce(x.seen, 0)::integer, coalesce(x.cards, 0)::integer, coalesce(x.active, 0)::integer
-      from (select distinct v as id from unnest(deck_ids) as v where v ~ '^[0-9]{1,20}$') d
-      left join lateral (
-        select count(*) filter (where s.cards > 0) as seen, sum(s.cards) as cards,
-               count(*) filter (where a.active) as active
-          from auth.users u
-          cross join lateral (
-            select count(*) as cards from public.card_states c
-             where c.user_id = u.id and c.deck_id = d.id and c.phase <> 'new'
-          ) s
-          left join public.deck_activations a on a.user_id = u.id and a.deck_id = d.id
-      ) x on true
-     order by d.id;
+    with wanted as (
+      select id from unnest(v_ids) as id
+    ),
+    seen_stats as (
+      select c.deck_id, count(distinct c.user_id)::integer as seen, count(*)::integer as cards
+        from public.card_states c
+       where c.deck_id = any (v_ids) and c.phase <> 'new'
+       group by c.deck_id
+    ),
+    active_stats as (
+      select a.deck_id, count(*)::integer as active
+        from public.deck_activations a
+       where a.deck_id = any (v_ids) and a.active
+       group by a.deck_id
+    )
+    select w.id, coalesce(s.seen, 0), coalesce(s.cards, 0), coalesce(a.active, 0)
+      from wanted w
+      left join seen_stats s on s.deck_id = w.id
+      left join active_stats a on a.deck_id = w.id
+     order by w.id;
 end;
 $function$;
 

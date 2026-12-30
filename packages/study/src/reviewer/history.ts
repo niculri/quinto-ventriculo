@@ -3,7 +3,7 @@
 // AGPL-3.0-or-later. Modified for El Quinto Ventrículo in 2026.
 
 // The undo history of a session: the rows a step changes are kept before it, to put them back.
-import type { ActionName, CardRef, StoredCard } from '@qv/schema/user';
+import type { ActionName, AnswerToday, CardRef, StoredCard } from '@qv/schema/user';
 import { cardKey } from '../scheduler';
 import type { HistoryItem, RedoItem, RowsBefore } from './state';
 
@@ -25,6 +25,14 @@ export function dropCard<T extends { readonly card: CardRef }>(
   key: string,
 ): readonly T[] {
   return items.filter((item) => cardKey(item.card) !== key);
+}
+
+export function withoutLastAnswer(
+  answers: readonly AnswerToday[],
+  answer: AnswerToday,
+): AnswerToday[] {
+  const i = answers.lastIndexOf(answer);
+  return i >= 0 ? answers.toSpliced(i, 1) : [...answers];
 }
 
 export function snapshotRows(

@@ -86,7 +86,7 @@ export function sanitizeSvg(svg: string): { svg: string; dropped: string[] } {
   const attrs = (s: string) => [...s.matchAll(/\s([a-zA-Z][\w:-]*)="/g)].map((m) => m[1]!);
   const before = tags(svg);
   const after = tags(clean);
-  if (before.length !== after.length) {
+  if (before.length > after.length) {
     const lost = before.filter((t) => !SVG_TAGS.includes(t));
     dropped.push(
       `etiquetas quitadas: ${[...new Set(lost)].join(', ') || before.length - after.length}`,
@@ -94,7 +94,7 @@ export function sanitizeSvg(svg: string): { svg: string; dropped: string[] } {
   }
   const ab = attrs(svg);
   const aa = attrs(clean);
-  if (ab.length !== aa.length) {
+  if (ab.length > aa.length) {
     const lost = ab.filter((a) => !SVG_ATTRIBUTES.includes(a));
     dropped.push(`atributos quitados: ${[...new Set(lost)].join(', ') || ab.length - aa.length}`);
   }

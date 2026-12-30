@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.anki_deck_detail(deck_id text)
  SET search_path TO ''
 AS $function$
   with recursive tree (id, depth) as (
-    select d.id, 0 from public.anki_decks d where d.id = anki_deck_detail.deck_id
+    select d.id, 0 from public.anki_decks d where d.id = anki_deck_detail.deck_id and d.course_id is not null
     union all
     select c.id, t.depth + 1 from tree t join public.anki_decks c on c.parent = t.id
   ),
@@ -62,7 +62,7 @@ AS $function$
         from public.anki_presets p), '[]'::jsonb)
   )
   from public.anki_decks d
-  where d.id = anki_deck_detail.deck_id;
+  where d.id = anki_deck_detail.deck_id and d.course_id is not null;
 $function$;
 
 grant execute on function public.anki_deck_detail(deck_id text) to service_role;

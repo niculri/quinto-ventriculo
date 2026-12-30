@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { deckLeafName, deckTree, readApkgFile } from '@qv/anki-format';
 import type { AnkiCollection, AnkiPackage, DeckNode } from '@qv/anki-format';
 import { createCardRenderer } from '@qv/anki-render';
-import { sanitizeCard } from '@qv/html/sanitize';
+import { sanitizeCard, sanitizeCardCss } from '@qv/html/sanitize';
 import { isImageOcclusion, noteSortText } from '@qv/anki-render';
 import { parseCardCode } from '@qv/schema';
 import type { ImportedAnkiCard } from '@qv/schema';
@@ -197,7 +197,7 @@ function recordNoteType(ctx: PackageContext, type: AnkiCollection['noteTypes'][n
     occlusion: isImageOcclusion(type),
     fields: type.fields,
     templates: type.templates.map(({ name, qfmt, afmt }) => ({ name, qfmt, afmt })),
-    css: type.css,
+    css: sanitizeCardCss(type.css),
     sortField: type.sortField,
   });
 }

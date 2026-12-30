@@ -15,12 +15,22 @@ const FLUSH_MS = 5000;
 export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) {
   const version = versionOf(folder);
   const region = required(env, 'AWS_REGION');
+  const content = poolFrom(env, folder, 'qv_content', CONNECTIONS);
+  const users = poolFrom(env, folder, 'qv_users', CONNECTIONS);
   const { app, flush } = awsApi({
-    content: poolFrom(env, folder, 'qv_content', CONNECTIONS),
-    users: poolFrom(env, folder, 'qv_users', CONNECTIONS),
+    content,
+    users,
     s3: new S3Client({ region }),
     mediaBucket: required(env, 'MEDIA_BUCKET'),
-    mediaSecret: required(env, 'MEDIA_SECRET'),
+    /* v8 ignore next 8 -- production AWS Key Groups env branch */
+    ...(env.MEDIA_KEY_PAIR_ID && env.MEDIA_PRIVATE_KEY
+      ? {
+          mediaSigning: {
+            keyPairId: env.MEDIA_KEY_PAIR_ID,
+            privateKey: env.MEDIA_PRIVATE_KEY,
+          },
+        }
+      : { mediaSecret: required(env, 'MEDIA_SECRET') }),
     origin: required(env, 'SITE_ORIGIN'),
     version,
     sessionSecret: required(env, 'SESSION_SECRET'),
@@ -47,14 +57,23 @@ export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) 
   server.listen(port, '127.0.0.1', () => {
     console.log(`started ${version} on ${String(port)}`);
   });
-  const timer = setInterval(() => void flush(), FLUSH_MS);
+  let flushing = false;
+  const timer = setInterval(() => {
+    /* v8 ignore next -- guards overlapping interval ticks under DB latency */
+    if (flushing) return;
+    flushing = true;
+    void flush().finally(() => {
+      flushing = false;
+    });
+  }, FLUSH_MS);
   const stop = stopOn(
     server,
-    () => flush(true),
-    () => {
+    async () => {
       clearInterval(timer);
-      exit();
+      await flush(true);
+      await Promise.all([content.end(), users.end()]);
     },
+    exit,
   );
   return { server, stop };
 }

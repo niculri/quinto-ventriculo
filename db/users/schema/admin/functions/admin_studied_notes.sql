@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.admin_studied_notes(note_guids text[])
  SET search_path TO ''
 AS $function$
 begin
-  if not public.is_admin() then
+  if not public.is_admin() or not public.token_session_open() then
     raise exception 'Solo para administradores.' using errcode = '42501';
   end if;
   return query select s.note_guid from public.studied_notes(note_guids) s;

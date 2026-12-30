@@ -45,6 +45,8 @@ create table public.card_states (
 );
 
 CREATE INDEX card_states_deck ON public.card_states USING btree (user_id, deck_id);
+CREATE INDEX card_states_deck_seen_idx ON public.card_states USING btree (deck_id, user_id) WHERE (phase <> 'new'::text);
+CREATE INDEX card_states_note_guid_seen_idx ON public.card_states USING btree (note_guid) WHERE (phase <> 'new'::text);
 
 CREATE TRIGGER card_rows_from_a_page_behind AFTER INSERT ON public.card_states FOR EACH ROW EXECUTE FUNCTION public.card_rows_from_a_page_behind();
 CREATE TRIGGER quota_cards AFTER INSERT OR DELETE ON public.card_states FOR EACH ROW EXECUTE FUNCTION public.quota_cards();

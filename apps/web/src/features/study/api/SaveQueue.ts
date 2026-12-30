@@ -14,7 +14,11 @@ import type {
 
 /** With this many changes waiting for the connection, no other is taken: what a closed tab would lose stays small. */
 const UNSAVED_MAX = 30;
+/** How long signing out waits for study saves still in flight before closing the session. */
+const SIGN_OUT_WAIT_MS = 3000;
 
+const SESSION_CHANGED = new Error('session changed');
+let activeOwner: string | null = null;
 const unsettled = new Set<SaveQueue>();
 /** What a session does on leaving after its saves (its priorities, reading the figures again): a new one waits too. */
 const leaving = new Set<Promise<unknown>>();
@@ -44,6 +48,23 @@ export function earlierSaves(): Promise<unknown> | null {
   return all.length ? Promise.all(all) : null;
 }
 
+/** Tracks the signed-in user so retries from an earlier account stop instead of writing into another student's session. */
+export function setStudyOwner(userId: string | null): void {
+  if (activeOwner === userId) return;
+  activeOwner = userId;
+  for (const queue of unsettled) queue.abortIfOwnerChanged();
+}
+
+export const hasWaitingSaves = () => unsettled.size > 0 || leaving.size > 0;
+
+export async function beforeStudySignOut(): Promise<void> {
+  const wait = earlierSaves();
+  if (!wait) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([wait, new Promise<void>((r) => (timer = setTimeout(r, SIGN_OUT_WAIT_MS)))]);
+  clearTimeout(timer);
+}
+
 export function waitOnLeaving(exit: Promise<unknown>): void {
   const settled = exit.catch(() => undefined).finally(() => leaving.delete(settled));
   leaving.add(settled);
@@ -70,6 +91,7 @@ export class SaveQueue {
   /** Cards changed elsewhere, and the answers to them left out (an undo of one has nothing to take back). */
   private readonly changedCards = new Set<string>();
   private readonly leftOut = new Set<CommandId>();
+  private readonly owner: string | null = activeOwner;
 
   constructor(
     private readonly repository: StudyRepository,
@@ -87,6 +109,11 @@ export class SaveQueue {
 
   saved(): Promise<unknown> {
     return this.chain;
+  }
+
+  /** Wakes a paused retry if the session changed so it stops and releases beforeunload. */
+  abortIfOwnerChanged(): void {
+    if (this.owner !== null && activeOwner !== this.owner) this.wake?.();
   }
 
   /** How many changes wait for the connection to come back: 0 while it works. */
@@ -273,7 +300,13 @@ export class SaveQueue {
   // after it is written meanwhile. `again` tells the request it may already have been done (`tried`: it was refused
   // before «Reintentar»).
   private async reach<T>(request: (again: boolean) => Promise<T>, tried = false): Promise<T> {
+    const checkOwner = () => {
+      if (this.owner === null || activeOwner === this.owner) return;
+      this.setWaiting(false);
+      throw SESSION_CHANGED;
+    };
     for (let attempt = 0; ; attempt++) {
+      checkOwner();
       try {
         const result = await request(tried || attempt > 0);
         this.setWaiting(false);
@@ -283,6 +316,7 @@ export class SaveQueue {
           this.setWaiting(false);
           throw e;
         }
+        checkOwner();
         this.setWaiting(true);
         await this.pause(attempt);
       }
@@ -326,6 +360,7 @@ export class SaveQueue {
     try {
       await write(tried);
     } catch (e) {
+      if (e === SESSION_CHANGED) return;
       this.held.push({ write, tried: true });
       this.failure = failureOf(e);
       this.events.onFailure(this.failure);

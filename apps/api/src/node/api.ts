@@ -1,6 +1,7 @@
 // The API on AWS: the same app as the Worker, with Aurora, S3 and the machine's memory behind its ports.
 import type { S3Client } from '@aws-sdk/client-s3';
 import type { JWTVerifyGetKey } from 'jose';
+import { cloudFrontMediaSigner } from '../adapters/aws/cloudFrontSigner';
 import { s3Check, s3Store } from '../adapters/aws/s3';
 import { googleIdentity } from '../adapters/google/identity';
 import { compressedCache } from '../adapters/memory/compressedCache';
@@ -49,7 +50,10 @@ export interface ApiSettings {
   users: Connections;
   s3: S3Client;
   mediaBucket: string;
-  mediaSecret: string;
+  /** Legacy HMAC secret when CloudFront Key Groups are not configured. */
+  mediaSecret?: string;
+  /** CloudFront Key Group credentials (RSA-SHA1); preferred over `mediaSecret` on AWS. */
+  mediaSigning?: { keyPairId: string; privateKey: string };
   version: string;
   /** The site as the browsers see it. */
   origin: string;
@@ -138,7 +142,14 @@ export function awsApi(op: ApiSettings) {
     ...(op.importKey ? { importKey: op.importKey } : {}),
     ...(op.serverMetrics ? { serverMetrics: op.serverMetrics } : {}),
     media,
-    signer: new MediaSigner(op.mediaSecret),
+    /* v8 ignore next 7 -- exercised directly by cloudFrontSigner.test.ts */
+    signer: op.mediaSigning
+      ? cloudFrontMediaSigner({
+          origin: op.origin,
+          keyPairId: op.mediaSigning.keyPairId,
+          privateKey: op.mediaSigning.privateKey,
+        })
+      : new MediaSigner(op.mediaSecret ?? ''),
     version: op.version,
     origin: op.origin,
     clientAddress: cloudFrontAddress,

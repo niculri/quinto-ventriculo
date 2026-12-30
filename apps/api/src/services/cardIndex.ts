@@ -21,12 +21,20 @@ export async function findCardIndex(
   const key = cardIndexKey(assessmentId, hash);
   const kept = await contentCache.match(key);
   if (kept) return { body: kept.gzipped ? kept.body : gzip(kept.body), contentType };
-  const json = await publishing.cardIndex(assessmentId, hash);
+  let json: string | null;
+  try {
+    json = await publishing.cardIndex(assessmentId, hash);
+    if (json !== null) {
+      await contentCache.put(key, new Response(json, { headers: JSON_TYPE }), KEPT_SECONDS);
+    }
+  } catch (error) {
+    contentCache.release?.(key);
+    throw error;
+  }
   if (json === null) {
     contentCache.release?.(key);
     return media.get(key);
   }
-  await contentCache.put(key, new Response(json, { headers: JSON_TYPE }), KEPT_SECONDS);
   return { body: gzip(new Blob([json]).stream()), contentType };
 }
 

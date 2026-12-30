@@ -54,11 +54,16 @@ create table if not exists qv.migrations (
   applied_at timestamptz not null default now()
 );`;
 
-/** Applies what is missing (after `before`, only if there is something), each file in its own transaction, and says which. One runner at a time. */
+export interface MigrationHooks {
+  before?: () => Promise<unknown>;
+  after?: () => Promise<unknown>;
+}
+
+/** Applies what is missing (each file in its own transaction, wrapped by `hooks`), and says which. One runner at a time. */
 export async function migrate(
   db: MigrationClient,
   migrations: Migration[],
-  before: () => Promise<unknown> = () => Promise.resolve(),
+  hooks: MigrationHooks = {},
 ): Promise<string[]> {
   await db.query(`select pg_advisory_lock(hashtextextended('qv.migrations', 0))`);
   try {
@@ -72,18 +77,19 @@ export async function migrate(
     );
     if (changed) throw new Error(`${changed.name} changed after it was applied`);
     const missing = migrations.filter((m) => !applied.has(m.name));
-    if (missing.length > 0) await before();
-    for (const m of missing) await apply(db, m);
+    for (const m of missing) await apply(db, m, hooks);
     return missing.map((m) => m.name);
   } finally {
     await db.query(`select pg_advisory_unlock(hashtextextended('qv.migrations', 0))`);
   }
 }
 
-async function apply(db: MigrationClient, { name, sql }: Migration) {
+async function apply(db: MigrationClient, { name, sql }: Migration, hooks: MigrationHooks) {
   try {
     await db.exec('begin');
+    if (hooks.before) await hooks.before();
     await db.exec(sql);
+    if (hooks.after) await hooks.after();
     await db.query('insert into qv.migrations (name, hash) values ($1, $2)', [name, hashOf(sql)]);
     await db.exec('commit');
   } catch (error) {

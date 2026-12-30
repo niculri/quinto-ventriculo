@@ -55,12 +55,17 @@ export async function run({ owner, root }: RunOptions) {
   const applied: Record<string, string[]> = {};
   for (const name of NAMES) {
     applied[name] = await inside(databaseName(name), async (db) => {
-      const before = () => db.exec(DROP_SERVICE_POLICIES);
-      try {
-        return await migrate(db, migrationsOf(name, root), before);
-      } finally {
-        await db.exec(SERVICE_POLICIES);
-      }
+      // Only content migrations may call rebuild_draft(), which stops on policies; keep the drop and recreate atomic.
+      const hooks =
+        name === 'content'
+          ? {
+              before: () => db.exec(DROP_SERVICE_POLICIES),
+              after: () => db.exec(SERVICE_POLICIES),
+            }
+          : { after: () => db.exec(SERVICE_POLICIES) };
+      const done = await migrate(db, migrationsOf(name, root), hooks);
+      if (done.length === 0) await db.exec(SERVICE_POLICIES);
+      return done;
     });
   }
   await inside('postgres', (server) => server.exec(API_ROLE));

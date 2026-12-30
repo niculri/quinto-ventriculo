@@ -42,6 +42,7 @@ export type HistoryItem =
       readonly rating: Rating;
       readonly before: RowsBefore;
       readonly update: QueueUpdate;
+      readonly queueToday: number;
       readonly answer: AnswerToday;
     }
   | {
@@ -115,3 +116,7 @@ type StudyIntent =
  * number, so the commands it asks for keep their ids. Without it the reducer gives the next number after the last.
  */
 export type StudyAction = StudyIntent & { readonly dispatch?: number };
+
+/** Caps elapsed time on a card to the preset's maximum and clamps at 0 if the clock moves backwards. */
+export const answerDurationMs = (now: number, shownAt: number, capSecs: number): number =>
+  Math.max(0, Math.round(Math.min(now - shownAt, capSecs * 1000)));

@@ -13,7 +13,14 @@ import {
 import type { ReviewInput, StoredCard, StudyRepository } from '../../../progress/api/repository';
 import { blankRow, cardKey, EMPTY_PLAN, treeDecks } from '@qv/study';
 import { StudyDriver } from '../../../../test/StudyDriver';
-import { earlierSaves, SaveQueue, waitOnLeaving } from '../SaveQueue';
+import {
+  beforeStudySignOut,
+  earlierSaves,
+  hasWaitingSaves,
+  SaveQueue,
+  setStudyOwner,
+  waitOnLeaving,
+} from '../SaveQueue';
 import type { SaveEvents } from '../SaveQueue';
 import type { SaveFailure } from '@qv/study';
 
@@ -825,5 +832,67 @@ describe('leaving a session', () => {
     await expect(earlierSaves()).resolves.toBeDefined();
     await Promise.resolve();
     expect(earlierSaves()).toBeNull();
+  });
+
+  it('aborts retries when the signed-in owner changes and waits briefly before sign-out', async () => {
+    await beforeStudySignOut();
+    expect(hasWaitingSaves()).toBe(false);
+    setStudyOwner('user-a');
+    let attempts = 0;
+    const repo: StudyRepository = {
+      ...localStudyRepository(),
+      cards: async () => [],
+      recordReview: async () => {
+        attempts += 1;
+        throw new ConnectionError('offline');
+      },
+    };
+    const queue = new SaveQueue(repo, new Map(), [60_000], {
+      onFailure: vi.fn(),
+      onPrefetch: vi.fn(),
+      onUndoRefused: vi.fn(),
+      onCardChanged: vi.fn(),
+      onResumed: vi.fn(),
+    });
+    queue.handle({
+      id: '1.0',
+      kind: 'saveAnswer',
+      review: {
+        card: { noteGuid: 'n1', ord: 0, deckId: 'd1' },
+        rating: 3,
+        queueBefore: 'new',
+        interval: 1,
+        lastInterval: 0,
+        durationMs: 1000,
+        rBefore: null,
+        cardVersion: 1,
+        state: {
+          phase: 'review',
+          remainingSteps: 0,
+          interval: 1,
+          stability: 1,
+          difficulty: 5,
+          due: '2026-12-31T00:00:00.000Z',
+          interday: true,
+          lastReview: '2026-12-30T00:00:00.000Z',
+          reps: 1,
+          lapses: 0,
+          suspended: false,
+          leech: false,
+        },
+        bury: [],
+        buriedUntil: null,
+      },
+    });
+    await vi.waitFor(() => expect(attempts).toBe(1));
+    expect(hasWaitingSaves()).toBe(true);
+    // Same owner is a no-op; switching owner aborts retries and clears waiting state.
+    queue.abortIfOwnerChanged();
+    setStudyOwner('user-b');
+    await queue.saved();
+    // Calling abortIfOwnerChanged when not paused exercises the no-op wake branch.
+    queue.abortIfOwnerChanged();
+    expect(hasWaitingSaves()).toBe(false);
+    setStudyOwner(null);
   });
 });

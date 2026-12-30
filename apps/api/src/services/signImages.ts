@@ -1,7 +1,7 @@
 // The HTML inside an answer of any shape, with the address of each of its images signed.
-import type { MediaSigner } from './mediaSigner';
+import type { MediaUrlSigner } from './mediaSigner';
 
-export async function signImages<T>(value: T, signer: MediaSigner, nowSec: number): Promise<T> {
+export async function signImages<T>(value: T, signer: MediaUrlSigner, nowSec: number): Promise<T> {
   if (typeof value === 'string') {
     return value.includes('data-media=') ? ((await signer.signHtml(value, nowSec)) as T) : value;
   }

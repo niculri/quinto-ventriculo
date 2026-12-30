@@ -213,6 +213,15 @@ exports[`content database: the calls of each adapter > content (draft) 1`] = `
   {
     "calls": [
       {
+        "headers": {
+          "accept-profile": "draft",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+        },
+        "method": "GET",
+        "path": "/rest/v1/anki_decks?select=course_id&id=eq.1",
+      },
+      {
         "body": {
           "deck_id": "1",
         },
@@ -225,15 +234,6 @@ exports[`content database: the calls of each adapter > content (draft) 1`] = `
         },
         "method": "POST",
         "path": "/rest/v1/rpc/anki_deck_detail",
-      },
-      {
-        "headers": {
-          "accept-profile": "draft",
-          "apikey": "service-test-key",
-          "authorization": "Bearer service-test-key",
-        },
-        "method": "GET",
-        "path": "/rest/v1/anki_decks?select=course_id&id=eq.1",
       },
     ],
     "result": "stream: {"id":"1"}",
@@ -613,6 +613,15 @@ exports[`content database: the calls of each adapter > content (public) 1`] = `
   {
     "calls": [
       {
+        "headers": {
+          "accept-profile": "public",
+          "apikey": "service-test-key",
+          "authorization": "Bearer service-test-key",
+        },
+        "method": "GET",
+        "path": "/rest/v1/anki_decks?select=course_id&id=eq.1",
+      },
+      {
         "body": {
           "deck_id": "1",
         },
@@ -624,15 +633,6 @@ exports[`content database: the calls of each adapter > content (public) 1`] = `
         },
         "method": "POST",
         "path": "/rest/v1/rpc/anki_deck_detail",
-      },
-      {
-        "headers": {
-          "accept-profile": "public",
-          "apikey": "service-test-key",
-          "authorization": "Bearer service-test-key",
-        },
-        "method": "GET",
-        "path": "/rest/v1/anki_decks?select=course_id&id=eq.1",
       },
     ],
     "result": "stream: {"id":"1"}",

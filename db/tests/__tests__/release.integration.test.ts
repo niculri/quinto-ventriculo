@@ -22,6 +22,7 @@ import {
 } from '../helpers/importFixtures';
 import type { Parts } from '../helpers/importFixtures';
 import { asUser, createDatabase, closeAfterEachTest } from '../pglite';
+import { signIn } from '../helpers/users';
 import { queriesOn } from '../helpers/queries';
 
 closeAfterEachTest();
@@ -998,6 +999,7 @@ describe('who reaches the review tools', () => {
     for (const u of [admin, ana]) {
       await users.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
     }
+    const signedAdmin = await signIn(users, admin);
     await users.query(
       `insert into public.card_states (user_id, note_guid, ord, deck_id, phase, due, last_review, interday)
        values ($1, 'a', 0, '10', 'review', now(), now(), true), ($1, 'b', 0, '10', 'learning', now(), now(), false),
@@ -1011,7 +1013,7 @@ describe('who reaches the review tools', () => {
     await expect(
       asUser(users, ana, (tx) => tx.query(`select * from public.admin_deck_impact(array['10'])`)),
     ).rejects.toThrow(/Solo para administradores/);
-    const r = await asUser(users, admin, (tx) =>
+    const r = await asUser(users, signedAdmin, (tx) =>
       tx.query(`select * from public.admin_deck_impact(array['10', '20', '30', 'x'])`),
     );
     expect(r.rows).toEqual([

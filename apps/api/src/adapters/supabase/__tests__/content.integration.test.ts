@@ -260,30 +260,25 @@ describe('the reads of the repository, with a client that answers what the test 
   const level = (courseId: string | null) => ({
     'from:anki_decks': ok(courseId === null ? null : { course_id: courseId }),
   });
-  const stubBody = () => {
-    let cancelled = false;
-    const body = new ReadableStream<Uint8Array>({
-      start(c) {
-        c.enqueue(new TextEncoder().encode('{"id":"x"}'));
-      },
-      cancel() {
-        cancelled = true;
-      },
+  const stubFetch = () => {
+    let fetched = false;
+    vi.stubGlobal('fetch', async () => {
+      fetched = true;
+      return new Response('{"id":"x"}');
     });
-    vi.stubGlobal('fetch', async () => new Response(body));
-    return () => cancelled;
+    return () => fetched;
   };
 
-  it('a deck without a course level is null, and its body is not left open', async () => {
-    const cancelled = stubBody();
+  it('a deck without a course level is null, without asking for its detail', async () => {
+    const fetched = stubFetch();
     expect(await repo(level(null)).deckJson('raiz')).toBeNull();
-    expect(cancelled()).toBe(true);
+    expect(fetched()).toBe(false);
   });
 
-  it('a deck whose level could not be read is an error, and its body is not left open', async () => {
-    const cancelled = stubBody();
+  it('a deck whose level could not be read is an error, without asking for its detail', async () => {
+    const fetched = stubFetch();
     const r = repo({ 'from:anki_decks': failed('caído') });
     await expect(r.deckJson('x')).rejects.toThrow('Content database (deck level): caído');
-    expect(cancelled()).toBe(true);
+    expect(fetched()).toBe(false);
   });
 });

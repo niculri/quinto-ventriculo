@@ -52,21 +52,14 @@ export function supabaseRepository(
       return nonNull(await rawRpc('quiz_section', { quiz_id: id, section_id: sectionId }));
     },
 
-    // The root and the semester decks have no course: the web has no page for them and the root alone is every card.
+    // The root and the semester decks have no course: check the deck row first so anki_deck_detail never aggregates the whole site.
     async deckJson(id) {
-      const [level, body] = await Promise.all([
-        db.from('anki_decks').select('course_id').eq('id', id).maybeSingle(),
-        rawRpc('anki_deck_detail', { deck_id: id }),
-      ]);
+      const level = await db.from('anki_decks').select('course_id').eq('id', id).maybeSingle();
       if (level.error) {
-        await body.cancel();
         throw new Error(`Content database (deck level): ${level.error.message}`);
       }
-      if (!level.data?.course_id) {
-        await body.cancel();
-        return null;
-      }
-      return nonNull(body);
+      if (!level.data?.course_id) return null;
+      return nonNull(await rawRpc('anki_deck_detail', { deck_id: id }));
     },
 
     async cardChanges(since, limit) {

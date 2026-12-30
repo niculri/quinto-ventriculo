@@ -55,13 +55,13 @@ import type {
   DailyFiguresReader,
 } from './ports/usage';
 import { liveUsageSnapshots } from './services/liveUsageSnapshots';
-import type { MediaSigner } from './services/mediaSigner';
+import type { MediaUrlSigner } from './services/mediaSigner';
 
 export interface AppOptions {
   verifier: SessionVerifier;
   repository: ContentRepository;
   media: MediaStore;
-  signer: MediaSigner;
+  signer: MediaUrlSigner;
   now?: () => number;
   /** The draft the administrators see in the admin mode. */
   preview?: ContentRepository;
@@ -146,7 +146,7 @@ export interface Dependencies {
   verifier: SessionVerifier;
   repository: ContentRepository;
   media: MediaStore;
-  signer: MediaSigner;
+  signer: MediaUrlSigner;
   now: () => number;
   preview: ContentRepository | null;
   plates: PlateRepository;

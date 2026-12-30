@@ -19,7 +19,16 @@ import {
 import type { StudyData } from '../scheduler';
 import { asNew, blankRow } from '../session';
 import type { HideAction } from '../session';
-import { actionOf, dropCard, restoreRows, snapshotRows, toRedoItem, withRows } from './history';
+import {
+  actionOf,
+  dropCard,
+  restoreRows,
+  snapshotRows,
+  toRedoItem,
+  withRows,
+  withoutLastAnswer,
+} from './history';
+import { answerDurationMs } from './state';
 import { currentRef, emit, nextId, queueOf, showNext, withData, withToast } from './step';
 import type { StudyAction, StudyState, ToastKind } from './state';
 
@@ -137,8 +146,7 @@ function answer(state: StudyState, rating: Rating, now: number, preserveRedo = f
     timing,
   );
   const id = nextId(state);
-  // Anki caps the time on a card to the preset's maximum.
-  const durationMs = Math.round(Math.min(now - shownAt, config.capAnswerTimeToSecs * 1000));
+  const durationMs = answerDurationMs(now, shownAt, config.capAnswerTimeToSecs);
   let next = emit(
     {
       ...state,
@@ -150,7 +158,16 @@ function answer(state: StudyState, rating: Rating, now: number, preserveRedo = f
       queue,
       history: [
         ...state.history,
-        { kind: 'answer', id, card: ref, rating, before, update, answer: answered },
+        {
+          kind: 'answer',
+          id,
+          card: ref,
+          rating,
+          before,
+          update,
+          queueToday: state.queue.today,
+          answer: answered,
+        },
       ],
       redoStack: preserveRedo ? state.redoStack : [],
       answeredInSession: state.answeredInSession + 1,
@@ -251,11 +268,13 @@ function undo(state: StudyState, now: number): StudyState {
     redoStack: [...state.redoStack, toRedoItem(item)],
   };
   if (item.kind === 'answer') {
-    const i = data.answers.lastIndexOf(item.answer);
-    if (i >= 0) {
-      data = { ...data, answers: [...data.answers.slice(0, i), ...data.answers.slice(i + 1)] };
+    data = { ...data, answers: withoutLastAnswer(data.answers, item.answer) };
+    if (s.queue.today === item.queueToday) s = { ...s, data, queue: undoIn(s.queue, item.update) };
+    else {
+      s = withData(s, data, now);
+      /* v8 ignore next -- the undone card was just restored to data.rows */
+      s = { ...s, queue: moveToFrontIn(s.queue, item.card) ?? s.queue };
     }
-    s = { ...s, data, queue: undoIn(s.queue, item.update) };
   } else if (item.kind === 'hide') {
     s = withData(s, data, now);
     s = { ...s, queue: moveToFrontIn(s.queue, item.card) ?? s.queue };

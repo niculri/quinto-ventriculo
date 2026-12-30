@@ -87,8 +87,9 @@ export function mathRules(md: MarkdownIt): void {
   md.core.ruler.push('math_in_html', (state) => {
     for (const token of state.tokens.flatMap((t) => [t, ...(t.children ?? [])])) {
       const html = token.type === 'html_block' || token.type === 'html_inline';
-      if (!html || token.content.startsWith('<!--')) continue;
-      if (!/\$|\bmath-/.test(token.content)) continue;
+      if (!html) continue;
+      const visible = token.content.replace(/<!--[\s\S]*?-->/g, '');
+      if (!/\$|\bmath-/.test(visible)) continue;
       (state.env as MathReports).errors.push(
         `Fórmula o «$» dentro de HTML, que no se lee: «${token.content.trim().slice(0, 140)}»`,
       );

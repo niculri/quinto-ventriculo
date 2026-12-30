@@ -48,6 +48,7 @@ export function readApkg(data: Uint8Array): AnkiPackage {
   const collection = readCollection(files[collectionName]!);
   const mediaMap = parseMediaMap(files.media);
   const entryByName = new Map(Object.entries(mediaMap).map(([entry, name]) => [name, entry]));
+  let unzippedMedia: Record<string, Uint8Array> | null = null;
 
   return {
     collection,
@@ -55,7 +56,11 @@ export function readApkg(data: Uint8Array): AnkiPackage {
     readMedia(name) {
       const entry = entryByName.get(name);
       if (entry === undefined) return null;
-      return unzipSync(data, { filter: (f) => f.name === entry })[entry] ?? null;
+      if (!unzippedMedia) {
+        const wanted = new Set(entryByName.values());
+        unzippedMedia = unzipSync(data, { filter: (f) => wanted.has(f.name) });
+      }
+      return unzippedMedia[entry] ?? null;
     },
   };
 }

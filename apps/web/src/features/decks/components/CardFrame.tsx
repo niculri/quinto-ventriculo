@@ -6,6 +6,7 @@
 // styles, with occlusions, hint links and tap to zoom; an answer that only signs its images again changes only them.
 import { useLayoutEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
+import { sanitizeCardCss } from '@qv/html/css';
 import { initExtras, toggleExtraPanel } from './extras';
 import { occlusionSnapshot, setupOcclusion } from './occlusion';
 import { activeFocus } from '../model/activeFocus';
@@ -93,7 +94,7 @@ export function CardFrame({ html, css, ord, night, occlusion, label, focusOnShow
     const base = document.createElement('style');
     base.textContent = BASE_CSS;
     const own = document.createElement('style');
-    own.textContent = cssForShadow(css);
+    own.textContent = cssForShadow(sanitizeCardCss(css));
     const body = document.createElement('div');
     body.className = 'qv-body';
     const card = document.createElement('div');

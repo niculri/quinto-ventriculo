@@ -2,6 +2,9 @@
 # The checks of the real content run once a day in the private repository (vitestGroups.ts).
 name: CI
 
+permissions:
+  contents: read
+
 on:
   # None of these goes into the build or a test.
   push:

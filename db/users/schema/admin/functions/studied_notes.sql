@@ -8,18 +8,16 @@ CREATE OR REPLACE FUNCTION public.studied_notes(note_guids text[])
  SET statement_timeout TO '8s'
 AS $function$
 begin
-  -- PostgREST gives back at most 1000 rows: with more notes, some studied ones could be left out without an error.
   if note_guids is null or cardinality(note_guids) > 1000 then
     raise exception 'studied_notes: at most 1000 notes' using errcode = '22023';
   end if;
-  -- No index starts with note_guid: each table is read once into a hash of its notes, never once per note asked.
   return query
     with wanted as (
       select distinct v as guid from unnest(note_guids) as v where v ~ '^[\x21-\x7e]{1,64}$'
     )
     select w.guid
       from wanted w
-     where w.guid in (select distinct c.note_guid from public.card_states c where c.phase <> 'new')
+     where exists (select 1 from public.card_states c where c.note_guid = w.guid and c.phase <> 'new')
         or w.guid in (select distinct l.note_guid from public.review_log l)
      order by w.guid;
 end;

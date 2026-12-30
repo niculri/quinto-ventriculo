@@ -46,7 +46,13 @@ function parse(xml: string): Element {
   )) {
     const parent = open.at(-1)!;
     if (text !== undefined) {
-      parent.children.push(text.replace(/&([\w#]+);/g, (_, name: string) => ENTITIES.get(name)!));
+      parent.children.push(
+        text.replace(/&([\w#]+);/g, (match, name: string) => {
+          const decoded = ENTITIES.get(name);
+          /* v8 ignore next -- KaTeX only emits the five known entities */
+          return decoded ?? match;
+        }),
+      );
     } else if (closes) {
       open.pop();
     } else {
@@ -119,7 +125,8 @@ const LAYOUTS: Record<string, (parts: string[]) => string> = {
 };
 
 function read(node: Element | string): string {
-  if (typeof node === 'string') return node.replace('ı', 'i').replace('ȷ', 'j').replace('⋅', '·');
+  if (typeof node === 'string')
+    return node.replaceAll('ı', 'i').replaceAll('ȷ', 'j').replaceAll('⋅', '·');
   return (LAYOUTS[node.tag] ?? row)(node.children.map(read));
 }
 

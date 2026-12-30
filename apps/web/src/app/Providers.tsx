@@ -28,6 +28,11 @@ export function Providers({
     forgetKeptAnswers(services.api);
     for (const c of [client, adminClient]) void c.invalidateQueries({ predicate: isContentQuery });
   };
+  const clearCaches = () => {
+    forgetKeptAnswers(services.api);
+    client.clear();
+    adminClient.clear();
+  };
   return (
     <RefreshContentContext value={refreshContent}>
       <AdminModeSwitch
@@ -39,7 +44,7 @@ export function Providers({
             <QueryClientProvider client={parts.client}>
               {/* The session stays; the site is mounted again on entering or leaving the admin mode (its queries follow
                 the QueryClient they were mounted with). */}
-              <SessionProvider>
+              <SessionProvider onClearCaches={clearCaches}>
                 <Fragment key={parts.site}>{children}</Fragment>
               </SessionProvider>
             </QueryClientProvider>

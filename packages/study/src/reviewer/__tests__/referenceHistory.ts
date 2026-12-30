@@ -15,7 +15,13 @@ interface Before {
 }
 
 export type HistoryItem =
-  | (Before & { kind: 'answer'; card: CardRef; update: QueueUpdate; answer: AnswerToday })
+  | (Before & {
+      kind: 'answer';
+      card: CardRef;
+      update: QueueUpdate;
+      queueToday: number;
+      answer: AnswerToday;
+    })
   | (Before & { kind: 'action'; action: ActionName; card: CardRef });
 
 export function snapshot(rows: Map<string, StoredCard>, refs: CardRef[]): Before {
@@ -27,6 +33,19 @@ export function snapshot(rows: Map<string, StoredCard>, refs: CardRef[]): Before
 /** The marks as they are now: called when the write of the step begins. */
 export function keepStamps(item: Before, stamps: Map<string, string | null>) {
   for (const r of item.refs) item.stamps.set(cardKey(r), stamps.get(cardKey(r)) ?? null);
+}
+
+export const answerEntry = (
+  card: CardRef,
+  kept: Before,
+  update: QueueUpdate,
+  queueToday: number,
+  answer: AnswerToday,
+): HistoryItem => ({ kind: 'answer', card, ...kept, update, queueToday, answer });
+
+export function dropLastAnswer(answers: AnswerToday[], answer: AnswerToday) {
+  const i = answers.lastIndexOf(answer);
+  if (i >= 0) answers.splice(i, 1);
 }
 
 export function restore(rows: Map<string, StoredCard>, item: Before) {

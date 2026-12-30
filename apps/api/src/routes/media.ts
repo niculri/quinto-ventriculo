@@ -31,6 +31,7 @@ export function mediaRoutes({ deps }: AppContext) {
     const headers = new Headers({
       'Content-Type': object.contentType,
       'Cache-Control': `private, max-age=${Math.max(0, Math.min(MEDIA_MAX_AGE, expires - deps.now()))}, immutable`,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Resource-Policy': 'same-origin',
     });

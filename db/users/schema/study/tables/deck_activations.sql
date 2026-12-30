@@ -10,6 +10,8 @@ create table public.deck_activations (
   constraint deck_activations_deck_id_check CHECK ((deck_id ~ '^[0-9]{1,20}$'::text))
 );
 
+CREATE INDEX deck_activations_deck_active_idx ON public.deck_activations USING btree (deck_id) WHERE active;
+
 CREATE TRIGGER quota_rows AFTER INSERT ON public.deck_activations FOR EACH ROW EXECUTE FUNCTION public.quota_rows('5000');
 
 alter table public.deck_activations enable row level security;

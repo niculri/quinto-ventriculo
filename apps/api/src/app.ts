@@ -1,6 +1,7 @@
 // The HTTP API under /api: session, content reads, signed media, usage counts and the administration routes.
 // It does not depend on Cloudflare: it runs the same on the Worker, in Node and in tests.
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { API_PREFIX } from '@qv/schema/http';
 import { createContext } from './context';
@@ -44,6 +45,7 @@ export function createApp(options: AppOptions) {
   app.use('*', measureTraffic(ctx.deps));
   app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-origin' }));
   app.use('*', limitRequests(ctx.deps));
+  app.use('/admin/*', bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.body(null, 413) }));
   app.onError((err, c) => {
     console.error(err);
     return c.json(apiError('internal', 'Algo salió mal. Intenta de nuevo en un rato.'), 500);

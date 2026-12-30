@@ -4,18 +4,64 @@ import { MediaKey, apiPaths } from '@qv/schema/http';
 const HOUR = 3600;
 
 /** The only prefixes one signature may open: the card browser's thumbnails, hundreds in a list. */
-const SIGNED_PREFIXES: readonly string[] = ['cards/thumb/'];
+export const SIGNED_PREFIXES: readonly string[] = ['cards/thumb/'];
 
 export function isValidKey(key: string): boolean {
   return MediaKey.safeParse(key).success;
 }
 
 /** Rounded to the next hour plus one, so that for an hour an image keeps its URL and the browser reuses its cache. */
-function expiry(nowSec: number): number {
+export function mediaExpirySecond(nowSec: number): number {
   return (Math.floor(nowSec / HOUR) + 2) * HOUR;
 }
 
-export class MediaSigner {
+export interface MediaUrlSigner {
+  isValid(key: string, expires: number, signature: string, nowSec: number): Promise<boolean>;
+  isValidPrefix(
+    key: string,
+    prefix: string,
+    expires: number,
+    signature: string,
+    nowSec: number,
+  ): Promise<boolean>;
+  prefixQuery(prefix: string, nowSec: number): Promise<{ expires: number; query: string }>;
+  url(key: string, nowSec: number): Promise<string>;
+  signHtml(html: string, nowSec: number): Promise<string>;
+  signJsonMedia(json: string, nowSec: number): Promise<string>;
+}
+
+export async function signHtmlUrls(
+  html: string,
+  signUrl: (key: string) => Promise<string>,
+): Promise<string> {
+  const keys = new Set([...html.matchAll(/data-media="([^"]+)"/g)].map((m) => m[1]!));
+  const urls = new Map<string, string>();
+  for (const key of keys) {
+    if (isValidKey(key)) urls.set(key, await signUrl(key));
+  }
+  return html.replace(/data-media="([^"]+)"/g, (_, key: string) => {
+    const url = urls.get(key);
+    return url ? `src="${url.replace(/&/g, '&amp;')}"` : 'data-media-invalid=""';
+  });
+}
+
+export async function signJsonMediaUrls(
+  json: string,
+  signUrl: (key: string) => Promise<string>,
+): Promise<string> {
+  const re = /"media"(\s*):(\s*)"([^"\\]+)"/g;
+  const keys = new Set([...json.matchAll(re)].map((m) => m[3]!));
+  const urls = new Map<string, string>();
+  for (const key of keys) {
+    if (isValidKey(key)) urls.set(key, await signUrl(key));
+  }
+  return json.replace(re, (all, a: string, b: string, key: string) => {
+    const url = urls.get(key);
+    return url ? `${all},"src"${a}:${b}${JSON.stringify(url)}` : all;
+  });
+}
+
+export class MediaSigner implements MediaUrlSigner {
   private key: Promise<CryptoKey>;
 
   constructor(secret: string) {
@@ -68,43 +114,26 @@ export class MediaSigner {
   }
 
   async prefixQuery(prefix: string, nowSec: number): Promise<{ expires: number; query: string }> {
-    const expires = expiry(nowSec);
+    const expires = mediaExpirySecond(nowSec);
     const s = await this.signPrefix(prefix, expires);
     return { expires, query: `e=${expires}&p=${encodeURIComponent(prefix)}&s=${s}` };
   }
 
   async url(key: string, nowSec: number): Promise<string> {
-    const expires = expiry(nowSec);
+    const expires = mediaExpirySecond(nowSec);
     return `${apiPaths.media(key)}?e=${expires}&s=${await this.sign(key, expires)}`;
   }
 
-  async signHtml(html: string, nowSec: number): Promise<string> {
-    const keys = new Set([...html.matchAll(/data-media="([^"]+)"/g)].map((m) => m[1]!));
-    const urls = new Map<string, string>();
-    for (const key of keys) {
-      if (isValidKey(key)) urls.set(key, await this.url(key, nowSec));
-    }
-    return html.replace(/data-media="([^"]+)"/g, (_, key: string) => {
-      const url = urls.get(key);
-      return url ? `src="${url.replace(/&/g, '&amp;')}"` : 'data-media-invalid=""';
-    });
+  signHtml(html: string, nowSec: number): Promise<string> {
+    return signHtmlUrls(html, (key) => this.url(key, nowSec));
   }
 
   /**
    * Adds a signed `src` after every `"media": "<key>"` without parsing the JSON (too big for a Worker request's CPU).
    * Only a JSON key can match: a quote inside a string is `\"`.
    */
-  async signJsonMedia(json: string, nowSec: number): Promise<string> {
-    const re = /"media"(\s*):(\s*)"([^"\\]+)"/g;
-    const keys = new Set([...json.matchAll(re)].map((m) => m[3]!));
-    const urls = new Map<string, string>();
-    for (const key of keys) {
-      if (isValidKey(key)) urls.set(key, await this.url(key, nowSec));
-    }
-    return json.replace(re, (all, a: string, b: string, key: string) => {
-      const url = urls.get(key);
-      return url ? `${all},"src"${a}:${b}${JSON.stringify(url)}` : all;
-    });
+  signJsonMedia(json: string, nowSec: number): Promise<string> {
+    return signJsonMediaUrls(json, (key) => this.url(key, nowSec));
   }
 
   private message(key: string, expires: number) {

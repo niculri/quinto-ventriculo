@@ -7,6 +7,7 @@ import {
   mediaExpiry,
   mediaPath,
   mediaUrlsIn,
+  opensOneImage,
   sameImage,
   secondsNow,
   unsignedMedia,
@@ -25,6 +26,25 @@ describe('a signed URL', () => {
     expect(mediaPath(A)).toBe('/api/media/notes/aaaa.webp');
     expect(mediaPath(`https://www.ejemplo.cl${A}`)).toBe('/api/media/notes/aaaa.webp');
     expect(mediaExpiry(A)).toBe(1000);
+    expect(mediaExpiry('/api/media/notes/aaaa.webp?Expires=2500&Signature=x&Key-Pair-Id=K1')).toBe(
+      2500,
+    );
+    const cfB64 = (s: string) =>
+      btoa(s).replaceAll('+', '-').replaceAll('=', '_').replaceAll('/', '~');
+    const policy = cfB64(
+      JSON.stringify({ Statement: [{ Condition: { DateLessThan: { 'AWS:EpochTime': 3600 } } }] }),
+    );
+    expect(mediaExpiry(`/api/media/cards/thumb/a.webp?Policy=${policy}&Signature=x`)).toBe(3600);
+    expect(
+      mediaExpiry(`/api/media/cards/thumb/a.webp?Policy=${cfB64('{}')}&Signature=x`),
+    ).toBeNull();
+    expect(mediaExpiry('/api/media/cards/thumb/a.webp?Policy=%%%&Signature=x')).toBeNull();
+    expect(opensOneImage(A)).toBe(true);
+    expect(opensOneImage('/api/media/cards/thumb/a.webp?e=1000&p=cards%2Fthumb%2F&s=x')).toBe(
+      false,
+    );
+    expect(opensOneImage(`/api/media/cards/thumb/a.webp?Policy=${policy}&Signature=x`)).toBe(false);
+    expect(opensOneImage('http://[')).toBe(false);
     expect(mediaExpiry('/api/media/notes/aaaa.webp?s=xyz')).toBeNull();
     expect(mediaExpiry('/api/media/notes/aaaa.webp?e=1.5&s=xyz')).toBeNull();
   });

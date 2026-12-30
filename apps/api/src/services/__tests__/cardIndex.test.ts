@@ -64,3 +64,22 @@ it('does not answer with an index that is not there', () => {
   const options = { preview: false, acceptsGzip: true, vary: 'Cookie' };
   expect(() => cardIndexResponse(empty, options)).toThrow('The index has no body');
 });
+
+it('releases the cache slot if reading the index from publishing throws', async () => {
+  const released: string[] = [];
+  const deps = {
+    contentCache: {
+      match: async () => null,
+      put: async () => undefined,
+      release: (key: string) => released.push(key),
+    },
+    publishing: {
+      cardIndex: async () => {
+        throw new Error('db down');
+      },
+    },
+    media: { get: async () => null },
+  } as unknown as Dependencies;
+  await expect(findCardIndex(deps, A, HASH)).rejects.toThrow('db down');
+  expect(released).toEqual([`browse/${A}/${HASH}.json.gz`]);
+});

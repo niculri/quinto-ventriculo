@@ -2,7 +2,7 @@
 // is signed out with its notice (which a later sign-out keeps), and nothing happens after the page left.
 import { nextTurn } from '@qv/test-setup/wait';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SessionServiceContext } from '../../features/session/api/context';
@@ -11,6 +11,7 @@ import { useSession } from '../../features/session/context';
 import { DOMAIN_NOTICE } from '../../features/session/model/notices';
 import { StepSaver } from '../../features/quiz/api/StepSaver';
 import type { QuizRepository } from '../../features/quiz/api/repository';
+import { waitOnLeaving } from '../../features/study/api/SaveQueue';
 import { fakeSession } from '../../test/fakes/session';
 import { SESSION_ANA } from '../../test/fixtures/session';
 import { SessionProvider } from '../SessionProvider';
@@ -116,6 +117,44 @@ describe('SessionProvider', () => {
     await user.click(screen.getByRole('button', { name: 'out' }));
     expect(await screen.findByText('signed-out')).toBeInTheDocument();
     expect(order).toEqual(['saved as ana a', 'signed out']);
+  });
+
+  it('clears cached queries when another user signs in and waits for study saves on sign-out', async () => {
+    let listener: ((s: Session | null) => void) | null = null;
+    const base = fakeSession(SESSION_ANA);
+    const service: SessionService = {
+      ...base,
+      subscribe: (fn) => {
+        listener = fn;
+        return base.subscribe(fn);
+      },
+    };
+    const client = new QueryClient();
+    client.setQueryData(['private'], 'ana');
+    mount(service, client);
+    expect(await screen.findByText('signed-in')).toBeInTheDocument();
+    await act(async () => {
+      listener?.({ ...SESSION_ANA, user: { ...SESSION_ANA.user, id: 'other-user' } });
+    });
+    expect(client.getQueryData(['private'])).toBeUndefined();
+    let finishSave!: () => void;
+    waitOnLeaving(
+      new Promise<void>((r) => {
+        finishSave = r;
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'out' }));
+    await nextTurn();
+    finishSave();
+    expect(await screen.findByText('signed-out')).toBeInTheDocument();
+    await act(async () => {
+      listener?.(SESSION_ANA);
+    });
+    client.setQueryData(['private'], 'ana-again');
+    await act(async () => {
+      listener?.(null);
+    });
+    expect(client.getQueryData(['private'])).toBeUndefined();
   });
 
   it('a session that arrives after the page left signs nobody out', async () => {

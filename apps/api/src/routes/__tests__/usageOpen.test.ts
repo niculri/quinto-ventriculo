@@ -147,6 +147,36 @@ describe('the points of Analytics Engine', () => {
     expect(r.status).toBe(400);
   });
 
+  it('a body larger than the limit is rejected with 413 before buffering', async () => {
+    const { app } = appWith();
+    const big = JSON.stringify({ kind: 'note', id: 'apunte', pad: 'x'.repeat(3000) });
+    expect((await open(app, big)).status).toBe(413);
+    const byHeader = await app.request('/api/usage/open', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${STUDENT}`, 'Content-Length': '3000' },
+    });
+    expect(byHeader.status).toBe(413);
+    const emptyBody = await app.request('/api/usage/open', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${STUDENT}` },
+    });
+    expect(emptyBody.status).toBe(400);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('x'.repeat(1500)));
+        controller.enqueue(new TextEncoder().encode('x'.repeat(1500)));
+        controller.close();
+      },
+    });
+    const streamed = await app.request('/api/usage/open', {
+      method: 'POST',
+      body: stream,
+      headers: { Authorization: `Bearer ${STUDENT}`, 'Content-Type': 'application/json' },
+      duplex: 'half',
+    } as RequestInit);
+    expect(streamed.status).toBe(413);
+  });
+
   it('the binding gets the kind, the path and the kind of page, and is never awaited', () => {
     const points: unknown[] = [];
     const recorder: { record(event: UsageEvent): unknown } = analyticsEngineRecorder({

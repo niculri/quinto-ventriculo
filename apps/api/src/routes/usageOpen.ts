@@ -10,6 +10,41 @@ import { apiError } from '../http';
 import type { UsageEvent } from '../ports/usage';
 
 const PATH_OF = { note: 'notes', deck: 'decks', quiz: 'quizzes' } as const;
+const MAX_BODY_BYTES = 2048;
+
+/** Reads at most `limit` bytes from a request body so an oversized payload never buffers in memory. */
+async function readBoundedText(
+  req: Request,
+  limit: number,
+): Promise<{ ok: true; text: string } | { ok: false; tooLarge: boolean }> {
+  const length = Number(req.headers.get('content-length'));
+  if (Number.isFinite(length) && length > limit) return { ok: false, tooLarge: true };
+  if (!req.body) return { ok: true, text: '' };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return { ok: false, tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, tooLarge: false };
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(merged) };
+}
 
 /** Never fails: a point lost is better than an answer changed. */
 function track(deps: Dependencies, event: UsageEvent) {
@@ -23,7 +58,13 @@ function track(deps: Dependencies, event: UsageEvent) {
 export function usageOpenRoutes({ deps, mw, services }: AppContext) {
   return new Hono<AppEnv>().post(R.usageOpen.pattern, mw.session, mw.visibleContent, async (c) => {
     c.header('Cache-Control', 'no-store');
-    const open = UsageOpenBody.safeParse(await c.req.text().catch(() => ''));
+    const body = await readBoundedText(c.req.raw, MAX_BODY_BYTES);
+    if (!body.ok) {
+      return body.tooLarge
+        ? c.body(null, 413)
+        : c.json(apiError('invalid_open', 'Eso no se puede contar.'), 400);
+    }
+    const open = UsageOpenBody.safeParse(body.text);
     if (!open.success) return c.json(apiError('invalid_open', 'Eso no se puede contar.'), 400);
     const o = open.data;
     const ack = { ok: true as const } satisfies UsageOpenAck;

@@ -17,14 +17,16 @@ export interface SiteSettingsReader {
 
 export function siteSettingsReader(deps: Dependencies): SiteSettingsReader {
   let kept: { until: number; settings: SiteSettings } | null = null;
+  let generation = 0;
   return {
     async read() {
       if (!deps.configured.settings) return NO_SETTINGS;
       const t = Date.now();
       if (kept && kept.until > t) return kept.settings;
+      const g = generation;
       try {
         const settings = await deps.settings.get();
-        kept = { until: t + deps.settingsTtl, settings };
+        if (g === generation) kept = { until: t + deps.settingsTtl, settings };
         return settings;
       } catch (e) {
         console.error(e);
@@ -32,6 +34,7 @@ export function siteSettingsReader(deps: Dependencies): SiteSettingsReader {
       }
     },
     forget() {
+      generation += 1;
       kept = null;
     },
   };

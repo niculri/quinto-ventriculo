@@ -46,12 +46,28 @@ export function mediaPath(src: string): string | null {
   return url?.pathname.startsWith(MEDIA) ? url.pathname : null;
 }
 
+function policyExpiry(encoded: string): number | null {
+  try {
+    const json = atob(encoded.replaceAll('-', '+').replaceAll('_', '=').replaceAll('~', '/'));
+    const match = /"AWS:EpochTime"\s*:\s*(\d+)/.exec(json);
+    const value = match ? Number(match[1]) : Number.NaN;
+    return Number.isInteger(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The second its signature stops opening it, or null when it is not a signed image. */
 export function mediaExpiry(src: string): number | null {
   const url = parse(src);
   if (!url?.pathname.startsWith(MEDIA)) return null;
-  const e = Number(url.searchParams.get('e') ?? Number.NaN);
-  return Number.isInteger(e) ? e : null;
+  const direct = url.searchParams.get('e') ?? url.searchParams.get('Expires');
+  if (direct !== null) {
+    const e = Number(direct);
+    return Number.isInteger(e) ? e : null;
+  }
+  const policy = url.searchParams.get('Policy');
+  return policy ? policyExpiry(policy) : null;
 }
 
 /** The API opens an image until its second of expiry, that one included. */
@@ -86,7 +102,8 @@ export function replaceMedia(text: string, link: (url: string) => string): strin
 
 /** Whether a signed URL opens one image only (a thumbnail's opens a whole prefix). */
 export function opensOneImage(url: string): boolean {
-  return parse(url)?.searchParams.has('p') === false;
+  const params = parse(url)?.searchParams;
+  return params ? !params.has('p') && !params.has('Policy') : false;
 }
 
 /** The text without the signatures: two answers equal here differ only in when their images expire. */

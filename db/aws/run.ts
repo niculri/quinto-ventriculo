@@ -55,11 +55,11 @@ export async function run({ owner, root }: RunOptions) {
   const applied: Record<string, string[]> = {};
   for (const name of NAMES) {
     applied[name] = await inside(databaseName(name), async (db) => {
-      // Only content migrations may call rebuild_draft(), which stops on policies; keep the drop and recreate atomic.
+      // Only content migrations may call rebuild_draft(), which stops on policies and on AWS's unused empty draft schema.
       const hooks =
         name === 'content'
           ? {
-              before: () => db.exec(DROP_SERVICE_POLICIES),
+              before: () => db.exec(`${DROP_SERVICE_POLICIES}\nset local qv.discard_draft = 'on';`),
               after: () => db.exec(SERVICE_POLICIES),
             }
           : { after: () => db.exec(SERVICE_POLICIES) };

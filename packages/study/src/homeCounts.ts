@@ -313,8 +313,7 @@ function reviewLimitCanBeReached(
   }
   return limited.some((d) => {
     const s = studied.get(d.id);
-    // As remainingLimits() of @qv/srs, counting the new cards answered today against the reviews in every case.
-    const left = configs.get(d.id)!.reviewsPerDay - (s?.reviewCount ?? 0) - (s?.newCount ?? 0);
+    const left = configs.get(d.id)!.reviewsPerDay - (s?.reviewCount ?? 0);
     return (inside.get(d.id) ?? 0) > Math.max(0, left);
   });
 }

@@ -8,19 +8,18 @@ import { fullAnkiStudy } from '../../../test/fakes/repositories';
 import { DECK_PATH } from '../../../test/fixtures/deck';
 import { renderApp } from '../../../test/render';
 import { DEFAULT_PARAMETERS, defaultConfig } from '@qv/srs';
-import { pageLoad } from '../../../test/dom';
-import { chooseIn } from '../../../test/dom';
+import { cardText, chooseIn } from '../../../test/dom';
 
 describe('Opciones: Anki general y Configuración de mazos', () => {
   it('changing the author’s preset makes the user’s version of it; the deck uses it', async () => {
     const study = fullAnkiStudy();
     const r = renderApp('/settings/anki?deck=20', { study });
-    const limit = await screen.findByLabelText('Tarjetas nuevas/día');
-    expect(limit).toHaveValue(20);
+    const learnSteps = await screen.findByLabelText('Pasos en la etapa de aprendizaje');
+    expect(learnSteps).toHaveValue('1m 10m');
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/settings/deck-options'));
     await waitFor(() => expect(r.router.state.location.search).toBe('?preset=Default'));
-    await userEvent.clear(limit);
-    await userEvent.type(limit, '2{Enter}');
+    await userEvent.clear(learnSteps);
+    await userEvent.type(learnSteps, '1m 7m{Enter}');
     expect(
       screen.getByRole('button', { name: 'Configuración: Default (del autor)' }),
     ).toBeInTheDocument();
@@ -33,11 +32,14 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
       expect.objectContaining({ name: 'Default', replaces: 'Default' }),
     ]);
     r.unmount();
-    renderApp(DECK_PATH, { study });
-    await waitFor(async () => expect(await pageLoad()).toBe(2));
+    renderApp(`${DECK_PATH}/study`, { study });
+    expect(await cardText(/Frente/)).toContain('¿Cuántas vértebras cervicales hay?');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar respuesta' }));
+    await cardText(/Reverso/);
+    expect(await screen.findByRole('button', { name: 'Bien (<7 m)' })).toBeInTheDocument();
   });
 
-  it('a deck can use another preset (the author’s «Extras»: 0 new a day) from the list', async () => {
+  it('a deck can use another preset (the author’s «Extras») from the list', async () => {
     const study = fullAnkiStudy();
     renderApp('/semesters/1/courses/anatomia-1/anki/certamen-1', { study });
     const open = await screen.findByRole('button', { name: 'Configuración de Mazo de prueba' });
@@ -117,7 +119,7 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
     });
     expect(screen.getByText(/^En tu hora local \(/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Configuración:/ })).toBeNull();
-    expect(screen.queryByLabelText('Tarjetas nuevas/día')).toBeNull();
+    expect(screen.queryByLabelText('Repasos máximos/día')).toBeNull();
     await chooseIn(hour, '5:00');
     await userEvent.click(screen.getByRole('switch', { name: 'Límites empiezan desde arriba' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
@@ -158,13 +160,13 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
       config: { ...defaultConfig(), fsrsParams: custom, historicalRetention: 0.8 },
     });
     renderApp('/settings/deck-options?preset=Default', { study });
-    const perDay = await screen.findByLabelText('Tarjetas nuevas/día');
+    const perDay = await screen.findByLabelText('Repasos máximos/día');
     await userEvent.clear(perDay);
     await userEvent.type(perDay, '35{Enter}');
     await userEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
     await screen.findByText('Guardado');
     expect((await study.presets())[0]!.config).toMatchObject({
-      newPerDay: 35,
+      reviewsPerDay: 35,
       fsrsParams: custom,
       historicalRetention: 0.8,
     });
@@ -174,11 +176,11 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
         name: 'Restablecer los valores predeterminados de Anki',
       }),
     );
-    expect(perDay).toHaveValue(20);
+    expect(perDay).toHaveValue(200);
     await userEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
     await screen.findByText('Guardado');
     expect((await study.presets())[0]!.config).toMatchObject({
-      newPerDay: 20,
+      reviewsPerDay: 200,
       fsrsParams: defaultConfig().fsrsParams,
       historicalRetention: defaultConfig().historicalRetention,
     });

@@ -101,13 +101,13 @@ test('course → Certamen 1 → study → browse → options', async ({ page, is
   await expect(
     page.getByRole('button', { name: 'Tu día de estudio termina a las: 4:00' }),
   ).toBeVisible();
-  await expect(page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' })).toHaveCount(0);
+  await expect(page.getByRole('spinbutton', { name: 'Repasos máximos/día' })).toHaveCount(0);
   await sections.getByRole('link', { name: 'Configuración de mazos' }).click();
   await expect(page).toHaveURL(/\/settings\/deck-options/);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Configuración de mazos' }),
   ).toBeVisible();
-  await expect(page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' })).toHaveValue('20');
+  await expect(page.getByRole('spinbutton', { name: 'Repasos máximos/día' })).toHaveValue('100');
   await expect(page.getByRole('region', { name: 'Mazos que la usan' })).toContainText(
     'Mazo de prueba',
   );

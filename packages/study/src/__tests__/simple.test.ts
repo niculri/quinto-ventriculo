@@ -297,12 +297,43 @@ describe('«Modo avanzado»', () => {
   };
   const data = study({ full: true, list, rows, answers, plan });
 
-  it('the presets count; the assessment’s number limits the assessment, and an included Extras', () => {
+  it('the presets count, but for the new cards: those are the assessment’s number', () => {
     const configs = configsFor(data);
-    expect(configs.get(L1)).toMatchObject({ newPerDay: 7, reviewsPerDay: 5 });
+    expect(configs.get(L1)).toMatchObject({ newPerDay: 3, reviewsPerDay: 5 });
     expect(configs.get(ASSESSMENT)).toMatchObject({ newPerDay: 3 });
     expect(configs.get(L1_EXTRAS)).toMatchObject({ newPerDay: 3, reviewsPerDay: 4 });
     expect(globalSettings(data.prefs).applyAllParentLimits).toBe(false);
+  });
+
+  // QV-B025: with 200 a day, 93 came: the presets' own limits, of reviews too, cut them.
+  it('all the new cards of the assessment’s number come, whatever the presets’ limits, and a course adds its assessments', () => {
+    const d = study({
+      full: true,
+      list,
+      rows,
+      plan: {
+        activations: [L1, L2, WEEK, OTHER_L].map((deckId) => ({ deckId, active: true })),
+        assessments: [
+          { deckId: ASSESSMENT, newPerDay: 40 },
+          { deckId: OTHER_ASSESSMENT, newPerDay: 10 },
+        ],
+      },
+    });
+    expect(counts(d, ASSESSMENT)).toMatchObject({ new: 40, review: 5 });
+    expect(counts(d, COURSE).new).toBe(50);
+    expect(counts(d, L2).new).toBe(30);
+  });
+
+  it('the new cards answered in one deck are taken from the number of the whole assessment, not of the others', () => {
+    const active = [L1, L2, OTHER_L].map((deckId) => ({ deckId, active: true }));
+    const d = study({
+      full: true,
+      list,
+      answers: Array.from({ length: 15 }, () => ({ deckId: L1, queueBefore: 'new' as const })),
+      plan: { activations: active, assessments: [{ deckId: ASSESSMENT, newPerDay: 20 }] },
+    });
+    expect([L1, L2, ASSESSMENT].map((id) => counts(d, id).new)).toEqual([5, 5, 5]);
+    expect(counts(d, OTHER_L).new).toBe(DEFAULT_NEW_PER_DAY);
   });
 
   it('what is not turned on gives no new cards', () => {
@@ -428,22 +459,25 @@ describe('simpleConfigs', () => {
     const out = (paces = new Map<string, number>(), deadlines = new Set<string>()) =>
       simpleConfigs(names, presets, plan, paces, deadlines, true);
 
-    it('keeps each preset’s own limits except for the assessment itself and its Extras', () => {
+    it('keeps each preset’s own options except the new cards a day, as in simple mode', () => {
       const configs = out();
       expect(configs.get('a')!.newPerDay).toBe(12);
       expect(configs.get('e')!.newPerDay).toBe(12);
-      expect(configs.get('u')).toMatchObject({ newPerDay: 7, reviewsPerDay: 33, buryNew: false });
-      expect(configs.get('r')!.newPerDay).toBe(7);
+      expect(configs.get('u')).toMatchObject({ newPerDay: 12, reviewsPerDay: 33, buryNew: false });
+      expect(configs.get('r')!.newPerDay).toBe(NO_LIMIT);
     });
 
     it('every deck of an assessment with a worked-out pace follows it, and a deadline fills with siblings', () => {
       const configs = out(new Map([['a', 40]]), new Set(['a']));
       expect(configs.get('u')).toMatchObject({ newPerDay: 40, fillNewWithSiblings: true });
-      expect(configs.get('o')).toMatchObject({ newPerDay: 7, fillNewWithSiblings: false });
+      expect(configs.get('o')).toMatchObject({
+        newPerDay: DEFAULT_NEW_PER_DAY,
+        fillNewWithSiblings: false,
+      });
     });
   });
 
-  it('a deck whose assessment is missing from the list gets the default number, or its own preset’s in the advanced mode, not a crash', () => {
+  it('a deck whose assessment is missing from the list gets the default number in both modes, not a crash', () => {
     const lone = [{ id: 'u', name: 'R::S::C::A::U' }];
     expect(
       simpleConfigs(lone, new Map([['u', defaultConfig()]]), EMPTY_PLAN).get('u')!.newPerDay,
@@ -457,7 +491,7 @@ describe('simpleConfigs', () => {
         undefined,
         true,
       ).get('u')!.newPerDay,
-    ).toBe(3);
+    ).toBe(DEFAULT_NEW_PER_DAY);
   });
 });
 

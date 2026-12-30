@@ -55,28 +55,13 @@ function DailyLimits({ config, set }: Props) {
   return (
     <Section title={deckOptionSectionsStrings.sections.daily}>
       <NumberRow
-        label={deckOptionSectionsStrings.sections.newPerDay}
-        value={config.newPerDay}
-        range={CONFIG_RANGES.newPerDay}
-        fallback={DEFAULT_CONFIG.newPerDay}
-        onChange={(v) => set({ newPerDay: v })}
-        help={deckOptionSectionsStrings.sections.newPerDayHelp}
-      />
-      <NumberRow
         label={deckOptionSectionsStrings.sections.reviewsPerDay}
         value={config.reviewsPerDay}
         range={CONFIG_RANGES.reviewsPerDay}
         fallback={DEFAULT_CONFIG.reviewsPerDay}
         onChange={(v) => set({ reviewsPerDay: v })}
+        help={deckOptionSectionsStrings.sections.reviewsPerDayHelp}
       />
-      {Math.min(9999, config.newPerDay * 10) > config.reviewsPerDay ? (
-        <Warning>
-          {deckOptionSectionsStrings.sections.reviewsTooLow(
-            config.newPerDay,
-            Math.min(9999, config.newPerDay * 10),
-          )}
-        </Warning>
-      ) : null}
     </Section>
   );
 }

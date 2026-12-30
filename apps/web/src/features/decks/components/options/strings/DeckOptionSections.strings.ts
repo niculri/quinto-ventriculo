@@ -10,12 +10,9 @@ import type { NewCardGatherPriority, NewCardSortOrder, ReviewCardOrder, ReviewMi
 export const deckOptionSectionsStrings = {
   sections: {
     daily: 'Límites diarios',
-    newPerDay: 'Tarjetas nuevas/día',
-    newPerDayHelp:
-      'Cuántas tarjetas nuevas se introducen como máximo en un día. Los submazos suman en el mazo de arriba.',
     reviewsPerDay: 'Repasos máximos/día',
-    reviewsTooLow: (perDay: number, least: number) =>
-      `Agregando ${perDay} nuevas tarjetas cada día, su límite de revisión debe ser por lo menos ${least}.`,
+    reviewsPerDayHelp:
+      'No limita las tarjetas nuevas: cuántas salen al día se elige en cada certamen, en la página de Anki del ramo.',
     newCards: 'Tarjetas nuevas',
     learnSteps: 'Pasos en la etapa de aprendizaje',
     longSteps: 'Cuando el FSRS está activado, no se recomiendan pasos de 1 día o más.',

@@ -67,7 +67,7 @@ describe('«Configuración de mazos», what it says', () => {
       /^Aprendizaje entre días\/revisiones \(orden de estudio\): /,
       /^Revisar orden de clasificación: /,
     ];
-    await screen.findByLabelText('Tarjetas nuevas/día');
+    await screen.findByLabelText('Repasos máximos/día');
     const out: Record<string, (string | null)[]> = {};
     for (const name of lists) {
       const trigger = screen.getByRole('button', { name });
@@ -76,23 +76,17 @@ describe('«Configuración de mazos», what it says', () => {
     expect(out).toMatchSnapshot();
   });
 
-  it('warns about too few reviews for the new cards, steps of a day or more and a short maximum interval', async () => {
+  it('warns about steps of a day or more and a short maximum interval, and leaves the new cards a day to the assessment', async () => {
     renderApp('/settings/deck-options?preset=Default');
-    const reviews = await screen.findByLabelText('Repasos máximos/día');
-    await userEvent.clear(reviews);
-    await userEvent.type(reviews, '50{Enter}');
-    const notes = () => screen.getAllByRole('note').map((n) => n.textContent);
-    expect(notes()).toEqual([
-      'Agregando 20 nuevas tarjetas cada día, su límite de revisión debe ser por lo menos 200.',
-    ]);
-    const relearn = screen.getByLabelText('Pasos de reaprendizaje');
+    const relearn = await screen.findByLabelText('Pasos de reaprendizaje');
+    expect(screen.queryByLabelText('Tarjetas nuevas/día')).toBeNull();
+    expect(screen.getByText(/cuántas salen al día se elige en cada certamen/)).toBeInTheDocument();
     await userEvent.clear(relearn);
     await userEvent.type(relearn, '1d{Enter}');
     const interval = screen.getByLabelText('Intervalo máximo');
     await userEvent.clear(interval);
     await userEvent.type(interval, '100{Enter}');
-    expect(notes()).toEqual([
-      'Agregando 20 nuevas tarjetas cada día, su límite de revisión debe ser por lo menos 200.',
+    expect(screen.getAllByRole('note').map((n) => n.textContent)).toEqual([
       'Cuando el FSRS está activado, no se recomiendan pasos de 1 día o más.',
       'Un intervalo máximo de menos de 6 meses no es recomendable.',
     ]);
@@ -102,7 +96,7 @@ describe('«Configuración de mazos», what it says', () => {
   it('cloning starts from «Copia de …»; a changed author’s preset says so and can go back to the author’s', async () => {
     const study = fullAnkiStudy();
     const first = renderApp('/settings/deck-options?preset=Default', { study });
-    await screen.findByLabelText('Tarjetas nuevas/día');
+    await screen.findByLabelText('Repasos máximos/día');
     await openAction('Clonar configuración');
     const dialog = await screen.findByRole('dialog', { name: 'Clonar configuración' });
     expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Copia de Default');
@@ -165,7 +159,7 @@ describe('«Configuración de mazos», what it says', () => {
     const study = fullAnkiStudy();
     study.savePreset = () => Promise.reject(new Error('sin conexión'));
     renderApp('/settings/deck-options?preset=Default', { study });
-    const perDay = await screen.findByLabelText('Tarjetas nuevas/día');
+    const perDay = await screen.findByLabelText('Repasos máximos/día');
     await userEvent.clear(perDay);
     await userEvent.type(perDay, '30{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -253,7 +247,7 @@ describe('«Guardar» of the Anki options', () => {
       return save(p);
     };
     renderApp('/settings/deck-options?preset=Default', { study });
-    const perDay = await screen.findByLabelText('Tarjetas nuevas/día');
+    const perDay = await screen.findByLabelText('Repasos máximos/día');
     await userEvent.clear(perDay);
     await userEvent.type(perDay, '30{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -265,7 +259,7 @@ describe('«Guardar» of the Anki options', () => {
     const savePreset = vi.spyOn(study, 'savePreset');
     const savePreferences = vi.spyOn(study, 'savePreferences');
     renderApp('/settings/deck-options?preset=Default', { study });
-    const perDay = await screen.findByLabelText('Tarjetas nuevas/día');
+    const perDay = await screen.findByLabelText('Repasos máximos/día');
     await userEvent.clear(perDay);
     await userEvent.type(perDay, '30{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));

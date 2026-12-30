@@ -121,7 +121,7 @@ describe('presets and the deck tree', () => {
 });
 
 describe('the day and the siblings', () => {
-  it('counts today’s answers per deck as Anki does (interday learning counts as a review)', () => {
+  it('counts today’s answers per deck as Anki does (interday learning counts as a review), and the new cards in the whole assessment', () => {
     expect(
       studiedToday(
         [
@@ -137,7 +137,7 @@ describe('the day and the siblings', () => {
         ...['1', '2', '3', '4', '5', '20'].map(
           (id) => [id, { newCount: 1, reviewCount: 2 }] as const,
         ),
-        ['21', { newCount: 0, reviewCount: 1 }],
+        ['21', { newCount: 1, reviewCount: 1 }],
       ]),
     );
   });

@@ -26,7 +26,6 @@ export const generalOptionsStrings = {
     learnAheadHelp:
       'Si no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.',
     minutes: 'min',
-    newIgnoreReviewLimit: 'Las tarjetas nuevas ignoran el límite de revisión',
     parentLimits: 'Límites empiezan desde arriba',
     parentLimitsHelp:
       'Al estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).',

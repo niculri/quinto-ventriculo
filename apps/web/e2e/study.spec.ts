@@ -137,20 +137,22 @@ test('«Mostrar el temporizador»: the card’s seconds stop with the answer, st
   await expect(timer).toHaveText(/^0:0[01]$/);
 });
 
-test('Configuración de mazos: a lower limit of new cards changes the counts', async ({ page }) => {
+test('Configuración de mazos: a preset’s learning steps are what the answer buttons say', async ({
+  page,
+}) => {
   await openDeck(page);
-  await expect.poll(() => today(page)).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'Configuración de Mazo de prueba' }).click();
   await page.getByRole('link', { name: 'Editar o crear configuraciones' }).click();
   await expect(page).toHaveURL(/\/settings\/deck-options\?preset=Default$/);
-  const limit = page.getByRole('spinbutton', { name: 'Tarjetas nuevas/día' });
-  await expect(limit).toHaveValue('20');
-  await limit.fill('2');
-  await limit.press('Enter');
+  const steps = page.getByRole('textbox', { name: 'Pasos en la etapa de aprendizaje' });
+  await expect(steps).toHaveValue('1m 10m');
+  await steps.fill('1m 7m');
+  await steps.press('Enter');
   await page.getByRole('button', { name: 'Guardar' }).first().click();
   await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
-  await page.goto('/semesters/1/courses/anatomia-1/anki/certamen-1');
-  await expect.poll(() => today(page)).toBe(2);
+  await page.goto(`${DECK_URL}/study`);
+  await showAnswer(page);
+  await expect(page.getByRole('button', { name: 'Bien (<7 m)' })).toBeVisible();
 });
 
 test('a student reports an error in a card and the administrator sees it in the panel', async ({

@@ -51,8 +51,8 @@ export function newPerDayOf(plan: StudyPlan, assessmentDeckId: string): number {
   return settingOf(plan, assessmentDeckId)?.newPerDay ?? DEFAULT_NEW_PER_DAY;
 }
 
-// The assessment's number goes on every deck of it and the decks above have no limit (limits add up through the tree).
-// In the advanced mode, with `deadlines`, all of it comes out every day even taking cards of the same note.
+// In both modes the assessment's number goes on every deck of it and the decks above have no limit (limits add up through
+// the tree). In the advanced mode, with `deadlines`, all of it comes out every day even taking cards of the same note.
 export function simpleConfigs(
   decks: readonly NamedDeck[],
   configs: ReadonlyMap<string, DeckConfig>,
@@ -66,28 +66,19 @@ export function simpleConfigs(
   for (const d of decks) {
     const assessment = ancestorName(d.name, ASSESSMENT_DEPTH);
     const assessmentId = assessment === null ? null : (idOf.get(assessment) ?? '');
-    const deadline = assessmentId !== null && deadlines.has(assessmentId);
+    const preset = configs.get(d.id)!;
+    const newPerDay =
+      assessmentId === null
+        ? NO_LIMIT
+        : (paces.get(assessmentId) ?? newPerDayOf(plan, assessmentId));
     if (advanced) {
-      const preset = configs.get(d.id)!;
-      const decided =
-        assessmentId === d.id ||
-        (assessmentId !== null && (paces.has(assessmentId) || isExtras(d.name)));
-      out.set(d.id, {
-        ...preset,
-        newPerDay:
-          assessmentId !== null && decided
-            ? (paces.get(assessmentId) ?? newPerDayOf(plan, assessmentId))
-            : preset.newPerDay,
-        fillNewWithSiblings: deadline,
-      });
+      const fillNewWithSiblings = assessmentId !== null && deadlines.has(assessmentId);
+      out.set(d.id, { ...preset, newPerDay, fillNewWithSiblings });
       continue;
     }
     out.set(d.id, {
-      ...configs.get(d.id)!,
-      newPerDay:
-        assessmentId === null
-          ? NO_LIMIT
-          : (paces.get(assessmentId) ?? newPerDayOf(plan, assessmentId)),
+      ...preset,
+      newPerDay,
       reviewsPerDay: NO_LIMIT,
       leechAction: 'tagOnly',
       // No sibling is buried: a note of many cards (an occlusion's masks, a cloze's holes) comes out whole, and a

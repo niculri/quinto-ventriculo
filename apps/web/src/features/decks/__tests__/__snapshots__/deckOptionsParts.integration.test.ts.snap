@@ -12,7 +12,7 @@ exports[`«Anki general», what it says > while it loads it says so; then where 
   ],
   [
     "Avanzado",
-    "AvanzadoLímite del estudio por adelantadoSi no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.minLas tarjetas nuevas ignoran el límite de revisiónLímites empiezan desde arribaAl estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).Zona horaria: <zone> (la de tu navegador).",
+    "AvanzadoLímite del estudio por adelantadoSi no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.minLímites empiezan desde arribaAl estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).Zona horaria: <zone> (la de tu navegador).",
   ],
 ]
 `;
@@ -25,7 +25,7 @@ exports[`«Configuración de mazos», what it says > the intro, the note on shar
   ],
   [
     "Límites diarios",
-    "Límites diariosTarjetas nuevas/díaCuántas tarjetas nuevas se introducen como máximo en un día. Los submazos suman en el mazo de arriba.Repasos máximos/díaAgregando 20 nuevas tarjetas cada día, su límite de revisión debe ser por lo menos 200.",
+    "Límites diariosRepasos máximos/díaNo limita las tarjetas nuevas: cuántas salen al día se elige en cada certamen, en la página de Anki del ramo.",
   ],
   [
     "Tarjetas nuevas",

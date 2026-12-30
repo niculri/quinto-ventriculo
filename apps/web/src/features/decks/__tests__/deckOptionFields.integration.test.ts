@@ -23,7 +23,7 @@ describe('each option saves its own value', () => {
   it('«Configuración de mazos»: the numbers, the lists and the switches of a preset', async () => {
     const study = fullAnkiStudy();
     renderApp('/settings/deck-options?preset=Default', { study });
-    await screen.findByLabelText('Tarjetas nuevas/día');
+    await screen.findByLabelText('Repasos máximos/día');
     await typeIn('Umbral para olvidadas', '5');
     await typeIn('Tiempo máximo de respuesta en segundos', '90');
     const lists: [RegExp, string][] = [
@@ -67,19 +67,16 @@ describe('each option saves its own value', () => {
     expect(Object.values(flipped)).toEqual([false, false, true]);
   });
 
-  it('«Anki general» in «Modo avanzado»: studying ahead and new cards past the review limit', async () => {
+  it('«Anki general» in «Modo avanzado»: studying ahead, and nothing about the limit of reviews, which cuts no new card', async () => {
     const study = fullAnkiStudy();
     renderApp('/settings/anki', { study });
     await screen.findByLabelText('Límite del estudio por adelantado');
     await typeIn('Límite del estudio por adelantado', '45');
-    await userEvent.click(
-      screen.getByRole('switch', { name: 'Las tarjetas nuevas ignoran el límite de revisión' }),
-    );
+    expect(screen.queryByRole('switch', { name: /límite de revisión/ })).toBeNull();
     await save();
     await waitFor(async () =>
       expect(await study.preferences()).toMatchObject({
         learnAheadMinutes: 45,
-        newCardsIgnoreReviewLimit: true,
         applyAllParentLimits: false,
       }),
     );
@@ -99,10 +96,10 @@ it('the options that do not load say so, and «Reintentar» asks again only for 
   };
   renderApp('/settings/deck-options?preset=Default', { study });
   const retry = await screen.findByRole('button', { name: 'Reintentar' });
-  expect(screen.queryByLabelText('Tarjetas nuevas/día')).toBeNull();
+  expect(screen.queryByLabelText('Repasos máximos/día')).toBeNull();
   const before = preferenceReads;
   fail = false;
   await userEvent.click(retry);
-  expect(await screen.findByLabelText('Tarjetas nuevas/día')).toBeInTheDocument();
+  expect(await screen.findByLabelText('Repasos máximos/día')).toBeInTheDocument();
   expect(preferenceReads).toBe(before);
 });

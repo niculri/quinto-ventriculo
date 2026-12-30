@@ -51,7 +51,6 @@ describe('globalSettings', () => {
   const custom = {
     ...prefs,
     learnAheadMinutes: 7,
-    newCardsIgnoreReviewLimit: true,
     applyAllParentLimits: false,
   };
 
@@ -63,7 +62,7 @@ describe('globalSettings', () => {
     });
   });
 
-  it('in the advanced mode it follows the options the student chose', () => {
+  it('in the advanced mode it follows the options the student chose, and no limit of reviews cuts the new cards', () => {
     expect(globalSettings({ ...custom, fullAnki: true })).toEqual({
       learnAheadSecs: 420,
       newCardsIgnoreReviewLimit: true,
@@ -176,7 +175,7 @@ describe('isHidden', () => {
 });
 
 describe('studiedToday', () => {
-  it('counts each answer in its deck and the ones above, by the queue it came from', () => {
+  it('counts each answer in its deck and the ones above, by the queue it came from, and a new card in its whole assessment', () => {
     const counted = studiedToday(
       [
         { deckId: UNIT1, queueBefore: 'new' },
@@ -187,7 +186,7 @@ describe('studiedToday', () => {
     );
     expect(counted.get(ASSESSMENT)).toEqual({ newCount: 1, reviewCount: 1 });
     expect(counted.get('1')).toEqual({ newCount: 1, reviewCount: 1 });
-    expect(counted.get(UNIT2)).toBeUndefined();
+    expect(counted.get(UNIT2)).toEqual({ newCount: 1, reviewCount: 0 });
   });
 });
 

@@ -101,12 +101,6 @@ function AdvancedPreferences({ f }: { f: Form }) {
         help={o.general.learnAheadHelp}
       />
       <SwitchRow
-        label={o.general.newIgnoreReviewLimit}
-        value={prefs.newCardsIgnoreReviewLimit}
-        fallback={false}
-        onChange={(v) => f.changePrefs({ ...prefs, newCardsIgnoreReviewLimit: v })}
-      />
-      <SwitchRow
         label={o.general.parentLimits}
         value={prefs.applyAllParentLimits}
         fallback={false}

@@ -37,7 +37,7 @@ import type {
 } from '@qv/schema/user';
 import { assessmentPaces, assessmentsWithDeadline } from './pace';
 import { decksGivingNew } from './activation';
-import { simpleConfigs } from './simple';
+import { ancestorName, ASSESSMENT_DEPTH, simpleConfigs } from './simple';
 import { chosenByDeck, leftOut } from './priorities';
 import type { TreeDeck } from './treeDecks';
 import { cardsPlaced, inAuthorOrder, sameNewCardOrder } from './authorOrder';
@@ -61,7 +61,8 @@ export function globalSettings(prefs: StudyPreferences): GlobalSettings {
   return {
     ...DEFAULT_GLOBAL_SETTINGS,
     learnAheadSecs: prefs.learnAheadMinutes * 60,
-    newCardsIgnoreReviewLimit: prefs.newCardsIgnoreReviewLimit,
+    // The assessment's number of new cards comes whole: a preset's limit of reviews does not cut it.
+    newCardsIgnoreReviewLimit: true,
     applyAllParentLimits: prefs.applyAllParentLimits,
   };
 }
@@ -133,15 +134,24 @@ const QUEUE_OF: Record<QueueName, CardRecord['queue']> = {
   review: 'review',
 };
 
-// Each answer counts in its deck and in every deck above it, as Anki's per-deck counters of the day.
+// Each answer counts in its deck and in every deck above it, as Anki's per-deck counters of the day; a new card, in
+// every deck of its assessment, whose number of new cards a day is one for all of them.
 export function studiedToday(
   answers: AnswerToday[],
   decks: readonly { id: string; name: string }[],
 ): Map<string, StudiedToday> {
-  return countStudiedToday(
+  const out = countStudiedToday(
     answers.map((a) => ({ deckId: a.deckId, queue: QUEUE_OF[a.queueBefore] })),
     decks,
   );
+  const idOf = new Map(decks.map((d) => [d.name, d.id]));
+  for (const d of decks) {
+    const newCount = out.get(
+      idOf.get(ancestorName(d.name, ASSESSMENT_DEPTH) ?? '') ?? '',
+    )?.newCount;
+    if (newCount) out.set(d.id, { reviewCount: out.get(d.id)?.reviewCount ?? 0, newCount });
+  }
+  return out;
 }
 
 export type PresetRef = { kind: 'author'; name: string } | { kind: 'user'; id: string };

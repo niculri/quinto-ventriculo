@@ -115,11 +115,11 @@ describe('the counts of the deck list', () => {
       const expected = countsOf(buildQueue(data, d.id, now, undefined, undefined, all));
       expect([d.name, counts.get(d.id)]).toEqual([d.name, expected]);
     }
-    expect(counts.get('1')!.new).toBe(6);
+    expect(counts.get('1')!.new).toBe(19);
     expect(counts.get('1')!.review).toBeGreaterThan(10);
     expect(counts.get('711')!.review).toBeLessThanOrEqual(4);
     expect(counts.get('611')!.new).toBeGreaterThan(0);
-    expect(counts.get('711')!.new).toBe(0);
+    expect(counts.get('711')!.new).toBeGreaterThan(0);
     expect(counts.get('8')).toEqual({ new: 0, learning: 0, review: 0 });
   });
 });

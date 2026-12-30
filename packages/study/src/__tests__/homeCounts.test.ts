@@ -396,11 +396,13 @@ describe('the cards due today', () => {
     expect(counts(advanced(3), home, sure).counts?.review).toBe(3);
   });
 
-  it('what was answered today uses up the limit, new cards included', () => {
+  it('the reviews answered today use up the limit, the new cards do not', () => {
     const home = homeOf(deckCounts(UNIT1, { due: [due('a', 0, 'r'), due('b', 0, 'r')] }));
-    const answered = [{ deckId: UNIT1, queueBefore: 'new' as const }];
-    expect(counts(advanced(2, { answers: answered }), home, sure).counts).toBeNull();
-    expect(counts(advanced(3, { answers: answered }), home, sure).counts?.review).toBe(2);
+    const answered = (queueBefore: 'new' | 'review') => ({
+      answers: [{ deckId: UNIT1, queueBefore }],
+    });
+    expect(counts(advanced(2, answered('review')), home, sure).counts).toBeNull();
+    expect(counts(advanced(2, answered('new')), home, sure).counts?.review).toBe(2);
   });
 
   it('with a limit of zero left, the limit is reached by any due card', () => {

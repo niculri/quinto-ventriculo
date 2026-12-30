@@ -7,13 +7,21 @@ function Toast({ children }: { children: ReactNode }) {
   return <p className="rounded-lg bg-ink px-4 py-2 text-sm text-bg shadow-soft">{children}</p>;
 }
 
-/** Always in the page, so a screen reader announces each message; `low` sits near the bottom edge. */
-export function LiveToast({ message, low = false }: { message: ReactNode; low?: boolean }) {
+/** Always in the page, so a screen reader announces each message; `low` sits near the bottom edge, `corner` at the bottom-right outside the study card. */
+export function LiveToast({
+  message,
+  low = false,
+  corner = false,
+}: {
+  message: ReactNode;
+  low?: boolean;
+  corner?: boolean;
+}) {
+  const layout = corner
+    ? 'pointer-events-none fixed bottom-3 right-3 z-40 max-w-[calc(100vw-1.5rem)] pb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4'
+    : `pointer-events-none fixed inset-x-0 ${low ? 'bottom-8' : 'bottom-24'} z-40 flex justify-center px-4`;
   return (
-    <div
-      aria-live="polite"
-      className={`pointer-events-none fixed inset-x-0 ${low ? 'bottom-8' : 'bottom-24'} z-40 flex justify-center px-4`}
-    >
+    <div aria-live="polite" className={layout}>
       {message ? <Toast>{message}</Toast> : null}
     </div>
   );

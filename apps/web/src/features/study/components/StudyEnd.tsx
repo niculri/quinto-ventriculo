@@ -27,8 +27,12 @@ export function StudyEnd({
     // next frame.
     <div className="flex-1" />
   ) : full ? (
-    <Congrats info={info} exit={exit} summary={summary} />
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <Congrats info={info} exit={exit} summary={summary} />
+    </div>
   ) : (
-    <DoneToday info={info} node={node} exit={exit} hasSeen={hasSeen} summary={summary} />
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <DoneToday info={info} node={node} exit={exit} hasSeen={hasSeen} summary={summary} />
+    </div>
   );
 }

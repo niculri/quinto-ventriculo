@@ -4,27 +4,12 @@
 
 // A study session as a reducer (Anki's reviewer); the writes it asks for are listed in `outbox`. It never reads the
 // clock: every action brings its `now` (ms).
-import {
-  answerCard,
-  answeredIn,
-  buildQueue as buildQueueState,
-  describeNextStates,
-  moveToFrontIn,
-  nextIn,
-  retrievability,
-  schedulingStates,
-  undoIn,
-  upcomingOf,
-  withCutoff,
-} from '@qv/srs';
+import { answerCard, answeredIn, moveToFrontIn, retrievability, undoIn } from '@qv/srs';
 import type { Rating } from '@qv/srs';
 import type { AnswerToday, CardRef, StoredCard } from '@qv/schema/user';
-import { rollProgress } from '../rollProgress';
 import {
   QUEUE_NAMES,
   cardKey,
-  configsFor,
-  queueInput,
   siblingsOf,
   siblingsToBury,
   timingFor,
@@ -34,12 +19,9 @@ import {
 import type { StudyData } from '../scheduler';
 import { asNew, blankRow } from '../session';
 import type { HideAction } from '../session';
-import { commandId } from './commands';
-import type { Command, CommandId } from './commands';
-import { restoreRows, snapshotRows, withRows } from './history';
+import { actionOf, dropCard, restoreRows, snapshotRows, toRedoItem, withRows } from './history';
+import { currentRef, emit, nextId, queueOf, showNext, withData, withToast } from './step';
 import type { StudyAction, StudyState, ToastKind } from './state';
-
-type NewCommand = Command extends infer C ? (C extends Command ? Omit<C, 'id'> : never) : never;
 
 /** The session of a deck as it opens, before it looks for its first card (`opened`). */
 export function createStudyState(initial: StudyData, rootId: string, now: number): StudyState {
@@ -58,6 +40,7 @@ export function createStudyState(initial: StudyData, rootId: string, now: number
     now,
     toast: null,
     history: [],
+    redoStack: [],
     answeredInSession: 0,
     failure: null,
     outbox: [],
@@ -92,6 +75,8 @@ function reduce(state: StudyState, action: StudyAction): StudyState {
       return flag(state, action.value);
     case 'undo':
       return undo(state, action.now);
+    case 'redo':
+      return redo(state, action.now);
     case 'skipMissing':
       return skipMissing(state, action.card, action.now);
     case 'toastExpired':
@@ -103,93 +88,11 @@ function reduce(state: StudyState, action: StudyAction): StudyState {
     case 'cardChanged':
       return cardChanged(state, action.card, action.now);
     case 'undoRefused':
-      return withToast(state, { kind: 'undoRefused' });
+      return withToast({ ...state, redoStack: [] }, { kind: 'undoRefused' });
   }
 }
 
-function queueOf(data: StudyData, rootId: string, now: number) {
-  const configs = configsFor(data, now);
-  return { configs, queue: buildQueueState(queueInput(data, rootId, now, configs)) };
-}
-
-// The id the next command will have.
-const nextId = (state: StudyState): CommandId => commandId(state.turn.dispatch, state.turn.emitted);
-
-function emit(state: StudyState, command: NewCommand): StudyState {
-  const full = { ...command, id: nextId(state) } as Command;
-  const { dispatch, emitted } = state.turn;
-  return {
-    ...state,
-    outbox: [...state.outbox, full],
-    turn: { dispatch, emitted: emitted + 1 },
-  };
-}
-
-function withToast(state: StudyState, toast: ToastKind): StudyState {
-  return {
-    ...state,
-    toast: { ...toast, id: state.nextToastId },
-    nextToastId: state.nextToastId + 1,
-  };
-}
-
-// A new day: yesterday's answers no longer count against the limits (`carried`, an answer given just now, is today's)
-// and buried cards come back. Whatever rebuilds the queue goes through here, or it would hide the change from
-// `showNext`, which would then count yesterday's answers against today's limits.
-function withData(
-  state: StudyState,
-  data: StudyData,
-  now: number,
-  carried?: AnswerToday,
-): StudyState {
-  let rolled = data;
-  if (timingFor(data.prefs, now).today !== state.queue.today) {
-    const { progress, ...rest } = data;
-    rolled = {
-      ...rest,
-      ...(progress ? { progress: rollProgress(progress, data.answers) } : {}),
-      answers: carried ? [carried] : [],
-    };
-  }
-  return { ...state, data: rolled, ...queueOf(rolled, state.rootId, now) };
-}
-
-const currentRef = (state: StudyState): CardRef | null => {
-  if (!state.shown) return null;
-  const { noteGuid, ord, deckId } = state.shown.entry;
-  return { noteGuid, ord, deckId };
-};
-
-function showNext(
-  state: StudyState,
-  now: number,
-  carried?: AnswerToday,
-  undone?: CardRef,
-): StudyState {
-  const timing = timingFor(state.data.prefs, now);
-  const s = timing.today !== state.queue.today ? withData(state, state.data, now, carried) : state;
-  const { queue, entry } = nextIn(withCutoff(s.queue, timing.now), undone);
-  if (!entry) return { ...s, queue, now, revealed: false, started: true, shown: null };
-  const ahead = upcomingOf(queue, 4).filter((e) => cardKey(e) !== cardKey(entry));
-  const row = s.data.rows.get(cardKey(entry));
-  const record = toRecord(row, s.data.prefs) ?? asNew(row);
-  const config = s.configs.get(entry.deckId)!;
-  const states = schedulingStates(entry, record, config, timing);
-  const labels = describeNextStates(states, timing.nextDayAt - timing.now, queue.learnAheadSecs);
-  return emit(
-    {
-      ...s,
-      queue,
-      now,
-      revealed: false,
-      started: true,
-      shown: { entry, states, labels, shownAt: now, capSecs: config.capAnswerTimeToSecs },
-    },
-    { kind: 'prefetch', entries: ahead },
-  );
-}
-
-function answer(state: StudyState, rating: Rating, now: number): StudyState {
+function answer(state: StudyState, rating: Rating, now: number, preserveRedo = false): StudyState {
   const ref = currentRef(state);
   if (!ref || !state.revealed || state.failure) return state;
   const { data, configs } = state;
@@ -247,8 +150,9 @@ function answer(state: StudyState, rating: Rating, now: number): StudyState {
       queue,
       history: [
         ...state.history,
-        { kind: 'answer', id, card: ref, before, update, answer: answered },
+        { kind: 'answer', id, card: ref, rating, before, update, answer: answered },
       ],
+      redoStack: preserveRedo ? state.redoStack : [],
       answeredInSession: state.answeredInSession + 1,
     },
     {
@@ -276,7 +180,12 @@ function answer(state: StudyState, rating: Rating, now: number): StudyState {
   return showNext(next, now, newDay ? answered : undefined);
 }
 
-function hide(state: StudyState, action: HideAction, now: number): StudyState {
+function hide(
+  state: StudyState,
+  action: HideAction,
+  now: number,
+  preserveRedo = false,
+): StudyState {
   const ref = currentRef(state);
   if (!ref || state.failure) return state;
   const { data } = state;
@@ -298,7 +207,8 @@ function hide(state: StudyState, action: HideAction, now: number): StudyState {
     {
       ...state,
       data: { ...data, rows: withRows(data.rows, changed) },
-      history: [...state.history, { kind: 'action', id, action, card: ref, before }],
+      history: [...state.history, { kind: 'hide', id, action, card: ref, before }],
+      redoStack: preserveRedo ? state.redoStack : [],
     },
     bury
       ? { kind: 'bury', cards: targets, untilMs: until.getTime(), note }
@@ -311,7 +221,7 @@ function hide(state: StudyState, action: HideAction, now: number): StudyState {
   return showNext(rebuilt, now);
 }
 
-function flag(state: StudyState, value: number): StudyState {
+function flag(state: StudyState, value: number, preserveRedo = false): StudyState {
   const ref = currentRef(state);
   if (!ref || state.failure) return state;
   const { data } = state;
@@ -323,7 +233,8 @@ function flag(state: StudyState, value: number): StudyState {
     {
       ...state,
       data: { ...data, rows: withRows(data.rows, [{ ...row, flag: next }]) },
-      history: [...state.history, { kind: 'action', id, action: 'flag', card: ref, before }],
+      history: [...state.history, { kind: 'flag', id, card: ref, value, before }],
+      redoStack: preserveRedo ? state.redoStack : [],
     },
     { kind: 'setFlag', card: ref, flag: next },
   );
@@ -333,26 +244,47 @@ function undo(state: StudyState, now: number): StudyState {
   if (state.failure) return state;
   const item = state.history.at(-1);
   if (!item) return withToast(state, { kind: 'nothingToUndo' });
-  let data: StudyData = {
-    ...state.data,
-    rows: restoreRows(state.data.rows, item.before),
+  let data: StudyData = { ...state.data, rows: restoreRows(state.data.rows, item.before) };
+  let s: StudyState = {
+    ...state,
+    history: state.history.slice(0, -1),
+    redoStack: [...state.redoStack, toRedoItem(item)],
   };
-  let s: StudyState = { ...state, history: state.history.slice(0, -1) };
   if (item.kind === 'answer') {
     const i = data.answers.lastIndexOf(item.answer);
-    if (i >= 0)
+    if (i >= 0) {
       data = { ...data, answers: [...data.answers.slice(0, i), ...data.answers.slice(i + 1)] };
+    }
     s = { ...s, data, queue: undoIn(s.queue, item.update) };
-  } else if (item.action !== 'flag') {
+  } else if (item.kind === 'hide') {
     s = withData(s, data, now);
     s = { ...s, queue: moveToFrontIn(s.queue, item.card) ?? s.queue };
   } else {
     s = { ...s, data };
   }
-  const action = item.kind === 'answer' ? 'answer' : item.action;
-  s = emit(s, { kind: 'undo', undoes: item.id, action, card: item.card });
-  s = withToast(s, { kind: 'undone', action });
+  const action = actionOf(item);
+  s = withToast(emit(s, { kind: 'undo', undoes: item.id, action, card: item.card }), {
+    kind: 'undone',
+    action,
+  });
   return action === 'flag' ? s : showNext(s, now, undefined, item.card);
+}
+
+function redo(state: StudyState, now: number): StudyState {
+  if (state.failure) return state;
+  const item = state.redoStack.at(-1);
+  if (!item) return withToast(state, { kind: 'nothingToRedo' });
+  if (!state.shown || cardKey(state.shown.entry) !== cardKey(item.card)) {
+    return { ...state, redoStack: [] };
+  }
+  const prepared: StudyState = { ...state, redoStack: state.redoStack.slice(0, -1) };
+  const next =
+    item.kind === 'answer'
+      ? answer({ ...prepared, revealed: true }, item.rating, now, true)
+      : item.kind === 'hide'
+        ? hide(prepared, item.action, now, true)
+        : flag(prepared, item.value, true);
+  return withToast(next, { kind: 'redone', action: actionOf(item) });
 }
 
 // Its answer was not saved: the card leaves the session, with what could undo it, and the card shown stays shown.
@@ -360,9 +292,15 @@ function cardChanged(state: StudyState, card: CardRef, now: number): StudyState 
   const key = cardKey(card);
   const { deck } = state.data;
   const cards = deck.cards.filter((c) => cardKey(c) !== key);
-  const history = state.history.filter((item) => cardKey(item.card) !== key);
   const s = withData(
-    withToast({ ...state, history }, { kind: 'cardNotSaved' }),
+    withToast(
+      {
+        ...state,
+        history: dropCard(state.history, key),
+        redoStack: dropCard(state.redoStack, key),
+      },
+      { kind: 'cardNotSaved' },
+    ),
     { ...state.data, deck: { ...deck, cards } },
     now,
   );
@@ -379,7 +317,15 @@ function skipMissing(
 ): StudyState {
   const entry = state.shown?.entry;
   if (entry?.noteGuid !== card.noteGuid || entry.ord !== card.ord) return state;
+  const key = cardKey(card);
   const { deck } = state.data;
-  const cards = deck.cards.filter((c) => c.noteGuid !== card.noteGuid || c.ord !== card.ord);
-  return showNext(withData(state, { ...state.data, deck: { ...deck, cards } }, now), now);
+  const cards = deck.cards.filter((c) => cardKey(c) !== key);
+  return showNext(
+    withData(
+      { ...state, redoStack: dropCard(state.redoStack, key) },
+      { ...state.data, deck: { ...deck, cards } },
+      now,
+    ),
+    now,
+  );
 }

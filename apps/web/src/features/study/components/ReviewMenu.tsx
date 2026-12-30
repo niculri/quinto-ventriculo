@@ -83,7 +83,7 @@ export function ReviewMenu({
           </Menu.Item>
         </MoreContent>
       </MenuRoot>
-      <LiveToast message={message} />
+      <LiveToast message={message} corner />
       {reporting ? (
         <ReportEntry
           entry={reporting}

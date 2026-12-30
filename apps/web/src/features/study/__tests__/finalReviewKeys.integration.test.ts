@@ -70,6 +70,11 @@ describe('the final review’s keyboard', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(await screen.findByText('Repaso final · quedan 2')).toBeInTheDocument();
     await cardText(/Frente de la tarjeta/);
+    await userEvent.click(screen.getByRole('button', { name: 'Pantalla completa' }));
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('a mark that cannot be saved goes back, and says so', async () => {

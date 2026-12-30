@@ -124,6 +124,7 @@ export { FLAGS } from './flags';
 export { createStudyState, studyReducer } from './reviewer/reducer';
 export {
   answeredToday,
+  canRedo,
   canUndo,
   commandsNotIn,
   congrats,
@@ -146,6 +147,7 @@ export type {
 } from './reviewer/commands';
 export type {
   HistoryItem,
+  RedoItem,
   SaveFailure,
   StudyAction,
   StudyState,

@@ -32,6 +32,7 @@ export interface StudyActions {
   hide: (action: HideAction) => void;
   flag: (value: number) => void;
   undo: () => void;
+  redo: () => void;
   skipMissing: (card: { noteGuid: string; ord: number }) => void;
 }
 
@@ -48,6 +49,7 @@ function actionsOf(dispatch: (action: StudyAction) => void, held: () => boolean)
     hide: (action) => change({ type: 'hide', action, now: Date.now() }),
     flag: (value) => change({ type: 'flag', value }),
     undo: () => change({ type: 'undo', now: Date.now() }),
+    redo: () => change({ type: 'redo', now: Date.now() }),
     skipMissing: ({ noteGuid, ord }) =>
       dispatch({ type: 'skipMissing', card: { noteGuid, ord }, now: Date.now() }),
   };

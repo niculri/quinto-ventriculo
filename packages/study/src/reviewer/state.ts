@@ -14,6 +14,8 @@ export type ToastKind =
   | { readonly kind: 'neverAgain' }
   | { readonly kind: 'undone'; readonly action: ActionName }
   | { readonly kind: 'nothingToUndo' }
+  | { readonly kind: 'redone'; readonly action: ActionName }
+  | { readonly kind: 'nothingToRedo' }
   /** The database did not take back the last undo: another tab or device acted after it; what is saved stays. */
   | { readonly kind: 'undoRefused' }
   /** An answer was not saved: the card changed in another tab or device, and it leaves this session. */
@@ -37,17 +39,31 @@ export type HistoryItem =
       readonly kind: 'answer';
       readonly id: CommandId;
       readonly card: CardRef;
+      readonly rating: Rating;
       readonly before: RowsBefore;
       readonly update: QueueUpdate;
       readonly answer: AnswerToday;
     }
   | {
-      readonly kind: 'action';
+      readonly kind: 'hide';
       readonly id: CommandId;
-      readonly action: ActionName;
+      readonly action: HideAction;
       readonly card: CardRef;
       readonly before: RowsBefore;
+    }
+  | {
+      readonly kind: 'flag';
+      readonly id: CommandId;
+      readonly card: CardRef;
+      readonly value: number;
+      readonly before: RowsBefore;
     };
+
+/** An undone step kept so «Rehacer» can replay it until another change clears the stack. */
+export type RedoItem =
+  | { readonly kind: 'answer'; readonly card: CardRef; readonly rating: Rating }
+  | { readonly kind: 'hide'; readonly card: CardRef; readonly action: HideAction }
+  | { readonly kind: 'flag'; readonly card: CardRef; readonly value: number };
 
 export interface StudyState {
   readonly rootId: string;
@@ -63,6 +79,7 @@ export interface StudyState {
   readonly now: number;
   readonly toast: Toast | null;
   readonly history: readonly HistoryItem[];
+  readonly redoStack: readonly RedoItem[];
   readonly answeredInSession: number;
   readonly failure: SaveFailure | null;
   /** Every write and prefetch the session asked for, in order. */
@@ -81,6 +98,7 @@ type StudyIntent =
   | { readonly type: 'hide'; readonly action: HideAction; readonly now: number }
   | { readonly type: 'flag'; readonly value: number }
   | { readonly type: 'undo'; readonly now: number }
+  | { readonly type: 'redo'; readonly now: number }
   | {
       readonly type: 'skipMissing';
       readonly card: Pick<CardRef, 'noteGuid' | 'ord'>;

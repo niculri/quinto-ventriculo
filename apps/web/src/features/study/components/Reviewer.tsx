@@ -1,11 +1,20 @@
 // The study screen of a deck: the session's card and its answers, the menus, the keyboard and the end screens.
 import { useState } from 'react';
-import { studyScreen } from '../../../shared/ui/styles';
+import { studyScreen, studyScreenFull } from '../../../shared/ui/styles';
 import { useDarkMode } from '../../../shared/hooks/useDarkMode';
 import { deckTitle } from '../../catalog/model/tree';
 import { descendants } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
-import { answeredToday, canUndo, cardKey, congrats, countsOf, flagOf, hasSeen } from '@qv/study';
+import {
+  answeredToday,
+  canRedo,
+  canUndo,
+  cardKey,
+  congrats,
+  countsOf,
+  flagOf,
+  hasSeen,
+} from '@qv/study';
 import type { StudyData } from '@qv/study';
 import { DaySummary } from './DaySummary';
 import { LiveToast } from '../../../shared/ui/Toast';
@@ -17,6 +26,7 @@ import {
   useStudySession,
 } from '../hooks/useStudySession';
 import { useStudyShortcuts } from '../hooks/useStudyShortcuts';
+import { useStudyFullscreen } from '../hooks/useStudyFullscreen';
 import { useStudyExit } from '../hooks/useStudyExit';
 import { useCardReport } from '../hooks/useCardReport';
 import { useConnectionMessage } from '../hooks/useConnectionMessage';
@@ -33,16 +43,15 @@ import { useStudyActivity } from '../hooks/useStudyActivity';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
 import { reviewerStrings } from './strings/Reviewer.strings';
 
-export function Reviewer({
-  node,
-  rootId,
-  initial,
-}: {
+interface ReviewerProps {
   node: CourseDeckNode;
   rootId: string;
   initial: StudyData;
-}) {
+}
+
+export function Reviewer({ node, rootId, initial }: ReviewerProps) {
   const night = useDarkMode();
+  const { fullscreen, toggle: toggleFullscreen } = useStudyFullscreen();
   const { state, act, saves, unsaved, held } = useStudySession(initial, rootId);
 
   const rootName = deckTitle(node);
@@ -58,7 +67,7 @@ export function Reviewer({
 
   useTitle(reviewerStrings.studyTitle(rootName));
   useSessionLifecycle(act, saves, state.data);
-  useStudyShortcuts(act, revealed, full, fourButtons);
+  useStudyShortcuts(act, revealed, full, fourButtons, toggleFullscreen);
 
   const done = useStudyActivity(rootId, state);
   const withSummary = useDoneSummary(done, () => answeredToday(state, scopeDecks));
@@ -71,7 +80,7 @@ export function Reviewer({
   const reportShown = () => report.open(shown?.entry ?? null);
 
   return (
-    <div className={studyScreen}>
+    <div className={fullscreen ? studyScreenFull : studyScreen}>
       {/* A screen reader says where it is; the end of the session has its own title. */}
       {shown ? <h1 className="sr-only">{reviewerStrings.studyTitle(rootName)}</h1> : null}
       <StudyTopBar
@@ -79,6 +88,9 @@ export function Reviewer({
         shown={shown}
         flag={flagOf(state)}
         canUndo={canUndo(state) && !held}
+        canRedo={canRedo(state) && !held}
+        fullscreen={fullscreen}
+        onToggleFullscreen={toggleFullscreen}
         act={act}
         node={node}
         exit={exit}
@@ -124,7 +136,7 @@ export function Reviewer({
       )}
 
       <SessionStatus shown={!!shown} revealed={revealed} turn={turn} />
-      <LiveToast message={message} />
+      <LiveToast message={message} corner />
 
       {!full && !initial.prefs.welcomeSeen && shown ? <Welcome prefs={initial.prefs} /> : null}
 

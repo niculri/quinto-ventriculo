@@ -39,7 +39,7 @@ export function StudyCardArea({
           <AnswerTimer shownAt={shown.shownAt} capSecs={shown.capSecs} revealed={revealed} />
         ) : null}
       </div>
-      <div className="py-3" aria-label={reviewScreenStrings.answer} role="group">
+      <div className="py-2" aria-label={reviewScreenStrings.answer} role="group">
         <StudyAnswers
           act={act}
           shown={shown}

@@ -19,6 +19,10 @@ export function toastText(toast: Toast, fullAnki: boolean): string {
       return messagesStrings.session.undone(actionLabel(toast.action, fullAnki));
     case 'nothingToUndo':
       return messagesStrings.session.nothingToUndo;
+    case 'redone':
+      return messagesStrings.session.redone(actionLabel(toast.action, fullAnki));
+    case 'nothingToRedo':
+      return messagesStrings.session.nothingToRedo;
     case 'undoRefused':
       return messagesStrings.session.undoRefused;
     case 'cardNotSaved':

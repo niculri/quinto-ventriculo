@@ -18,6 +18,8 @@ describe('toasts', () => {
     expect(html(<LiveToast message="Hecho" low />)).toMatchInlineSnapshot(
       `"<div aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex justify-center px-4"><p class="rounded-lg bg-ink px-4 py-2 text-sm text-bg shadow-soft">Hecho</p></div>"`,
     );
+    expect(html(<LiveToast message="Hecho" corner />)).toContain('right-3');
+    expect(html(<LiveToast message="Hecho" corner />)).toContain('Hecho');
   });
   it('the status', () => {
     expect(

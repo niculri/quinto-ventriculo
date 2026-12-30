@@ -13,7 +13,7 @@ import { reviewScreenStrings } from './strings/ReviewScreen.strings';
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 24;
 /** «Mostrar respuesta» is as high as the buttons that replace it, so the card does not change size. */
-const BAR_HEIGHT = 'h-[4.125rem]';
+const BAR_HEIGHT = 'h-[3.25rem]';
 
 export function StudyAnswers({
   act,
@@ -44,7 +44,7 @@ export function StudyAnswers({
             key={rating}
             type="button"
             onClick={(event) => answer(event, rating)}
-            className={`${ANSWER_BUTTON} flex-col gap-0.5 px-1 py-2 ${BAR_HEIGHT}`}
+            className={`${ANSWER_BUTTON} flex-col gap-0 px-1 py-1.5 ${BAR_HEIGHT}`}
             aria-label={studyAnswersStrings.ratingLabel(label, shown.labels[rating - 1]!)}
             disabled={failed}
           >
@@ -65,7 +65,7 @@ export function StudyAnswers({
           }
           act.reveal();
         }}
-        className={`${button.base} ${button.primary} w-full py-3 text-base ${BAR_HEIGHT}`}
+        className={`${button.base} ${button.primary} w-full py-2 text-base ${BAR_HEIGHT}`}
       >
         {reviewScreenStrings.showAnswer}
       </button>

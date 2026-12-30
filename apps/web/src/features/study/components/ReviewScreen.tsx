@@ -46,7 +46,7 @@ export function ReviewScreen({
         onChange(answerRound(round, which));
         e.currentTarget.blur();
       }}
-      className={`${ANSWER_BUTTON} h-[4.125rem] px-1 py-2`}
+      className={`${ANSWER_BUTTON} h-[3.25rem] px-1 py-1.5`}
     >
       <span className={`font-semibold ${info.className}`}>{info.label}</span>
     </button>
@@ -61,7 +61,7 @@ export function ReviewScreen({
           onMissing={() => onChange(dropCurrent(round))}
         />
       </div>
-      <div className="py-3" aria-label={reviewScreenStrings.answer} role="group">
+      <div className="py-2" aria-label={reviewScreenStrings.answer} role="group">
         {revealed ? (
           <AnswerRow columns="grid-cols-2">
             {answer('again', again)}
@@ -75,7 +75,7 @@ export function ReviewScreen({
                 onChange(revealCard(round));
                 e.currentTarget.blur();
               }}
-              className={`${button.base} ${button.primary} h-[4.125rem] w-full py-3 text-base`}
+              className={`${button.base} ${button.primary} h-[3.25rem] w-full py-2 text-base`}
             >
               {reviewScreenStrings.showAnswer}
             </button>

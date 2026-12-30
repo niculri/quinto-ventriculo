@@ -13,6 +13,8 @@ export const countsOf = (state: StudyState): Counts => queueCounts(state.queue);
 
 export const canUndo = (state: StudyState): boolean => state.history.length > 0;
 
+export const canRedo = (state: StudyState): boolean => state.redoStack.length > 0;
+
 /** The row of a card, if it has one. */
 export const rowOf = (
   state: StudyState,

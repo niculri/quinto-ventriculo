@@ -3,9 +3,29 @@
 // AGPL-3.0-or-later. Modified for El Quinto Ventrículo in 2026.
 
 // The undo history of a session: the rows a step changes are kept before it, to put them back.
-import type { CardRef, StoredCard } from '@qv/schema/user';
+import type { ActionName, CardRef, StoredCard } from '@qv/schema/user';
 import { cardKey } from '../scheduler';
-import type { RowsBefore } from './state';
+import type { HistoryItem, RedoItem, RowsBefore } from './state';
+
+/** What an undone history item becomes on the redo stack. */
+export function toRedoItem(item: HistoryItem): RedoItem {
+  if (item.kind === 'answer') return { kind: 'answer', card: item.card, rating: item.rating };
+  if (item.kind === 'hide') return { kind: 'hide', card: item.card, action: item.action };
+  return { kind: 'flag', card: item.card, value: item.value };
+}
+
+/** The action name reported to the database and toasts for a history or redo item. */
+export function actionOf(item: HistoryItem | RedoItem): ActionName {
+  return item.kind === 'hide' ? item.action : item.kind;
+}
+
+/** Removes every item targeting `key` from a history or redo stack. */
+export function dropCard<T extends { readonly card: CardRef }>(
+  items: readonly T[],
+  key: string,
+): readonly T[] {
+  return items.filter((item) => cardKey(item.card) !== key);
+}
 
 export function snapshotRows(
   rows: ReadonlyMap<string, StoredCard>,

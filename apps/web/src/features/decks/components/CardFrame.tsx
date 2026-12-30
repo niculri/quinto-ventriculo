@@ -35,13 +35,16 @@ export const BASE_CSS = `
 :where(.qv-body > .card) { background-color: #f5f5f5; color: #020202; }
 div:where(.qv-body > .card).nightMode { background-color: #141d21; color: #eaf1f2; }
 hr { background-color: #a5a5a5; margin: 1em 0; border: none; height: 1px; }
-img { max-width: 100%; max-height: 95vh; cursor: zoom-in; }
+img { max-width: 100%; max-height: min(95vh, max(12rem, calc(100cqh - 7.5rem))); cursor: zoom-in; }
 li { text-align: start; }
 pre { text-align: left; }
 button { margin: 1em 0.5em; }
 .nightMode .latex { filter: invert(100%); }
 #image-occlusion-container {
-  position: relative; margin: 0 auto; max-height: calc(95vh - 40px); cursor: zoom-in;
+  position: relative;
+  margin: 0 auto;
+  max-height: min(calc(95vh - 40px), max(12rem, calc(100cqh - 7.5rem)));
+  cursor: zoom-in;
 }
 #image-occlusion-container img {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: unset; max-height: unset;
@@ -154,7 +157,7 @@ export function CardFrame({ html, css, ord, night, occlusion, label, focusOnShow
       aria-label={label}
       tabIndex={-1}
       className="qv-frame relative h-full outline-none"
-      style={{ contain: 'layout paint' }}
+      style={{ contain: 'layout paint', containerType: 'size' }}
     >
       <div className="qv-scroll flex h-full flex-col overflow-y-auto overscroll-contain">
         <div ref={hostRef} className="qv-card" />

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { paths } from '../../../shared/lib/paths';
-import { answerBar, studyScreen } from '../../../shared/ui/styles';
+import { answerBar, studyScreen, studyScreenFull } from '../../../shared/ui/styles';
 import { studyBackLabel } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { BackButton } from '../../../shared/ui/BackButton';
@@ -12,15 +12,18 @@ import { studyKeys } from '../../progress/queries';
 import type { CardRef } from '../../progress/api/repository';
 import { usePracticeRecorder } from '../../stats/hooks/usePracticeRecorder';
 import { useSessionActivity } from '../hooks/useSessionActivity';
+import { useStudyFullscreen } from '../hooks/useStudyFullscreen';
 import { ChooseReview } from './ChooseReview';
 import { ReviewMenu } from './ReviewMenu';
 import { ReviewScreen } from './ReviewScreen';
 import { RoundDone } from './RoundDone';
+import { FullscreenButton } from './StudyTopBar';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
 import { chooseReviewStrings } from './strings/ChooseReview.strings';
 import { finalReviewStrings } from './strings/FinalReview.strings';
 
 export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyData }) {
+  const { fullscreen, toggle: toggleFullscreen } = useStudyFullscreen();
   const [round, setRound] = useState<Round | null>(null);
   const [marks, setMarks] = useState<ReadonlyMap<string, number>>(() => new Map());
   // Only to choose: a mark made in a round counts for the next one.
@@ -45,13 +48,14 @@ export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyD
 
   const left = round ? round.queue.length : null;
   return (
-    <div className={studyScreen}>
+    <div className={fullscreen ? studyScreenFull : studyScreen}>
       <div className={`${answerBar} min-h-11 pb-2`}>
         <BackButton to={deckPath} label={studyBackLabel(node)} className="justify-self-start" />
         <p className="min-w-0 truncate text-center text-sm font-medium tabular-nums sm:text-base">
           {left ? finalReviewStrings.review.left(left) : finalReviewStrings.review.bar}
         </p>
-        <div className="flex min-w-0 items-center justify-end">
+        <div className="flex min-w-0 items-center justify-end gap-1">
+          <FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} />
           {round?.queue[0] ? (
             <ReviewMenu
               current={round.queue[0]}
@@ -62,9 +66,7 @@ export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyD
                 setMarks((m) => new Map(m).set(key, flag));
               }}
             />
-          ) : (
-            <span className="w-10" aria-hidden="true" />
-          )}
+          ) : null}
         </div>
       </div>
       {!round ? (

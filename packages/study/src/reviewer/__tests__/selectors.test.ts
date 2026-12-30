@@ -5,6 +5,7 @@ import { congratsInfo } from '../../congrats';
 import { createStudyState, studyReducer } from '../reducer';
 import {
   answeredToday,
+  canRedo,
   canUndo,
   commandsNotIn,
   congrats,
@@ -59,9 +60,15 @@ describe('the card shown', () => {
   it('there is nothing to undo until something is done, and again when it is undone', () => {
     const state = opened();
     expect(canUndo(state)).toBe(false);
+    expect(canRedo(state)).toBe(false);
     const flagged = run(state, { type: 'flag', value: 1 });
     expect(canUndo(flagged)).toBe(true);
-    expect(canUndo(run(flagged, { type: 'undo', now: AT }))).toBe(false);
+    const undone = run(flagged, { type: 'undo', now: AT });
+    expect(canUndo(undone)).toBe(false);
+    expect(canRedo(undone)).toBe(true);
+    const redone = run(undone, { type: 'redo', now: AT });
+    expect(canRedo(redone)).toBe(false);
+    expect(canUndo(redone)).toBe(true);
   });
 
   it('has no flag when no card is shown', () => {

@@ -6,7 +6,9 @@ import type { AssessmentSetting, DeckActivation } from '@qv/schema/user';
 
 export const DEFAULT_NEW_PER_DAY = 20;
 export const NO_LIMIT = 1_000_000;
-export const DEFAULT_ANSWER_MS = 15_000;
+const DEFAULT_ANSWER_MS = 15_000;
+/** Whoever flicks through cards in 2 s does not study that fast: below this, their own median promises nothing. */
+const MIN_ANSWER_MS = 10_000;
 export const HEAVY_LOAD_MINUTES = 45;
 /** A new card is answered at least twice on its first day: the answer and its learning step. */
 export const ANSWERS_PER_NEW_CARD = 2;
@@ -101,10 +103,13 @@ export function simpleConfigs(
 
 export const totalCards = (c: Counts) => c.new + c.learning + c.review;
 
+export const answerMs = (medianAnswerMs: number | null): number =>
+  Math.max(MIN_ANSWER_MS, medianAnswerMs ?? DEFAULT_ANSWER_MS);
+
 export function estimateMinutes(counts: Counts, medianAnswerMs: number | null): number {
   const answers = counts.new * ANSWERS_PER_NEW_CARD + counts.learning + counts.review;
   if (answers === 0) return 0;
-  return Math.max(1, Math.round((answers * (medianAnswerMs ?? DEFAULT_ANSWER_MS)) / 60_000));
+  return Math.max(1, Math.round((answers * answerMs(medianAnswerMs)) / 60_000));
 }
 
 export function minutesText(minutes: number): string {

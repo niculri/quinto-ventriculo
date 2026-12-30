@@ -413,6 +413,13 @@ describe('the time it takes', () => {
     expect(slow).toBeGreaterThan(many * 1.8);
   });
 
+  it('answering in 2 s does not shorten the plan below 10 s an answer', () => {
+    const base = { daysLeft: 30, finalDays: 3, seen: 0, newPerDay: 100 };
+    const atFloor = planMinutes({ ...base, medianAnswerMs: 10_000 });
+    expect(planMinutes({ ...base, medianAnswerMs: 2_000 })).toBe(atFloor);
+    expect(atFloor).toBeLessThan(planMinutes({ ...base, medianAnswerMs: 15_000 }));
+  });
+
   it('what was already seen also comes back', () => {
     const base = { newPerDay: 0, daysLeft: 12, finalDays: 3, medianAnswerMs: null };
     expect(planMinutes({ ...base, seen: 0 })).toBe(0);

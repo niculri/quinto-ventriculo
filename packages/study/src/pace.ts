@@ -12,7 +12,7 @@ import { activation, decksGivingNew, switchKind } from './activation';
 import { choiceOf, newLeftOf } from './priorities';
 import type { Chosen } from './priorities';
 import type { FacetFigure } from './facets';
-import { ANSWERS_PER_NEW_CARD, DEFAULT_ANSWER_MS, newPerDayOf } from './simple';
+import { ANSWERS_PER_NEW_CARD, answerMs, newPerDayOf } from './simple';
 import type { StudyPlan } from './simple';
 import { catchUpPlan } from './catchUp';
 import type { CatchUp } from './catchUp';
@@ -187,7 +187,7 @@ export function planMinutes(a: {
   const reviews = toCome / Math.max(1, a.daysLeft) + a.seen * SEEN_REVIEWS_PER_DAY;
   const answers = a.newPerDay * ANSWERS_PER_NEW_CARD + reviews * ANSWERS_PER_REVIEW;
   if (answers === 0) return 0;
-  const minutes = (answers * (a.medianAnswerMs ?? DEFAULT_ANSWER_MS)) / 60_000;
+  const minutes = (answers * answerMs(a.medianAnswerMs)) / 60_000;
   return Math.max(5, Math.round(minutes / 5) * 5);
 }
 

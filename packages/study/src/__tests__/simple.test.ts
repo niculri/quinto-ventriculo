@@ -336,7 +336,14 @@ describe('the load in minutes', () => {
   });
 
   it('with the user’s history, their median', () => {
-    expect(estimateMinutes(load(0, 0, 60), 6000)).toBe(6);
+    expect(estimateMinutes(load(0, 0, 60), 12_000)).toBe(12);
+    expect(estimateMinutes(load(0, 0, 60), 30_000)).toBe(30);
+  });
+
+  it('a median of a few seconds does not promise 43 cards in 2 minutes: at least 10 s each', () => {
+    expect(estimateMinutes(load(0, 0, 43), 2_500)).toBe(7);
+    expect(estimateMinutes(load(0, 0, 25), 2_500)).toBe(4);
+    expect(estimateMinutes(load(0, 0, 60), 9_999)).toBe(10);
   });
 
   it('nothing is 0 minutes; something, at least 1', () => {
@@ -357,7 +364,9 @@ describe('the load in minutes', () => {
     );
     expect(todayText({ new: 1, learning: 0, review: 0 }, null)).toBe('1 nueva · ~1 min');
     expect(todayText({ new: 0, learning: 1, review: 0 }, null)).toBe('1 repaso · ~1 min');
-    expect(todayText({ new: 1200, learning: 0, review: 0 }, 1000)).toBe('1.200 nuevas · ~40 min');
+    expect(todayText({ new: 1200, learning: 0, review: 0 }, 1000)).toBe(
+      '1.200 nuevas · ~6 h 40 min',
+    );
   });
 });
 

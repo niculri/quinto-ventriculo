@@ -92,4 +92,4 @@ export const studyScreenFull =
  * wide as its text up to what is left (then cut). Slight horizontal padding keeps the controls inset from the card edges.
  */
 export const answerBar =
-  'px-1 sm:px-2 grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:8.5rem] sm:[--bar-side:15rem] md:[--bar-side:17rem]';
+  'sm:px-2 grid grid-cols-[minmax(var(--bar-side),1fr)_minmax(0,auto)_minmax(var(--bar-side),1fr)] items-center gap-2 [--bar-side:8.5rem] sm:[--bar-side:15rem] md:[--bar-side:17rem]';

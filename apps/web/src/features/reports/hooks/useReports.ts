@@ -52,6 +52,25 @@ export function useResolveReports() {
   });
 }
 
+export interface BulkResolveResult {
+  resolved: number;
+  failed: number;
+}
+
+/** Resolves many report groups in one batch, invalidating the queue once after every request settles. */
+export function useBulkResolveReports() {
+  const reports = useReportsRepository();
+  const after = useAfter();
+  return useMutation({
+    mutationFn: async (inputs: readonly ResolveInput[]): Promise<BulkResolveResult> => {
+      const results = await Promise.allSettled(inputs.map((input) => reports.resolve(input)));
+      const resolved = results.filter((r) => r.status === 'fulfilled').length;
+      return { resolved, failed: results.length - resolved };
+    },
+    onSettled: after,
+  });
+}
+
 export function useReopenReports() {
   const reports = useReportsRepository();
   const after = useAfter();

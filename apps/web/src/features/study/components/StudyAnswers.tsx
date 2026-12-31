@@ -36,6 +36,12 @@ export function StudyAnswers({
     if (event.detail > 0 && near && event.timeStamp - tap.at < DOUBLE_TAP_MS) return;
     act.answer(rating);
   };
+  const ratingKey = (rating: (typeof RATINGS)[number]['rating']) => {
+    if (rating === 3) {
+      return fourButtons ? studyAnswersStrings.goodKeyFour : studyAnswersStrings.goodKeyTwo;
+    }
+    return String(rating);
+  };
   return revealed ? (
     <AnswerRow columns={fourButtons ? 'grid-cols-4' : 'grid-cols-2'}>
       {RATINGS.filter((r) => fourButtons || r.rating === 1 || r.rating === 3).map(
@@ -46,6 +52,7 @@ export function StudyAnswers({
             onClick={(event) => answer(event, rating)}
             className={`${ANSWER_BUTTON} flex-col gap-0 px-1 py-1.5 ${BAR_HEIGHT}`}
             aria-label={studyAnswersStrings.ratingLabel(label, shown.labels[rating - 1]!)}
+            title={studyAnswersStrings.ratingTitle(label, ratingKey(rating))}
             disabled={failed}
           >
             <span className="text-xs text-muted tabular-nums">{shown.labels[rating - 1]}</span>
@@ -66,6 +73,7 @@ export function StudyAnswers({
           act.reveal();
         }}
         className={`${button.base} ${button.primary} w-full py-2 text-base ${BAR_HEIGHT}`}
+        title={studyAnswersStrings.showAnswerTitle}
       >
         {reviewScreenStrings.showAnswer}
       </button>

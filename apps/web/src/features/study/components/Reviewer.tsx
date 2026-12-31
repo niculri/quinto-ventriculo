@@ -95,6 +95,7 @@ export function Reviewer({ node, rootId, initial }: ReviewerProps) {
         node={node}
         exit={exit}
         full={full}
+        fourButtons={fourButtons}
         medianAnswerMs={initial.plan.medianAnswerMs}
         onReport={reportShown}
         revealed={revealed}

@@ -18,6 +18,7 @@ import { ChooseReview } from './ChooseReview';
 import { ReviewMenu } from './ReviewMenu';
 import { ReviewScreen } from './ReviewScreen';
 import { RoundDone } from './RoundDone';
+import { ShortcutsPopover } from './ShortcutsPopover';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
 import { chooseReviewStrings } from './strings/ChooseReview.strings';
 import { finalReviewStrings } from './strings/FinalReview.strings';
@@ -55,6 +56,7 @@ export function FinalReview({ node, data }: { node: CourseDeckNode; data: StudyD
           {left ? finalReviewStrings.review.left(left) : finalReviewStrings.review.bar}
         </p>
         <div className="flex min-w-0 items-center justify-end gap-1">
+          <ShortcutsPopover mode="review" />
           <FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} />
           {round?.queue[0] ? (
             <ReviewMenu

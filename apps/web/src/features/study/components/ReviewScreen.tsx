@@ -47,6 +47,11 @@ export function ReviewScreen({
         e.currentTarget.blur();
       }}
       className={`${ANSWER_BUTTON} h-[3.25rem] px-1 py-1.5`}
+      title={
+        which === 'again'
+          ? reviewScreenStrings.againTitle(info.label)
+          : reviewScreenStrings.goodTitle(info.label)
+      }
     >
       <span className={`font-semibold ${info.className}`}>{info.label}</span>
     </button>
@@ -76,6 +81,7 @@ export function ReviewScreen({
                 e.currentTarget.blur();
               }}
               className={`${button.base} ${button.primary} h-[3.25rem] w-full py-2 text-base`}
+              title={reviewScreenStrings.showAnswerTitle}
             >
               {reviewScreenStrings.showAnswer}
             </button>

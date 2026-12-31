@@ -16,6 +16,7 @@ import type { StudyExit } from '../model/exit';
 import { useTip } from '../../tips/hooks/useTip';
 import { useCardMaterial } from '../hooks/useCardMaterial';
 import { MoreMenu } from './MoreMenu';
+import { ShortcutsPopover } from './ShortcutsPopover';
 import { SimpleMenu } from './SimpleMenu';
 import { studyTopBarStrings } from './strings/StudyTopBar.strings';
 import { reviewMenuStrings } from './strings/ReviewMenu.strings';
@@ -35,6 +36,7 @@ interface StudyTopBarProps {
   node: CourseDeckNode;
   exit: StudyExit;
   full: boolean;
+  fourButtons: boolean;
   medianAnswerMs: number | null;
   onReport: () => void;
   revealed: boolean;
@@ -58,6 +60,7 @@ export function StudyTopBar({
   node,
   exit,
   full,
+  fourButtons,
   medianAnswerMs,
   onReport,
   revealed,
@@ -89,6 +92,7 @@ export function StudyTopBar({
         <FlagMark full={full} flag={currentFlag} />
         <UndoButton canUndo={canUndo} onUndo={act.undo} />
         <RedoButton canRedo={canRedo} onRedo={act.redo} />
+        <ShortcutsPopover mode="study" full={full} fourButtons={fourButtons} />
         <FullscreenButton fullscreen={fullscreen} onToggle={onToggleFullscreen} />
         {full ? (
           <MoreMenu

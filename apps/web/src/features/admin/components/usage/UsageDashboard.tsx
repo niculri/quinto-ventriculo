@@ -1,6 +1,7 @@
 // The usage dashboard, by groups: the key figures, how much and how they use it, what they use most, and how the site
 // runs. Two or three columns where the screen has room, one on a phone.
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Catalog, ClientErrorsReport, UsageActivity, UsageReport } from '@qv/schema';
 import { formatDateTime } from '../../../../shared/lib/dates';
 import { KPI_LABELS, NO_ACTIVITY, keyFigures } from '../../model/dashboard';
@@ -70,15 +71,26 @@ function Overview({
   );
 }
 
-export function UsageDashboard({ data, errors }: { data: DashboardData | null; errors: Errors }) {
+export function UsageDashboard({
+  data,
+  errors,
+  actions,
+}: {
+  data: DashboardData | null;
+  errors: Errors;
+  actions?: ReactNode;
+}) {
   const [range, setRange] = useState<Range>(30);
   return (
     <>
-      <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky top-[calc(4rem+1px)] z-20 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-bg/95 px-4 py-2.5 backdrop-blur-md sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
         <p className="text-xs text-muted">
           {data ? s.updated(formatDateTime(data.report.generatedAt)) : '\u00a0'}
         </p>
-        <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
+          {actions}
+        </div>
       </div>
       <Overview data={data} errors={errors} range={range} />
       {data ? <Details data={data} errors={errors} range={range} /> : null}

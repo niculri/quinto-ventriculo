@@ -150,6 +150,15 @@ describe('«Uso» as a dashboard', () => {
       'aria-pressed',
       'true',
     );
+    for (const label of [
+      'Últimos 7 días',
+      'Últimos 14 días',
+      'Últimos 180 días',
+      'Últimos 365 días',
+    ]) {
+      await userEvent.click(screen.getByRole('button', { name: label }));
+      expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+    }
   });
 
   it('without the activity, the summary of before with a notice', async () => {

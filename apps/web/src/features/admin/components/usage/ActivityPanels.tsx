@@ -3,6 +3,7 @@
 import type { UsageActivity } from '@qv/schema';
 import { longDay } from '../../model/usageChart';
 import { shortDay } from '../../model/usage';
+import { tickEvery } from '../../model/dashboard';
 import type { Range } from '../../model/dashboard';
 import { Panel } from '../dashboard/Panel';
 import { TrendChart } from '../dashboard/TrendChart';
@@ -26,7 +27,7 @@ function daysOf(activity: UsageActivity, range: Range) {
     days,
     labels: days.map((d) => longDay(d.day, false)),
     axis: days.map((d) => shortDay(d.day)),
-    every: range === 30 ? 7 : 21,
+    every: tickEvery(range),
   };
 }
 

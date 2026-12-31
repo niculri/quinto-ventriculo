@@ -15,9 +15,9 @@ describe('demoActivityRow', () => {
     expect(row()).toEqual(first);
   });
 
-  it('90 days ending today, each with fewer students than its week and its week than its month', () => {
+  it('365 days ending today, each with fewer students than its week and its week than its month', () => {
     const r = row();
-    expect(r.days).toHaveLength(90);
+    expect(r.days).toHaveLength(365);
     expect(r.days.at(-1)!.day).toBe(siteDay(NOW));
     for (const d of r.days) {
       expect(d.dau).toBeLessThanOrEqual(d.wau);

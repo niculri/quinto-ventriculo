@@ -6,6 +6,7 @@ import { answerBar, studyScreen, studyScreenFull } from '../../../shared/ui/styl
 import { studyBackLabel } from '../../catalog/model/tree';
 import type { CourseDeckNode } from '../../catalog/model/tree';
 import { BackButton } from '../../../shared/ui/BackButton';
+import { FullscreenButton } from '../../../shared/ui/FullscreenButton';
 import { cardKey, reviewPools, startRound } from '@qv/study';
 import type { Round, StudyData } from '@qv/study';
 import { studyKeys } from '../../progress/queries';
@@ -17,7 +18,6 @@ import { ChooseReview } from './ChooseReview';
 import { ReviewMenu } from './ReviewMenu';
 import { ReviewScreen } from './ReviewScreen';
 import { RoundDone } from './RoundDone';
-import { FullscreenButton } from './StudyTopBar';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
 import { chooseReviewStrings } from './strings/ChooseReview.strings';
 import { finalReviewStrings } from './strings/FinalReview.strings';

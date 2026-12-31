@@ -497,3 +497,34 @@ describe('a gallery', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });
+
+describe('fullscreen reading', () => {
+  it('toggles with the button and F, hides site chrome, and ignores F when repeated, modified or in a field', async () => {
+    const user = userEvent.setup();
+    renderApp(PATH);
+    const enter = await screen.findByRole('button', { name: 'Pantalla completa' });
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toBeInTheDocument();
+
+    // Button toggles fullscreen on and hides breadcrumbs and menu.
+    await user.click(enter);
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Ruta' })).toBeNull();
+
+    // Repeated F or Ctrl+F do not exit; plain F exits.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', repeat: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
+
+    // Other keys and F inside an input are ignored.
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
+    input.remove();
+
+    await user.keyboard('f');
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toBeInTheDocument();
+  });
+});

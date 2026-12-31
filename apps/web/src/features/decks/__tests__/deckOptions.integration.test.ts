@@ -121,7 +121,9 @@ describe('Opciones: Anki general y Configuración de mazos', () => {
     expect(screen.queryByRole('button', { name: /^Configuración:/ })).toBeNull();
     expect(screen.queryByLabelText('Repasos máximos/día')).toBeNull();
     await chooseIn(hour, '5:00');
-    await userEvent.click(screen.getByRole('switch', { name: 'Límites empiezan desde arriba' }));
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Respetar los límites de los mazos de arriba' }),
+    );
     await userEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]!);
     await screen.findByText('Guardado');
     expect(await study.preferences()).toMatchObject({ dayStartsAt: 5, applyAllParentLimits: true });

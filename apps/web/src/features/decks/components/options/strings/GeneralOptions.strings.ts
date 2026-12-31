@@ -24,11 +24,11 @@ export const generalOptionsStrings = {
     advanced: 'Avanzado',
     learnAhead: 'Límite del estudio por adelantado',
     learnAheadHelp:
-      'Si no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.',
+      'Si no quedan tarjetas listas ahora, adelanta las de aprendizaje que vencen dentro de estos minutos (por ejemplo, 20 min). En 0, espera a que venza cada paso.',
     minutes: 'min',
-    parentLimits: 'Límites empiezan desde arriba',
+    parentLimits: 'Respetar los límites de los mazos de arriba',
     parentLimitsHelp:
-      'Al estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).',
+      'Encendido: si estudias una clase, también cuenta el tope de tarjetas por día de su certamen y su ramo; si ya llegaste al del certamen, la clase no te da más. Apagado: al estudiar una clase, solo cuenta el tope de esa clase.',
     timeZone: (zone: string) => `Zona horaria: ${zone} (la de tu navegador).`,
   },
 } as const;

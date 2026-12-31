@@ -6,7 +6,7 @@ import type { Round } from '@qv/quiz';
 import type { QuizDetail, QuizSectionDetail, QuizSectionSummary } from '@qv/schema';
 import type { CourseRef } from '../../../shared/lib/paths';
 import { paths } from '../../../shared/lib/paths';
-import { useFocusMode } from '../../../shared/ui/focus';
+import { useFullscreen } from '../../../shared/ui/useFullscreen';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
 import { rememberTab } from '../api/tab';
 import type { SavedQuiz } from '../api/repository';
@@ -71,7 +71,10 @@ export function useQuizScreen(o: {
   });
   const { round, current, actions } = session;
   const screen = round?.screen ?? 'cover';
-  useFocusMode(screen === 'question');
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen({
+    active: screen === 'question',
+    baseFocus: true,
+  });
   useRoundInHistory(screen, navigate);
   const popups = usePopups();
   const [revealedAt, setRevealedAt] = useState<string | null>(null);
@@ -94,7 +97,16 @@ export function useQuizScreen(o: {
   useEffect(() => {
     scrollPageTo({ top: 0 });
   }, [position]);
-  useQuizShortcuts({ ...popups, screen, round, current, revealed, reveal, actions });
+  useQuizShortcuts({
+    ...popups,
+    screen,
+    round,
+    current,
+    revealed,
+    reveal,
+    actions,
+    onToggleFullscreen: toggleFullscreen,
+  });
   // A finished round cannot go on: ask first, unless nothing is left to answer.
   const askFinish = (shown: Round) => {
     if (score(shown).answered === shown.queue.length) actions.finishNow();
@@ -104,6 +116,8 @@ export function useQuizScreen(o: {
   return {
     session,
     screen,
+    fullscreen,
+    toggleFullscreen,
     popups,
     revealed,
     reveal,

@@ -17,7 +17,7 @@ export type QuizKeyAction =
 
 export interface KeyPress {
   key: string;
-  /** Before answering, Enter on a focused button is that button's. */
+  /** Enter on a focused button belongs to that button («Siguiente», «Terminar», «Reportar error»…). */
   onButton: boolean;
 }
 
@@ -31,7 +31,7 @@ export interface QuestionState {
 }
 
 function enterAction(press: KeyPress, state: QuestionState, done: boolean): QuizKeyAction | null {
-  if (press.onButton && !done) return null;
+  if (press.onButton) return null;
   if (done) return { kind: 'next' };
   const { question, revealed } = state;
   if (question.kind === 'choice') return { kind: 'none' };

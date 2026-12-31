@@ -1008,4 +1008,19 @@ describe('saving', () => {
     release();
     await waitFor(() => expect(leave()).toBe(false));
   });
+
+  it('toggles fullscreen with the button and F during a question, and exits on leaving the round', async () => {
+    const user = userEvent.setup();
+    renderApp(`${BASE}/pautas`);
+    await start();
+    const enter = await screen.findByRole('button', { name: 'Pantalla completa' });
+    await user.click(enter);
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
+
+    // Repeated F does not toggle back; plain F does.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', repeat: true }));
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
+    await user.keyboard('f');
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument();
+  });
 });

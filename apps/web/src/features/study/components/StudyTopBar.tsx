@@ -1,11 +1,12 @@
 // The study screen's top bar: «Volver», what is left (the three counts, or the time in the simple mode), the card's
 // flag, «Deshacer», «Rehacer», fullscreen and «Más», with the card's material in it and its one-time tip on it.
-import { Flag, Maximize2, Minimize2, Redo2, Undo2 } from 'lucide-react';
+import { Flag, Redo2, Undo2 } from 'lucide-react';
 import type { Counts } from '@qv/srs';
 import { FLAGS } from '@qv/study';
 import type { Shown } from '@qv/study';
 import { paths } from '../../../shared/lib/paths';
 import { BackButton } from '../../../shared/ui/BackButton';
+import { FullscreenButton } from '../../../shared/ui/FullscreenButton';
 import { answerBar, button, fingerArea } from '../../../shared/ui/styles';
 import { keys } from '../../../shared/ui/keys';
 import type { CourseDeckNode } from '../../catalog/model/tree';
@@ -218,40 +219,6 @@ function RedoButton({ canRedo, onRedo }: { canRedo: boolean; onRedo: () => void 
       title={studyTopBarStrings.topBar.redoTitle(keys('Ctrl+Y'))}
     >
       <Redo2 className="size-5 sm:size-4" aria-hidden="true" />
-    </button>
-  );
-}
-
-export function FullscreenButton({
-  fullscreen,
-  onToggle,
-}: {
-  fullscreen: boolean;
-  onToggle: () => void;
-}) {
-  const label = fullscreen
-    ? studyTopBarStrings.topBar.exitFullscreen
-    : studyTopBarStrings.topBar.enterFullscreen;
-  const title = fullscreen
-    ? studyTopBarStrings.topBar.exitFullscreenTitle('F')
-    : studyTopBarStrings.topBar.enterFullscreenTitle('F');
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        onToggle();
-        e.currentTarget.blur();
-      }}
-      className={`${button.base} ${button.ghost} ${fingerArea}`}
-      aria-label={label}
-      aria-pressed={fullscreen}
-      title={title}
-    >
-      {fullscreen ? (
-        <Minimize2 className="size-5 sm:size-4" aria-hidden="true" />
-      ) : (
-        <Maximize2 className="size-5 sm:size-4" aria-hidden="true" />
-      )}
     </button>
   );
 }

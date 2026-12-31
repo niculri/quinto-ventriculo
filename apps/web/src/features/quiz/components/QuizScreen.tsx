@@ -188,6 +188,8 @@ export function QuizScreen(props: {
         <QuizBar
           round={round}
           backLabel={backLabel(course.name, props.assessment?.name)}
+          fullscreen={view.fullscreen}
+          onToggleFullscreen={view.toggleFullscreen}
           restartRef={view.restartRef}
           finishRef={view.finishRef}
           onBack={actions.home}
@@ -219,6 +221,7 @@ export function QuizScreen(props: {
             units={section.units}
             revealed={view.revealed}
             skippable={actions.skippable}
+            paused={Boolean(popups.zoom ?? popups.confirming ?? popups.reporting)}
             onReveal={view.reveal}
             onAnswer={actions.answer}
             onSelfAssess={actions.selfAssess}

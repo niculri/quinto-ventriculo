@@ -4,6 +4,7 @@ import { progress, score } from '@qv/quiz';
 import type { Round } from '@qv/quiz';
 import { Check, Flag, RotateCcw, X } from 'lucide-react';
 import { BackButton } from '../../../shared/ui/BackButton';
+import { FullscreenButton } from '../../../shared/ui/FullscreenButton';
 import { button } from '../../../shared/ui/styles';
 import { quizBarStrings as s } from './strings/QuizBar.strings';
 
@@ -11,12 +12,16 @@ const HBTN = `hbtn ${button.base} ${button.small}`;
 
 function Counts({
   round,
+  fullscreen,
+  onToggleFullscreen,
   restartRef,
   finishRef,
   onRestart,
   onFinish,
 }: {
   round: Round;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
   restartRef: Ref<HTMLButtonElement>;
   finishRef: Ref<HTMLButtonElement>;
   onRestart: () => void;
@@ -39,6 +44,7 @@ function Counts({
         </span>
       </span>
       <span className="hacc">
+        <FullscreenButton fullscreen={fullscreen} onToggle={onToggleFullscreen} />
         <button
           ref={restartRef}
           type="button"
@@ -69,6 +75,8 @@ function Counts({
 export function QuizBar({
   round,
   backLabel,
+  fullscreen,
+  onToggleFullscreen,
   restartRef,
   finishRef,
   onBack,
@@ -77,6 +85,8 @@ export function QuizBar({
 }: {
   round: Round;
   backLabel: string;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
   restartRef: Ref<HTMLButtonElement>;
   finishRef: Ref<HTMLButtonElement>;
   onBack: () => void;
@@ -90,6 +100,8 @@ export function QuizBar({
         <span className="hgrow" />
         <Counts
           round={round}
+          fullscreen={fullscreen}
+          onToggleFullscreen={onToggleFullscreen}
           restartRef={restartRef}
           finishRef={finishRef}
           onRestart={onRestart}

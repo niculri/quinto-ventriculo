@@ -75,11 +75,13 @@ function QuestionTimer({
   round,
   question,
   done,
+  paused,
   onTimeout,
 }: {
   round: Round;
   question: QuizQuestion;
   done: boolean;
+  paused: boolean;
   onTimeout: () => void;
 }) {
   if (!round.seconds) return null;
@@ -90,6 +92,7 @@ function QuestionTimer({
         <CountdownBar
           key={`${round.id}/${round.index}/${question.id}`}
           seconds={round.seconds}
+          paused={paused}
           onTimeout={onTimeout}
         />
       )}
@@ -212,6 +215,7 @@ export function QuestionCard({
   units,
   revealed,
   skippable,
+  paused = false,
   onReveal,
   onAnswer,
   onSelfAssess,
@@ -229,6 +233,7 @@ export function QuestionCard({
   revealed: boolean;
   /** «Saltar» is offered: not halfway through a set of questions. */
   skippable: boolean;
+  paused?: boolean;
   onReveal: () => void;
   onAnswer: (original: number) => void;
   onSelfAssess: (knewIt: boolean) => void;
@@ -248,7 +253,13 @@ export function QuestionCard({
   return (
     <section ref={sectionRef} className="wrap quizq" aria-label={s.question.region}>
       <QuestionMeta entry={entry} sectionLabel={sectionLabel} units={units} />
-      <QuestionTimer round={round} question={question} done={done} onTimeout={onTimeout} />
+      <QuestionTimer
+        round={round}
+        question={question}
+        done={done}
+        paused={paused}
+        onTimeout={onTimeout}
+      />
       <div className="qcard">
         <QuestionBody question={question} onZoom={onZoom} />
         <AnswerInput

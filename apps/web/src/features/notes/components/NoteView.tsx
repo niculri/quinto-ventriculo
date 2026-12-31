@@ -7,6 +7,7 @@ import { Rail } from '../../../shared/ui/Rail';
 import { Toc } from '../../../shared/ui/Toc';
 import { TocBar } from '../../../shared/ui/TocBar';
 import { ImageViewer } from '../../../shared/ui/ImageViewer';
+import { FullscreenButton } from '../../../shared/ui/FullscreenButton';
 import { StatusToast } from '../../../shared/ui/Toast';
 import { noteViewStrings } from './strings/NoteView.strings';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
@@ -45,16 +46,28 @@ export function NoteView({
     setImage,
     hasPractice,
     tip,
+    fullscreen,
+    toggleFullscreen,
     ...popups
   } = useNoteView(note, location, remember);
   const { setReporting, targetOf } = popups;
   return (
     <div className={page}>
-      <PageCrumbs thing={['note', note.id]} items={noteCrumbs(location, note.title)} />
+      {fullscreen ? (
+        <div className="fixed top-3 right-3 z-40">
+          <FullscreenButton
+            fullscreen
+            onToggle={toggleFullscreen}
+            className="border border-border bg-surface/90 shadow-sm backdrop-blur-sm"
+          />
+        </div>
+      ) : (
+        <PageCrumbs thing={['note', note.id]} items={noteCrumbs(location, note.title)} />
+      )}
       <article className={`${readingColumn} min-w-0`}>
-        <NoteHeader note={note} />
+        <NoteHeader note={note} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
 
-        {toc.length ? (
+        {!fullscreen && toc.length ? (
           <TocBar
             bar={tocBar}
             toc={toc}

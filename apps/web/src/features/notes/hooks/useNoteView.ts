@@ -1,10 +1,11 @@
 // The state of an article's page: the open image, the report and its thanks, the selection, the index (and its
 // phone panel), the reading position and place, «Ponte a prueba», the last note, the tip and arriving at a section.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { Note, ReportCategory } from '@qv/schema';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
 import { useActiveSection } from '../../../shared/hooks/useActiveSection';
+import { useFullscreen } from '../../../shared/ui/useFullscreen';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { useTocBar } from '../../../shared/hooks/useTocBar';
 import { activeTitle } from '../../../shared/lib/toc';
@@ -76,6 +77,24 @@ export function useNoteView(note: Note, location: NoteLocation | null, remember:
 
   const current = activeTitle(toc, active);
   const tocBar = useTocBar(tocOpen, setTocOpen);
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen();
+  const onFullscreenKey = useEffectEvent((e: KeyboardEvent) => {
+    if (image || reporting || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.key.toLowerCase() !== 'f') return;
+    if (
+      e.target instanceof HTMLElement &&
+      (e.target.isContentEditable || e.target.closest('input, textarea, select'))
+    ) {
+      return;
+    }
+    e.preventDefault();
+    toggleFullscreen();
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onFullscreenKey(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   return {
     content: contentRef,
@@ -97,6 +116,8 @@ export function useNoteView(note: Note, location: NoteLocation | null, remember:
     tip,
     current,
     tocBar,
+    fullscreen,
+    toggleFullscreen,
   };
 }
 

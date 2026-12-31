@@ -12,7 +12,7 @@ exports[`«Anki general», what it says > while it loads it says so; then where 
   ],
   [
     "Avanzado",
-    "AvanzadoLímite del estudio por adelantadoSi no queda nada más, adelanta las tarjetas de aprendizaje que vencen dentro de este tiempo.minLímites empiezan desde arribaAl estudiar un mazo, también cuentan los límites de los mazos de arriba (el certamen, el ramo…).Zona horaria: <zone> (la de tu navegador).",
+    "AvanzadoLímite del estudio por adelantadoSi no quedan tarjetas listas ahora, adelanta las de aprendizaje que vencen dentro de estos minutos (por ejemplo, 20 min). En 0, espera a que venza cada paso.minRespetar los límites de los mazos de arribaEncendido: si estudias una clase, también cuenta el tope de tarjetas por día de su certamen y su ramo; si ya llegaste al del certamen, la clase no te da más. Apagado: al estudiar una clase, solo cuenta el tope de esa clase.Zona horaria: <zone> (la de tu navegador).",
   ],
 ]
 `;

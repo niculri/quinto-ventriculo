@@ -42,7 +42,7 @@ describe('the keys of a question', () => {
     expect(keyAction(key(' '), state)).toBeNull();
   });
 
-  it('S skips while it can; Enter goes on once answered, and before that is the button’s', () => {
+  it('S skips while it can; Enter goes on once answered, and on any button belongs to that button', () => {
     const r = round();
     const state = { round: r, question: choice, revealed: false };
     expect(keyAction(key('s'), state)).toEqual({ kind: 'skip' });
@@ -51,7 +51,8 @@ describe('the keys of a question', () => {
     expect(keyAction(key('Enter', true), state)).toBeNull();
     const answered = answerChoice(r, infos[0]!, 0);
     const done = { round: answered, question: choice, revealed: false };
-    expect(keyAction(key('Enter', true), done)).toEqual({ kind: 'next' });
+    expect(keyAction(key('Enter'), done)).toEqual({ kind: 'next' });
+    expect(keyAction(key('Enter', true), done)).toBeNull();
     expect(keyAction(key('2'), done)).toBeNull();
     expect(keyAction(key('s'), done)).toBeNull();
   });

@@ -1,4 +1,4 @@
-// The keys of a question on screen (`model/keys.ts`), on the window, while no popup is open and not inside a field.
+// The keys of a question on screen (`model/keys.ts`) plus F for fullscreen, on the window, while no popup is open.
 import { useEffect } from 'react';
 import type { Round } from '@qv/quiz';
 import type { OpenImage } from '../../../shared/ui/ImageViewer';
@@ -17,8 +17,20 @@ export function useQuizShortcuts(o: {
   revealed: boolean;
   reveal: () => void;
   actions: RoundActions;
+  onToggleFullscreen: () => void;
 }) {
-  const { zoom, confirming, reporting, screen, round, current, revealed, reveal, actions } = o;
+  const {
+    zoom,
+    confirming,
+    reporting,
+    screen,
+    round,
+    current,
+    revealed,
+    reveal,
+    actions,
+    onToggleFullscreen,
+  } = o;
   useEffect(() => {
     const run = (a: QuizKeyAction) => {
       if (a.kind === 'skip') actions.skip();
@@ -35,6 +47,11 @@ export function useQuizShortcuts(o: {
       // A switch (a criterion of an essay) is not a field: the keys go on working with one focused.
       const field = 'textarea, select, input:not([type="checkbox"])';
       if (e.target instanceof HTMLElement && e.target.closest(field)) return;
+      if (e.key.toLowerCase() === 'f') {
+        if (!e.repeat) onToggleFullscreen();
+        e.preventDefault();
+        return;
+      }
       const a = keyAction(
         { key: e.key, onButton: e.target instanceof HTMLButtonElement },
         { round, question: current.question, revealed, skippable: actions.skippable },
@@ -45,5 +62,16 @@ export function useQuizShortcuts(o: {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions, confirming, current, reporting, reveal, revealed, round, screen, zoom]);
+  }, [
+    actions,
+    confirming,
+    current,
+    onToggleFullscreen,
+    reporting,
+    reveal,
+    revealed,
+    round,
+    screen,
+    zoom,
+  ]);
 }

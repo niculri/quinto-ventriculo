@@ -53,7 +53,7 @@ describe('usage snapshot', () => {
     const s = await refresh(owner);
     expect(s.groups_hash).toBe('h1');
     expect(s.usage.decks).toEqual([expect.objectContaining({ deck_id: 'u1', answers: 12 })]);
-    expect(s.activity.days).toHaveLength(90);
+    expect(s.activity.days).toHaveLength(365);
     expect(s.atlas.last_7).toBeDefined();
     const live = await callAs<Snapshot['usage']>(
       db,

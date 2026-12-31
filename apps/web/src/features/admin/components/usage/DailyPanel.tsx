@@ -4,6 +4,7 @@ import type { UsageActivity, UsageReport } from '@qv/schema';
 import { Select } from '../../../../shared/ui/Select';
 import { dailyOptions, dailyValues } from '../../model/daily';
 import type { DailyMetric } from '../../model/daily';
+import { tickEvery } from '../../model/dashboard';
 import type { Range } from '../../model/dashboard';
 import { dailyStrings } from '../../model/strings/daily.strings';
 import { NUMBER, shortDay } from '../../model/usage';
@@ -51,7 +52,7 @@ export function DailyPanel({
         label={s.chart(name)}
         labels={days.map((d) => longDay(d.day, false))}
         axisLabels={days.map((d) => shortDay(d.day))}
-        tickEvery={range === 30 ? 7 : 21}
+        tickEvery={tickEvery(range)}
         series={[{ key: metric, label: name, color: 'var(--brand)', values }]}
       />
     </Panel>

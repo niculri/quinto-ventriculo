@@ -1,9 +1,11 @@
-// «Servidores»: how the site runs on AWS in the last day, week or month.
-import { useState } from 'react';
+// «Servidores»: how the site runs on AWS in the last day, week or month, with its own sticky toolbar that replaces
+// the usage period bar when scrolling into the servers section.
+import { useId, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import type { ServerRange } from '@qv/schema';
 import { ErrorWithRetry } from '../../../../shared/ui/Notice';
+import { button } from '../../../../shared/ui/styles';
 import { useServers } from '../../hooks/useServers';
-import { Group } from '../dashboard/Group';
 import { RangeSwitch } from '../dashboard/RangeSwitch';
 import {
   ApiAreasPanel,
@@ -16,14 +18,34 @@ import {
 import { serversGroupStrings as s } from './strings/ServersGroup.strings';
 
 export function ServersGroup() {
+  const id = useId();
   const [range, setRange] = useState<ServerRange>('day');
   const servers = useServers(range);
   const report = servers.data ?? null;
   return (
-    <Group
-      title={s.title}
-      aside={<RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />}
-    >
+    <section aria-labelledby={id} className="mt-8">
+      <div className="sticky top-[calc(4rem+1px)] z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-bg/95 py-2.5 backdrop-blur-md">
+        <h2 id={id} className="text-xs font-semibold tracking-wider text-muted uppercase">
+          {s.title}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
+          <button
+            type="button"
+            className={`${button.base} ${button.small}`}
+            onClick={() => {
+              void servers.refetch();
+            }}
+            disabled={servers.isFetching}
+          >
+            <RefreshCw
+              className={`size-3.5 ${servers.isFetching ? 'motion-safe:animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            {s.refresh}
+          </button>
+        </div>
+      </div>
       {servers.isError ? (
         <ErrorWithRetry error={servers.error} onRetry={() => void servers.refetch()} />
       ) : (
@@ -38,6 +60,6 @@ export function ServersGroup() {
           </div>
         </div>
       )}
-    </Group>
+    </section>
   );
 }

@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.usage_activity_figures()
 AS $function$
 declare
   v_today date := public.site_day(now());
-  v_from date := v_today - 89;
+  v_from date := v_today - 364;
   v_last30 date := v_today - 29;
   v_month date := (date_trunc('month', v_today)::date - interval '11 months')::date;
   v_cohort date := date_trunc('week', v_today)::date - 49;
@@ -81,7 +81,7 @@ begin
            count(c.size) filter (where c.size = 1) as dau,
            count(c.size) filter (where c.size = 7) as wau,
            count(c.size) filter (where c.size = 30) as mau
-      from (select v_from + i as day from generate_series(0, 89) i) g
+      from (select v_from + i as day from generate_series(0, 364) i) g
       left join covered c on c.day = g.day
      group by g.day
   ),

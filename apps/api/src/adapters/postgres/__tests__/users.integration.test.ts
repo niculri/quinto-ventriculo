@@ -224,7 +224,7 @@ describe('what the panel charts', () => {
       truncate panel.usage_events; insert into panel.usage_events (at, kind, path, context)
         values (now(), 'note', '/api/notes/a', ''), (now() - interval '3 days', 'search', '/api/search', 'note')`);
     const days = await postgresDailyFigures(users).read();
-    expect(days).toHaveLength(90);
+    expect(days).toHaveLength(365);
     expect(days.at(-1)).toMatchObject({ accounts: 1, notes: 1, searches: 0, cards: 0 });
     expect(days.at(-4)).toMatchObject({ accounts: 0, notes: 0, searches: 1 });
   });

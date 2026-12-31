@@ -182,7 +182,7 @@ export const UsageActivity = z.object({
 export type UsageActivity = z.infer<typeof UsageActivity>;
 
 /** How many site days `UsageActivity.days` covers, today included. */
-export const ACTIVITY_DAYS = 90;
+export const ACTIVITY_DAYS = 365;
 
 export const UsageReport = z.object({
   generatedAt: z.iso.datetime({ offset: true }),

@@ -244,11 +244,11 @@ describe('GET /api/admin/usage', () => {
     }
   });
 
-  it('the students’ activity of 90 days; without it (or out of shape), the rest of the report and «activity: null»', async () => {
+  it('the students’ activity of 365 days; without it (or out of shape), the rest of the report and «activity: null»', async () => {
     const body = UsageReport.parse(
       await (await get(appWith().app, '/api/admin/usage', ADMIN)).json(),
     );
-    expect(body.activity?.days).toHaveLength(90);
+    expect(body.activity?.days).toHaveLength(365);
     expect(body.activity?.days.at(-1)?.day).toBe(body.today);
     for (const activity of [
       async () => {

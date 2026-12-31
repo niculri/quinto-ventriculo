@@ -1,4 +1,5 @@
 // «Administración» → «Uso»: how much the site is used, in figures of 5 students or more, never who.
+import type { ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Catalog, UsageReport } from '@qv/schema';
@@ -32,25 +33,30 @@ export function UsagePage() {
           accounts: access.data.openToDomain ? accountCount(access.data) : null,
         }
       : null;
+  const refreshButton = (
+    <button
+      type="button"
+      className={`${button.base} ${button.small}`}
+      onClick={() => {
+        recompute.mutate();
+      }}
+      disabled={!usage.data || recompute.isPending}
+    >
+      <RefreshCw
+        className={`size-3.5 ${recompute.isPending ? 'motion-safe:animate-spin' : ''}`}
+        aria-hidden="true"
+      />
+      {s.refresh}
+    </button>
+  );
+  const inDashboard =
+    !usage.isError && !catalog.isError && !access.isError && (!data || !!data.usage.activity);
   return (
     <>
       <AdminSectionTitle title={s.title}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            type="button"
-            className={`${button.base} ${button.small}`}
-            onClick={() => {
-              recompute.mutate();
-            }}
-            disabled={!usage.data || recompute.isPending}
-          >
-            <RefreshCw
-              className={`size-3.5 ${recompute.isPending ? 'motion-safe:animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            {s.refresh}
-          </button>
-        </div>
+        {inDashboard ? null : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{refreshButton}</div>
+        )}
       </AdminSectionTitle>
       <p className="mt-2 text-sm text-muted">
         {s.intro} {s.errorsBefore}
@@ -72,7 +78,7 @@ export function UsagePage() {
           />
         </div>
       ) : (
-        <Body data={data} errors={errors} />
+        <Body data={data} errors={errors} refreshButton={refreshButton} />
       )}
     </>
   );
@@ -85,7 +91,15 @@ type Loaded = {
 } | null;
 
 /** The dashboard, also while it loads; the summary of before when the activity could not be read. */
-function Body({ data, errors }: { data: Loaded; errors: ReturnType<typeof useClientErrors> }) {
+function Body({
+  data,
+  errors,
+  refreshButton,
+}: {
+  data: Loaded;
+  errors: ReturnType<typeof useClientErrors>;
+  refreshButton: ReactNode;
+}) {
   if (!data || data.usage.activity) {
     return (
       <UsageDashboard
@@ -100,6 +114,7 @@ function Body({ data, errors }: { data: Loaded; errors: ReturnType<typeof useCli
             : null
         }
         errors={errors}
+        actions={refreshButton}
       />
     );
   }

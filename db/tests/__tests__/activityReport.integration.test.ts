@@ -70,8 +70,8 @@ async function seeded() {
 describe('admin_activity_report', () => {
   it('counts the active students of each day and of the 7 and 30 days up to it, and the new ones', async () => {
     const r = await report(await seeded());
-    expect(r.days).toHaveLength(90);
-    const back = (n: number) => r.days[89 - n]!;
+    expect(r.days).toHaveLength(365);
+    const back = (n: number) => r.days[364 - n]!;
     expect(back(0)).toEqual({
       day: back(0).day,
       dau: 1,

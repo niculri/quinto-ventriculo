@@ -4,7 +4,12 @@ import type { ActivityDay, UsageActivity } from '@qv/schema';
 import { NUMBER } from './usage';
 import { dashboardStrings as s } from './strings/dashboard.strings';
 
-export type Range = 30 | 90;
+export type Range = 7 | 14 | 30 | 90 | 180 | 365;
+
+const TICKS: Record<Range, number> = { 7: 1, 14: 2, 30: 7, 90: 21, 180: 30, 365: 60 };
+
+/** X-axis label spacing for a given day window so tick labels never crowd each other. */
+export const tickEvery = (range: Range): number => TICKS[range];
 
 const sum = (days: readonly ActivityDay[], key: keyof Omit<ActivityDay, 'day'>) =>
   days.reduce((t, d) => t + d[key], 0);
@@ -85,7 +90,7 @@ export function keyFigures(activity: UsageActivity, errors: number | null): KpiF
       value: NUMBER.format(last?.mau ?? 0),
       change: change(last?.mau ?? 0, at(30)?.mau),
       against: s.against.monthBefore,
-      trend: days.map((d) => d.mau),
+      trend: days.slice(-90).map((d) => d.mau),
     },
     {
       key: 'stickiness',

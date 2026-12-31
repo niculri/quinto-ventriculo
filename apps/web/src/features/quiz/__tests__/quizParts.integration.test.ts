@@ -1022,5 +1022,11 @@ describe('saving', () => {
     expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument();
     await user.keyboard('f');
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument();
+
+    // After answering, Enter away from any button advances to the next question.
+    await user.click(option(/Splicing alternativo/));
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(/^2 \//)).toBeInTheDocument();
   });
 });

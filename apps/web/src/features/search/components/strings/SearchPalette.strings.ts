@@ -8,4 +8,5 @@ export const searchPaletteStrings = {
   nothingFor: 'Nada para «',
   nothingAfter: '». Prueba con otra palabra o sin abreviaturas.',
   seeAll: 'Ver todos los resultados',
+  searchAtlas: 'Buscar en Atlas anatomía',
 } as const;

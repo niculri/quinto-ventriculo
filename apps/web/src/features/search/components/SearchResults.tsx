@@ -42,7 +42,10 @@ export function SearchResults({
           {query}
           {s.nothingAfter}
         </p>
-        <p className="mt-3">
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          <Link to={paths.platesSearch(query)} className="font-medium text-brand hover:underline">
+            {s.searchAtlas(query)}
+          </Link>
           <Link to={paths.courses} className="font-medium text-brand hover:underline">
             {s.career}
           </Link>
@@ -86,6 +89,11 @@ export function SearchResults({
           </li>
         ))}
       </ol>
+      <p className="mt-6 text-sm text-muted">
+        <Link to={paths.platesSearch(query)} className="font-medium text-brand hover:underline">
+          {s.searchAtlas(query)}
+        </Link>
+      </p>
     </>
   );
 }

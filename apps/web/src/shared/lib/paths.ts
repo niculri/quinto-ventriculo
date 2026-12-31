@@ -54,6 +54,7 @@ export const paths = {
   news: '/news',
   search: (query?: string) => withQuery('/search', { q: query?.trim() }),
   plates: '/plates',
+  platesSearch: (query: string) => withQuery('/plates', { q: query.trim() }),
   semester: (number: number) => `/semesters/${number}`,
   course: (course: CourseRef) => `/semesters/${course.semester}/courses/${seg(course.id)}`,
   /** The course's page with «Qué estás estudiando» open, to turn on what to study. */

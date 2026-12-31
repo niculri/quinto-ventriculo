@@ -8,6 +8,7 @@ export const searchResultsStrings = {
   nothingAfter:
     '». Prueba con el comienzo de la palabra, con otro nombre de la estructura o sin abreviaturas.',
   career: 'Ver toda la carrera',
+  searchAtlas: (q: string) => `Buscar «${q}» en Atlas anatomía`,
   sections: (n: number) => (n === 1 ? 'sección' : 'secciones'),
   in: ' en ',
   notes: (n: number) => (n === 1 ? 'apunte' : 'apuntes'),

@@ -66,7 +66,7 @@ function PaletteContent({ close }: { close: () => void }) {
           setSelected((i) => Math.max(i - 1, 0));
         } else if (e.key === 'Enter' && text.trim()) {
           e.preventDefault();
-          const r = results[selected];
+          const r = query === text.trim() ? results[selected] : undefined;
           go(r ? resultLink(r, catalog) : seeAll);
         }
       }}
@@ -118,15 +118,31 @@ function PaletteContent({ close }: { close: () => void }) {
       </div>
 
       {typed ? (
-        <button
-          type="button"
-          onClick={() => go(seeAll)}
-          className="flex w-full items-center justify-between border-t border-border px-5 py-3 text-sm text-muted hover:bg-surface-2 hover:text-ink"
-        >
-          {s.seeAll}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </button>
+        <PaletteFooter onSeeAll={() => go(seeAll)} onAtlas={() => go(paths.platesSearch(text))} />
       ) : null}
+    </div>
+  );
+}
+
+function PaletteFooter({ onSeeAll, onAtlas }: { onSeeAll: () => void; onAtlas: () => void }) {
+  return (
+    <div className="divide-y divide-border border-t border-border">
+      <button
+        type="button"
+        onClick={onSeeAll}
+        className="flex w-full items-center justify-between px-5 py-3 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+      >
+        {s.seeAll}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={onAtlas}
+        className="flex w-full items-center justify-between px-5 py-3 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+      >
+        {s.searchAtlas}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }

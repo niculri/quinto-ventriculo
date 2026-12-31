@@ -358,4 +358,35 @@ describe('the page of results counts the search', () => {
     await user.click(await screen.findByRole('link', { name: /^Ribosomas/ }));
     await waitFor(() => expect(sent).toEqual([{ kind: 'search', from: 'search' }]));
   });
+
+  it('links to Atlas anatomía from both the search page and the quick search palette', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/search?q=humero', {
+      api: fakeApi({ search: async (q) => ({ query: q, results: [] }) }),
+    });
+    const atlasLink = await screen.findByRole('link', {
+      name: 'Buscar «humero» en Atlas anatomía',
+    });
+    expect(atlasLink).toHaveAttribute('href', '/plates?q=humero');
+
+    await user.keyboard('{Control>}k{/Control}');
+    const box = await screen.findByRole('combobox', { name: 'Buscar en la página' });
+    await user.type(box, 'radio');
+    await user.click(screen.getByRole('button', { name: 'Buscar en Atlas anatomía' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plates'));
+    expect(router.state.location.search).toBe('?q=radio');
+  });
+
+  it('Enter before the debounced results catch up opens the search page instead of a stale result', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/home');
+    await user.click(await screen.findByRole('button', { name: /Buscar/ }));
+    const box = await screen.findByRole('combobox', { name: 'Buscar en la página' });
+    await user.type(box, 'ribo');
+    await screen.findByRole('option');
+    await user.clear(box);
+    await user.type(box, 'mitocondria{Enter}');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
+    expect(router.state.location.search).toBe('?q=mitocondria');
+  });
 });

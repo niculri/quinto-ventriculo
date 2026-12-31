@@ -82,7 +82,13 @@ export function DeckStudyPanel({
                 <Skeleton className="h-4 w-[5.5rem]" />
               )}
             </div>
-            {node.depth === 3 ? <FinalReviewLink node={node} view={view} /> : null}
+            {node.depth === 3 || node.depth === 4 ? (
+              <FinalReviewLink
+                node={node}
+                seen={view?.facts.seen ?? seen?.get(node.id)?.seen ?? 0}
+                reviewDays={Boolean(view?.reviewDays)}
+              />
+            ) : null}
           </div>
           <SimpleDetails
             node={node}

@@ -53,6 +53,12 @@ describe('a deck’s page, what it says', () => {
     );
   });
 
+  it('offers «Repaso final» on a week deck too', async () => {
+    renderApp(`${ASSESSMENT_PATH}/s1-semana-de-prueba`, { study: await student() });
+    const review = await screen.findByRole('button', { name: 'Repaso final' });
+    expect(review).toHaveAttribute('title', 'Se activa cuando hayas visto tarjetas');
+  });
+
   it('the options of an assessment and the rows of its decks, with their texts', async () => {
     renderApp(ASSESSMENT_PATH, { study: await student() });
     const box = await screen.findByRole('region', { name: 'Opciones de Certamen 1' });

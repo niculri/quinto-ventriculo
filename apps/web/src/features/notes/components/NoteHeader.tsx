@@ -44,7 +44,13 @@ export function NoteHeader({
             </ul>
           ) : null}
         </details>
-        {fullscreen ? null : <FullscreenButton fullscreen={false} onToggle={onToggleFullscreen} />}
+        {fullscreen ? null : (
+          <FullscreenButton
+            fullscreen={false}
+            onToggle={onToggleFullscreen}
+            className="!h-5 !min-h-0 !py-0"
+          />
+        )}
       </div>
     </header>
   );

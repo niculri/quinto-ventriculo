@@ -32,7 +32,10 @@ export function AnkiBlock({ node }: { node: CourseDeckNode }) {
   // Off, today is what it would give once «Estudiar» turns it on.
   const today = useDeckCounts(deck.data, turnOn);
   const own = today.counts?.get(node.id);
-  const { notice, failed, starting, turnOnAndStudy, save } = useDeckSwitches(node.id);
+  const { notice, failed, starting, turnOnAndStudy, save } = useDeckSwitches(
+    node.id,
+    node.ref.course.id,
+  );
   const t = simpleDeckTreeStrings.tree;
   return (
     <div className={`${card} ${boxPad}`}>

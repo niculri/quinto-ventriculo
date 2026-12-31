@@ -1,17 +1,19 @@
-// What a deck list saves of its switches, and «Estudiar» on something off: it turns it on, goes to study it and leaves
-// the notice to undo that, shown when coming back to a list of the same deck (armed when this one goes away).
+// What a deck list saves of its switches, and «Estudiar» on something off: it turns it on, restores a removed course
+// to Inicio, goes to study and leaves the notice to undo that when coming back to a list of the same deck.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import type { DeckActivation } from '@qv/schema/user';
 import { paths } from '../../../shared/lib/paths';
 import type { FromQuery } from '../../../shared/lib/paths';
 import type { CourseDeckNode } from '../../catalog/model/tree';
-import { useSetActivation } from '../../progress/queries';
+import { usePreferences, useSavePreferences, useSetActivation } from '../../progress/queries';
 import { activationNotice } from '../model/activationNotice';
 
-export function useDeckSwitches(rootId: string) {
+export function useDeckSwitches(rootId: string, courseId: string) {
   const stored = useSyncExternalStore(activationNotice.subscribe, activationNotice.get);
   const activate = useSetActivation();
+  const { prefs } = usePreferences();
+  const savePrefs = useSavePreferences({ answers: false });
   const navigate = useNavigate();
   const [starting, setStarting] = useState<string | null>(null);
   const shownRef = useRef(false);
@@ -25,13 +27,23 @@ export function useDeckSwitches(rootId: string) {
       shownRef.current = false;
     };
   }, []);
+  const restoreCourse = (changes: DeckActivation[]) => {
+    if (!prefs || !changes.some((c) => c.active) || !prefs.removedCourses.includes(courseId))
+      return;
+    savePrefs.mutate({
+      from: prefs,
+      to: { ...prefs, removedCourses: prefs.removedCourses.filter((id) => id !== courseId) },
+    });
+  };
   const save = (changes: DeckActivation[]) => {
     activationNotice.clear();
     activate.mutate(changes);
+    restoreCourse(changes);
   };
   /** `query` goes with the study's address, like the gymkana's way back. */
   const turnOnAndStudy = (deck: CourseDeckNode, changes: DeckActivation[], query?: FromQuery) => {
     setStarting(deck.id);
+    restoreCourse(changes);
     activate.mutateAsync(changes).then(
       () => {
         activationNotice.show(

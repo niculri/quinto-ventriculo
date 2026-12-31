@@ -42,7 +42,10 @@ export function SimpleDeckTree({
 }) {
   const { collapsed, toggle } = useCollapsed();
   const { prefs } = usePreferences();
-  const { notice, failed, starting, save, turnOnAndStudy } = useDeckSwitches(root.id);
+  const { notice, failed, starting, save, turnOnAndStudy } = useDeckSwitches(
+    root.id,
+    root.ref.course.id,
+  );
   const known = plan ?? EMPTY_PLAN;
   const nodes = allNodes(root);
   const a = activation(nodes, known);

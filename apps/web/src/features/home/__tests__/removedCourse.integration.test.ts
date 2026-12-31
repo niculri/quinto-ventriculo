@@ -46,4 +46,14 @@ describe('a course taken out of «Tus ramos»', () => {
     );
     expect(await within(again).findByRole('link', { name: /Anatomía I/ })).toBeInTheDocument();
   });
+
+  it('comes back to «Tus ramos» when the student turns on one of its decks', async () => {
+    const study = fullAnkiStudy();
+    await study.savePreferences({ removedCourses: { add: ['anatomia-1'], remove: [] } });
+    await study.setDeckActivations([{ deckId: '5', active: false }]);
+    renderApp('/semesters/1/courses/anatomia-1/anki/certamen-1', { study });
+    const toggle = await screen.findByRole('switch', { name: /S1 - Semana de prueba/ });
+    await userEvent.click(toggle);
+    await waitFor(async () => expect((await study.preferences())?.removedCourses).toEqual([]));
+  });
 });

@@ -12,4 +12,10 @@ export const reportGroupRowStrings = {
   inVersion: (v: number) => ` en la versión ${v}`,
   reopen: 'Reabrir',
   notReopened: 'No se pudo reabrir.',
+  selectGroup: (code: string) => `Seleccionar ${code}`,
+  expand: 'Ver detalles',
+  collapse: 'Ocultar detalles',
+  quickFixed: 'Corregido',
+  quickNotError: 'No es error',
+  notResolved: 'No se pudo resolver.',
 } as const;

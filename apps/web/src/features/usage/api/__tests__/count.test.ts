@@ -15,14 +15,30 @@ import { QUIZ } from '../../../../test/fixtures/quiz';
 import { renderApp } from '../../../../test/render';
 import { ApiClientContext } from '../../../../shared/hooks/useApi';
 import type { ApiClient } from '../../../../shared/lib/api';
-import { countSearch, forgetLastSearch, useCountOpen } from '../count';
+import {
+  countClick,
+  countFriction,
+  countFunnel,
+  countSearch,
+  forgetLastSearch,
+  useCountOpen,
+} from '../count';
 
 function spyApi() {
   const sent: UsageOpenRequest[] = [];
+  const all: UsageOpenRequest[] = [];
   const read: string[] = [];
   const api = fakeApi({
     usageOpen: async (body) => {
-      sent.push(body);
+      all.push(body);
+      if (
+        body.kind === 'note' ||
+        body.kind === 'deck' ||
+        body.kind === 'quiz' ||
+        body.kind === 'search'
+      ) {
+        sent.push(body);
+      }
       return { ok: true as const };
     },
   });
@@ -31,7 +47,7 @@ function spyApi() {
     read.push(`quiz:${id}`);
     return quiz(id, signal);
   };
-  return { api, sent, read };
+  return { api, sent, all, read };
 }
 
 const ARTICLE = '/semesters/2/courses/biologia-celular/notes/11-traduccion';
@@ -187,6 +203,46 @@ describe('what is opened', () => {
     // Opening the note counts too, on its own; the search counts once, when the result is chosen.
     expect(sent.filter((e) => e.kind === 'search')).toEqual([{ kind: 'search', from: 'search' }]);
   });
+
+  it('counts clicks on study start, final review, and atlas search links', async () => {
+    const { api, all } = spyApi();
+    const study = fullAnkiStudy();
+    const first = openApp(DECK_PATH, { api, study });
+    const panel = await screen.findByRole('region', { name: 'Estudiar' });
+    const startLink = await within(panel).findByRole('link', { name: 'Estudiar' });
+    await userEvent.click(startLink);
+    expect(all).toContainEqual({ kind: 'click', action: 'study.start' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar respuesta' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Bien/ }));
+    first.unmount();
+
+    const second = openApp(DECK_PATH, { api, study });
+    const review = await screen.findByRole('link', { name: 'Repaso final' });
+    await userEvent.click(review);
+    expect(all).toContainEqual({ kind: 'click', action: 'study.final_review' });
+    second.unmount();
+
+    const third = openApp('/search', { api });
+    const box = await screen.findByRole('searchbox', { name: 'Buscar en todos los apuntes' });
+    await userEvent.type(box, 'ribosomas');
+    const atlas = await screen.findByRole('link', {
+      name: /Buscar «ribosomas» en Atlas anatomía/i,
+    });
+    await userEvent.click(atlas);
+    expect(all).toContainEqual({ kind: 'click', action: 'search.atlas' });
+    third.unmount();
+
+    api.search = async () => [];
+    const empty = openApp('/search', { api });
+    const emptyBox = await screen.findByRole('searchbox', { name: 'Buscar en todos los apuntes' });
+    await userEvent.type(emptyBox, 'xyzsinresultados');
+    const emptyAtlas = await screen.findByRole('link', {
+      name: /Buscar «xyzsinresultados» en Atlas anatomía/i,
+    });
+    await userEvent.click(emptyAtlas);
+    expect(all).toContainEqual({ kind: 'friction', issue: 'empty_search', page: '/search' });
+    empty.unmount();
+  });
 });
 
 describe('a search, without the page', () => {
@@ -225,5 +281,32 @@ describe('a search, without the page', () => {
     expect(() => countSearch(atOnce, 'dos', 'home')).not.toThrow();
     // A rejection nobody handles is reported once what is queued has run.
     await nextTurn();
+  });
+
+  it('sends clicks, funnels and throttled friction, and skips all of them with saveData on', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { api, all } = spyApi();
+    countClick(api, 'study.start');
+    countFunnel(api, 'study.open');
+    countFriction(api, 'empty_search', '/search');
+    countFriction(api, 'empty_search', '/search');
+    vi.advanceTimersByTime(60_000);
+    countFriction(api, 'empty_search', '/search');
+    expect(all).toEqual([
+      { kind: 'click', action: 'study.start' },
+      { kind: 'funnel', step: 'study.open' },
+      { kind: 'friction', issue: 'empty_search', page: '/search' },
+      { kind: 'friction', issue: 'empty_search', page: '/search' },
+    ]);
+
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: { saveData: true },
+    });
+    countClick(api, 'study.start');
+    countFunnel(api, 'study.done');
+    countFriction(api, 'not_found', '/missing');
+    expect(all).toHaveLength(4);
+    Reflect.deleteProperty(navigator, 'connection');
   });
 });

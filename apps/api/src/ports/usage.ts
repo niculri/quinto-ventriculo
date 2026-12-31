@@ -1,13 +1,12 @@
 // What the API counts of how the site is used: opens and searches as anonymous points, the users' database figures and
 // what happened each day.
-import type { DailyFigures, SearchContext, UsageEventKind } from '@qv/schema';
+import type { DailyFigures, SearchContext, UsageEventKind, UsageSignals } from '@qv/schema';
 import type { UsageCloudflareFigures } from '@qv/schema/http';
 
-export interface UsageEvent {
-  kind: UsageEventKind;
-  path: string;
-  context?: SearchContext;
-}
+export type UsageEvent =
+  | { kind: UsageEventKind; path: string; context?: SearchContext }
+  | { kind: 'click' | 'funnel'; path: string; context?: undefined }
+  | { kind: 'friction'; path: string; context: string };
 
 /** Never awaited and never fails: a point lost is better than an answer changed. */
 export interface UsageRecorder {
@@ -18,6 +17,7 @@ export interface OpenCounts {
   hourly: { hour: string; kind: UsageEventKind; count: number }[];
   items: { kind: 'note' | 'deck' | 'quiz'; path: string; count: number }[];
   searches: { context: string; count: number }[];
+  signals?: UsageSignals | undefined;
 }
 
 export interface UsageOpensReader {

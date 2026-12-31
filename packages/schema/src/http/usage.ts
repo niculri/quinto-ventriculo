@@ -45,11 +45,26 @@ export const SEARCH_CONTEXTS = [
 ] as const;
 export type SearchContext = (typeof SEARCH_CONTEXTS)[number];
 
+import {
+  FRICTION_KINDS,
+  FUNNEL_STEPS,
+  RouteTemplate,
+  TRACKED_CLICKS,
+  UsageSignals,
+} from './usageSignals';
+export { UsageSignals };
+export type { FrictionKind, FunnelStep, TrackedClick } from './usageSignals';
+
 export const UsageOpenRequest = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('note'), id: Slug.max(120) }).strict(),
   z.object({ kind: z.literal('deck'), id: DeckId }).strict(),
   z.object({ kind: z.literal('quiz'), id: Slug.max(120) }).strict(),
   z.object({ kind: z.literal('search'), from: z.enum(SEARCH_CONTEXTS) }).strict(),
+  z.object({ kind: z.literal('click'), action: z.enum(TRACKED_CLICKS) }).strict(),
+  z.object({ kind: z.literal('funnel'), step: z.enum(FUNNEL_STEPS) }).strict(),
+  z
+    .object({ kind: z.literal('friction'), issue: z.enum(FRICTION_KINDS), page: RouteTemplate })
+    .strict(),
 ]);
 export type UsageOpenRequest = z.infer<typeof UsageOpenRequest>;
 export const UsageOpenAck = z.object({ ok: z.literal(true) });
@@ -102,6 +117,7 @@ export const UsageOpens = z.object({
     }),
   ),
   searches: z.array(z.object({ context: z.enum(SEARCH_CONTEXTS), count: UsageCount })),
+  signals: UsageSignals.optional(),
 });
 export type UsageOpens = z.infer<typeof UsageOpens>;
 
@@ -366,6 +382,7 @@ export const UsageCloudflareFigures = z.object({
           }),
         ),
         searches: z.array(z.object({ context: z.string(), count: z.number().int().nonnegative() })),
+        signals: UsageSignals.optional(),
       }),
     }),
     z.object({ status: z.enum(['not_configured', 'unavailable']) }),

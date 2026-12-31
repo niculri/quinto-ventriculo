@@ -3,7 +3,9 @@
 
 import { Link } from 'react-router';
 import { ListChecks, Play } from 'lucide-react';
+import { useApi } from '../../../shared/hooks/useApi';
 import { paths } from '../../../shared/lib/paths';
+import { countClick } from '../../usage/api/count';
 import { preloadOnIntent } from '../../../shared/lib/preload';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { ErrorWithRetry } from '../../../shared/ui/Notice';
@@ -30,6 +32,7 @@ export function DeckStudyPanel({
   view: AssessmentView | null;
 }) {
   const { counts, mastery, seen, error, retry } = study;
+  const api = useApi();
   const { prefs } = usePreferences();
   const plan = useStudyPlan();
   const own = counts?.get(node.id);
@@ -52,6 +55,7 @@ export function DeckStudyPanel({
             ) : (
               <Link
                 to={paths.deckStudy(node.ref)}
+                onClick={() => countClick(api, 'study.start')}
                 {...preloadOnIntent('anki-study')}
                 className={studyClass}
               >

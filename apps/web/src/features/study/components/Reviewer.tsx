@@ -1,6 +1,8 @@
 // The study screen of a deck: the session's card and its answers, the menus, the keyboard and the end screens.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useApi } from '../../../shared/hooks/useApi';
 import { studyScreen, studyScreenFull } from '../../../shared/ui/styles';
+import { countFunnel } from '../../usage/api/count';
 import { useDarkMode } from '../../../shared/hooks/useDarkMode';
 import { deckTitle } from '../../catalog/model/tree';
 import { descendants } from '../../catalog/model/tree';
@@ -49,6 +51,20 @@ interface ReviewerProps {
   initial: StudyData;
 }
 
+function useStudyFunnel(done: boolean) {
+  const api = useApi();
+  const doneRef = useRef(false);
+  useEffect(() => {
+    countFunnel(api, 'study.open');
+  }, [api]);
+  useEffect(() => {
+    if (done && !doneRef.current) {
+      doneRef.current = true;
+      countFunnel(api, 'study.done');
+    }
+  }, [api, done]);
+}
+
 export function Reviewer({ node, rootId, initial }: ReviewerProps) {
   const night = useDarkMode();
   const { fullscreen, toggle: toggleFullscreen } = useStudyFullscreen();
@@ -70,6 +86,7 @@ export function Reviewer({ node, rootId, initial }: ReviewerProps) {
   useStudyShortcuts(act, revealed, full, fourButtons, toggleFullscreen);
 
   const done = useStudyActivity(rootId, state);
+  useStudyFunnel(done);
   const withSummary = useDoneSummary(done, () => answeredToday(state, scopeDecks));
   const summary = withSummary ? (
     <DaySummary node={node} prefs={initial.prefs} saved={() => saves.saved()} />

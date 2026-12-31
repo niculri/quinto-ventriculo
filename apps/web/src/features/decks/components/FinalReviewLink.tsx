@@ -2,7 +2,9 @@
 
 import { Link } from 'react-router';
 import { History } from 'lucide-react';
+import { useApi } from '../../../shared/hooks/useApi';
 import { paths } from '../../../shared/lib/paths';
+import { countClick } from '../../usage/api/count';
 import { preloadOnIntent } from '../../../shared/lib/preload';
 import { button } from '../../../shared/ui/styles';
 import type { CourseDeckNode } from '../../catalog/model/tree';
@@ -17,6 +19,7 @@ export function FinalReviewLink({
   seen: number;
   reviewDays: boolean;
 }) {
+  const api = useApi();
   const className = `${button.base} ${
     reviewDays && seen > 0
       ? 'border border-brand bg-brand-soft px-4 py-2.5 text-brand'
@@ -28,7 +31,12 @@ export function FinalReviewLink({
     </>
   );
   return seen > 0 ? (
-    <Link to={paths.deckReview(node.ref)} className={className} {...preloadOnIntent('anki-review')}>
+    <Link
+      to={paths.deckReview(node.ref)}
+      onClick={() => countClick(api, 'study.final_review')}
+      className={className}
+      {...preloadOnIntent('anki-review')}
+    >
       {content}
     </Link>
   ) : (

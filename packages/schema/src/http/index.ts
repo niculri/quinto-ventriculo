@@ -89,6 +89,7 @@ export {
   UsageOpenRequest,
   UsageOpens,
   UsageReport,
+  UsageSignals,
 } from './usage';
 export {
   ApiTraffic,
@@ -111,7 +112,10 @@ export type {
   AdminUsageFigures,
   AdminUsageGroup,
   ActivitySection,
+  FrictionKind,
+  FunnelStep,
   SearchContext,
+  TrackedClick,
   UsageEventKind,
 } from './usage';
 export {

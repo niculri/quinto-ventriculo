@@ -22,6 +22,7 @@ import {
 } from './ContentPanels';
 import { DailyPanel } from './DailyPanel';
 import { ErrorsPanel, IngestPanel } from './OperationsPanels';
+import { SignalsPanels } from './SignalsPanels';
 import { ServersGroup } from './ServersGroup';
 import { Group } from '../dashboard/Group';
 
@@ -124,6 +125,11 @@ function Details({ data, errors, range }: { data: DashboardData; errors: Errors;
           <QuizzesPanel report={report} catalog={catalog} />
           <NotesPanel report={report} catalog={catalog} />
           <AtlasPanel report={report} />
+        </div>
+      </Group>
+      <Group title={s.groups.signals}>
+        <div className={three}>
+          <SignalsPanels signals={report.opens?.signals} />
         </div>
       </Group>
       <Group title={s.groups.operations}>

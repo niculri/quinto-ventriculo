@@ -98,4 +98,33 @@ describe('memoryUsageEvents', () => {
     }));
     expect((await memoryUsageEvents({ now: () => NOW, seed }).read()).items).toHaveLength(200);
   });
+
+  it('aggregates clicks, funnels and friction into signals without inflating hourly opens', async () => {
+    const events = memoryUsageEvents({
+      now: () => NOW,
+      seed: [
+        { kind: 'click', path: 'study.start', at: NOW },
+        { kind: 'click', path: 'search.atlas', at: NOW },
+        { kind: 'click', path: 'search.atlas', at: NOW },
+        { kind: 'funnel', path: 'study.open', at: NOW },
+        { kind: 'funnel', path: 'study.open', at: NOW },
+        { kind: 'friction', path: 'empty_search', context: '/search', at: NOW },
+        { kind: 'friction', path: 'rage_click', context: '/home', at: NOW },
+        { kind: 'friction', path: 'rage_click', context: '/home', at: NOW },
+      ],
+    });
+    const counts = await events.read();
+    expect(counts.hourly).toEqual([]);
+    expect(counts.signals).toEqual({
+      clicks: [
+        { action: 'search.atlas', count: 2 },
+        { action: 'study.start', count: 1 },
+      ],
+      funnels: [{ step: 'study.open', count: 2 }],
+      friction: [
+        { issue: 'rage_click', page: '/home', count: 2 },
+        { issue: 'empty_search', page: '/search', count: 1 },
+      ],
+    });
+  });
 });

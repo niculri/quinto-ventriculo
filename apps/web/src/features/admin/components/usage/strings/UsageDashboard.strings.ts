@@ -16,6 +16,7 @@ export const usageDashboardStrings = {
     engagement: 'Uso y retención',
     daily: 'Día por día',
     content: 'Lo más usado',
+    signals: 'Interacción y fricción',
     operations: 'Operación',
   },
 } as const;

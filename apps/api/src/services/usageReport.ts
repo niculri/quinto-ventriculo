@@ -156,6 +156,7 @@ export function opensFigures(counts: OpenCounts, raw: AdminUsageRow): UsageOpens
         .reduce((a, s) => a + s.count, 0);
       return count ? [{ context, count }] : [];
     }),
+    ...(counts.signals ? { signals: counts.signals } : {}),
   };
 }
 

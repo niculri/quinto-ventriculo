@@ -161,6 +161,16 @@ describe('what the opens list shows', () => {
     expect(searches.find((s) => s.context === 'home')!.count).toBe(13);
     expect(searches.find((s) => s.context === 'other')!.count).toBe(5);
   });
+
+  it('forwards interaction signals when present', () => {
+    const signals = {
+      clicks: [{ action: 'study.start' as const, count: 4 }],
+      funnels: [{ step: 'study.open' as const, count: 4 }],
+      friction: [{ issue: 'empty_search' as const, page: '/search', count: 2 }],
+    };
+    const out = opensFigures({ ...EMPTY_COUNTS, signals }, raw());
+    expect(out.signals).toEqual(signals);
+  });
 });
 
 describe('the opens of each day', () => {

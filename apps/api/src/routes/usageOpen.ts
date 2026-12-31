@@ -69,7 +69,7 @@ export function usageOpenRoutes({ deps, mw, services }: AppContext) {
     const o = open.data;
     const ack = { ok: true as const } satisfies UsageOpenAck;
     if (!deps.configured.usageEvents || c.get('preview')) return c.json(ack);
-    if (o.kind !== 'search') {
+    if (o.kind === 'note' || o.kind === 'deck' || o.kind === 'quiz') {
       let known: Map<string, string | null>;
       try {
         known = await services.publishedIds();
@@ -84,13 +84,22 @@ export function usageOpenRoutes({ deps, mw, services }: AppContext) {
       if (course === undefined || (course !== null && c.get('hidden').has(course))) {
         return c.json(apiError('not_found', 'Eso no está publicado.'), 404);
       }
+      track(deps, { kind: o.kind, path: `/api/${PATH_OF[o.kind]}/${o.id}` });
+      return c.json(ack);
     }
-    track(
-      deps,
-      o.kind === 'search'
-        ? { kind: 'search', path: '/api/search', context: o.from }
-        : { kind: o.kind, path: `/api/${PATH_OF[o.kind]}/${o.id}` },
-    );
+    track(deps, toSignalEvent(o));
     return c.json(ack);
   });
+}
+
+function toSignalEvent(
+  o: Extract<
+    ReturnType<typeof UsageOpenBody.parse>,
+    { kind: 'search' | 'click' | 'funnel' | 'friction' }
+  >,
+): UsageEvent {
+  if (o.kind === 'search') return { kind: 'search', path: '/api/search', context: o.from };
+  if (o.kind === 'click') return { kind: 'click', path: o.action };
+  if (o.kind === 'funnel') return { kind: 'funnel', path: o.step };
+  return { kind: 'friction', path: o.issue, context: o.page };
 }

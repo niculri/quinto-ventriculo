@@ -191,4 +191,28 @@ describe('the points of Analytics Engine', () => {
       { indexes: ['search'], blobs: ['search', '/api/search', 'home'], doubles: [1] },
     ]);
   });
+
+  it('records B12 click, funnel and friction signals without published-id lookup and aggregates them', async () => {
+    const events = memoryUsageEvents();
+    const { app } = appWith({ usageEvents: events });
+    const post = (body: object) =>
+      app.request('/api/usage/open', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { Authorization: `Bearer ${STUDENT}`, 'Content-Type': 'application/json' },
+      });
+    expect((await post({ kind: 'click', action: 'study.fullscreen' })).status).toBe(200);
+    expect((await post({ kind: 'click', action: 'study.fullscreen' })).status).toBe(200);
+    expect((await post({ kind: 'funnel', step: 'study.open' })).status).toBe(200);
+    expect((await post({ kind: 'friction', issue: 'rage_click', page: '/home' })).status).toBe(200);
+    expect((await post({ kind: 'friction', issue: 'rage_click', page: '/home' })).status).toBe(200);
+
+    const opens = await events.read();
+    expect(opens.hourly).toEqual([]);
+    expect(opens.signals).toEqual({
+      clicks: [{ action: 'study.fullscreen', count: 2 }],
+      funnels: [{ step: 'study.open', count: 1 }],
+      friction: [{ issue: 'rage_click', page: '/home', count: 2 }],
+    });
+  });
 });

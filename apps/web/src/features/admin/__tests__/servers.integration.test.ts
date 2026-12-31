@@ -88,12 +88,14 @@ describe('«Servidores»', () => {
     expect(figure(state, 'Últimas actualizaciones')).toHaveTextContent('hace 1 día');
     expect(figure(await region('API'), 'Lentas')).toHaveTextContent('101 ms');
     expect(figure(await region('Máquina de la API'), 'Pico')).toHaveTextContent('27 %');
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    expect(asked).toHaveBeenCalledTimes(2);
     expect(figure(await region('Base de datos'), 'Memoria libre')).toHaveTextContent('580 MB');
     expect(within(await region('Qué se le pide a la API')).getAllByRole('listitem')).toHaveLength(
       3,
     );
     await userEvent.click(screen.getByRole('button', { name: '30 días' }));
-    expect(asked.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['day', 'month']);
+    expect(asked.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['day', 'day', 'month']);
   });
 
   it('a part that could not be read says so, and one still without figures too', async () => {

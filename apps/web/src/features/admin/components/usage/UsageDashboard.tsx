@@ -83,17 +83,20 @@ export function UsageDashboard({
   const [range, setRange] = useState<Range>(30);
   return (
     <>
-      <div className="sticky top-[calc(4rem+1px)] z-20 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-bg/95 px-4 py-2.5 backdrop-blur-md sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
-        <p className="text-xs text-muted">
-          {data ? s.updated(formatDateTime(data.report.generatedAt)) : '\u00a0'}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
-          {actions}
+      <div>
+        <div className="sticky top-[calc(4rem+1px)] z-20 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-bg/95 px-4 py-2.5 backdrop-blur-md sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8">
+          <p className="text-xs text-muted">
+            {data ? s.updated(formatDateTime(data.report.generatedAt)) : '\u00a0'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <RangeSwitch label={s.range} value={range} options={s.ranges} onChange={setRange} />
+            {actions}
+          </div>
         </div>
+        <Overview data={data} errors={errors} range={range} />
+        {data ? <Details data={data} errors={errors} range={range} /> : null}
       </div>
-      <Overview data={data} errors={errors} range={range} />
-      {data ? <Details data={data} errors={errors} range={range} /> : null}
+      {data ? <ServersGroup /> : null}
     </>
   );
 }
@@ -132,7 +135,6 @@ function Details({ data, errors, range }: { data: DashboardData; errors: Errors;
           <IngestPanel activity={activity} report={report} />
         </div>
       </Group>
-      <ServersGroup />
     </>
   );
 }

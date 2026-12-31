@@ -3,6 +3,7 @@
 export const serversGroupStrings = {
   title: 'Servidores',
   range: 'Período de los servidores',
+  refresh: 'Actualizar',
   ranges: [
     { value: 'day', label: '24 horas' },
     { value: 'week', label: '7 días' },

@@ -1,6 +1,13 @@
 // The opens, the searches and the browsers' errors in the users' database: written in groups every few seconds, so that
 // no request waits for them, and read back counted for the panel.
-import { ERRORS_SHOWN, ERROR_ACCOUNTS_SHOWN, ClientErrorGroup, DailyFigures } from '@qv/schema';
+import {
+  AccessAuditReport,
+  ERRORS_SHOWN,
+  ERROR_ACCOUNTS_SHOWN,
+  ClientErrorGroup,
+  DailyFigures,
+} from '@qv/schema';
+import type { AccessAuditReader, AccessAuditRecorder } from '../../ports/accessAudit';
 import type { ClientErrorRecorder, ClientErrorsReader } from '../../ports/clientErrors';
 import type {
   DailyFiguresReader,
@@ -19,6 +26,7 @@ const MAX_WAITING = 5000;
 export interface EventLog {
   usage: UsageRecorder;
   errors: ClientErrorRecorder;
+  access: AccessAuditRecorder;
   /** Writes what waits. */
   flush(): Promise<void>;
 }
@@ -51,12 +59,15 @@ function waitingGroup(write: (group: object[]) => Promise<unknown>) {
 const isRefusal = (e: unknown) => /^(22|23|42)/.test((e as { code?: string }).code ?? '');
 
 export function postgresEventLog(db: Database): EventLog {
-  const writer = (name: 'usage' | 'errors') =>
+  const writer = (name: 'usage' | 'errors' | 'access') =>
     waitingGroup((group) =>
-      db.call(SERVICE, 'panel', 'record_events', { p: { usage: [], errors: [], [name]: group } }),
+      db.call(SERVICE, 'panel', 'record_events', {
+        p: { usage: [], errors: [], access: [], [name]: group },
+      }),
     );
   const usage = writer('usage');
   const errors = writer('errors');
+  const access = writer('access');
   const at = () => new Date().toISOString();
   return {
     usage: {
@@ -81,11 +92,21 @@ export function postgresEventLog(db: Database): EventLog {
         });
       },
     },
+    access: {
+      record(e) {
+        access.add({ at: at(), user_id: e.userId, kind: e.kind });
+      },
+    },
     async flush() {
-      await Promise.all([usage.flush(), errors.flush()]);
+      await Promise.all([usage.flush(), errors.flush(), access.flush()]);
     },
   };
 }
+
+export const postgresAccessAuditReader = (db: Database): AccessAuditReader => ({
+  read: async () =>
+    AccessAuditReport.parse(JSON.parse(await db.call(SERVICE, 'panel', 'access_audit', {}))),
+});
 
 export const postgresOpensReader = (db: Database): UsageOpensReader => ({
   read: async () => JSON.parse(await db.call(SERVICE, 'panel', 'usage_opens', {})) as OpenCounts,

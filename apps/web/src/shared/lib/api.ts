@@ -33,6 +33,7 @@ import {
   ThumbSignature,
   UnpublishedLog,
   UsageOpenAck,
+  AccessAuditReport,
   ServersReport,
   UsageReport,
   ClientErrorsReport,
@@ -343,6 +344,9 @@ export function createApiClient(
     /** How the site runs on AWS. */
     servers: (range: ServerRange, signal?: AbortSignal) =>
       request(apiPaths.servers(range), ServersReport, signal),
+    /** Per-student material downloads and anomaly alerts (C12). */
+    accessAudit: (signal?: AbortSignal) =>
+      request(apiPaths.accessAudit(), AccessAuditReport, signal),
     clientErrors: (days: ClientErrorPeriod, signal?: AbortSignal) =>
       request(apiPaths.clientErrors(days), ClientErrorsReport, signal),
     /** Which cards of a deck (and those below it) work, in sums of 5 students or more. */

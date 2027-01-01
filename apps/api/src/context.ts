@@ -42,6 +42,7 @@ interface Middlewares {
   usageAdmin: MiddlewareHandler<AppEnv>;
   serversAdmin: MiddlewareHandler<AppEnv>;
   errorsAdmin: MiddlewareHandler<AppEnv>;
+  accessAuditAdmin: MiddlewareHandler<AppEnv>;
   cardQualityAdmin: MiddlewareHandler<AppEnv>;
 }
 
@@ -84,6 +85,7 @@ export function createContext(deps: Dependencies): AppContext {
       usageAdmin: requireAdmin(deps, configured.usageStats),
       serversAdmin: requireAdmin(deps, configured.serverMetrics),
       errorsAdmin: requireAdmin(deps, configured.clientErrorsReader),
+      accessAuditAdmin: requireAdmin(deps, configured.accessAuditReader),
       cardQualityAdmin: requireAdmin(deps, configured.cardQuality),
     },
     services: {

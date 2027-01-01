@@ -56,6 +56,8 @@ export {
   DailyFigures,
   SERVER_RANGES,
   ServersReport,
+  AccessAuditAccount,
+  AccessAuditReport,
   UsageActivity,
   USAGE_EVENT_KINDS,
   UsageCount,

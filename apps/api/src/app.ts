@@ -10,7 +10,9 @@ import type { AppOptions } from './dependencies';
 import type { AppEnv } from './env';
 import { apiError } from './http';
 import { limitRequests } from './middleware/rateLimit';
+import { recordMaterialAccess } from './middleware/materialAccess';
 import { measureTraffic } from './middleware/traffic';
+import { accessAuditRoutes } from './routes/admin/accessAudit';
 import { announcementsRoutes } from './routes/admin/announcements';
 import { cardQualityRoutes } from './routes/admin/cardQuality';
 import { publicationsRoutes } from './routes/admin/publications';
@@ -45,6 +47,7 @@ export function createApp(options: AppOptions) {
   app.use('*', measureTraffic(ctx.deps));
   app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-origin' }));
   app.use('*', limitRequests(ctx.deps));
+  app.use('*', recordMaterialAccess(ctx.deps));
   app.use('/admin/*', bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.body(null, 413) }));
   app.onError((err, c) => {
     console.error(err);
@@ -69,6 +72,7 @@ export function createApp(options: AppOptions) {
     usageOpenRoutes,
     usageRoutes,
     serversRoutes,
+    accessAuditRoutes,
     clientErrorsRoutes,
     cardQualityRoutes,
     releasesRoutes,

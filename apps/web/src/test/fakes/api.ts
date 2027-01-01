@@ -131,6 +131,12 @@ export function fakeApi(changes: Partial<ApiClient> = {}): ApiClient {
     usage: notAdmin,
     refreshUsage: notAdmin,
     servers: notAdmin,
+    accessAudit: async () => ({
+      generatedAt: '2027-01-01T12:00:00Z',
+      thresholds: { daily: 120, weekly: 500 },
+      flagged: [],
+      top: [],
+    }),
     clientErrors: notAdmin,
     cardQuality: notAdmin,
     announcements: notAdmin,

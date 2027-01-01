@@ -99,6 +99,8 @@ export {
   TRAFFIC_AREAS,
 } from './servers';
 export type { ServerRange, TrafficArea } from './servers';
+export { AccessAuditAccount, AccessAuditReport } from './accessAudit';
+export type { MaterialKind } from './accessAudit';
 export {
   AdminCardQualityRow,
   CARD_QUALITY_LIMITS,

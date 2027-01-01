@@ -49,6 +49,7 @@ const NOT_CACHED = {
   usage: 'administration',
   usageRefresh: 'administration',
   servers: 'administration',
+  accessAudit: 'administration',
   clientErrors: 'administration',
   cardQuality: 'administration',
   release: 'administration',

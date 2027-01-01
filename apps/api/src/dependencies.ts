@@ -1,6 +1,8 @@
 // What the API is built from: the four parts it cannot work without and the optional ones, which `resolveDependencies`
 // replaces with a null implementation, so that nothing after it asks whether one exists.
 import { ANYONE_ALLOWED } from './ports/access';
+import { NO_ACCESS_AUDIT_READER, NO_ACCESS_AUDIT_RECORDER } from './ports/accessAudit';
+import type { AccessAuditReader, AccessAuditRecorder } from './ports/accessAudit';
 import { NO_ANNOUNCEMENTS } from './ports/announcements';
 import type { AnnouncementRepository } from './ports/announcements';
 import type { AccessChecker } from './ports/access';
@@ -109,6 +111,8 @@ export interface AppOptions {
   signIn?: SignIn;
   clientErrors?: ClientErrorRecorder;
   clientErrorsReader?: ClientErrorsReader | null;
+  accessAudit?: AccessAuditRecorder;
+  accessAuditReader?: AccessAuditReader | null;
   dailyFigures?: DailyFiguresReader;
   /** «Servidores»: what AWS measures, and what the API measures of itself. */
   serverMetrics?: ServerMetricsReader;
@@ -137,6 +141,7 @@ interface Configured {
   usageOpens: boolean;
   usageEvents: boolean;
   clientErrorsReader: boolean;
+  accessAuditReader: boolean;
   dailyFigures: boolean;
   serverMetrics: boolean;
   deepHealth: boolean;
@@ -178,6 +183,8 @@ export interface Dependencies {
   signIn: SignIn;
   clientErrors: ClientErrorRecorder;
   clientErrorsReader: ClientErrorsReader;
+  accessAudit: AccessAuditRecorder;
+  accessAuditReader: AccessAuditReader;
   dailyFigures: DailyFiguresReader;
   serverMetrics: ServerMetricsReader;
   traffic: TrafficMeter;
@@ -230,6 +237,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     signIn: options.signIn ?? NO_SIGN_IN,
     clientErrors: options.clientErrors ?? NO_CLIENT_ERRORS,
     clientErrorsReader: options.clientErrorsReader ?? NO_CLIENT_ERRORS_READER,
+    accessAudit: options.accessAudit ?? NO_ACCESS_AUDIT_RECORDER,
+    accessAuditReader: options.accessAuditReader ?? NO_ACCESS_AUDIT_READER,
     dailyFigures: options.dailyFigures ?? NO_DAILY_FIGURES,
     serverMetrics: options.serverMetrics ?? NO_SERVER_METRICS,
     traffic: options.traffic ?? NO_TRAFFIC,
@@ -251,6 +260,7 @@ export function resolveDependencies(options: AppOptions): Dependencies {
       usageOpens: !!options.usageOpens,
       usageEvents: !!options.usageEvents,
       clientErrorsReader: !!options.clientErrorsReader,
+      accessAuditReader: !!options.accessAuditReader,
       dailyFigures: !!options.dailyFigures,
       serverMetrics: !!options.serverMetrics,
       deepHealth: !!options.deepHealth,

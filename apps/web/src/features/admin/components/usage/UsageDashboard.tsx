@@ -23,6 +23,7 @@ import {
 import { DailyPanel } from './DailyPanel';
 import { ErrorsPanel, IngestPanel } from './OperationsPanels';
 import { SignalsPanels } from './SignalsPanels';
+import { AccessAuditGroup } from './AccessAuditGroup';
 import { ServersGroup } from './ServersGroup';
 import { Group } from '../dashboard/Group';
 
@@ -97,6 +98,7 @@ export function UsageDashboard({
         <Overview data={data} errors={errors} range={range} />
         {data ? <Details data={data} errors={errors} range={range} /> : null}
       </div>
+      {data ? <AccessAuditGroup /> : null}
       {data ? <ServersGroup /> : null}
     </>
   );

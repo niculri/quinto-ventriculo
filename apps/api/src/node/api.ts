@@ -13,6 +13,7 @@ import { postgresContentClient, postgresRawRpc } from '../adapters/postgres/cont
 import { databaseCheck } from '../adapters/postgres/health';
 import { postgresPublishing, withPublications } from '../adapters/postgres/publishing';
 import {
+  postgresAccessAuditReader,
   postgresDailyFigures,
   postgresErrorsReader,
   postgresEventLog,
@@ -121,6 +122,8 @@ function usersOf(connections: Connections) {
       usageEvents: events.usage,
       clientErrors: events.errors,
       clientErrorsReader: postgresErrorsReader(db),
+      accessAudit: events.access,
+      accessAuditReader: postgresAccessAuditReader(db),
     },
   };
 }

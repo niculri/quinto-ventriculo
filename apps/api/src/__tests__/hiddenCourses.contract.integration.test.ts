@@ -374,6 +374,7 @@ const CHECKS = {
   usage: 'only for administrators, who see the figures of every course',
   usageRefresh: 'only for administrators, who see the figures of every course',
   servers: 'only for administrators: no material',
+  accessAudit: 'only for administrators: no material',
   clientErrors: 'only for administrators: no material',
   cardQuality: 'only for administrators, who see the figures of every course',
   release: 'only for administrators: the draft that is about to be published',

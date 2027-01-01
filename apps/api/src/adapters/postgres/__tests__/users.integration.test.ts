@@ -11,6 +11,7 @@ import { jobsHandler } from '../../../node/jobs';
 import { databaseOf } from '../call';
 import type { Database } from '../call';
 import {
+  postgresAccessAuditReader,
   postgresDailyFigures,
   postgresErrorsReader,
   postgresEventLog,
@@ -144,7 +145,9 @@ const ERROR = {
 };
 
 describe('what the API keeps in the users’ database', () => {
-  beforeEach(() => db.exec('truncate panel.usage_events, panel.client_errors'));
+  beforeEach(() =>
+    db.exec('truncate panel.usage_events, panel.client_errors, panel.material_access'),
+  );
 
   it('counts the opens and groups the errors', async () => {
     const log = postgresEventLog(users);
@@ -154,7 +157,14 @@ describe('what the API keeps in the users’ database', () => {
     log.usage.record({ kind: 'search', path: '/api/search', context: 'note' });
     log.errors.record({ ...ERROR, account: OWNER });
     log.errors.record({ ...ERROR, os: '', account: null });
+    log.access.record({ userId: OWNER, kind: 'note' });
+    log.access.record({ userId: OWNER, kind: 'plate' });
     await log.flush();
+    const audit = await postgresAccessAuditReader(users).read();
+    expect(audit.flagged).toEqual([]);
+    expect(audit.top).toEqual([
+      expect.objectContaining({ userId: OWNER, today: 2, last7d: 2, notes: 1, plates: 1 }),
+    ]);
     const opens = await postgresOpensReader(users).read();
     expect(opens.items).toEqual([{ kind: 'note', path: '/api/notes/a', count: 2 }]);
     expect(opens.searches).toEqual([{ context: 'note', count: 1 }]);

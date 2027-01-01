@@ -14,6 +14,7 @@ export const adminKeys = {
   access: ['access-report'] as const,
   usage: ['usage-report'] as const,
   servers: (range: ServerRange) => ['servers', range] as const,
+  accessAudit: ['access-audit'] as const,
   clientErrors: (days: number) => ['client-errors', days] as const,
   accountLabels: (ids: readonly string[]) => ['account-labels', ...ids] as const,
   cardQuality: (deckId: string) => ['card-quality', deckId] as const,
@@ -43,6 +44,13 @@ export const serversQuery = (api: ApiClient, range: ServerRange) =>
   queryOptions({
     queryKey: adminKeys.servers(range),
     queryFn: ({ signal }) => api.servers(range, signal),
+    staleTime: 60_000,
+  });
+
+export const accessAuditQuery = (api: ApiClient) =>
+  queryOptions({
+    queryKey: adminKeys.accessAudit,
+    queryFn: ({ signal }) => api.accessAudit(signal),
     staleTime: 60_000,
   });
 

@@ -72,7 +72,7 @@ const places = (page: Page) =>
       ?.closest('section');
     return {
       section: at(section),
-      grid: at(section?.querySelector('[role="grid"]')),
+      grid: at(section?.querySelector('[role="grid"]')?.closest('.overflow-x-auto')),
       figures: at(section?.querySelector('dl')?.parentElement),
       // Without data there is one year and no buttons; with the demo's, several: the year stays where it was.
       year: at(section?.querySelector('[role="group"] [aria-live]')),

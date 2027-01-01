@@ -8,7 +8,7 @@ import type { GridData } from '../useHeatmapGrid';
 
 const YEAR = 2026;
 const grid = yearGrid(YEAR);
-const TODAY = grid.first + 200;
+const TODAY = grid.first + 300;
 /** Two months' names: one at the grid's start and one at 1.000 px. */
 const MONTHS = [0, 1000].map((left) => {
   const label = document.createElement('span');

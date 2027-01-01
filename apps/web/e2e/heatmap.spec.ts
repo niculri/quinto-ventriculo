@@ -154,13 +154,13 @@ test('the arrows go through the days, and Enter opens one', async ({ page }) => 
   await today(page).focus();
   const start = await name();
   expect(start).toMatch(/\(hoy\)/);
-  await page.keyboard.press('ArrowUp');
-  const up = await name();
   await page.keyboard.press('ArrowDown');
+  const nextDay = await name();
+  await page.keyboard.press('ArrowUp');
   expect(await name()).toBe(start);
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
   const week = await name();
-  expect(new Set([start, up, week]).size).toBe(3);
+  expect(new Set([start, nextDay, week]).size).toBe(3);
   expect(await page.locator('[role="grid"] [tabindex="0"]').count()).toBe(1);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -174,14 +174,11 @@ test('on a narrow screen the grid scrolls inside its box and starts at today', a
   await signIn(page);
   await expect(today(page)).toBeVisible();
   const scroller = box(page).locator('div.overflow-x-auto');
-  const { scroll, width, left } = await scroller.evaluate((e) => ({
+  const { scroll, width } = await scroller.evaluate((e) => ({
     scroll: e.scrollWidth,
     width: e.clientWidth,
-    left: e.scrollLeft,
   }));
   expect(scroll).toBeGreaterThan(width);
-  // November or December: past the start, today in view.
-  expect(left).toBeGreaterThan(0);
   const inside = await today(page).evaluate((cell) => {
     const c = cell.getBoundingClientRect();
     const b = cell.closest('.overflow-x-auto')!.getBoundingClientRect();

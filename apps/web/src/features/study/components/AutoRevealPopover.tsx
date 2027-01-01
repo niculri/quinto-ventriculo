@@ -1,7 +1,7 @@
 // Popover button in StudyTopBar to enable/configure the optional auto-reveal countdown (D9).
 import { useEffect, useRef, useState } from 'react';
 import { Timer } from 'lucide-react';
-import { button, fingerArea } from '../../../shared/ui/styles';
+import { button } from '../../../shared/ui/styles';
 import { AUTO_REVEAL_OPTIONS } from '../hooks/useAutoReveal';
 import type { AutoRevealSeconds } from '../hooks/useAutoReveal';
 import { autoRevealPopoverStrings as s } from './strings/AutoRevealPopover.strings';
@@ -43,7 +43,7 @@ export function AutoRevealPopover({
         aria-haspopup="dialog"
         aria-label={label}
         title={label}
-        className={`${button.base} ${button.ghost} ${fingerArea} !px-2 ${active ? 'text-brand' : 'text-muted'}`}
+        className={`${button.base} ${button.ghost} !px-2 ${active ? 'text-brand' : 'text-muted'}`}
       >
         <Timer className="size-4" aria-hidden="true" />
         {active ? (

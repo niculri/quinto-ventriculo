@@ -15,6 +15,7 @@ export function StudyCardArea({
   night,
   fourButtons,
   timer,
+  corrected,
   autoRevealSeconds,
   autoRevealPaused,
 }: {
@@ -26,6 +27,8 @@ export function StudyCardArea({
   fourButtons: boolean;
   /** «Mostrar el temporizador». */
   timer: boolean;
+  /** The card was substantively corrected since the student last reviewed it. */
+  corrected: boolean;
   /** Optional auto-reveal countdown in seconds (0 = off). */
   autoRevealSeconds: number;
   /** Pauses the auto-reveal countdown while a modal/dialog is open. */
@@ -49,6 +52,15 @@ export function StudyCardArea({
             paused={autoRevealPaused || failed}
             onExpire={act.reveal}
           />
+        ) : null}
+        {corrected ? (
+          <span
+            data-testid="card-corrected"
+            title={reviewScreenStrings.correctedTitle}
+            className="pointer-events-none absolute bottom-2 left-2.5 z-10 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200"
+          >
+            {reviewScreenStrings.corrected}
+          </span>
         ) : null}
         {timer ? (
           <AnswerTimer shownAt={shown.shownAt} capSecs={shown.capSecs} revealed={revealed} />

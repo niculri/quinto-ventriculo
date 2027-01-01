@@ -274,4 +274,24 @@ describe('the course in «Estudiando»', () => {
       expect(inMenu()).toBeNull();
     },
   );
+
+  it('lists published corrections under their assessment', async () => {
+    const api = fakeApi({
+      news: async () => ({
+        announcements: [
+          {
+            id: 1,
+            kind: 'update',
+            title: 'Corrección en traducción',
+            body: 'Se ajustó el ejemplo de la subunidad mayor.',
+            items: [{ courseId: 'biologia-celular', assessmentId: 'biologia-celular/certamen-2' }],
+            publishedAt: '2026-12-20T15:00:00.000Z',
+          },
+        ],
+      }),
+    });
+    renderApp('/semesters/2/courses/biologia-celular', { api });
+    expect(await screen.findByText('1 corrección publicada')).toBeInTheDocument();
+    expect(screen.getByText('Corrección en traducción')).toBeInTheDocument();
+  });
 });

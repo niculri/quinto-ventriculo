@@ -54,6 +54,7 @@ export {
   cardKey,
   configsFor,
   deckIds,
+  isCorrected,
   isHidden,
   presetChoices,
   presetOf,
@@ -132,6 +133,7 @@ export {
   flagOf,
   hasSeen,
   isDone,
+  isShownCorrected,
   rowOf,
 } from './reviewer/selectors';
 export { touchedBy } from './reviewer/commands';

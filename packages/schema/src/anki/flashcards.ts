@@ -121,6 +121,8 @@ export const CardSummary = z.object({
   /** Only a gymkana's cards have them. */
   region: CardFacet.nullable().optional(),
   source: CardFacet.nullable().optional(),
+  /** When the note's version last increased (a substantive correction, not formatting). */
+  answerChangedAt: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 export type CardSummary = z.infer<typeof CardSummary>;
 

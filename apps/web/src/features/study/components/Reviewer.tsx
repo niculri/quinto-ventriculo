@@ -16,6 +16,7 @@ import {
   countsOf,
   flagOf,
   hasSeen,
+  isShownCorrected,
 } from '@qv/study';
 import type { StudyData } from '@qv/study';
 import { DaySummary } from './DaySummary';
@@ -162,6 +163,7 @@ function ReviewerMain({
         night={night}
         fourButtons={fourButtons}
         timer={showAnswerTimer}
+        corrected={isShownCorrected(state)}
         autoRevealSeconds={autoRevealSeconds}
         autoRevealPaused={autoRevealPaused}
       />

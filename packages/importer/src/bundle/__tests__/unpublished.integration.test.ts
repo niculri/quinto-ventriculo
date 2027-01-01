@@ -206,7 +206,7 @@ describe('content/unpublished.json', () => {
       ]);
       expect(of('bioestadistica')).toEqual([
         ...[1, 2, 3, 4, 5, 6].map((i) => `Control sumativo ${i}`),
-        'Controles formativos',
+        'Clases',
       ]);
       expect(m.catalog.assessments.filter((a) => /examen/i.test(a.name))).toEqual([]);
       expect(

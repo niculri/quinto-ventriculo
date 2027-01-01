@@ -3,6 +3,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { PieceTarget, buildCardIndexes } from '@qv/importer';
 import { CardIndex, cardIndexKey } from '@qv/schema';
 import type { Catalog, ContentBundle } from '@qv/schema';
+import type { DeckDetail } from '@qv/schema/anki';
 import { IMPORT_KEY_HEADER, PieceHistory, WaitingPieces, apiPaths } from '@qv/schema/http';
 import { PIECES, PIECES_ADMIN, PIECES_KEY, piecesApp } from '../../../test/pieces';
 
@@ -11,9 +12,9 @@ const A = 'fisica/certamen-1';
 const IMAGE = 'cards/0123456789abcdef0123456789abcdef.webp';
 const SIGNED = /src=\\?"\/api\/media\/cards\/0123456789abcdef0123456789abcdef\.webp\?e=/;
 
-const card = (guid: string, back: string, asks = `¿${guid}?`) => ({
+const card = (guid: string, back: string, asks = `¿${guid}?`, version = 1) => ({
   guid,
-  ...{ noteTypeId: '1', tags: ['profe'], code: `T-${guid}`, version: 1, createdAt: null },
+  ...{ noteTypeId: '1', tags: ['profe'], code: `T-${guid}`, version, createdAt: null },
   fields: { Frente: asks, Reverso: back },
   cards: [
     {
@@ -144,4 +145,29 @@ it('does not understand an answer that is neither', async () => {
   expect((await call(path, PIECES_ADMIN, { key: 'a', answer: 'quizás' })).status).toBe(400);
   const pages = apiPaths.pieceChanges('deck:20', 1, 20);
   expect(await (await call(pages, PIECES_ADMIN)).json()).toEqual({ changes: [], next: null });
+});
+
+it('sets answerChangedAt only when a note version increases, and clears it when reverted', async () => {
+  const { json, target, publishAll } = await site();
+  const detail = async () => json<DeckDetail>(apiPaths.deck('20'), ANA);
+
+  await target.save(bundle([card('a', 'uno', '¿a?', 1)]), new Map());
+  await publishAll();
+  expect((await detail()).cards[0]!.answerChangedAt).toBeUndefined();
+
+  // Same version (formatting/typo fix): no answerChangedAt.
+  await target.save(bundle([card('a', 'uno.', '¿a?', 1)]), new Map());
+  await publishAll();
+  expect((await detail()).cards[0]!.answerChangedAt).toBeUndefined();
+
+  // Higher version (substantive correction): answerChangedAt is set.
+  await target.save(bundle([card('a', 'corregido', '¿a?', 2)]), new Map());
+  await publishAll();
+  expect((await detail()).cards[0]!.answerChangedAt).toEqual(expect.any(String));
+
+  // Reverting to version 1 clears answerChangedAt.
+  await json(apiPaths.publish(), PIECES_ADMIN, {
+    items: [{ id: 'deck:20', from: 3, to: 1 }],
+  });
+  expect((await detail()).cards[0]!.answerChangedAt).toBeUndefined();
 });

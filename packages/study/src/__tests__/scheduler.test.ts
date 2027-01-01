@@ -10,6 +10,7 @@ import {
   configsFor,
   deckIds,
   globalSettings,
+  isCorrected,
   isHidden,
   presetChoices,
   presetOf,
@@ -24,6 +25,8 @@ import {
   toRecord,
   toStateFields,
 } from '../scheduler';
+import { createStudyState, studyReducer } from '../reviewer/reducer';
+import { isShownCorrected } from '../reviewer/selectors';
 import {
   ASSESSMENT,
   CARDS,
@@ -403,6 +406,44 @@ describe('the queue the scheduler sees', () => {
     const after = timingFor({ ...prefs, dayStartsAt: 4 }, Date.parse('2026-11-19T07:01:00Z'));
     expect(after.today).toBe(before.today + 1);
     expect(dayOfStart(after.nextDayAt - 86_400, ZONE, 4)).toBe(after.today);
+  });
+
+  it('brings a corrected review card due today once, and stops after it is answered or reverted', () => {
+    const changedAt = new Date(NOON - 3_600_000).toISOString();
+    const reviewedBefore = new Date(NOON - 86_400_000).toISOString();
+    const reviewedAfter = new Date(NOON + 1_000).toISOString();
+    const correctedCard = { ...n1o0, answerChangedAt: changedAt };
+    const futureRow = reviewRow(n1o0, { dueInDays: 10, lastReview: reviewedBefore });
+    const answeredRow = reviewRow(n1o0, { dueInDays: 10, lastReview: reviewedAfter });
+
+    expect(isCorrected(n1o0, futureRow)).toBe(false);
+    expect(isCorrected(correctedCard, undefined)).toBe(false);
+    expect(isCorrected(correctedCard, rowFor(n1o0))).toBe(false);
+    expect(isCorrected(correctedCard, futureRow)).toBe(true);
+    expect(isCorrected(correctedCard, answeredRow)).toBe(false);
+
+    const data = makeData({ cards: [correctedCard], rows: [futureRow] });
+    const today = timingFor(prefs, NOON).today;
+    expect(queueCards(data, NOON)[0]!.record!.due).toBe(today);
+    expect(buildQueue(data, UNIT1, NOON).main).toHaveLength(1);
+
+    // Selector marks it as corrected while shown, and clears once answered.
+    const initial = createStudyState(data, UNIT1, NOON);
+    expect(isShownCorrected(initial)).toBe(false);
+    const opened = studyReducer(initial, { type: 'opened', now: NOON });
+    expect(isShownCorrected(opened)).toBe(true);
+    const revealed = studyReducer(opened, { type: 'reveal' });
+    const afterAnswer = studyReducer(revealed, { type: 'answer', rating: 3, now: NOON + 2_000 });
+    expect(isShownCorrected(afterAnswer)).toBe(false);
+
+    // Once answered (lastReview >= answerChangedAt) or reverted (no answerChangedAt), it keeps its future due.
+    const afterData = makeData({ cards: [correctedCard], rows: [answeredRow] });
+    expect(queueCards(afterData, NOON)[0]!.record!.due).toBeGreaterThan(today);
+    expect(buildQueue(afterData, UNIT1, NOON).main).toHaveLength(0);
+
+    const revertedData = makeData({ cards: [n1o0], rows: [futureRow] });
+    expect(queueCards(revertedData, NOON)[0]!.record!.due).toBeGreaterThan(today);
+    expect(buildQueue(revertedData, UNIT1, NOON).main).toHaveLength(0);
   });
 });
 

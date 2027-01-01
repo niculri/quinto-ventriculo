@@ -1,5 +1,5 @@
 // An assessment on a course's page: its cards for notes, tests and Anki, and what is being studied of it.
-import type { AssessmentWithNotes, Catalog, CourseWithAssessments } from '@qv/schema';
+import type { Announcement, AssessmentWithNotes, Catalog, CourseWithAssessments } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
 import { Skeleton } from '../../../shared/ui/Loading';
 import { assessmentAnchor } from '../../../shared/lib/paths';
@@ -10,6 +10,7 @@ import { AnkiArt, GymkanaArt, NotesArt, TestsArt } from './SectionArt';
 import { gymkanaDeck } from '../../catalog/model/gymkana';
 import { ART, SectionCard, TILT } from './SectionCard';
 import { AnkiCard } from './AnkiCard';
+import { AssessmentCorrections } from './AssessmentCorrections';
 import { ChooseUnits } from './ChooseUnits';
 import { assessmentCardsStrings as s } from './strings/AssessmentCards.strings';
 
@@ -18,11 +19,13 @@ export function AssessmentCards({
   course,
   assessment: a,
   decks,
+  corrections = [],
 }: {
   catalog: Catalog;
   course: CourseWithAssessments;
   assessment: AssessmentWithNotes;
   decks: CourseDecks;
+  corrections?: readonly Announcement[];
 }) {
   const { counts, seen, failed, plan } = decks;
   const node = assessmentDeck(decks.tree, a);
@@ -78,6 +81,7 @@ export function AssessmentCards({
       </div>
       {plan && node ? <ChooseUnits node={node} counts={counts} seen={seen} plan={plan} /> : null}
       {!plan && node && !failed ? <Skeleton className="mt-3 h-5 w-56" /> : null}
+      <AssessmentCorrections corrections={corrections} />
     </section>
   );
 }

@@ -1,8 +1,10 @@
 // A course's page, a dashboard: for each assessment, one card per section (notes, tests, Anki) with what it has.
+import { useQuery } from '@tanstack/react-query';
 import { ChartColumn, Layers, Search } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { courseHasMaterial } from '@qv/schema/http';
 import type { Catalog, CourseWithAssessments, SemesterWithCourses } from '@qv/schema';
+import { useApi } from '../../../shared/hooks/useApi';
 import { useTitle } from '../../../shared/hooks/useTitle';
 import { paths } from '../../../shared/lib/paths';
 import { Canonical } from '../../../shared/ui/Canonical';
@@ -13,6 +15,8 @@ import { PageCrumbs } from '../../catalog/components/AdminMarks';
 import { countDecks, countNotes, findCourse, quizIdsOf } from '../../catalog/model/catalog';
 import { useCatalog } from '../../catalog/hooks/useCatalog';
 import { Heatmap } from '../../stats/components/Heatmap';
+import { newsQuery } from '../../news/api/queries';
+import { correctionsOfAssessment } from '../../news/model/news';
 import { useCourseDecks } from '../hooks/useCourseDecks';
 import { joined, withMaterial } from '../model/material';
 import { StudyCourseButton } from '../components/StudyCourseButton';
@@ -45,6 +49,7 @@ function CourseView({
   semester: SemesterWithCourses;
   course: CourseWithAssessments;
 }) {
+  const { data: news } = useQuery(newsQuery(useApi()));
   const decks = useCourseDecks(catalog, course);
   useTitle(course.name);
   const assessments = withMaterial(catalog, course);
@@ -97,6 +102,7 @@ function CourseView({
           course={course}
           assessment={a}
           decks={decks}
+          corrections={correctionsOfAssessment(news, course.id, a.id)}
         />
       ))}
 

@@ -273,16 +273,33 @@ export function configsFor(
   return inAuthorOrder(configs, (id) => !data.prefs.fullAnki || authorsOrder(id));
 }
 
+/** Whether a card was substantively corrected after the student last reviewed it. */
+export function isCorrected(
+  card: Pick<CardSummary, 'answerChangedAt'>,
+  row: StoredCard | undefined,
+): boolean {
+  return (
+    typeof card.answerChangedAt === 'string' &&
+    row?.lastReview != null &&
+    Date.parse(row.lastReview) < Date.parse(card.answerChangedAt)
+  );
+}
+
 export function queueCards(data: StudyData, nowMs = Date.now()): QueueCard[] {
   // What is turned off, or of a priority, region or source not chosen, gives no new cards; what was seen keeps coming.
   const givingNew = decksGivingNew(data.decks, data.plan);
   const chosen = chosenByDeck(data.decks, data.plan);
+  const today = timingFor(data.prefs, nowMs).today;
   const offNew = (c: CardSummary, record: ReturnType<typeof toRecord>) =>
     (record === null && !givingNew.has(c.deckId)) ||
     ((record?.queue ?? 'new') === 'new' && leftOut(chosen.get(c.deckId), c));
   return data.deck.cards.map((c, index) => {
     const row = data.rows.get(cardKey(c));
-    const record = toRecord(row, data.prefs);
+    const base = toRecord(row, data.prefs);
+    const record =
+      base !== null && base.queue === 'review' && base.due > today && isCorrected(c, row)
+        ? { ...base, due: today }
+        : base;
     return {
       noteGuid: c.noteGuid,
       ord: c.ord,

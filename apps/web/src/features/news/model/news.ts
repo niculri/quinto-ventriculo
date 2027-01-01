@@ -1,6 +1,6 @@
 // What the news show, without React: whether one is unread, the links of an announcement to the material it is
 // about, the courses it names and the list by day.
-import type { Announcement, Catalog } from '@qv/schema';
+import type { Announcement, Catalog, NewsFeed } from '@qv/schema';
 import { paths } from '../../../shared/lib/paths';
 
 export interface NewsLink {
@@ -47,6 +47,20 @@ export function newsCourses(
 /** `all`: every announcement; otherwise only the ones about that course. */
 export const ofCourse = (feed: readonly Announcement[], course: string) =>
   course === 'all' ? [...feed] : feed.filter((a) => a.items.some((i) => i.courseId === course));
+
+/** Substantive updates/corrections for a specific assessment, newest first. */
+export const correctionsOfAssessment = (
+  feed: NewsFeed | undefined,
+  courseId: string,
+  assessmentId: string,
+) =>
+  feed
+    ? feed.announcements.filter(
+        (a) =>
+          a.kind === 'update' &&
+          a.items.some((i) => i.courseId === courseId && i.assessmentId === assessmentId),
+      )
+    : [];
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' });
 

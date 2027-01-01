@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Announcement } from '@qv/schema';
 import { CATALOG } from '../../../../test/fixtures/catalog';
-import { byDay, isUnread, newsCourses, newsLinks, ofCourse } from '../news';
+import {
+  byDay,
+  correctionsOfAssessment,
+  isUnread,
+  newsCourses,
+  newsLinks,
+  ofCourse,
+} from '../news';
 
 const course = CATALOG.semesters.flatMap((s) => s.courses).find((c) => c.assessments.length)!;
 const assessment = course.assessments[0]!;
@@ -72,5 +79,31 @@ describe('byDay', () => {
       ['2026-11-24', [2, 1]],
     ]);
     expect(byDay([])).toEqual([]);
+  });
+});
+
+describe('correctionsOfAssessment', () => {
+  it('returns only update announcements targeting the course and assessment', () => {
+    const match: Announcement = {
+      ...news(1, '2026-11-25T12:00:00.000Z', [
+        { courseId: course.id, assessmentId: assessment.id },
+      ]),
+      kind: 'update',
+    };
+    const newKind = news(2, '2026-11-25T12:00:00.000Z', [
+      { courseId: course.id, assessmentId: assessment.id },
+    ]);
+    const wholeCourse: Announcement = {
+      ...news(3, '2026-11-25T12:00:00.000Z', [{ courseId: course.id, assessmentId: null }]),
+      kind: 'update',
+    };
+    expect(correctionsOfAssessment(undefined, course.id, assessment.id)).toEqual([]);
+    expect(
+      correctionsOfAssessment(
+        { announcements: [match, newKind, wholeCourse] },
+        course.id,
+        assessment.id,
+      ),
+    ).toEqual([match]);
   });
 });

@@ -15,8 +15,10 @@ import type { StudyActions } from '../hooks/useStudySession';
 import type { StudyExit } from '../model/exit';
 import { useTip } from '../../tips/hooks/useTip';
 import { useCardMaterial } from '../hooks/useCardMaterial';
+import { AutoRevealPopover } from './AutoRevealPopover';
 import { MoreMenu } from './MoreMenu';
 import { ShortcutsPopover } from './ShortcutsPopover';
+import type { AutoRevealSeconds } from '../hooks/useAutoReveal';
 import { SimpleMenu } from './SimpleMenu';
 import { studyTopBarStrings } from './strings/StudyTopBar.strings';
 import { reviewMenuStrings } from './strings/ReviewMenu.strings';
@@ -46,6 +48,8 @@ interface StudyTopBarProps {
   unsaved: number;
   /** Too many wait: nothing else is taken, so the menus are off. */
   held: boolean;
+  autoRevealSeconds: AutoRevealSeconds;
+  onAutoRevealChange: (next: AutoRevealSeconds) => void;
 }
 
 export function StudyTopBar({
@@ -67,6 +71,8 @@ export function StudyTopBar({
   answered,
   unsaved,
   held,
+  autoRevealSeconds,
+  onAutoRevealChange,
 }: StudyTopBarProps) {
   const material = useCardMaterial(shown?.entry.deckId);
   const tip = useTip('tip-material', revealed && !!material && answered > 0);
@@ -92,6 +98,7 @@ export function StudyTopBar({
         <FlagMark full={full} flag={currentFlag} />
         <UndoButton canUndo={canUndo} onUndo={act.undo} />
         <RedoButton canRedo={canRedo} onRedo={act.redo} />
+        <AutoRevealPopover seconds={autoRevealSeconds} onChange={onAutoRevealChange} />
         <ShortcutsPopover mode="study" full={full} fourButtons={fourButtons} />
         <FullscreenButton fullscreen={fullscreen} onToggle={onToggleFullscreen} />
         {full ? (

@@ -2,6 +2,7 @@
 import type { Shown } from '@qv/study';
 import type { StudyActions } from '../hooks/useStudySession';
 import { AnswerTimer } from './AnswerTimer';
+import { AutoRevealBar } from './AutoRevealBar';
 import { StudyAnswers } from './StudyAnswers';
 import { StudyCard } from './StudyCard';
 import { reviewScreenStrings } from './strings/ReviewScreen.strings';
@@ -14,6 +15,8 @@ export function StudyCardArea({
   night,
   fourButtons,
   timer,
+  autoRevealSeconds,
+  autoRevealPaused,
 }: {
   act: StudyActions;
   shown: Shown;
@@ -23,6 +26,10 @@ export function StudyCardArea({
   fourButtons: boolean;
   /** «Mostrar el temporizador». */
   timer: boolean;
+  /** Optional auto-reveal countdown in seconds (0 = off). */
+  autoRevealSeconds: number;
+  /** Pauses the auto-reveal countdown while a modal/dialog is open. */
+  autoRevealPaused: boolean;
 }) {
   return (
     <>
@@ -35,6 +42,14 @@ export function StudyCardArea({
         />
         {/* Over the card's bottom corner, so neither the card nor the buttons move for it: at the top, a card's first
             line, as wide as a phone, would run under it. */}
+        {autoRevealSeconds > 0 && !revealed ? (
+          <AutoRevealBar
+            key={`${shown.shownAt}:${autoRevealSeconds}`}
+            seconds={autoRevealSeconds}
+            paused={autoRevealPaused || failed}
+            onExpire={act.reveal}
+          />
+        ) : null}
         {timer ? (
           <AnswerTimer shownAt={shown.shownAt} capSecs={shown.capSecs} revealed={revealed} />
         ) : null}

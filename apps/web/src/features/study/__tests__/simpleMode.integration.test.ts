@@ -345,6 +345,17 @@ describe('the study screen in simple mode', () => {
     expect(screen.getByRole('timer', { name: 'Tiempo en esta tarjeta' })).toBeInTheDocument();
   });
 
+  it('with the optional auto-reveal timer, shows a countdown on the front and hides it on the answer', async () => {
+    await studying(await withWeekOn());
+    await userEvent.click(screen.getByRole('button', { name: 'Temporizador automático' }));
+    await userEvent.click(screen.getByRole('button', { name: '10 s' }));
+    expect(screen.getByRole('timer', { name: /Respuesta automática en/ })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: ' ' });
+    await cardText(/Reverso de la tarjeta/);
+    expect(screen.queryByRole('timer', { name: /Respuesta automática en/ })).toBeNull();
+    localStorage.removeItem('qv:auto-reveal-seconds');
+  });
+
   it('«Mostrar los 4 botones» brings them back without the full mode', async () => {
     await studying(await withWeekOn(student({ fourButtons: true })));
     fireEvent.keyDown(window, { key: ' ' });

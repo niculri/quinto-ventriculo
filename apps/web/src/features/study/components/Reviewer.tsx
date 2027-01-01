@@ -43,6 +43,7 @@ import { StudyTopBar } from './StudyTopBar';
 import { Welcome } from './Welcome';
 import { useStudyActivity } from '../hooks/useStudyActivity';
 import { sharedStrings } from '../../../shared/strings/shared.strings';
+import { useAutoReveal } from '../hooks/useAutoReveal';
 import { reviewerStrings } from './strings/Reviewer.strings';
 
 interface ReviewerProps {
@@ -65,16 +66,134 @@ function useStudyFunnel(done: boolean) {
   }, [api, done]);
 }
 
+function ReviewerOverlays({
+  shown,
+  revealed,
+  turn,
+  message,
+  showWelcome,
+  prefs,
+  report,
+}: {
+  shown: boolean;
+  revealed: boolean;
+  turn: number;
+  message: string | null;
+  showWelcome: boolean;
+  prefs: StudyData['prefs'];
+  report: ReturnType<typeof useCardReport>;
+}) {
+  return (
+    <>
+      <SessionStatus shown={shown} revealed={revealed} turn={turn} />
+      <LiveToast message={message} corner />
+      {showWelcome && shown ? <Welcome prefs={prefs} /> : null}
+      {report.reporting ? (
+        <ReportEntry entry={report.reporting} onClose={report.close} onSent={report.onSent} />
+      ) : null}
+    </>
+  );
+}
+
+function ReviewerNotices({
+  load,
+  shown,
+  deckPath,
+  failure,
+  saves,
+}: {
+  load: ReturnType<typeof useOpeningLoad>;
+  shown: boolean;
+  deckPath: string;
+  failure: ReturnType<typeof useStudySession>['state']['failure'];
+  saves: ReturnType<typeof useStudySession>['saves'];
+}) {
+  return (
+    <>
+      {load.heavy && shown ? (
+        <HeavyDayNotice
+          opening={load.opening}
+          minutes={load.minutes}
+          deckPath={deckPath}
+          onGoOn={load.goOn}
+        />
+      ) : null}
+      {failure ? <SessionStopped failure={failure} saves={saves} /> : null}
+    </>
+  );
+}
+
+function ReviewerMain({
+  state,
+  act,
+  saves,
+  held,
+  night,
+  node,
+  exit,
+  initial,
+  done,
+  withSummary,
+  autoRevealSeconds,
+  autoRevealPaused,
+}: {
+  state: ReturnType<typeof useStudySession>['state'];
+  act: ReturnType<typeof useStudySession>['act'];
+  saves: ReturnType<typeof useStudySession>['saves'];
+  held: boolean;
+  night: boolean;
+  node: CourseDeckNode;
+  exit: ReturnType<typeof useStudyExit>;
+  initial: StudyData;
+  done: boolean;
+  withSummary: boolean;
+  autoRevealSeconds: number;
+  autoRevealPaused: boolean;
+}) {
+  const { shown, revealed, failure } = state;
+  const { fullAnki: full, fourButtons, showAnswerTimer } = initial.prefs;
+  if (shown) {
+    return (
+      <StudyCardArea
+        act={act}
+        shown={shown}
+        revealed={revealed}
+        failed={!!failure || held}
+        night={night}
+        fourButtons={fourButtons}
+        timer={showAnswerTimer}
+        autoRevealSeconds={autoRevealSeconds}
+        autoRevealPaused={autoRevealPaused}
+      />
+    );
+  }
+  return (
+    <StudyEnd
+      info={done ? congrats(state) : null}
+      hasSeen={(id) => hasSeen(state, id)}
+      full={full}
+      node={node}
+      exit={exit}
+      summary={
+        withSummary ? (
+          <DaySummary node={node} prefs={initial.prefs} saved={() => saves.saved()} />
+        ) : null
+      }
+    />
+  );
+}
+
 export function Reviewer({ node, rootId, initial }: ReviewerProps) {
   const night = useDarkMode();
   const { fullscreen, toggle: toggleFullscreen } = useStudyFullscreen();
+  const autoReveal = useAutoReveal();
   const { state, act, saves, unsaved, held } = useStudySession(initial, rootId);
 
   const rootName = deckTitle(node);
   const [scopeDecks] = useState(() => new Set(descendants(node).map((n) => n.id)));
   const exit = useStudyExit(node);
   const { shown, revealed, failure } = state;
-  const { fullAnki: full, fourButtons, showAnswerTimer } = initial.prefs;
+  const { fullAnki: full, fourButtons } = initial.prefs;
   const load = useOpeningLoad(countsOf(state), full, initial.plan.medianAnswerMs);
   const report = useCardReport();
   const toast = state.toast ? toastText(state.toast, full) : null;
@@ -88,9 +207,7 @@ export function Reviewer({ node, rootId, initial }: ReviewerProps) {
   const done = useStudyActivity(rootId, state);
   useStudyFunnel(done);
   const withSummary = useDoneSummary(done, () => answeredToday(state, scopeDecks));
-  const summary = withSummary ? (
-    <DaySummary node={node} prefs={initial.prefs} saved={() => saves.saved()} />
-  ) : null;
+  const showWelcome = !full && !initial.prefs.welcomeSeen;
   const turn = useCardTurn(shown ? cardKey(shown.entry) : '');
   // «Reportar error» is disabled while no card is shown.
   /* v8 ignore next */
@@ -119,48 +236,41 @@ export function Reviewer({ node, rootId, initial }: ReviewerProps) {
         answered={state.answeredInSession}
         unsaved={unsaved}
         held={held}
+        autoRevealSeconds={autoReveal.seconds}
+        onAutoRevealChange={autoReveal.setSeconds}
       />
 
-      {load.heavy && shown ? (
-        <HeavyDayNotice
-          opening={load.opening}
-          minutes={load.minutes}
-          deckPath={exit.to}
-          onGoOn={load.goOn}
-        />
-      ) : null}
+      <ReviewerNotices
+        load={load}
+        shown={!!shown}
+        deckPath={exit.to}
+        failure={failure}
+        saves={saves}
+      />
+      <ReviewerMain
+        state={state}
+        act={act}
+        saves={saves}
+        held={held}
+        night={night}
+        node={node}
+        exit={exit}
+        initial={initial}
+        done={done}
+        withSummary={withSummary}
+        autoRevealSeconds={autoReveal.seconds}
+        autoRevealPaused={Boolean(report.reporting) || showWelcome}
+      />
 
-      {failure ? <SessionStopped failure={failure} saves={saves} /> : null}
-
-      {shown ? (
-        <StudyCardArea
-          act={act}
-          shown={shown}
-          revealed={revealed}
-          failed={!!failure || held}
-          night={night}
-          fourButtons={fourButtons}
-          timer={showAnswerTimer}
-        />
-      ) : (
-        <StudyEnd
-          info={done ? congrats(state) : null}
-          hasSeen={(id) => hasSeen(state, id)}
-          full={full}
-          node={node}
-          exit={exit}
-          summary={summary}
-        />
-      )}
-
-      <SessionStatus shown={!!shown} revealed={revealed} turn={turn} />
-      <LiveToast message={message} corner />
-
-      {!full && !initial.prefs.welcomeSeen && shown ? <Welcome prefs={initial.prefs} /> : null}
-
-      {report.reporting ? (
-        <ReportEntry entry={report.reporting} onClose={report.close} onSent={report.onSent} />
-      ) : null}
+      <ReviewerOverlays
+        shown={!!shown}
+        revealed={revealed}
+        turn={turn}
+        message={message}
+        showWelcome={showWelcome}
+        prefs={initial.prefs}
+        report={report}
+      />
     </div>
   );
 }

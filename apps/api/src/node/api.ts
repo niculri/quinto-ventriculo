@@ -40,6 +40,7 @@ import { signedSessions } from '../adapters/signed/session';
 import { createApp } from '../app';
 import { RATE_LIMIT_PERIOD } from '../ports/rateLimit';
 import type { ServerMetricsReader } from '../ports/servers';
+import type { AwsCostsReader } from '../ports/awsCosts';
 import { deepHealth } from '../services/health';
 import { MediaSigner } from '../services/mediaSigner';
 
@@ -65,6 +66,7 @@ export interface ApiSettings {
   googleKeys?: JWTVerifyGetKey;
   /** What AWS measures of the site; without it, the panel has no «Servidores». */
   serverMetrics?: ServerMetricsReader;
+  awsCostsReader?: AwsCostsReader;
   /** Without it, nobody uploads material. */
   importKey?: string;
 }
@@ -144,6 +146,7 @@ export function awsApi(op: ApiSettings) {
     },
     ...(op.importKey ? { importKey: op.importKey } : {}),
     ...(op.serverMetrics ? { serverMetrics: op.serverMetrics } : {}),
+    ...(op.awsCostsReader ? { awsCostsReader: op.awsCostsReader } : {}),
     media,
     /* v8 ignore next 7 -- exercised directly by cloudFrontSigner.test.ts */
     signer: op.mediaSigning

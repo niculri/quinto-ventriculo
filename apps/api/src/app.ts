@@ -13,6 +13,7 @@ import { limitRequests } from './middleware/rateLimit';
 import { recordMaterialAccess } from './middleware/materialAccess';
 import { measureTraffic } from './middleware/traffic';
 import { accessAuditRoutes } from './routes/admin/accessAudit';
+import { awsCostsRoutes } from './routes/admin/awsCosts';
 import { announcementsRoutes } from './routes/admin/announcements';
 import { cardQualityRoutes } from './routes/admin/cardQuality';
 import { publicationsRoutes } from './routes/admin/publications';
@@ -72,6 +73,7 @@ export function createApp(options: AppOptions) {
     usageOpenRoutes,
     usageRoutes,
     serversRoutes,
+    awsCostsRoutes,
     accessAuditRoutes,
     clientErrorsRoutes,
     cardQualityRoutes,

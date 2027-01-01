@@ -34,6 +34,7 @@ import {
   UnpublishedLog,
   UsageOpenAck,
   AccessAuditReport,
+  AwsCostsReport,
   ServersReport,
   UsageReport,
   ClientErrorsReport,
@@ -344,6 +345,8 @@ export function createApiClient(
     /** How the site runs on AWS. */
     servers: (range: ServerRange, signal?: AbortSignal) =>
       request(apiPaths.servers(range), ServersReport, signal),
+    /** AWS Cost Explorer monthly spend and forecast (QV-F012). */
+    awsCosts: (signal?: AbortSignal) => request(apiPaths.awsCosts(), AwsCostsReport, signal),
     /** Per-student material downloads and anomaly alerts (C12). */
     accessAudit: (signal?: AbortSignal) =>
       request(apiPaths.accessAudit(), AccessAuditReport, signal),

@@ -58,6 +58,8 @@ export {
   ServersReport,
   AccessAuditAccount,
   AccessAuditReport,
+  AwsCostService,
+  AwsCostsReport,
   UsageActivity,
   USAGE_EVENT_KINDS,
   UsageCount,

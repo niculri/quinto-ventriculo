@@ -101,6 +101,7 @@ export {
 export type { ServerRange, TrafficArea } from './servers';
 export { AccessAuditAccount, AccessAuditReport } from './accessAudit';
 export type { MaterialKind } from './accessAudit';
+export { AwsCostService, AwsCostsReport } from './awsCosts';
 export {
   AdminCardQualityRow,
   CARD_QUALITY_LIMITS,

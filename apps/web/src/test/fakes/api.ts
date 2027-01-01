@@ -131,6 +131,16 @@ export function fakeApi(changes: Partial<ApiClient> = {}): ApiClient {
     usage: notAdmin,
     refreshUsage: notAdmin,
     servers: notAdmin,
+    awsCosts: async () => ({
+      generatedAt: '2027-01-15T12:00:00Z',
+      currency: 'USD',
+      monthLabel: '2027-01',
+      budgetUsd: 80,
+      monthToDateUsd: 0,
+      forecastUsd: null,
+      previousMonthUsd: 0,
+      services: [],
+    }),
     accessAudit: async () => ({
       generatedAt: '2027-01-01T12:00:00Z',
       thresholds: { daily: 120, weekly: 500 },

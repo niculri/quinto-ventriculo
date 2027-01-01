@@ -2,6 +2,7 @@
 import { CloudWatchClient } from '@aws-sdk/client-cloudwatch';
 import { S3Client } from '@aws-sdk/client-s3';
 import { cloudWatchServers } from '../adapters/aws/cloudWatch';
+import { awsCostExplorer } from '../adapters/aws/costExplorer';
 import { awsApi } from './api';
 import { poolFrom, required } from './environment';
 import { apiServer, stopOn, versionOf } from './server';
@@ -45,6 +46,7 @@ export function start(env: NodeJS.ProcessEnv, folder: string, exit: () => void) 
             distribution: required(env, 'DISTRIBUTION_ID'),
             databaseHost: required(env, 'DB_HOST'),
           }),
+          awsCostsReader: awsCostExplorer(),
         }
       : {}),
     ...(env.IMPORT_KEY ? { importKey: env.IMPORT_KEY } : {}),

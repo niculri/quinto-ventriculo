@@ -209,7 +209,7 @@ describe('worker composition', () => {
     const { call } = await workerWith();
     // Publishing by pieces is only in AWS.
     const panel = Object.values(API_ROUTES).filter((r) =>
-      /^\/admin\/(?!publications|items|servers|access-audit)/.test(r.pattern),
+      /^\/admin\/(?!publications|items|servers|aws-costs|access-audit)/.test(r.pattern),
     );
     expect(panel).toHaveLength(23);
     for (const { method, pattern } of panel) {

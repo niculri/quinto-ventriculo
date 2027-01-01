@@ -287,6 +287,7 @@ const CHECKS = {
   usage: 'only for administrators',
   usageRefresh: 'only for administrators',
   servers: 'only for administrators: no material',
+  awsCosts: 'only for administrators: no material',
   accessAudit: 'only for administrators: no material',
   clientErrors: 'only for administrators: no material',
   cardQuality: 'only for administrators',

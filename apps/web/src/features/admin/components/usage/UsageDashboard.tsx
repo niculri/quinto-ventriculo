@@ -24,6 +24,7 @@ import { DailyPanel } from './DailyPanel';
 import { ErrorsPanel, IngestPanel } from './OperationsPanels';
 import { SignalsPanels } from './SignalsPanels';
 import { AccessAuditGroup } from './AccessAuditGroup';
+import { AwsCostsGroup } from './AwsCostsGroup';
 import { ServersGroup } from './ServersGroup';
 import { Group } from '../dashboard/Group';
 
@@ -99,6 +100,7 @@ export function UsageDashboard({
         {data ? <Details data={data} errors={errors} range={range} /> : null}
       </div>
       {data ? <AccessAuditGroup /> : null}
+      {data ? <AwsCostsGroup /> : null}
       {data ? <ServersGroup /> : null}
     </>
   );

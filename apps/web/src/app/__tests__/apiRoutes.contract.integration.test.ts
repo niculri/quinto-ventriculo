@@ -58,6 +58,7 @@ const CALLS: { [K in keyof ApiClient]: (api: ApiClient) => Promise<unknown> } = 
   usage: (api) => api.usage(),
   refreshUsage: (api) => api.refreshUsage(),
   servers: (api) => api.servers('day'),
+  awsCosts: (api) => api.awsCosts(),
   accessAudit: (api) => api.accessAudit(),
   clientErrors: (api) => api.clientErrors(30),
   cardQuality: (api) => api.cardQuality('20'),

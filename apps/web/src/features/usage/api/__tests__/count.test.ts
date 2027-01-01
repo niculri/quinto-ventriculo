@@ -207,16 +207,22 @@ describe('what is opened', () => {
   it('counts clicks on study start, final review, and atlas search links', async () => {
     const { api, all } = spyApi();
     const study = fullAnkiStudy();
-    const first = openApp(DECK_PATH, { api, study });
+    const assessment = '/semesters/1/courses/anatomia-1/anki/certamen-1';
+
+    const first = openApp(assessment, { api, study });
     const panel = await screen.findByRole('region', { name: 'Estudiar' });
     const startLink = await within(panel).findByRole('link', { name: 'Estudiar' });
     await userEvent.click(startLink);
     expect(all).toContainEqual({ kind: 'click', action: 'study.start' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar respuesta' }));
-    await userEvent.click(await screen.findByRole('button', { name: /^Bien/ }));
     first.unmount();
 
-    const second = openApp(DECK_PATH, { api, study });
+    const studying = openApp(`${DECK_PATH}/study`, { api, study });
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar respuesta' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Bien/ }));
+    await settle(studying.client);
+    studying.unmount();
+
+    const second = openApp(assessment, { api, study });
     const review = await screen.findByRole('link', { name: 'Repaso final' });
     await userEvent.click(review);
     expect(all).toContainEqual({ kind: 'click', action: 'study.final_review' });

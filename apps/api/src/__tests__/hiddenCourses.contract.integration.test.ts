@@ -391,6 +391,7 @@ const CHECKS = {
   pieceChanges: 'only for administrators',
   answerPiece: 'only for administrators',
   addVersion: 'only for the importer, with its key',
+  importPlates: 'only for the importer, with its key',
   revertRelease: 'only for administrators',
   publishStep: 'only for administrators',
   publishFinish: 'only for administrators',

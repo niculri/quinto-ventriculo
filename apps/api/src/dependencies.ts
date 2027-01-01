@@ -5,6 +5,10 @@ import { NO_ACCESS_AUDIT_READER, NO_ACCESS_AUDIT_RECORDER } from './ports/access
 import type { AccessAuditReader, AccessAuditRecorder } from './ports/accessAudit';
 import { NO_AWS_COSTS_READER } from './ports/awsCosts';
 import type { AwsCostsReader } from './ports/awsCosts';
+import { NO_PLATES_IMPORTER } from './ports/platesImport';
+import type { PlatesImporter } from './ports/platesImport';
+import { NO_REPORT_AUTO_RESOLVER } from './ports/reportResolver';
+import type { ReportAutoResolver } from './ports/reportResolver';
 import { NO_ANNOUNCEMENTS } from './ports/announcements';
 import type { AnnouncementRepository } from './ports/announcements';
 import type { AccessChecker } from './ports/access';
@@ -116,6 +120,8 @@ export interface AppOptions {
   accessAudit?: AccessAuditRecorder;
   accessAuditReader?: AccessAuditReader | null;
   awsCostsReader?: AwsCostsReader | null;
+  platesImporter?: PlatesImporter | null;
+  reportResolver?: ReportAutoResolver;
   dailyFigures?: DailyFiguresReader;
   /** «Servidores»: what AWS measures, and what the API measures of itself. */
   serverMetrics?: ServerMetricsReader;
@@ -146,6 +152,7 @@ interface Configured {
   clientErrorsReader: boolean;
   accessAuditReader: boolean;
   awsCostsReader: boolean;
+  platesImporter: boolean;
   dailyFigures: boolean;
   serverMetrics: boolean;
   deepHealth: boolean;
@@ -190,6 +197,8 @@ export interface Dependencies {
   accessAudit: AccessAuditRecorder;
   accessAuditReader: AccessAuditReader;
   awsCostsReader: AwsCostsReader;
+  platesImporter: PlatesImporter;
+  reportResolver: ReportAutoResolver;
   dailyFigures: DailyFiguresReader;
   serverMetrics: ServerMetricsReader;
   traffic: TrafficMeter;
@@ -245,6 +254,8 @@ export function resolveDependencies(options: AppOptions): Dependencies {
     accessAudit: options.accessAudit ?? NO_ACCESS_AUDIT_RECORDER,
     accessAuditReader: options.accessAuditReader ?? NO_ACCESS_AUDIT_READER,
     awsCostsReader: options.awsCostsReader ?? NO_AWS_COSTS_READER,
+    platesImporter: options.platesImporter ?? NO_PLATES_IMPORTER,
+    reportResolver: options.reportResolver ?? NO_REPORT_AUTO_RESOLVER,
     dailyFigures: options.dailyFigures ?? NO_DAILY_FIGURES,
     serverMetrics: options.serverMetrics ?? NO_SERVER_METRICS,
     traffic: options.traffic ?? NO_TRAFFIC,
@@ -268,6 +279,7 @@ export function resolveDependencies(options: AppOptions): Dependencies {
       clientErrorsReader: !!options.clientErrorsReader,
       accessAuditReader: !!options.accessAuditReader,
       awsCostsReader: !!options.awsCostsReader,
+      platesImporter: !!options.platesImporter,
       dailyFigures: !!options.dailyFigures,
       serverMetrics: !!options.serverMetrics,
       deepHealth: !!options.deepHealth,

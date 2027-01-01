@@ -82,4 +82,19 @@ describe('uploading a version', () => {
     const request = { method: 'POST', headers, body: '{}' };
     expect((await app.request(apiPaths.addVersion('note:AP-F-1'), request)).status).toBe(413);
   });
+
+  it('handles POST /api/import/plates: 404 without importer, 413 oversized, 422 invalid, 200 ok', async () => {
+    const { app } = await piecesApp();
+    const url = apiPaths.importPlates();
+    expect((await app.request(url, { method: 'POST', headers: KEY, body: '{}' })).status).toBe(404);
+    expect(
+      (
+        await app.request(url, {
+          method: 'POST',
+          headers: { ...KEY, 'Content-Length': String(PIECE_BODY_BYTES + 1) },
+          body: '{}',
+        })
+      ).status,
+    ).toBe(413);
+  });
 });

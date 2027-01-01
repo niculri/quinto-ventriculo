@@ -103,6 +103,14 @@ export function publicationsRoutes({ deps, mw, services }: AppContext) {
       return c.json({ ...apiError('publication_refused', message), reason: refused, item }, 409);
     }
     services.contentVersion.forget();
+    const publishedIds = body.data.items.filter((i) => i.to !== null).map((i) => i.id);
+    if (publishedIds.length > 0) {
+      try {
+        await deps.reportResolver.resolvePublished(publishedIds);
+      } catch (e) {
+        console.error(e);
+      }
+    }
     return c.json(outcome satisfies PublicationAnswer);
   });
 

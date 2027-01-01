@@ -24,6 +24,7 @@ const OTHER_CLIENTS: Partial<Record<ApiRouteName, string>> = {
   },
   googleReturn: 'Google, after the redirect',
   addVersion: 'the importer, with its key',
+  importPlates: 'the importer, with its key',
   clientError: '`public/error-report.js`, when a page fails in the browser',
   studentData: '`createStudentData` (the student’s own data), checked below',
 };

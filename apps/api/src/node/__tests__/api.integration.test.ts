@@ -108,6 +108,12 @@ describe('the API on the machine', () => {
       });
     expect((await send('clave')).status).toBe(422);
     expect((await send('otra')).status).toBe(404);
+    const plates = await fetch(`${base}/api/import/plates`, {
+      method: 'POST',
+      headers: { 'X-QV-Import-Key': 'clave', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fn: 'plate_import_state', args: {} }),
+    });
+    expect(plates.status).toBe(200);
   });
 
   it('takes the browsers’ errors from the site alone', async () => {

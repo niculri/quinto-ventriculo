@@ -25,7 +25,7 @@ import type { MediaStore } from './r2';
 import { sourceOf } from './target';
 import type { Target, ThumbMaker } from './target';
 
-interface PiecesConfig {
+export interface PiecesConfig {
   site: string;
   key: string;
   /** What staging's door asks for: `Basic …`. */

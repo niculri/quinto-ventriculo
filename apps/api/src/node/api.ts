@@ -7,7 +7,7 @@ import { googleIdentity } from '../adapters/google/identity';
 import { compressedCache } from '../adapters/memory/compressedCache';
 import { memoryRateLimiter } from '../adapters/memory/rateLimit';
 import { postgresAccounts } from '../adapters/postgres/accounts';
-import { databaseOf } from '../adapters/postgres/call';
+import { SERVICE, databaseOf } from '../adapters/postgres/call';
 import type { Connections } from '../adapters/postgres/call';
 import { postgresContentClient, postgresRawRpc } from '../adapters/postgres/contentClient';
 import { databaseCheck } from '../adapters/postgres/health';
@@ -18,6 +18,7 @@ import {
   postgresErrorsReader,
   postgresEventLog,
   postgresOpensReader,
+  postgresReportResolver,
   postgresUsageStore,
 } from '../adapters/postgres/usageEvents';
 import { postgresTraffic, postgresTrafficReader } from '../adapters/postgres/traffic';
@@ -91,6 +92,10 @@ function contentOf(connections: Connections) {
       preview: supabaseRepository('', '', 'draft', client, raw.draft),
       plates: supabasePlates('', '', 'public', client, raw.public),
       platesPreview: supabasePlates('', '', 'draft', client, raw.draft),
+      platesImporter: {
+        call: async (fn: string, args: Record<string, unknown>) =>
+          JSON.parse(await db.call(SERVICE, 'public', fn, args)) as unknown,
+      },
       announcements: supabaseAnnouncementRepository('', '', client),
       settings: supabaseSiteSettingsRepository('', '', client),
       unpublished: supabaseUnpublishedRepository('', '', client),
@@ -126,6 +131,7 @@ function usersOf(connections: Connections) {
       clientErrorsReader: postgresErrorsReader(db),
       accessAudit: events.access,
       accessAuditReader: postgresAccessAuditReader(db),
+      reportResolver: postgresReportResolver(db),
     },
   };
 }

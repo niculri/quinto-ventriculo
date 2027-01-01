@@ -234,4 +234,78 @@ describe('CloudPlates', () => {
     };
     expect(CloudPlates.fromConfig(config, 'draft')).toBeInstanceOf(CloudPlates);
   });
+
+  it('fromPiecesConfig sends plate RPCs to /api/import/plates and reports HTTP errors', async () => {
+    const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
+    const okFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : '';
+      const rawBody = typeof init?.body === 'string' ? init.body : '';
+      sent.push({
+        url,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: rawBody,
+      });
+      const parsed = JSON.parse(rawBody) as { fn: string };
+      if (parsed.fn === 'plate_import_state') {
+        return new Response(
+          JSON.stringify({ data: { books: { atlas: 'b1' }, vocabulary: 'v1', plates: {} } }),
+        );
+      }
+      return new Response(
+        JSON.stringify({ data: { plates: 0, books: 0, normalize: [], refresh: false } }),
+      );
+    }) as typeof fetch;
+
+    const pieces = CloudPlates.fromPiecesConfig(
+      {
+        site: 'https://staging.quintoventriculo.cl',
+        key: 'imp-key',
+        login: 'Basic abc',
+        region: 'sa-west-1',
+        bucket: 'media',
+        by: 'test',
+      },
+      okFetch,
+    );
+    const empty = bundle([]);
+    const report = await pieces.save(empty, new Map());
+    expect(report.removed).toBe(0);
+    expect(sent[0]?.url).toBe('https://staging.quintoventriculo.cl/api/import/plates');
+    expect(sent[0]?.headers.Authorization).toBe('Basic abc');
+
+    const errWithMsg = CloudPlates.fromPiecesConfig(
+      {
+        site: 'https://www.quintoventriculo.cl',
+        key: 'imp-key',
+        login: undefined,
+        region: 'sa-west-1',
+        bucket: 'media',
+        by: 'test',
+      },
+      async () =>
+        new Response(JSON.stringify({ message: 'no autorizado' }), {
+          status: 403,
+        }),
+    );
+    await expect(errWithMsg.save(empty, new Map())).rejects.toMatchObject({
+      kind: 'cloud',
+      message: 'plate_import_state: no autorizado',
+    });
+
+    const errRaw = CloudPlates.fromPiecesConfig(
+      {
+        site: 'https://www.quintoventriculo.cl',
+        key: 'imp-key',
+        login: undefined,
+        region: 'sa-west-1',
+        bucket: 'media',
+        by: 'test',
+      },
+      async () => new Response('boom', { status: 500 }),
+    );
+    await expect(errRaw.save(empty, new Map())).rejects.toMatchObject({
+      kind: 'cloud',
+      message: 'plate_import_state: HTTP 500',
+    });
+  });
 });

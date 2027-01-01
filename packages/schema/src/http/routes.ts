@@ -66,6 +66,7 @@ export const API_ROUTES = {
   saveAnnouncement: route('POST', '/admin/announcements'),
   withdrawAnnouncement: route('POST', '/admin/announcements/withdraw'),
   addVersion: route('POST', '/import/items/:id/versions'),
+  importPlates: route('POST', '/import/plates'),
   publish: route('POST', '/admin/publications'),
   pieceHistory: route('GET', '/admin/publications'),
   waitingPieces: route('GET', '/admin/items'),
@@ -165,6 +166,7 @@ export const apiPaths = {
   announcements: () => fill(R.announcements.pattern),
   withdrawAnnouncement: () => fill(R.withdrawAnnouncement.pattern),
   addVersion: (item: string) => fill(R.addVersion.pattern, { id: encodeURIComponent(item) }),
+  importPlates: () => fill(R.importPlates.pattern),
   publish: () => fill(R.publish.pattern),
   pieceHistory: (query: PieceHistoryQuery) => {
     const asked = Object.entries(query).filter(([, value]) => value) as [string, string][];

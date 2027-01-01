@@ -66,6 +66,7 @@ const NOT_CACHED = {
   pieceEntries: 'only for administrators',
   pieceChanges: 'only for administrators',
   addVersion: 'a write',
+  importPlates: 'a write',
   revertRelease: 'a write',
   publishStep: 'a write',
   publishFinish: 'a write',

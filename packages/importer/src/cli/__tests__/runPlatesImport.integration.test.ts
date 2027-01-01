@@ -15,6 +15,12 @@ vi.mock('../../targets/CloudPlates', () => ({
         return { ...emptyPlatesReport(), booksRemoved: 1, catalogChanged: true };
       },
     }),
+    fromPiecesConfig: (_config: unknown) => ({
+      save: async (bundle: { plates: unknown[] }) => {
+        cloud.saved.push({ schema: 'aws', plates: bundle.plates.length });
+        return { ...emptyPlatesReport(), catalogChanged: true };
+      },
+    }),
   },
 }));
 
@@ -66,6 +72,24 @@ describe('runPlatesImport', () => {
     expect(cloud.saved).toEqual([{ schema: 'draft', plates: 3 }]);
     expect(out[0]).toContain('(y 1 libros)');
     expect(out[1]).toMatch(/^Revisa y publica en https:\/\/.+\/admin\/releases$/);
+  });
+
+  it('uploads plates to AWS when target is aws', async () => {
+    root = await platesRoot();
+    for (const [k, v] of Object.entries({
+      QV_AWS_SITE: 'https://www.quintoventriculo.cl',
+      QV_IMPORT_KEY: 'secret-key',
+      AWS_REGION: 'sa-west-1',
+      QV_MEDIA_BUCKET: 'media-bucket',
+    })) {
+      vi.stubEnv(k, v);
+    }
+    await runPlatesImport('aws', {
+      content: join(root, 'content'),
+      root,
+      output: join(root, 'x'),
+    });
+    expect(cloud.saved).toEqual([{ schema: 'aws', plates: 3 }]);
   });
 
   it('the summary', () => {

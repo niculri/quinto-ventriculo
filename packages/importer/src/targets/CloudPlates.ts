@@ -1,5 +1,6 @@
 // «Atlas anatomía» in the content database (the draft) and its images in R2, incremental: the images and plates that
 // changed, what left removed and, when something changed, the calls that make it searchable, a book at a time.
+import { IMPORT_KEY_HEADER, apiPaths } from '@qv/schema/http';
 import { ImportError } from '../ImportError';
 import type { ProcessedImage } from '../media/images';
 import type { PlatesBundle, PlatesReport } from '../plates/types';
@@ -10,8 +11,9 @@ import { batches } from './cloud';
 import type { CloudConfig } from './cloudConfig';
 import { contentDatabase } from './contentDatabase';
 import type { ContentDatabase, ContentSchema, FunctionName } from './contentDatabase';
-import { r2Media } from './r2';
+import { r2Media, s3Media } from './r2';
 import type { MediaStore } from './r2';
+import type { PiecesConfig } from './pieces';
 
 interface Pruned {
   plates: number;
@@ -37,6 +39,35 @@ export class CloudPlates {
 
   static fromConfig(config: CloudConfig, schema: ContentSchema): CloudPlates {
     return new CloudPlates({ db: contentDatabase(config, schema), store: r2Media(config) });
+  }
+
+  static fromPiecesConfig(config: PiecesConfig, ask: typeof fetch = fetch): CloudPlates {
+    const url = `${config.site}${apiPaths.importPlates()}`;
+    const db: ContentDatabase = {
+      async rpc(fn, args) {
+        const res = await ask(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            [IMPORT_KEY_HEADER]: config.key,
+            ...(config.login ? { Authorization: config.login } : {}),
+          },
+          body: JSON.stringify({ fn, args }),
+        });
+        const body = (await res.json().catch(() => null)) as {
+          data?: unknown;
+          message?: string;
+        } | null;
+        if (!res.ok) {
+          return {
+            data: null,
+            error: { message: body?.message ?? `HTTP ${String(res.status)}` },
+          };
+        }
+        return { data: body?.data, error: null };
+      },
+    };
+    return new CloudPlates({ db, store: s3Media(config.region, config.bucket) });
   }
 
   private async call<T>(

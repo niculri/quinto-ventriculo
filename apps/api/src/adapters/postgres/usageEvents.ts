@@ -8,6 +8,7 @@ import {
   DailyFigures,
 } from '@qv/schema';
 import type { AccessAuditReader, AccessAuditRecorder } from '../../ports/accessAudit';
+import type { ReportAutoResolver } from '../../ports/reportResolver';
 import type { ClientErrorRecorder, ClientErrorsReader } from '../../ports/clientErrors';
 import type {
   DailyFiguresReader,
@@ -106,6 +107,17 @@ export function postgresEventLog(db: Database): EventLog {
 export const postgresAccessAuditReader = (db: Database): AccessAuditReader => ({
   read: async () =>
     AccessAuditReport.parse(JSON.parse(await db.call(SERVICE, 'panel', 'access_audit', {}))),
+});
+
+export const postgresReportResolver = (db: Database): ReportAutoResolver => ({
+  resolvePublished: async (pieceIds) =>
+    Number(
+      JSON.parse(
+        await db.call(SERVICE, 'panel', 'resolve_reports_for_pieces', {
+          piece_ids: [...pieceIds],
+        }),
+      ),
+    ),
 });
 
 export const postgresOpensReader = (db: Database): UsageOpensReader => ({

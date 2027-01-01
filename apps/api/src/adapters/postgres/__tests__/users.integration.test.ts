@@ -16,6 +16,7 @@ import {
   postgresErrorsReader,
   postgresEventLog,
   postgresOpensReader,
+  postgresReportResolver,
   postgresUsageStore,
 } from '../usageEvents';
 import { postgresTraffic, postgresTrafficReader } from '../traffic';
@@ -165,6 +166,13 @@ describe('what the API keeps in the users’ database', () => {
     expect(audit.top).toEqual([
       expect.objectContaining({ userId: OWNER, today: 2, last7d: 2, notes: 1, plates: 1 }),
     ]);
+    await db.exec(
+      `insert into public.content_reports (target_kind, target_id, location, category, comment)
+       values ('note', 'AP-1', '{"path":"/semesters/1/courses/c/notes/tema-1"}'::jsonb, 'text', 'typo')`,
+    );
+    const resolver = postgresReportResolver(users);
+    expect(await resolver.resolvePublished(['note:tema-1'])).toBe(1);
+    expect(await resolver.resolvePublished([])).toBe(0);
     const opens = await postgresOpensReader(users).read();
     expect(opens.items).toEqual([{ kind: 'note', path: '/api/notes/a', count: 2 }]);
     expect(opens.searches).toEqual([{ context: 'note', count: 1 }]);

@@ -1,11 +1,13 @@
 // The importer uploads a version of a piece: what is badly made does not come in, so nobody finds it at publishing.
 import { Hono } from 'hono';
+import type { MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   API_ROUTES as R,
   IMPORT_KEY_HEADER,
   PIECE_BODY_BYTES,
   PieceUpload,
+  PlateImportRequest,
   pieceId,
 } from '@qv/schema/http';
 import type { AddedVersion } from '@qv/schema/http';
@@ -35,20 +37,22 @@ function shapeError(error: { issues: { path: PropertyKey[]; message: string }[] 
   return `${path.map(String).join('.') || 'la pieza'}: ${message}`;
 }
 
-export function importRoutes({ deps }: AppContext) {
+export function importRoutes({ deps, services }: AppContext) {
   const routes = new Hono<AppEnv>();
+
+  const requireImportKey: MiddlewareHandler<AppEnv> = async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    const key = c.req.header(IMPORT_KEY_HEADER);
+    // As if it did not exist, like the panel's routes.
+    if (!deps.importKey || !key || !(await sameSecret(key, deps.importKey))) {
+      return c.json(apiError('not_found', 'No existe esa ruta.'), 404);
+    }
+    return next();
+  };
 
   routes.post(
     R.addVersion.pattern,
-    async (c, next) => {
-      c.header('Cache-Control', 'no-store');
-      const key = c.req.header(IMPORT_KEY_HEADER);
-      // As if it did not exist, like the panel's routes.
-      if (!deps.importKey || !key || !(await sameSecret(key, deps.importKey))) {
-        return c.json(apiError('not_found', 'No existe esa ruta.'), 404);
-      }
-      return next();
-    },
+    requireImportKey,
     bodyLimit({
       maxSize: PIECE_BODY_BYTES,
       onError: (c) => c.json(apiError('invalid_piece', 'La pieza es demasiado grande.'), 413),
@@ -79,6 +83,30 @@ export function importRoutes({ deps }: AppContext) {
         return c.json(apiError('images_missing', message), 422);
       }
       return c.json((await deps.publishing.add(piece)) satisfies AddedVersion);
+    },
+  );
+
+  routes.post(
+    R.importPlates.pattern,
+    requireImportKey,
+    bodyLimit({
+      maxSize: PIECE_BODY_BYTES,
+      onError: (c) => c.json(apiError('invalid_piece', 'La pieza es demasiado grande.'), 413),
+    }),
+    async (c) => {
+      if (!deps.configured.platesImporter) {
+        return c.json(apiError('not_found', 'No existe esa ruta.'), 404);
+      }
+      const parsed = PlateImportRequest.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) {
+        return c.json(apiError('invalid_piece', shapeError(parsed.error)), 422);
+      }
+      const { fn, args } = parsed.data;
+      const data = await deps.platesImporter.call(fn, args);
+      if (fn === 'prune_plates' || fn === 'index_plate_terms') {
+        services.contentVersion.forget();
+      }
+      return c.json({ data });
     },
   );
 

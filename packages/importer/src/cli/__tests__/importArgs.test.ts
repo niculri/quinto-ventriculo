@@ -119,7 +119,10 @@ describe('parseImportArgs', () => {
     for (const only of ['--only-tests', '--only-decks', '--only-curriculum']) {
       expect(parseImportArgs(['--target', 'aws', only])).toMatchObject({ target: 'aws' });
     }
-    expect(usageError('--target', 'aws', '--only-plates')).toMatchObject({ kind: 'usage' });
+    expect(parseImportArgs(['--target', 'aws', '--only-plates'])).toMatchObject({
+      target: 'aws',
+      onlyPlates: true,
+    });
   });
 
   it('--only-plates goes alone and not by assessment', () => {

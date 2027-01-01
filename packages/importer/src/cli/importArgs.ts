@@ -187,8 +187,5 @@ function targetOf(
   if (args.resetDraft && target !== 'draft') {
     throw new ImportError('usage', '--reset-draft va solo con --target draft.');
   }
-  if (target === 'aws' && args.onlyPlates) {
-    throw new ImportError('usage', '--target aws no sube las láminas: todavía no son piezas.');
-  }
   return target;
 }

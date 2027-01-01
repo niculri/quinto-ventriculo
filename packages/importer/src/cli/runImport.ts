@@ -36,9 +36,6 @@ function targetOf(args: ImportArgs, output: string): Target {
   return new FolderTarget(output, args.only.length > 0);
 }
 
-/** `parseImportArgs` refuses the plates for `aws`. */
-const targetWithoutPieces = ({ target }: ImportArgs) => (target === 'draft' ? 'draft' : 'folder');
-
 async function resetDraftIfAsked(args: ImportArgs): Promise<void> {
   if (!args.resetDraft) return;
   const r = await contentDatabase(cloudConfigFromEnv(process.env)).rpc('reset_draft', {});
@@ -73,7 +70,7 @@ export async function runImport(argv?: string[]): Promise<void> {
   const content = requireContentFolder(contentFolder(args.content));
   if (args.onlyPlates) {
     await resetDraftIfAsked(args);
-    await runPlatesImport(targetWithoutPieces(args), { content, root, output });
+    await runPlatesImport(args.target, { content, root, output });
     await warmReviewIfDraft(args);
     return;
   }

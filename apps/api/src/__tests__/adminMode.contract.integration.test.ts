@@ -633,6 +633,7 @@ describe('who is not an administrator gets nothing of the admin mode', () => {
     pieceChanges: ['GET', '/api/admin/items/note%3AAP-FI-1/versions/1/changes'],
     answerPiece: ['POST', '/api/admin/items/note%3AAP-FI-1/versions/1/answers', '{}'],
     addVersion: ['POST', '/api/import/items/note%3AAP-FI-1/versions', '{}'],
+    importPlates: ['POST', '/api/import/plates', '{}'],
     revertRelease: ['POST', '/api/admin/release/revert', '{}'],
     publishStep: ['POST', '/api/admin/release/publish/step', '{}'],
     publishFinish: ['POST', '/api/admin/release/publish/finish', '{}'],

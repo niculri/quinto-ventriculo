@@ -238,7 +238,7 @@ describe('what is opened', () => {
     expect(all).toContainEqual({ kind: 'click', action: 'search.atlas' });
     third.unmount();
 
-    api.search = async () => [];
+    api.search = async (query) => ({ query, results: [] });
     const empty = openApp('/search', { api });
     const emptyBox = await screen.findByRole('searchbox', { name: 'Buscar en todos los apuntes' });
     await userEvent.type(emptyBox, 'xyzsinresultados');
